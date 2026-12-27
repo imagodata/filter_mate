@@ -38,6 +38,7 @@ from .agent_units_gauge import UnitsGauge, cost_words
 from .agent_activity import AgentActivityIcon, phase_label
 from .agent_area_menu import AreaMenu
 from .bubble_menu import CURSOR, BubbleMenu, bubble
+from .wheel_guard import guard_input_wheel
 from ...core.agent.example_prompts import (
     CATALOG as EXAMPLE_CATALOG, DATA, Facts, SHOWN as EXAMPLES_SHOWN, adjust as adjust_examples, pick as pick_examples,
 )
@@ -725,6 +726,22 @@ class AgentInput(QPlainTextEdit):
             cursor.movePosition(QTextCursor.MoveOperation.Left, QTextCursor.MoveMode.KeepAnchor, len(typed) + 1)
         cursor.insertText(name)
         self.setTextCursor(cursor)
+
+
+def leaving_texts() -> Tuple[str, ...]:
+    """What the user agrees to send, above the box of the consent. docs/AI_AND_DATA.md says the same sentences, then the
+    detail (tests/unit/agent/test_what_leaves.py): what a request sends and what is said of it change together."""
+    return (
+        _tr("Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, "
+            "answers."),
+        _tr("With each request: your words and the conversation so far; the extent and scale of the map; the names of your "
+            "layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; "
+            "the names of your panels, recipes, skills, sources and protected layers."),
+        _tr("While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or "
+            "layouts."),
+        _tr("Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send "
+            "more: what a Python code you accepted prints or returns is sent, whatever it holds."),
+        _tr("The conversation is kept on this computer for each project, until you start a new one."))
 
 
 def ask_plain(parent, title: str, text: str) -> bool:
@@ -2373,9 +2390,10 @@ class AgentPanel(QFrame):
         if before != value:
             self.effort_changed.emit(value)
 
-    def fill_options(self, sources, models) -> None:
+    def fill_options(self, sources, models, elsewhere=()) -> None:
         """The menu of the button "\u22ef" opens: ``sources`` ``[(source id, name)]``, the ones ticked (the whole catalog
-        is in the settings), ``models`` ``[(name, current)]``."""
+        is in the settings), ``models`` ``[(name, current)]``, ``elsewhere`` ``[(name, plan)]``, those only another plan
+        gives: in sight, greyed."""
         for submenu in self._option_menus:  # clear() leaves the submenus alive: they would pile up
             submenu.deleteLater()
         self._option_menus = []
@@ -2399,6 +2417,8 @@ class AgentPanel(QFrame):
                 action.triggered.connect(lambda checked, action=action: action.setChecked(True))
             else:
                 action.triggered.connect(lambda checked, name=name: self.model_chosen.emit(name))
+        for name, plan in elsewhere:
+            self.models_menu.addAction(_tr("{} · {} plan").format(name, plan).replace("&", "&&")).setEnabled(False)
         if self._effort_levels:  # what the button of the row offers, where the model is chosen too
             self.models_menu.addSeparator()
             effort = self.models_menu.addMenu(_tr("Reasoning effort"))
@@ -2882,11 +2902,12 @@ class AgentPanel(QFrame):
         self._fix_tab = offer_settings if isinstance(offer_settings, str) else ""
         self.fix_button.setVisible(bool(offer_settings))
 
-    def set_units(self, left, cost=None) -> str:
+    def set_units(self, left, cost=None, read_at=None) -> str:
         """The units left of the Cloud account (``cloud_usage.Balance``, None hides them) and what the last request cost
-        (``RequestCost``). Returns the words of that cost, "" when it is not known."""
+        (``RequestCost``). ``read_at``: when they were read, for those kept from an earlier reading. Returns the words of
+        that cost, "" when it is not known."""
         words = cost_words(cost, qgis_locale())
-        self.units_gauge.tell(left, words, cost is None or cost.confirmed)
+        self.units_gauge.tell(left, words, cost is None or cost.confirmed, read_at)
         return words
 
     @property
@@ -3425,8 +3446,7 @@ class AgentSettingsDialog(QDialog):
         self.model_label = QLabel(_tr("Model"), self)
         self.model = QComboBox(self)
         self.model.setEditable(True)
-        self.model.addItems(MODEL_SUGGESTIONS)
-        self.model.setEditText(values.model or MODEL_SUGGESTIONS[0])
+        self.model.setEditText(values.model)  # the list follows the account (_fill_models)
         self.base_url = QLineEdit(values.base_url, self)
         self.base_url.setPlaceholderText(target_of(""))
         self.address_label = QLabel(_tr("Address"), self)
@@ -3440,7 +3460,7 @@ class AgentSettingsDialog(QDialog):
         self.send_values.setChecked(values.send_values)
         values_note = QLabel(_tr("Without it, the agent does not read the values of your fields. Those already written "
                                  "in your filters and favorites are still sent.")
-                             + " " + _tr("When it is ticked, an image of the map can be sent too."), self)
+                             + " " + _tr("When it is ticked, an image of the map or of a chart can be sent too."), self)
         values_note.setObjectName("label_agent_settings_sub")
         values_note.setWordWrap(True)
         self.expert_python = QCheckBox(_tr("Expert: let the agent run Python code in QGIS"), self)
@@ -3454,11 +3474,13 @@ class AgentSettingsDialog(QDialog):
         self._expert_note = expert_note  # shown in the Permissions tab
         leaving = QLabel(_tr("WHAT LEAVES THIS MACHINE"), self)
         leaving.setObjectName("label_agent_settings_heading")
-        notice = QLabel(_tr(
-            "Your request, the names of your layers and fields, your filter expressions and the results of the tools "
-            "of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each "
-            "project, until you start a new one."), self)
-        notice.setWordWrap(True)
+        notice = QVBoxLayout()
+        notice.setSpacing(4)
+        for text in leaving_texts():
+            label = QLabel(text, self)
+            label.setObjectName("label_agent_settings_leaving")
+            label.setWordWrap(True)
+            notice.addWidget(label)
         self.consent = QCheckBox(_tr("I agree to send this data to {}").format("FilterMate Cloud"), self)
         consent_note = QLabel(_tr("Choosing another address asks for this agreement again."), self)
         consent_note.setObjectName("label_agent_consent_note")
@@ -3479,6 +3501,7 @@ class AgentSettingsDialog(QDialog):
         else:
             cloud_account.lend(self.chosen_target)
         self.cloud_account = cloud_account
+        cloud_account.account_read.connect(self._fill_models)
         if cloud_library is not None:
             self.cloud_account.enable_library(*cloud_library)
         self.cloud_link = QPushButton(_tr('Cloud account…'), self)
@@ -3499,8 +3522,9 @@ class AgentSettingsDialog(QDialog):
         line = QFrame(self)
         line.setObjectName("frame_agent_settings_line")
         line.setFixedHeight(1)
-        general = QWidget(self)
+        self._model_body = general = QWidget(self)
         general_layout = QVBoxLayout(general)
+        general_layout.setContentsMargins(0, 0, 0, 0)
         general_layout.setSpacing(10)
         general_layout.addLayout(form)
         general_layout.addWidget(self.cloud_link)
@@ -3536,16 +3560,30 @@ class AgentSettingsDialog(QDialog):
         self._build_accent_choice(general_layout)
         general_layout.addWidget(line)
         general_layout.addWidget(leaving)
-        general_layout.addWidget(notice)
+        general_layout.addLayout(notice)
         general_layout.addWidget(self.send_values)
         general_layout.addWidget(values_note)
-        general_layout.addWidget(consent_box)
         general_layout.addStretch(1)
+        guard_input_wheel(general)  # scrolling the page over a list chooses nothing
+        # On a small screen what leaves scrolls, never cut short, and the box that accepts it stays in sight below.
+        scroll = QScrollArea(self)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(general)
+        scroll.setMinimumWidth(general.minimumSizeHint().width() + scroll.verticalScrollBar().sizeHint().width())
+        general.setAutoFillBackground(False)  # the ground of the tab, as on the others
+        scroll.viewport().setAutoFillBackground(False)
+        self._model_page = QWidget(self)
+        page_layout = QVBoxLayout(self._model_page)
+        page_layout.setSpacing(10)
+        page_layout.addWidget(scroll, 1)
+        page_layout.addWidget(consent_box)
         self.tabs = QTabWidget(self)
         # Pages by key, for a link of the agent (show_settings_link) that opens one of them: its name for the tab of the
         # model is "provider".
-        self._tab_pages = {"provider": general}
-        self.tabs.addTab(general, _tr("Model"))
+        self._tab_pages = {"provider": self._model_page}
+        self.tabs.addTab(self._model_page, _tr("Model"))
         self._tab_pages['cloud'] = self.cloud_account
         self.tabs.addTab(self.cloud_account, _tr('Cloud account'))
         self._tab_pages["sources"] = self._build_sources(values)
@@ -3566,6 +3604,23 @@ class AgentSettingsDialog(QDialog):
         super().showEvent(event)
         # As a child of the dock, its sheet is set again once shown: polished earlier, it may not apply.
         QTimer.singleShot(0, self._style_dialog)
+        QTimer.singleShot(0, self._fit_model_page)
+
+    def _fit_model_page(self) -> None:
+        """As high as the Model tab needs to show what leaves whole, as far as the screen goes. Qt opens the dialog before it
+        knows its width, which says how many lines a text takes."""
+        page, body, layout = self.tabs.currentWidget(), self._model_body, self._model_page.layout()
+        margins = layout.contentsMargins()
+        needed = (body.heightForWidth(page.width() - margins.left() - margins.right()) + layout.spacing()
+                  + self.consent.parentWidget().sizeHint().height() + margins.top() + margins.bottom())
+        screen = self.screen() if hasattr(self, "screen") else None  # Qt 5.14 and later
+        if screen is None:
+            return
+        room, frame = screen.availableGeometry(), self.frameGeometry()
+        missing = min(needed - page.height(), room.height() - frame.height())
+        if missing > 0:
+            self.resize(self.width(), self.height() + missing)  # then up, where Qt had centered it at its first height
+            self.move(self.x(), self.y() + min(0, max(room.top() - frame.top(), room.bottom() - frame.bottom() - missing)))
 
     def _style_dialog(self) -> None:
         """The look of the mockup (Settings and Sources boards), in the colors of the theme of QGIS."""
@@ -4427,6 +4482,16 @@ class AgentSettingsDialog(QDialog):
     def chosen_custom_sources(self) -> str:
         return custom_to_json(self._custom)
 
+    def _fill_models(self) -> None:
+        """The models of the account signed in to at this address (``settings.models_offered``); the one written stays."""
+        from ...adapters.agent.settings import AgentSettings, cloud_ref, models_offered
+        target, chosen = self.chosen_target(), self.chosen_model()
+        offered, _elsewhere = models_offered(AgentSettings(
+            model=chosen, base_url=target, authcfg=cloud_ref(target), key_target=target), MODEL_SUGGESTIONS)
+        self.model.clear()
+        self.model.addItems(offered)
+        self.model.setEditText(chosen or offered[0])
+
     def _update_haiku_optimization(self, _text: str = "") -> None:
         from ...core.agent.haiku_optimization import supported
         self.haiku_optimized.setEnabled(supported(self.chosen_model()))
@@ -4434,6 +4499,7 @@ class AgentSettingsDialog(QDialog):
     def _on_destination(self, _text: str = "") -> None:
         """A session and a consent are for one server: another one starts without them."""
         self.cloud_account.destination_changed()
+        self._fill_models()
         self.consent.setChecked(self._values.consent and self._values.consent_target == self.chosen_target())
 
     def chosen_target(self) -> str:

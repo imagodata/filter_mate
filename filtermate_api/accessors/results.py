@@ -144,8 +144,9 @@ class LayerDetails:
     # The agent omits an empty alias and a true filterable (core/agent/field_rows.py).
     fields: List[Dict[str, Any]] = field(default_factory=list)
     # Vector: the fields each widget of a custom panel is made for, best first, as the dashboards of « + » choose
-    # them: {"name": the field its features are known by, "chart", "values", "range", "period": lists of fields};
-    # a widget without a field is left out, {} when the values of the layer were not read.
+    # them: {"name": the field its features are known by, "categories": {field: how many values it has}, "numbers",
+    # "dates": lists of fields, "read": said when they are those of the filtered features}; a kind without a field is
+    # left out, {} when the values of the layer were not all read or none is worth a widget.
     widget_fields: Dict[str, Any] = field(default_factory=dict)
     # Raster: {"band", "name", "classes": [{"value", "label"}]}, classes only on a paletted band.
     bands: List[Dict[str, Any]] = field(default_factory=list)

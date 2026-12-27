@@ -157,6 +157,37 @@ def test_widgets_named_by_their_field_are_listed_with_those_fields():
     assert review.remarks(tab, [tab]) == [review.NO_TITLE.format(ids="m1.w1, m1.w2", fields="cd_usage, surf_m2")]
 
 
+def test_the_name_shown_is_the_title_then_the_field_then_the_layer_whatever_the_kind():
+    """Follow-up of 26/12/2026 (ui/widgets/module_tab.py: « title or field or layer_name », for every kind): the field
+    was read for the kinds named by it only. Two figures without a title of one layer show one name, a figure of a
+    field shows that field, a list of results without a field shows its layer: nothing was said of the three."""
+    figures = panel(row(1, "stat"), row(2, "stat", aggregate="count"), row(3, "values", "usage", "Usages"))
+    assert review.remarks(figures, [figures]) == [review.SAME_NAME.format(ids="m1.w1, m1.w2", name="Sites")]
+    mean = panel(row(1, "stat", "surf_m2", aggregate="mean"), row(2, "values", "usage", "Usages"))
+    assert review.remarks(mean, [mean]) == [review.NO_TITLE.format(ids="m1.w1", fields="surf_m2")]
+    named = panel(row(1, "results"), row(2, "stat", title="Sites"))
+    assert review.remarks(named, [named]) == [review.SAME_NAME.format(ids="m1.w1, m1.w2", name="Sites")]
+    apart = panel(row(1, "stat"), row(2, "stat", layer="Zones"))  # two layers: two names
+    assert review.remarks(apart, [apart]) == []
+    one_field = panel(row(1, "stat", "surf_m2", aggregate="mean"), row(2, "stat", "surf_m2", aggregate="sum"))
+    assert review.remarks(one_field, [one_field]) == [
+        review.SAME_NAME.format(ids="m1.w1, m1.w2", name="surf_m2"),
+        review.NO_TITLE.format(ids="m1.w1, m1.w2", fields="surf_m2")]
+
+
+def test_the_other_layer_a_widget_reads_is_said_after_its_own_each_in_its_words():
+    """Follow-up of 26/12/2026: a figure counted per a layer that is gone, a list whose related layer does not
+    answer. Only the layer of the widget was looked at, and the panel was said to read well."""
+    tab = panel(row(1, "stat", title="Par zone", aggregate="per", per=dict(layer_id="L_Zones", layer_name="Zones")),
+                row(2, "results", "nom", "Liste", related=dict(layer_id="L_Visites", layer_name="Visites")),
+                row(3, "values", "usage", "Usages"))
+    assert review.remarks(tab, [tab]) == []
+    assert review.remarks(tab, [tab], gone={"m1.w3"}, others_gone={"m1.w1"}, others_unread={"m1.w2"}) == [
+        review.GONE.format(ids="m1.w3"), review.OTHER_GONE.format(ids="m1.w1"),
+        review.OTHER_UNREAD.format(ids="m1.w2")]
+    assert "cannot be read" not in review.OTHER_GONE and "no longer in the project" not in review.OTHER_UNREAD
+
+
 def test_a_name_hidden_counts_only_where_it_hides():
     """In groups (the default) each widget is a card under its name whatever show_title says; a name hides in rows,
     and in a card that is named (row_look.names)."""
@@ -239,7 +270,8 @@ def test_a_remark_says_a_fact_and_leaves_what_to_do_to_the_skill():
     """The published plugin holds these words; what to do of a remark is said by skills/panel-review, which
     FilterMate Cloud holds (core/agent/notes.py, 26/12/2026)."""
     for text in (review.LONG, review.LONG_SPLIT, review.SAME_NAME, review.NO_TITLE, review.GONE, review.UNREAD,
-                 review.TARGETS_GONE, review.TARGETS_LESS, review.TARGETS_UNREAD, review.OFF, review.MORE):
+                 review.TARGETS_GONE, review.TARGETS_LESS, review.TARGETS_UNREAD, review.OFF, review.MORE,
+                 review.OTHER_GONE, review.OTHER_UNREAD):
         assert not [word for word in ("split_module", "set_widget", "set_module", "should", "must", "propose a", "fix")
                     if word in text], text
     for gone in ("ORDER", "NO_COUNT", "SAME_FIELD", "SAME_FIELD_ELSEWHERE"):

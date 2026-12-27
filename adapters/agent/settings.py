@@ -8,14 +8,17 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import time
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple
+from typing import Any, List, Optional, Sequence, Tuple
 
 from qgis.core import QgsApplication, QgsAuthMethodConfig, QgsSettings
 from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent.cloud_session import Session, service_url
-from ...core.agent.cloud_usage import output_limits, sales_closed
+from ...core.agent.cloud_usage import (
+    KEPT, Balance, account_models, balance_kept, model_choices, output_limits, plan_of_models, sales_closed,
+)
 from ...core.agent.permissions import clean_rules, clean_standing
 from ...core.agent.providers import CLOUD_URL
 from ...core.agent.providers.base import ProviderConfig
@@ -180,20 +183,55 @@ def _announced(origin: str) -> dict:
     return value if isinstance(value, dict) else {}
 
 
-def remember_service(origin: str, document: Any) -> None:
+def remember_service(origin: str, document: Any, account: str = '') -> None:
     """Keep what the service says of itself in ``document`` (the account, its usage, the public document), for the
-    requests that follow; what it does not say this time stays as it was."""
+    requests that follow; what it does not say this time stays as it was.
+
+    ``account``: the reference of the session it was read with (``GET /v1/me``, ``GET /v1/usage``). The units and the
+    models it says are kept too, with the time of the reading, for that account alone."""
     known = _announced(origin)
-    limits, closed = output_limits(document), sales_closed(document)
+    limits, closed, plans = output_limits(document), sales_closed(document), plan_of_models(document)
     said = dict(known, **({} if limits is None else {'max_output_tokens': {**(output_limits(known) or {}), **limits}}),
-                **({} if closed is None else {'sales_closed': closed}))
+                **({} if closed is None else {'sales_closed': closed}), **({'plan_of_models': plans} if plans else {}))
+    if account and isinstance(document, dict):
+        said['account'] = dict({name: document[name] for name in KEPT if name in document},
+                               ref=account, read_at=int(time.time()))
     if said != known:
         QgsSettings().setValue(_origin_key('cloud_service', origin), json.dumps(said))
 
 
-def sales_are_closed(origin: str) -> bool:
-    """Whether the service last said it has no plan to sell to the account; False when it never said."""
-    return _announced(origin).get('sales_closed') is True
+def _account_kept(values: AgentSettings) -> dict:
+    """What the service last said of the account in use; {} for another one, signed out, or before the first reading."""
+    kept = _announced(values.target).get('account')
+    return kept if values.has_key and isinstance(kept, dict) and kept.get('ref') == values.authcfg else {}
+
+
+def account_units(values: AgentSettings) -> Tuple[Optional[Balance], Optional[int]]:
+    """The units of the account in use at the last reading, and when it was made; (None, None) when they are not known.
+    Nothing is asked: neither of the service, nor of the user (the master password)."""
+    kept = _account_kept(values)
+    left, read_at = balance_kept(kept, time.time()), kept.get('read_at')
+    return (left, read_at if isinstance(read_at, int) else None) if left is not None else (None, None)
+
+
+def models_offered(values: AgentSettings, suggested: Sequence[str]) -> Tuple[List[str], List[Tuple[str, str]]]:
+    """The models to propose for the account in use, and those only another plan gives, as ``(model, plan)``;
+    ``suggested`` while the service said nothing of this account."""
+    plans = _announced(values.target).get('plan_of_models')
+    return model_choices(account_models(_account_kept(values)), plans if isinstance(plans, dict) else {}, suggested,
+                         values.model)
+
+
+def sales_are_closed(origin: str) -> Optional[bool]:
+    """Whether the service last said it has no plan to sell to the account; None when it never said."""
+    closed = _announced(origin).get('sales_closed')
+    return closed if isinstance(closed, bool) else None
+
+
+def account_state(values: AgentSettings) -> str:
+    """The state of the subscription of the account in use at the last reading; '' when it is not known."""
+    state = _account_kept(values).get('subscription_status')
+    return state if isinstance(state, str) else ''
 
 
 def load_settings() -> AgentSettings:
@@ -232,6 +270,10 @@ def save_settings(values: AgentSettings) -> None:
         legacy = cloud_ref(origin)
         if legacy:
             set_cloud_ref(origin, legacy)
+    elif settings.value(_PREFIX + 'authcfg', ''):
+        # A key of the user, for another provider: kept in QGIS until they say to delete it (former_keys.py).
+        settings.setValue(_PREFIX + 'former_provider', json.dumps([{
+            name: str(settings.value(_PREFIX + name, '') or '') for name in ('preset', 'base_url', 'authcfg')}]))
     settings.setValue(_PREFIX + "preset", CLOUD_PRESET)
     settings.setValue(_PREFIX + "model", values.model)
     settings.setValue(_PREFIX + "base_url", values.base_url)
@@ -323,6 +365,12 @@ def key_in_reach(authcfg: str) -> str:
         return ""
 
 
+def own_key_listed(manager, authcfg: str) -> bool:
+    """Whether ``authcfg`` has the name and the method of the configurations FilterMate makes. Read without unlocking."""
+    listed = manager.availableAuthMethodConfigs().get(authcfg)
+    return listed is not None and listed.name() == _AUTH_NAME and listed.method() == _METHOD
+
+
 def delete_own_key(authcfg: str) -> bool:
     """Delete ``authcfg`` when it is a configuration FilterMate made for a key (its name, its method and the user
     name it sets); True when it went.
@@ -333,8 +381,7 @@ def delete_own_key(authcfg: str) -> bool:
     if not authcfg:
         return False
     manager = _auth_manager()
-    listed = manager.availableAuthMethodConfigs().get(authcfg)
-    if listed is None or listed.name() != _AUTH_NAME or listed.method() != _METHOD:
+    if not own_key_listed(manager, authcfg):
         return False  # the user's own configuration, or one of another plugin: not ours to delete
     config = QgsAuthMethodConfig()
     result = manager.loadAuthenticationConfig(authcfg, config, True)

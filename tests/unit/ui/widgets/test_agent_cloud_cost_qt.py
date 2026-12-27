@@ -194,6 +194,18 @@ def test_what_is_left_is_rounded_down_so_that_a_small_request_shows(panel):
     assert 'Last request: 0.20 units' in panel.units_gauge.accessibleDescription()
 
 
+def test_units_kept_from_an_earlier_reading_say_when_it_was(panel):
+    """The gauge at the opening of QGIS: what the service last said, nothing is asked."""
+    panel.set_units(usage_module.Balance(25, 24.3), read_at=1_800_000_000)
+    when = QtCore.QLocale().toString(QtCore.QDateTime.fromSecsSinceEpoch(1_800_000_000), QtCore.QLocale.FormatType.ShortFormat)
+    said = panel.units_gauge.accessibleDescription()
+    assert panel.units_gauge.isVisibleTo(panel) and panel.units_gauge.label.text() == '24.3 left of 25'
+    assert when and f'Last reading: {when}' in said and 'Last request' not in said
+    panel.set_units(usage_module.Balance(25, 24.1), usage_module.RequestCost(0.2, True, True))  # read just now
+    said = panel.units_gauge.accessibleDescription()
+    assert 'Last reading' not in said and 'Last request: 0.20 units' in said
+
+
 def test_the_gauge_warns_and_makes_room_in_a_narrow_dock(panel):
     colors = []
     for left in (1200, 400, 100, 0):

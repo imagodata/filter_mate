@@ -633,6 +633,26 @@ Er du enig?</translation>
         <translation>Opretter forbindelse til {}…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="26"/>
+        <source>The authentication database of QGIS still holds keys of yours: {}. An earlier version of FilterMate kept them there. The agent now works with your FilterMate Cloud account and no longer uses them.</source>
+        <translation>QGIS' godkendelsesdatabase indeholder stadig nøgler, der er dine: {}. En tidligere version af FilterMate gemte dem der. Agenten arbejder nu med din FilterMate Cloud-konto og bruger dem ikke længere.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="29"/>
+        <source>Delete them from QGIS? Your accounts with these services do not change. This question is asked only once: later, you can delete them in the options of QGIS (Authentication).</source>
+        <translation>Skal de slettes fra QGIS? Dine konti hos disse tjenester ændres ikke. Dette spørgsmål stilles kun én gang: senere kan du slette dem i QGIS' indstillinger (Godkendelse).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="35"/>
+        <source>The keys were deleted from QGIS.</source>
+        <translation>Nøglerne blev slettet fra QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="37"/>
+        <source>A key could not be deleted. You can delete it in the options of QGIS (Authentication).</source>
+        <translation>En nøgle kunne ikke slettes. Du kan slette den i QGIS' indstillinger (Godkendelse).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Tidligere samtale: agenten starter forfra herfra.</translation>
@@ -1159,6 +1179,11 @@ Kør den?</translation>
         <translation>Luk uden at svare</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (anbefalet)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>De gælder for alle projekter; fortrydes runden, sættes de tilbage.</translation>
@@ -1671,6 +1696,21 @@ Dens værktøjer ser kun det af dit projekt, som agenten sender dem, og det, de 
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>Vælg et abonnement på fanen Cloud account i agentens indstillinger.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>Fanen Cloud account i agentens indstillinger viser din konto og hvad den tilbyder.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>Tjek din betaling i faktureringsportalen, fra fanen Cloud account i agentens indstillinger.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>Betalingen for dit FilterMate Cloud-abonnement kræver din opmærksomhed.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
@@ -4930,24 +4970,44 @@ Bruge Auto?</translation>
         <translation>HVAD DER FORLADER DENNE MASKINE</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="729"/>
+        <source>Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.</source>
+        <translation>Dine anmodninger går til FilterMate Cloud på dens vilkår. Den sender dem videre til Anthropic, hvis model, Claude, svarer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="731"/>
+        <source>With each request: your words and the conversation so far; the extent and scale of the map; the names of your layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names of your panels, recipes, skills, sources and protected layers.</source>
+        <translation>Med hver anmodning: dine ord og samtalen indtil nu; kortets udsnit og målestok; navnene på dine lag, grupper og felter, dine filtre, stilarter og markeringer, og hvor mange objekter du har tegnet; dine noter; navnene på dine paneler, opskrifter, færdigheder, kilder og beskyttede lag.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="734"/>
+        <source>While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or layouts.</source>
+        <translation>Mens den arbejder: det, agenten læser i QGIS for at svare dig, for eksempel felter, antal objekter, favoritter eller udskriftslayouts.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="736"/>
+        <source>Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a Python code you accepted prints or returns is sent, whatever it holds.</source>
+        <translation>Sendes aldrig: filerne til dine lag og adgangskoderne til dine databaser. Kun eksperttilstanden kan sende mere: det, som Python-kode du har accepteret udskriver eller returnerer, sendes, uanset hvad det indeholder.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="738"/>
+        <source>The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>Samtalen gemmes på denne computer for hvert projekt, indtil du starter en ny.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3454"/>
+        <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
+        <translation>Når det er markeret, kan et billede af kortet eller af et diagram også sendes.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="739"/>
         <source>Without it, the agent does not read the values of your fields. Those already written in your filters and favorites are still sent.</source>
         <translation>Uden denne mulighed læser agenten ikke værdierne i dine felter. Værdier, der allerede står i dine filtre og favoritter, sendes alligevel.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
-        <source>When it is ticked, an image of the map can be sent too.</source>
-        <translation>Når det er markeret, kan et billede af kortet også sendes.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Du kan allerede skrive den næste anmodning.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>Din anmodning, navnene på dine lag og felter, dine filterudtryk og resultaterne af agentens værktøjer, til FilterMate Cloud og på dens vilkår. Samtalen gemmes på denne computer for hvert projekt, indtil du starter en ny.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
@@ -5267,6 +5327,11 @@ Bruge Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="804"/>
         <source>Reasoning effort</source>
         <translation>Ræsonneringsindsats</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2398"/>
+        <source>{} · {} plan</source>
+        <translation>{} · abonnement {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1500"/>
@@ -5857,6 +5922,16 @@ Bruge Auto?</translation>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/måned ekskl. moms</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>Dets enheder åbnes med betalingen, normalt inden for en time. Opdater derefter din konto.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -5977,6 +6052,11 @@ Bruge Auto?</translation>
         <translation>FilterMate Cloud usage</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1005"/>
+        <source>{} units available out of {} · {} used · {} reserved</source>
+        <translation>{} enheder til rådighed af {} · {} brugt · {} reserveret</translation>
+    </message>
+    <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
@@ -6063,6 +6143,26 @@ Bruge Auto?</translation>
     <message>
         <source>New subscriptions are currently closed.</source>
         <translation>New subscriptions are currently closed.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="974"/>
+        <source>Trial: {} units left of {}.</source>
+        <translation>Prøve: {} enheder tilbage af {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="975"/>
+        <source>Once they are used, the agent stops until you choose a plan.</source>
+        <translation>Når de er brugt, stopper agenten, indtil du vælger et abonnement.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="976"/>
+        <source>Once they are used, the agent stops until new subscriptions open.</source>
+        <translation>Når de er brugt, stopper agenten, indtil nye abonnementer åbner.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="971"/>
+        <source>Choose a plan to go on with the agent.</source>
+        <translation>Vælg et abonnement for at fortsætte med agenten.</translation>
     </message>
     <message>
         <source>No charge</source>
@@ -6297,16 +6397,8 @@ Bruge Auto?</translation>
         <translation>Your current plan has no space for this item.</translation>
     </message>
     <message>
-        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
-        <translation>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</translation>
-    </message>
-    <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>
@@ -8279,6 +8371,11 @@ Bruge Auto?</translation>
         <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
         <source>Last request: {}</source>
         <translation>Seneste anmodning: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="132"/>
+        <source>Last reading: {}</source>
+        <translation>Seneste aflæsning: {}</translation>
     </message>
 </context>
 <context>
@@ -26097,6 +26194,16 @@ Mappe: {6}</translation>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
         <translation>Jeg beder om mikrofonadgang...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="117"/>
+        <source>Connecting to FilterMate Cloud…</source>
+        <translation>Opretter forbindelse til FilterMate Cloud…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="98"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>FilterMate Cloud kunne ikke nås. Kontrollér din forbindelse, og prøv igen.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>

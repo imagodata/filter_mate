@@ -633,6 +633,26 @@ Do you agree?</source>
         <translation>{} से कनेक्ट हो रहा है…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="26"/>
+        <source>The authentication database of QGIS still holds keys of yours: {}. An earlier version of FilterMate kept them there. The agent now works with your FilterMate Cloud account and no longer uses them.</source>
+        <translation>QGIS के प्रमाणीकरण डेटाबेस में अब भी आपकी कुंजियाँ हैं: {}। FilterMate के एक पुराने संस्करण ने उन्हें वहाँ रखा था। एजेंट अब आपके FilterMate Cloud खाते से काम करता है और उनका उपयोग नहीं करता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="29"/>
+        <source>Delete them from QGIS? Your accounts with these services do not change. This question is asked only once: later, you can delete them in the options of QGIS (Authentication).</source>
+        <translation>इन्हें QGIS से हटाएँ? इन सेवाओं में आपके खाते नहीं बदलते। यह प्रश्न केवल एक बार पूछा जाता है: बाद में आप इन्हें QGIS के विकल्पों (प्रमाणीकरण) में हटा सकते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="35"/>
+        <source>The keys were deleted from QGIS.</source>
+        <translation>कुंजियाँ QGIS से हटा दी गईं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="37"/>
+        <source>A key could not be deleted. You can delete it in the options of QGIS (Authentication).</source>
+        <translation>एक कुंजी हटाई नहीं जा सकी। आप उसे QGIS के विकल्पों (प्रमाणीकरण) में हटा सकते हैं।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>पिछली बातचीत: एजेंट यहाँ से नए सिरे से शुरू करता है।</translation>
@@ -1159,6 +1179,11 @@ Run it?</source>
         <translation>उत्तर दिए बिना बंद करें</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (अनुशंसित)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>ये सभी प्रोजेक्ट पर लागू रहती हैं; इस बारी को पूर्ववत करने पर ये पहले जैसी हो जाती हैं।</translation>
@@ -1671,6 +1696,21 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>एजेंट की सेटिंग के Cloud account टैब में कोई प्लान चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>एजेंट की सेटिंग का Cloud account टैब आपका खाता और उसमें उपलब्ध विकल्प दिखाता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>एजेंट की सेटिंग के Cloud account टैब से बिलिंग पोर्टल में अपना भुगतान जाँचें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>आपकी FilterMate Cloud सदस्यता के भुगतान पर ध्यान देना ज़रूरी है।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
@@ -4930,24 +4970,44 @@ Auto इस्तेमाल करें?</translation>
         <translation>इस मशीन से क्या बाहर जाता है</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="729"/>
+        <source>Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.</source>
+        <translation>आपके अनुरोध FilterMate Cloud को उसकी शर्तों के अनुसार जाते हैं। वह उन्हें Anthropic को भेजता है, जिसका मॉडल Claude उत्तर देता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="731"/>
+        <source>With each request: your words and the conversation so far; the extent and scale of the map; the names of your layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names of your panels, recipes, skills, sources and protected layers.</source>
+        <translation>हर अनुरोध के साथ: आपके शब्द और अब तक की बातचीत; मानचित्र का विस्तार और पैमाना; आपकी लेयर, समूह और फ़ील्ड के नाम, आपके फ़िल्टर, शैलियाँ और चयन, और आपने कितनी वस्तुएँ बनाईं; आपके नोट; आपके पैनल, रेसिपी, कौशल, स्रोत और सुरक्षित लेयर के नाम।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="734"/>
+        <source>While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or layouts.</source>
+        <translation>काम करते समय: एजेंट आपको उत्तर देने के लिए QGIS में जो पढ़ता है, जैसे फ़ील्ड, फ़ीचर की संख्या, पसंदीदा या प्रिंट लेआउट।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="736"/>
+        <source>Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a Python code you accepted prints or returns is sent, whatever it holds.</source>
+        <translation>कभी नहीं भेजे जाते: आपकी लेयर की फ़ाइलें और आपके डेटाबेस के पासवर्ड। केवल विशेषज्ञ मोड इससे अधिक भेज सकता है: आपका स्वीकार किया हुआ Python कोड जो छापता या लौटाता है, वह भेजा जाता है, उसमें जो भी हो।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="738"/>
+        <source>The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>बातचीत हर प्रोजेक्ट के लिए इस कंप्यूटर पर रखी जाती है, जब तक आप नई शुरू न करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3454"/>
+        <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
+        <translation>इसे चुनने पर मानचित्र या किसी चार्ट की एक छवि भी भेजी जा सकती है।</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="739"/>
         <source>Without it, the agent does not read the values of your fields. Those already written in your filters and favorites are still sent.</source>
         <translation>इसके बिना एजेंट आपके फ़ील्ड के मान नहीं पढ़ता। जो मान पहले से आपके फ़िल्टर और पसंदीदा में लिखे हैं, वे फिर भी भेजे जाते हैं।</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
-        <source>When it is ticked, an image of the map can be sent too.</source>
-        <translation>इसे चुनने पर मानचित्र की एक छवि भी भेजी जा सकती है।</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>आप अगला अनुरोध अभी से लिख सकते हैं।</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>आपका अनुरोध, आपकी लेयर और फ़ील्ड के नाम, आपके फ़िल्टर व्यंजक और एजेंट के टूल के परिणाम, FilterMate Cloud को और उसकी शर्तों के अनुसार। बातचीत हर प्रोजेक्ट के लिए इस कंप्यूटर पर रखी जाती है, जब तक आप नई शुरू न करें।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
@@ -5267,6 +5327,11 @@ Auto इस्तेमाल करें?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="804"/>
         <source>Reasoning effort</source>
         <translation>तर्क प्रयास</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2398"/>
+        <source>{} · {} plan</source>
+        <translation>{} · {} प्लान</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1500"/>
@@ -5857,6 +5922,16 @@ Auto इस्तेमाल करें?</translation>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/माह, कर अतिरिक्त</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>इसकी इकाइयाँ भुगतान के साथ खुलती हैं, आमतौर पर एक घंटे के भीतर। तब अपना खाता रीफ़्रेश करें।</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -5977,6 +6052,11 @@ Auto इस्तेमाल करें?</translation>
         <translation>FilterMate Cloud usage</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1005"/>
+        <source>{} units available out of {} · {} used · {} reserved</source>
+        <translation>{} यूनिट उपलब्ध, कुल {} में से · {} उपयोग की गईं · {} आरक्षित</translation>
+    </message>
+    <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
@@ -6063,6 +6143,26 @@ Auto इस्तेमाल करें?</translation>
     <message>
         <source>New subscriptions are currently closed.</source>
         <translation>New subscriptions are currently closed.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="974"/>
+        <source>Trial: {} units left of {}.</source>
+        <translation>ट्रायल: {} यूनिट शेष, कुल {} में से।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="975"/>
+        <source>Once they are used, the agent stops until you choose a plan.</source>
+        <translation>इनके ख़त्म होने पर एजेंट तब तक रुका रहेगा जब तक आप कोई प्लान नहीं चुनते।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="976"/>
+        <source>Once they are used, the agent stops until new subscriptions open.</source>
+        <translation>इनके ख़त्म होने पर एजेंट नई सदस्यताएँ खुलने तक रुका रहेगा।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="971"/>
+        <source>Choose a plan to go on with the agent.</source>
+        <translation>एजेंट के साथ आगे बढ़ने के लिए कोई प्लान चुनें।</translation>
     </message>
     <message>
         <source>No charge</source>
@@ -6297,16 +6397,8 @@ Auto इस्तेमाल करें?</translation>
         <translation>Your current plan has no space for this item.</translation>
     </message>
     <message>
-        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
-        <translation>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</translation>
-    </message>
-    <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>
@@ -8279,6 +8371,11 @@ Auto इस्तेमाल करें?</translation>
         <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
         <source>Last request: {}</source>
         <translation>आख़िरी अनुरोध: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="132"/>
+        <source>Last reading: {}</source>
+        <translation>पिछली रीडिंग: {}</translation>
     </message>
 </context>
 <context>
@@ -26097,6 +26194,16 @@ Folder: {6}</source>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
         <translation>माइक्रोफ़ोन एक्सेस का अनुरोध...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="117"/>
+        <source>Connecting to FilterMate Cloud…</source>
+        <translation>FilterMate Cloud से कनेक्ट हो रहा है…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="98"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>FilterMate Cloud तक पहुँचा नहीं जा सका। अपना कनेक्शन जाँचें, फिर दोबारा कोशिश करें।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>

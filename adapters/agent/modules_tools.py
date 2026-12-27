@@ -740,12 +740,18 @@ class ModuleTools:
         tab = next(tab for tab in read if tab["id"] == module_id)
         mate = next((other for other in read if other["id"] == told[module_id].get("duo")), None)
         states = {store.GONE: set(), store.UNREAD: set()}
+        others = {store.GONE: set(), store.UNREAD: set()}
         targets = {store.GONE: {}, store.UNREAD: {}}
         for row in model.widget_rows(tab["rows"]):
             try:
                 state = store.layer_state(row)
                 if state:
                     states[state].add(row["id"])
+                # The other layer it reads: the one a figure is counted per, the related one of a record or a list
+                other = row.get("per") or row.get("related")
+                state = store.layer_state(other) if other else ""
+                if state:
+                    others[state].add(row["id"])
                 for target in row.get("targets") or ():
                     state = store.layer_state(target)
                     if state:
@@ -756,7 +762,8 @@ class ModuleTools:
         if mate is not None:
             answer["mate"] = panel_review.with_fields(told[mate["id"]], mate)
         answer["remarks"] = panel_review.remarks(tab, read, states[store.GONE], states[store.UNREAD],
-                                                 targets[store.GONE], targets[store.UNREAD])
+                                                 targets[store.GONE], targets[store.UNREAD],
+                                                 others[store.GONE], others[store.UNREAD])
         return answer
 
     def run(self, name, arguments, share_values=True):

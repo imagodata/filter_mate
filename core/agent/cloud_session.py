@@ -259,6 +259,8 @@ def remaining_units(status):
 # The states of a subscription the hosted agent answers for: Stripe's « trialing » (a subscription in its trial
 # period) counts as active.
 SUBSCRIBED = ('active', 'trialing')
+# Those whose payment is to be settled in the billing portal before the agent answers again.
+PAYMENT_DUE = ('incomplete', 'past_due', 'unpaid', 'paused')  # paused: time offered ended without a card
 
 
 def trial_usable(status):

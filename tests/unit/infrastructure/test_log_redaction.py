@@ -17,7 +17,7 @@ import pytest
 
 from infrastructure import logging as fm_logging
 from infrastructure.logging.redaction import (
-    SecretMaskingFilter, mask_home_dir, mask_sensitive_text, mask_uri_secrets, scrub_secrets_in_place)
+    SecretMaskingFilter, _folder_pattern, mask_home_dir, mask_sensitive_text, mask_uri_secrets, scrub_secrets_in_place)
 
 pytestmark = pytest.mark.unit
 
@@ -440,6 +440,26 @@ class TestMaskHomeDir:
         home = os.path.expanduser("~").rstrip(os.path.sep)
         assert mask_home_dir(f"{home}2/out/x.pdf") == f"{home}2/out/x.pdf"
         assert mask_home_dir("/tmp/out/x.pdf") == "/tmp/out/x.pdf"
+        assert mask_home_dir(f"{home}.old and {home}-2") == f"{home}.old and {home}-2"
+
+    @pytest.mark.parametrize("after", ["'", '"', ":", ",", ")", "\n", ".", " ", "", ". It", "?x=1"])
+    def test_a_folder_that_ends_the_path_is_masked(self, after):
+        """Only a folder followed by a separator was masked: ``repr(path)`` or "home: not found" sent the name."""
+        import os
+        home = os.path.expanduser("~")
+        assert mask_home_dir(f"in '{home}{after}") == f"in '~{after}"
+
+    @pytest.mark.parametrize("written, masked", [
+        (r"C:\Users\Zoé Roy\data\x.shp", r"~\data\x.shp"),
+        (repr(r"C:\Users\Zoé Roy\data"), r"'~\\data'"),
+        ("c:/users/zoé roy/data", "~/data"),
+        ("file:///C:/Users/Zo%C3%A9%20Roy/x.csv?type=csv", "file:///~/x.csv?type=csv"),
+        (r'{"path": "C:\\Users\\Zo\u00e9 Roy"}', '{"path": "~"}'),
+        (r"C:\Users\Zoé Royer\data", r"C:\Users\Zoé Royer\data"),
+        (r"D:\Users\Zoé Roy\data", r"D:\Users\Zoé Roy\data"),
+    ])
+    def test_a_windows_folder_in_every_writing(self, written, masked):
+        assert _folder_pattern(r"c:\users\zoé roy", True).sub("~", written) == masked
 
     def test_non_strings_pass_through(self):
         assert mask_home_dir(None) is None

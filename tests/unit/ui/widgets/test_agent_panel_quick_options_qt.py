@@ -179,6 +179,19 @@ def test_a_model_name_with_an_ampersand_is_no_mnemonic():
     assert chosen == ["a&b"]
 
 
+def test_a_model_only_another_plan_gives_is_greyed_with_the_name_of_that_plan():
+    """Proposed as the others, it was refused by the service once a request was written for it (audit of 26/12/2026)."""
+    panel = panel_module.AgentPanel()
+    chosen = []
+    panel.model_chosen.connect(chosen.append)
+    panel.fill_options(SOURCES, [("claude-haiku-5-5", True)], elsewhere=[("claude-sonnet-5-6", "R&D")])
+    entries = panel.models_menu.actions()[:2]
+    assert [(entry.text(), entry.isEnabled(), entry.isChecked()) for entry in entries] == [
+        ("claude-haiku-5-5", True, True), ("claude-sonnet-5-6 · R&&D plan", False, False)]
+    entries[1].trigger()
+    assert chosen == []
+
+
 def test_the_model_menu_offers_the_reasoning_effort_only_when_the_model_has_it():
     panel = _filled()
     assert "Reasoning effort" not in _texts(panel.models_menu)

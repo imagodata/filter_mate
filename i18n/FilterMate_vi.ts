@@ -633,6 +633,26 @@ Quý vị có đồng ý không?</translation>
         <translation>Đang kết nối với {}…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="26"/>
+        <source>The authentication database of QGIS still holds keys of yours: {}. An earlier version of FilterMate kept them there. The agent now works with your FilterMate Cloud account and no longer uses them.</source>
+        <translation>Cơ sở dữ liệu xác thực của QGIS vẫn còn giữ khóa của bạn: {}. Một phiên bản FilterMate trước đây đã lưu chúng ở đó. Nay tác tử làm việc với tài khoản FilterMate Cloud của bạn và không còn dùng chúng nữa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="29"/>
+        <source>Delete them from QGIS? Your accounts with these services do not change. This question is asked only once: later, you can delete them in the options of QGIS (Authentication).</source>
+        <translation>Xóa chúng khỏi QGIS? Tài khoản của bạn ở các dịch vụ này không thay đổi. Câu hỏi này chỉ được hỏi một lần: sau này, bạn có thể xóa chúng trong tùy chọn của QGIS (Xác thực).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="35"/>
+        <source>The keys were deleted from QGIS.</source>
+        <translation>Đã xóa các khóa khỏi QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="37"/>
+        <source>A key could not be deleted. You can delete it in the options of QGIS (Authentication).</source>
+        <translation>Không thể xóa một khóa. Bạn có thể xóa nó trong tùy chọn của QGIS (Xác thực).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Cuộc trò chuyện trước: tác tử bắt đầu lại từ đây.</translation>
@@ -1159,6 +1179,11 @@ Chạy không?</translation>
         <translation>Đóng mà không trả lời</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (khuyên dùng)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Chúng áp dụng cho mọi dự án; hoàn tác lượt này sẽ khôi phục chúng.</translation>
@@ -1671,6 +1696,21 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>Hãy chọn một gói trong tab Cloud account của phần cài đặt tác tử.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>Thẻ Cloud account trong cài đặt tác tử hiển thị tài khoản của bạn và những gì được cung cấp.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>Kiểm tra thanh toán trong cổng thanh toán, từ thẻ Cloud account trong cài đặt tác tử.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>Khoản thanh toán gói FilterMate Cloud của bạn cần được xem lại.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
@@ -4930,24 +4970,44 @@ Dùng Auto?</translation>
         <translation>NHỮNG GÌ RỜI KHỎI MÁY NÀY</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="729"/>
+        <source>Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.</source>
+        <translation>Yêu cầu của bạn được gửi tới FilterMate Cloud, theo điều khoản của họ. Dịch vụ này chuyển chúng tới Anthropic, và mô hình Claude của Anthropic trả lời.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="731"/>
+        <source>With each request: your words and the conversation so far; the extent and scale of the map; the names of your layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names of your panels, recipes, skills, sources and protected layers.</source>
+        <translation>Với mỗi yêu cầu: lời của bạn và cuộc trò chuyện cho đến lúc đó; phạm vi và tỷ lệ của bản đồ; tên các lớp, nhóm và trường, bộ lọc, kiểu và vùng chọn của bạn, cùng số đối tượng bạn đã vẽ; ghi chú của bạn; tên các bảng, công thức, kỹ năng, nguồn và lớp được bảo vệ của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="734"/>
+        <source>While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or layouts.</source>
+        <translation>Trong khi làm việc: những gì tác tử đọc trong QGIS để trả lời bạn, như trường, số đối tượng, mục yêu thích hoặc layout in.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="736"/>
+        <source>Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a Python code you accepted prints or returns is sent, whatever it holds.</source>
+        <translation>Không bao giờ được gửi: tệp của các lớp và mật khẩu cơ sở dữ liệu của bạn. Chỉ chế độ chuyên gia mới có thể gửi nhiều hơn: những gì mã Python mà bạn đã chấp nhận in ra hoặc trả về đều được gửi, dù chứa nội dung gì.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="738"/>
+        <source>The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>Cuộc trò chuyện được lưu trên máy tính này cho từng dự án, cho đến khi bạn bắt đầu cuộc mới.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3454"/>
+        <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
+        <translation>Khi được đánh dấu, hình ảnh của bản đồ hoặc biểu đồ cũng có thể được gửi.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="739"/>
         <source>Without it, the agent does not read the values of your fields. Those already written in your filters and favorites are still sent.</source>
         <translation>Nếu không bật, tác tử không đọc giá trị các trường của bạn. Những giá trị đã có trong bộ lọc và mục yêu thích vẫn được gửi.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
-        <source>When it is ticked, an image of the map can be sent too.</source>
-        <translation>Khi được đánh dấu, hình ảnh của bản đồ cũng có thể được gửi.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Bạn đã có thể gõ yêu cầu tiếp theo.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>Yêu cầu của bạn, tên các lớp và trường, biểu thức lọc và kết quả công cụ của tác tử, tới FilterMate Cloud và theo điều khoản của họ. Cuộc trò chuyện được lưu trên máy tính này cho từng dự án, cho đến khi bạn bắt đầu cuộc mới.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
@@ -5267,6 +5327,11 @@ Dùng Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="804"/>
         <source>Reasoning effort</source>
         <translation>Nỗ lực suy luận</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2398"/>
+        <source>{} · {} plan</source>
+        <translation>{} · gói {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1500"/>
@@ -5857,6 +5922,16 @@ Dùng Auto?</translation>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/tháng chưa gồm thuế</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>Đơn vị của kỳ này mở khi thanh toán xong, thường trong vòng một giờ. Khi đó hãy làm mới tài khoản.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -5977,6 +6052,11 @@ Dùng Auto?</translation>
         <translation>FilterMate Cloud usage</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1005"/>
+        <source>{} units available out of {} · {} used · {} reserved</source>
+        <translation>Còn dùng được {} đơn vị trên {} · đã dùng {} · đang giữ {}</translation>
+    </message>
+    <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
@@ -6063,6 +6143,26 @@ Dùng Auto?</translation>
     <message>
         <source>New subscriptions are currently closed.</source>
         <translation>New subscriptions are currently closed.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="974"/>
+        <source>Trial: {} units left of {}.</source>
+        <translation>Dùng thử: còn {} đơn vị trên {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="975"/>
+        <source>Once they are used, the agent stops until you choose a plan.</source>
+        <translation>Khi dùng hết, tác tử sẽ dừng cho đến khi bạn chọn một gói.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="976"/>
+        <source>Once they are used, the agent stops until new subscriptions open.</source>
+        <translation>Khi dùng hết, tác tử sẽ dừng cho đến khi mở đăng ký mới.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="971"/>
+        <source>Choose a plan to go on with the agent.</source>
+        <translation>Hãy chọn một gói để tiếp tục với tác tử.</translation>
     </message>
     <message>
         <source>No charge</source>
@@ -6297,16 +6397,8 @@ Dùng Auto?</translation>
         <translation>Your current plan has no space for this item.</translation>
     </message>
     <message>
-        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
-        <translation>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</translation>
-    </message>
-    <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>
@@ -8279,6 +8371,11 @@ Dùng Auto?</translation>
         <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
         <source>Last request: {}</source>
         <translation>Yêu cầu gần nhất: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="132"/>
+        <source>Last reading: {}</source>
+        <translation>Lần đọc gần nhất: {}</translation>
     </message>
 </context>
 <context>
@@ -26097,6 +26194,16 @@ Thư mục: {6}</translation>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
         <translation>Tôi yêu cầu truy cập micro...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="117"/>
+        <source>Connecting to FilterMate Cloud…</source>
+        <translation>Đang kết nối với FilterMate Cloud…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="98"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>Không thể kết nối tới FilterMate Cloud. Hãy kiểm tra kết nối rồi thử lại.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>

@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator, List, Mapping, Optional, Sequence, Tuple, Union
 
-from qgis.core import QgsNetworkAccessManager
+from qgis.core import QgsApplication, QgsNetworkAccessManager
 from qgis.PyQt.QtCore import QByteArray, QEventLoop, Qt, QTimer, QUrl
 from qgis.PyQt.QtNetwork import QNetworkAccessManager, QNetworkProxyFactory, QNetworkReply, QNetworkRequest
 
@@ -132,7 +132,16 @@ def _qgis_proxy_factory() -> QNetworkProxyFactory:
 
     Copying only fallbackProxy() skipped QGIS's exclusions, system proxy and custom factories: every source could
     fail its connection check even though the same URL worked in QGIS. Keep the whole ordered proxy list.
+
+    Every private manager asks for its proxies here before its first request, so QGIS's certificate authorities are
+    loaded here too. A private manager trusts them through the default TLS configuration of Qt, but QGIS 3.44 and 4.4
+    only fill it when their authentication manager is first used: behind the proxy of an organization whose authority
+    was added to QGIS, a request made before that was refused.
     """
+    authorities = QgsApplication.authManager()
+    if authorities is not None:
+        authorities.isDisabled()  # any call loads them; this one asks nothing, not even the master password
+
     class Factory(QNetworkProxyFactory):
         def queryProxy(self, query):
             manager = QgsNetworkAccessManager.instance()
