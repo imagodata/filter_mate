@@ -240,6 +240,10 @@ All notable changes to FilterMate will be documented in this file.
 - QGIS is held less by panels on GeoPackage layers: a file written all the time by another program is no longer read twice
   a second, and on a slow disk or a network drive the file of several filtered layers is looked at once instead of three
   times for each of them.
+- The views and the tables of buffers that a filter makes in a PostgreSQL database are dropped when you quit QGIS or turn
+  FilterMate off, once nothing reads them: they stayed there, session after session. What a layer of the open project, a
+  project saved during the session with its filter or a favorite reads is kept; nothing more is dropped while you work,
+  so Undo after Unfilter still gives the filter back. A server that no longer answers holds QGIS a few seconds at most.
 - A filtered PostgreSQL layer with estimated metadata that is long to read has its exact number back once its filter is
   undone then redone, or its edits are saved. The guess of the planner was said until another filter.
 - EXPLORING, the two lists linked: « One » offers the features ticked in « Several » as they are now. Features unticked

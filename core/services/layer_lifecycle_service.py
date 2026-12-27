@@ -39,6 +39,10 @@ except ImportError:  # test harnesses that stub the infrastructure package
 
 logger = logging.getLogger('FilterMate.LayerLifecycleService')
 
+# How long the end of a session may go on opening connections to drop its PostgreSQL views: QGIS is quitting, and a
+# server that no longer answers (a VPN closed) holds its window for the time of each attempt.
+SESSION_CLEANUP_SECONDS = 5
+
 
 def _hold_callback(callback):
     """Return a zero-argument resolver that yields ``callback`` when a deferred
@@ -345,26 +349,59 @@ class LayerLifecycleService:
         delay = stability_constants.get('POSTGRESQL_EXTRA_DELAY_MS', 1500) * retry_attempt
         QTimer.singleShot(delay, retry_postgres)
 
+    @staticmethod
+    def _texts_naming_tables(project) -> List[str]:
+        """The texts of ``project`` that may name a view or a buffer table: the sources and subsets of its layers, and
+        the entries of FilterMate (the favorites it carries)."""
+        texts = [project.readEntry(scope, key, "")[0]
+                 for scope in ("FilterMate", "FilterMateAgent") for key in project.entryList(scope, "")]
+        for layer in project.mapLayers().values():
+            try:
+                texts += [layer.source(), layer.subsetString() if hasattr(layer, 'subsetString') else '']
+            except RuntimeError:  # a layer being removed
+                continue
+        return [text for text in texts if text]
+
+    @staticmethod
+    def _server_of(source_uri):
+        """The server a source is read from: several databases and users of one server that does not answer are
+        asked once at the end of the session."""
+        try:
+            return (source_uri.service(), source_uri.host(), source_uri.port())
+        except AttributeError:
+            return source_uri
+
+    def note_project_saved(self, project) -> None:
+        """The project was just saved: the views and buffer tables it reads now are kept at the end of the session, even
+        if it no longer reads them then (the file may have been copied, or be open on another computer)."""
+        from ...infrastructure.database.temp_objects import pg_note_saved_texts
+        pg_note_saved_texts(self._texts_naming_tables(project))
+
     def cleanup_postgresql_session_views(
         self,
         session_id: str,
         temp_schema: str,
-        project_layers: Dict[str, Any],
+        db_file_path: Optional[str],
         postgresql_available: bool
     ) -> None:
         """
-        Clean up all PostgreSQL materialized views created by this session.
+        Drop the materialized views and buffer tables of this session that nothing reads.
 
         Args:
             session_id: Session ID for materialized view isolation
             temp_schema: PostgreSQL schema for temporary objects
-            project_layers: Dictionary of project layers
+            db_file_path: FilterMate's database, whose favorites may read a view
             postgresql_available: Whether PostgreSQL backend is available
 
         Notes:
-            - Drops all materialized views prefixed with session_id
+            - Called during cleanup() when plugin is unloaded: no undo history is left
+            - Kept: what a layer of the open project, a project saved during the session or a
+              favorite names; everything when the favorites cannot be read
+            - 2026-12-27: the connection was looked for in the project's layers, but QGIS closes the
+              project before it unloads the plugins (and PROJECT_LAYERS holds no layer object):
+              nothing was ever dropped. The filter tasks note their databases; without any, no
+              connection is opened
             - Uses circuit breaker pattern for stability
-            - Called during cleanup() when plugin is unloaded
         """
         if not postgresql_available:
             return
@@ -372,8 +409,15 @@ class LayerLifecycleService:
         if not session_id:
             return
 
+        from ...infrastructure.database.temp_objects import (
+            PG_TEMP_SCHEMAS, favorites_texts, pg_drop_session_views, pg_saved_texts, pg_session_databases
+        )
+        databases = pg_session_databases()
+        if not databases:
+            return
+
         from ...infrastructure.resilience import get_postgresql_breaker, CircuitOpenError
-        from ...infrastructure.utils import get_datasource_connexion_from_layer
+        from ...infrastructure.utils import get_connexion_from_uri
 
         # Check circuit breaker before attempting PostgreSQL operations
         pg_breaker = get_postgresql_breaker()
@@ -382,47 +426,67 @@ class LayerLifecycleService:
             return
 
         try:
-            # Find a PostgreSQL layer to get connection
-            connexion = None
-            for layer_id, layer_info in project_layers.items():
-                layer = layer_info.get('layer')
-                if layer and layer.isValid() and layer.providerType() == 'postgres':
-                    connexion, _ = get_datasource_connexion_from_layer(layer)
-                    if connexion:
-                        break
-
-            if not connexion:
-                logger.debug("No PostgreSQL connection available for session cleanup")
+            favorites = favorites_texts(db_file_path)
+            if favorites is None:
+                logger.info(f"Views of session {session_id} kept: the favorites that may read them were not read")
                 return
+            in_use = [*favorites, *pg_saved_texts(), *self._texts_naming_tables(QgsProject.instance())]
 
-            try:
-                with connexion.cursor() as cursor:
-                    # This session's materialized views (fm_temp_mv_<session>_*, legacy mv_<session>_*)
-                    # in the temp schema and the one of earlier versions (infrastructure.constants).
-                    # Names are checked and dropped by the shared guards: exact prefixes, quoted
-                    # identifiers, no CASCADE (the indexes go with their view).
-                    from ...infrastructure.constants import LEGACY_TEMP_SCHEMAS
-                    from ...infrastructure.database.temp_objects import pg_drop_session_views
-                    schemas = [temp_schema] + [s for s in LEGACY_TEMP_SCHEMAS if s != temp_schema]
-                    dropped_views = pg_drop_session_views(connexion, cursor, schemas, session_id)
-                    if dropped_views:
-                        logger.info(f"Cleaned up {len(dropped_views)} materialized view(s) for session {session_id}")
-
-                    # 2026-10-17: the buffer tables of the dynamic buffers sit
-                    # in the schema of their source table, not in temp_schema.
-                    from ...adapters.backends.postgresql.cleanup import drop_session_buffer_tables
-                    dropped_tables = drop_session_buffer_tables(cursor, session_id)
-                    connexion.commit()
-                    if dropped_tables:
-                        logger.info(f"Cleaned up {len(dropped_tables)} buffer table(s) for session {session_id}")
-
-                # Record success for circuit breaker
-                pg_breaker.record_success()
-            finally:
+            # QGIS is quitting, its window frozen meanwhile: one attempt for each server, none for one that did not
+            # answer, and no new one once the time given is over. What is not reached keeps its views.
+            deadline, unreachable = time.monotonic() + SESSION_CLEANUP_SECONDS, set()
+            for (source_uri, authcfg_id), names in databases:
+                server = self._server_of(source_uri)
+                if server in unreachable:
+                    continue
+                if time.monotonic() > deadline:
+                    logger.info(f"Views of session {session_id} left where {SESSION_CLEANUP_SECONDS} s were not enough")
+                    break
+                connexion = None
                 try:
-                    connexion.close()
-                except Exception:  # nosec B110 - best-effort close, non-fatal
-                    pass
+                    connexion = get_connexion_from_uri(source_uri, authcfg_id, connect_timeout=3, max_attempts=1)
+                    if not connexion:
+                        unreachable.add(server)
+                        logger.debug("No PostgreSQL connection available for session cleanup")
+                        continue
+
+                    with connexion.cursor() as cursor:
+                        # An object someone holds (a backup of the database) is left, not waited for
+                        cursor.execute("SET lock_timeout = 200")
+                        cursor.execute("SET statement_timeout = 5000")
+                        connexion.commit()
+
+                        # This session's materialized views (fm_temp_mv_<session>_*, legacy mv_<session>_*, and those
+                        # its tasks noted) in the temp schema and the one of earlier versions (infrastructure.constants).
+                        # Names are checked and dropped by the shared guards: exact prefixes, quoted
+                        # identifiers, no CASCADE (the indexes go with their view).
+                        schemas = [temp_schema] + [s for s in PG_TEMP_SCHEMAS if s != temp_schema]
+                        dropped_views = pg_drop_session_views(connexion, cursor, schemas, session_id, names=names,
+                                                              exclude_referenced_by=in_use)
+                        if dropped_views:
+                            logger.info(f"Cleaned up {len(dropped_views)} materialized view(s) for session {session_id}")
+
+                        # 2026-10-17: the buffer tables of the dynamic buffers sit
+                        # in the schema of their source table, not in temp_schema.
+                        from ...adapters.backends.postgresql.cleanup import drop_session_buffer_tables
+                        dropped_tables = drop_session_buffer_tables(cursor, session_id, exclude_referenced_by=in_use)
+                        connexion.commit()
+                        if dropped_tables:
+                            logger.info(f"Cleaned up {len(dropped_tables)} buffer table(s) for session {session_id}")
+
+                    # Record success for circuit breaker
+                    pg_breaker.record_success()
+                except CircuitOpenError:
+                    raise
+                except Exception as e:  # this database only: the next ones are still cleaned
+                    pg_breaker.record_failure()
+                    logger.debug(f"Error during PostgreSQL session cleanup of one database: {e}")
+                finally:
+                    if connexion:
+                        try:
+                            connexion.close()
+                        except Exception:  # nosec B110 - best-effort close, non-fatal
+                            pass
 
         except CircuitOpenError:
             logger.debug("PostgreSQL cleanup skipped - circuit breaker tripped")
@@ -507,7 +571,8 @@ class LayerLifecycleService:
         project_layers: Dict[str, Any],
         dockwidget: Any,
         auto_cleanup_enabled: bool,
-        postgresql_available: bool
+        postgresql_available: bool,
+        db_file_path: Optional[str] = None
     ) -> None:
         """
         Clean up plugin resources on unload or reload.
@@ -522,6 +587,7 @@ class LayerLifecycleService:
             dockwidget: Reference to dockwidget for UI cleanup
             auto_cleanup_enabled: Whether PostgreSQL auto-cleanup is enabled
             postgresql_available: Whether PostgreSQL is available
+            db_file_path: FilterMate's database (its favorites may read a view of the session)
 
         Cleanup steps:
             1. Clean up PostgreSQL materialized views for this session
@@ -535,7 +601,7 @@ class LayerLifecycleService:
             self.cleanup_postgresql_session_views(
                 session_id=session_id,
                 temp_schema=temp_schema,
-                project_layers=project_layers,
+                db_file_path=db_file_path,
                 postgresql_available=postgresql_available
             )
         else:

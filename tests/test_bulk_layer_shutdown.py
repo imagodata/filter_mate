@@ -48,6 +48,7 @@ def app():
     instance._initializing_project = False
     instance.tasks_descriptions = dict.fromkeys(['remove_layers', 'add_layers', 'new_project', 'project_read'])
     instance.session_id = 'session'
+    instance.db_file_path = None
     instance.app_postgresql_temp_schema = 'public'
     return instance
 

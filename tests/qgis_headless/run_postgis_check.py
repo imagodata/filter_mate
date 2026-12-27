@@ -18,6 +18,11 @@ click on Filter (2026-11-18: and no history entry of the canceled task). After e
 or unreadable, no materialized view that no subset reads, no connection "idle in transaction (aborted)" or left open by a task, no subset set from a
 worker thread, no Python error or critical message. ``FM_PG_DEBUG=1`` prints the views of the canceled
 task and the stack of every subset change of the target.
+
+2026-12-27, the views and the buffer tables of a session: the Unfilter button keeps its view, Undo gives the filter
+back with it; the project closed then the extension unloaded (the order of QGIS when it quits), nothing of the session
+is left; in a second session, only what the project saved with its filter and a favorite read is left, and that project
+still opens filtered.
 """
 import faulthandler
 import logging
@@ -29,7 +34,7 @@ import tempfile
 import time
 import traceback
 
-from qgis.core import Qgis, QgsApplication, QgsDataSourceUri, QgsProject, QgsVectorLayer
+from qgis.core import Qgis, QgsApplication, QgsDataSourceUri, QgsProject, QgsProperty, QgsVectorLayer
 from qgis.PyQt.QtCore import QSettings, Qt, QThread, QTimer
 from qgis.utils import iface
 import qgis.utils
@@ -160,6 +165,22 @@ def matviews():
     return {row[0] for row in sql(f"SELECT matviewname FROM pg_matviews WHERE schemaname = '{TEMP_SCHEMA}'")}
 
 
+def session_objects():
+    """The views of FilterMate, and its buffer tables (in the schema of their source table)."""
+    return matviews() | {row[0] for row in sql(r"SELECT tablename FROM pg_tables WHERE tablename LIKE 'fm\_temp\_%'")}
+
+
+def rows_read(name):
+    """The number of features the layer gives, None when it cannot be read."""
+    found = layer(name)
+    count = sum(1 for _ in found.getFeatures()) if found is not None and found.isValid() else None
+    if count is not None and found.dataProvider().hasErrors():
+        print(f"   {name}: {found.dataProvider().errors()[-1:]}", flush=True)
+        found.dataProvider().clearErrors()
+        return None
+    return count
+
+
 def aborted_connections():
     return sql("SELECT pid, application_name, left(query, 80) FROM pg_stat_activity "
                "WHERE state = 'idle in transaction (aborted)'")
@@ -211,6 +232,8 @@ def s_setup():
     sql("CREATE EXTENSION IF NOT EXISTS postgis", fetch=False)
     sql(f"DROP SCHEMA IF EXISTS {TEMP_SCHEMA} CASCADE", fetch=False)
     sql("DROP TABLE IF EXISTS public.fm_zones, public.fm_pts CASCADE", fetch=False)
+    for (table,) in sql(r"SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'fm\_temp\_%'"):
+        sql(f'DROP TABLE public."{table}"', fetch=False)  # what an earlier run of this check left
     sql("CREATE TABLE public.fm_zones AS SELECT row_number() OVER ()::int AS id, "
         "ST_SetSRID(ST_MakeEnvelope(700000 + x * 3, 6599000 + y * 3, 700002 + x * 3, 6599002 + y * 3), 2154)"
         f"::geometry(Polygon, 2154) AS geom FROM generate_series(0, {ZONES_SIDE - 1}) x, "
@@ -382,6 +405,104 @@ def s_reset_check():
     state_check('reset', expect_filtered=False)
 
 
+def s_unfilter_button():
+    STATE['filtered'] = {name: (rows_read(name), layer(name).subsetString()) for name in ('zones', 'pts')}
+    dock().pushButton_action_unfilter.click()
+    return settled()
+
+
+def s_unfilter_button_check():
+    views = matviews()
+    print(f"   views after a click on Unfilter: {sorted(views)}", flush=True)
+    check('Unfilter button: every feature of the active layer', rows_read('zones') == ZONES_SIDE ** 2)
+    subset = STATE['filtered']['zones'][1]
+    check('Unfilter button: the view Undo would read is kept', any(view in subset for view in views))
+
+
+def s_undo_button():
+    dock().pushButton_action_undo_filter.click()
+    return settled()
+
+
+def s_undo_button_check():
+    now = {name: (rows_read(name), layer(name).subsetString()) for name in ('zones', 'pts')}
+    check('Undo after Unfilter: the filter is back, same features', now == STATE['filtered'] and now['zones'][0] == 20000,
+          f"rows={[count for count, _subset in now.values()]}")
+
+
+def s_filter_with_buffer():
+    """A distance given by an expression: the buffers go to a table of the schema of the source."""
+    widgets = dock().widgets["FILTERING"]
+    widgets["HAS_BUFFER_VALUE"]["WIDGET"].setChecked(True)
+    button = widgets["BUFFER_VALUE_PROPERTY"]["WIDGET"]
+    button.setToProperty(QgsProperty.fromExpression('CASE WHEN "id" % 2 = 0 THEN 1 ELSE 2 END'))
+    button.setActive(True)
+    dock().filtering_buffer_property_changed()
+    run_task('filter')
+    return settled()
+
+
+def s_filter_with_buffer_check():
+    tables = sorted(name for name in session_objects() if name.startswith('fm_temp_buf_'))
+    check('buffer by an expression: its table is made', bool(tables) and tables[0] in layer('pts').subsetString(),
+          f"{tables} rows={rows_read('pts')} subset(pts)={layer('pts').subsetString()[:160]!r}")
+
+
+def end_session():
+    """What QGIS does when it quits: the project is closed, then the extension unloaded (no layer is left to it)."""
+    STATE['objects_before_end'] = session_objects()
+    project.clear()
+    qgis.utils.unloadPlugin(PACKAGE)
+
+
+def s_end_of_session():
+    end_session()
+
+
+def s_end_of_session_check():
+    left = sorted(session_objects())
+    check('end of the session: none of its views and buffer tables left', not left,
+          f"before={len(STATE['objects_before_end'])} left={left}")
+
+
+def s_second_session():
+    project.addMapLayers([pg_layer('fm_zones', 'zones'), pg_layer('fm_pts', 'pts')])
+    check('plugin starts again', qgis.utils.loadPlugin(PACKAGE) and qgis.utils.startPlugin(PACKAGE))
+    qgis.utils.plugins[PACKAGE].run()
+    ids = {layer('zones').id(), layer('pts').id()}
+    return lambda: dock() is not None and ids <= set(app().PROJECT_LAYERS) and tasks_idle()
+
+
+def s_save_project():
+    STATE['saved_file'] = os.path.join(tempfile.mkdtemp(prefix='fm_pg_'), 'filtered.qgz')
+    STATE['saved'] = {name: (rows_read(name), layer(name).subsetString()) for name in ('zones', 'pts')}
+    STATE['saved_views'] = {view for view in matviews()
+                            if any(view in subset for _count, subset in STATE['saved'].values())}
+    check('project saved with its filter', project.write(STATE['saved_file']) and len(STATE['saved_views']) == 2,
+          f"{sorted(STATE['saved_views'])}")
+
+
+def s_keep_favorite():
+    """A favorite, never written in the project file: FilterMate's database alone knows it reads the views."""
+    zones, pts = layer('zones').subsetString(), layer('pts').subsetString()
+    STATE['favorite_views'] = {view for view in matviews() if view in zones + pts}
+    kept = app().favorites_manager.add_favorite('kept', zones, 'zones', 'postgres',
+                                                remote_layers={'pts': {'expression': pts, 'provider': 'postgres'}})
+    check('favorite kept, on other views than the saved project', bool(kept)
+          and bool(STATE['favorite_views'] - STATE['saved_views']), f"{sorted(STATE['favorite_views'])}")
+
+
+def s_end_of_second_session_check():
+    left = session_objects()
+    check('end of the session: only the views the saved project and the favorite read are left',
+          left == STATE['saved_views'] | STATE['favorite_views'] and STATE['objects_before_end'] > left,
+          f"before={sorted(STATE['objects_before_end'])} left={sorted(left)}")
+    project.read(STATE['saved_file'])
+    now = {name: (rows_read(name), layer(name).subsetString() if layer(name) else None) for name in ('zones', 'pts')}
+    check('the saved project opens with its filter, same features', now == STATE['saved'],
+          f"rows={[count for count, _subset in now.values()]}")
+
+
 def s_finish():
     check('no Python error and no FilterMate critical message', not STATE['errors'], '; '.join(STATE['errors'][:3]))
     failed = [name for status, name in STATE['results'] if status == 'FAIL']
@@ -391,7 +512,11 @@ def s_finish():
 
 
 STEPS = [s_setup, s_open_plugin, s_prepare, s_filter, s_filter_check, s_unfilter_canceled_by_a_filter,
-         s_unfilter_canceled_check, s_double_click, s_double_click_check, s_reset, s_reset_check, s_finish]
+         s_unfilter_canceled_check, s_double_click, s_double_click_check, s_reset, s_reset_check,
+         s_filter, s_unfilter_button, s_unfilter_button_check, s_undo_button, s_undo_button_check, s_reset,
+         s_filter_with_buffer, s_filter_with_buffer_check, s_reset, s_end_of_session, s_end_of_session_check,
+         s_second_session, s_prepare, s_filter, s_save_project, s_filter, s_keep_favorite, s_filter, s_unfilter_button,
+         s_end_of_session, s_end_of_second_session_check, s_finish]
 
 
 def run_step(index=0):
