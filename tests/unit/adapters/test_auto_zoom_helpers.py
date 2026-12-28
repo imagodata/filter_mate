@@ -24,6 +24,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from ..module_sandbox import ModuleSandbox
+
 
 _PKG = "filter_mate_t2"
 _PROJECT_ROOT = os.path.normpath(
@@ -132,9 +134,14 @@ def _install_stubs() -> None:
     mod.QgsCrs = sys.modules["qgis.core"].QgsCrs  # the fake CRS, for _make_layer
 
 
+# The stand-ins below are this file's only: see tests/unit/module_sandbox.py.
+_SANDBOX = ModuleSandbox()
+_SANDBOX.open()
 _install_stubs()
 auto_zoom_mod = sys.modules[f"{_PKG}.adapters.auto_zoom"]
 config_mod = sys.modules[f"{_PKG}.config.config"]
+_SANDBOX.close()
+_stand_ins_during_tests = _SANDBOX.fixture()
 
 
 def _make_layer(layer_id="L1", with_extent=True, raises_extents=False, crs="EPSG:2154", degenerate=False):

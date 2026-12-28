@@ -34,6 +34,9 @@ class Protection:
     def layers_joining(self, references):
         return ["L1"] if "owners" in references else []
 
+    def same_data(self, references):
+        return ["L1"] if "cadastre again" in references else []
+
 
 @pytest.fixture
 def operations(monkeypatch):
@@ -102,6 +105,11 @@ WRITES = [
     ("remove_layers", lambda a: a.remove_layers(["routes", "cadastre"])),
     ("map_theme apply", lambda a: a.map_theme("apply", "Cadastre")),
     ("remove_layers joined by it", lambda a: a.remove_layers(["owners"])),
+    # Its data, through another layer opened on the same source
+    ("update_features of its data", lambda a: a.update_features("cadastre again", values={"a": 1})),
+    ("delete_features of its data", lambda a: a.delete_features("cadastre again", expression='"a" = 1')),
+    ("add_features to its data", lambda a: a.add_features("cadastre again", features=[{"wkt": "POINT(0 0)"}])),
+    ("add_field to its data", lambda a: a.add_field("cadastre again", "densite")),
 ]
 
 

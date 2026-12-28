@@ -17,9 +17,13 @@ Created: January 2026 (EPIC-1 Phase 14.7)
 
 import logging
 import time
-import hashlib
 from typing import Dict, Any, Optional, Callable
 from dataclasses import dataclass
+
+try:
+    from ...filtermate_core.digest import md5
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.digest import md5
 
 logger = logging.getLogger('FilterMate.Core.Services.TaskRunOrchestrator')
 
@@ -305,7 +309,7 @@ class TaskRunOrchestrator:
             return task_params['options']['session_id']
 
         # Fallback: generate a short session id
-        session_id = hashlib.md5(f"{time.time()}".encode(), usedforsecurity=False).hexdigest()[:8]
+        session_id = md5(f"{time.time()}".encode()).hexdigest()[:8]
         logger.debug(f"Generated fallback session_id: {session_id}")
         return session_id
 

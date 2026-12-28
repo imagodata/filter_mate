@@ -46,6 +46,16 @@ def _section(expression='"pop" > 5', **overrides):
     return _load().task_section(features, expression, [{"layer_id": "t"}], **values)
 
 
+@pytest.mark.parametrize("expression, kept", [
+    ('"id" IN(1,2)', True), ('"id" in (1,2)', True), ('regexp_match("name", \'^A\')', True),
+    ('intersects($geometry, @g)', True), ('NOT("closed")', True),
+    ('"importance"', False), ('concat("a", \' = \', "b")', False), ("", False),
+])
+def test_the_expression_is_kept_when_it_selects(expression, kept):
+    """2026-12-27: IN( without a space and a function that tests alone were read as displays, and dropped."""
+    assert _section(expression)["expression"] == (expression if kept else "")
+
+
 def test_task_section_matches_the_dock_section():
     section = _section()
     assert [feature.id() for feature in section["features"]] == [1, 2]

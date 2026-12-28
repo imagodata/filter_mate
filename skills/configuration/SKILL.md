@@ -70,9 +70,10 @@ setting before the user answered.
 ## Sources and model of the agent
 
 agent_options says each source and connector, with whether it is ticked. To stop a source or a connector the user
-names: turn_off_agent_options, without a question unless the mode asks for every change. To tick one: propose it and
-say why, then turn_on_agent_options. The model, the account and the consent to send data are the user's:
-show_settings_link with provider. The menu ⋯ of the AGENT panel (Sources, Model) does it too.
+names: turn_off_agent_options. The user is asked first, except in Auto. Undo does not take it back: they tick it again
+in the agent settings, Sources tab. To tick one: propose it and say why, then turn_on_agent_options. The model, the
+account and the consent to send data are the user's: show_settings_link with provider. The menu ⋯ of the AGENT panel
+(Sources, Model) does it too.
 Activation is queued until the current request ends: continue with the source in the next request, never as if its
 tools were already available. The user confirms each activation; do not retry after a refusal.
 

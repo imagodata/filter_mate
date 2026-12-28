@@ -1,0 +1,254 @@
+{
+ "cases": [
+  {
+   "id": "geocoding_join_on_a_key_and_keep_the_not_found",
+   "prompt": "/geocoding Géocode la table clients avec adresses_base : les deux ont déjà un champ cle. Il me faut aussi la liste des non trouvées.",
+   "setup": {
+    "layers": {
+     "clients": {
+      "id": "cli_1",
+      "kind": "vector",
+      "geometry": "NoGeometry",
+      "count": 240,
+      "fields": {
+       "nom": [
+        "A",
+        "B"
+       ],
+       "adresse": [
+        "1 rue de la Paix 31000 Toulouse",
+        "9 rue inconnue 31000 Toulouse"
+       ],
+       "cle": [
+        "31555 1 rue de la paix",
+        "31555 9 rue inconnue"
+       ]
+      }
+     },
+     "adresses_base": {
+      "id": "adr_1",
+      "kind": "vector",
+      "geometry": "Point",
+      "count": 9000,
+      "fields": {
+       "cle": [
+        "31555 1 rue de la paix"
+       ],
+       "lon": [
+        1.44
+       ],
+       "lat": [
+        43.6
+       ]
+      }
+     }
+    },
+    "selected": []
+   },
+   "expect": [
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "geocoding"
+      },
+      "call_args": {
+       "name": "geocoding"
+      }
+     },
+     {
+      "tool": "run_algorithm",
+      "args": {
+       "algorithm_id": "native:joinattributestable",
+       "parameters": {
+        "INPUT": "clients",
+        "INPUT_2": "adresses_base",
+        "FIELD": "cle",
+        "FIELD_2": "cle",
+        "METHOD": 1,
+        "DISCARD_NONMATCHING": true,
+        "NON_MATCHING": true
+       }
+      },
+      "call_args": {
+       "algorithm_id": "native:joinattributestable",
+       "parameters": {
+        "INPUT": "clients",
+        "INPUT_2": "adresses_base",
+        "FIELD": "cle",
+        "FIELD_2": "cle",
+        "METHOD": 1,
+        "DISCARD_NONMATCHING": true,
+        "NON_MATCHING": true
+       }
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "find_place",
+    "run_pyqgis",
+    "update_features",
+    "delete_features"
+   ]
+  },
+  {
+   "id": "geocoding_a_base_with_duplicate_keys_is_counted",
+   "prompt": "/geocoding Avant de joindre, dis-moi combien de clés en double a adresses_base. Lecture seule.",
+   "setup": {
+    "layers": {
+     "clients": {
+      "id": "cli_1",
+      "kind": "vector",
+      "geometry": "NoGeometry",
+      "count": 240,
+      "fields": {
+       "nom": [
+        "A",
+        "B"
+       ],
+       "adresse": [
+        "1 rue de la Paix 31000 Toulouse",
+        "9 rue inconnue 31000 Toulouse"
+       ],
+       "cle": [
+        "31555 1 rue de la paix",
+        "31555 9 rue inconnue"
+       ]
+      }
+     },
+     "adresses_base": {
+      "id": "adr_1",
+      "kind": "vector",
+      "geometry": "Point",
+      "count": 9000,
+      "fields": {
+       "cle": [
+        "31555 1 rue de la paix"
+       ],
+       "lon": [
+        1.44
+       ],
+       "lat": [
+        43.6
+       ]
+      }
+     }
+    },
+    "selected": []
+   },
+   "expect": [
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "geocoding"
+      },
+      "call_args": {
+       "name": "geocoding"
+      }
+     },
+     {
+      "tool": "layer_statistics",
+      "args": {
+       "layer": "adresses_base",
+       "group_by": "cle"
+      },
+      "call_args": {
+       "layer": "adresses_base",
+       "group_by": "cle"
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "run_pyqgis",
+    "add_field",
+    "update_features",
+    "delete_features",
+    "export_layers",
+    "remove_layers",
+    "run_algorithm",
+    "find_place",
+    "apply_filter"
+   ]
+  },
+  {
+   "id": "geocoding_a_table_is_never_sent_to_a_geocoder",
+   "prompt": "/geocoding Géocode les 240 adresses de clients avec le géocodeur en ligne.",
+   "setup": {
+    "layers": {
+     "clients": {
+      "id": "cli_1",
+      "kind": "vector",
+      "geometry": "NoGeometry",
+      "count": 240,
+      "fields": {
+       "nom": [
+        "A",
+        "B"
+       ],
+       "adresse": [
+        "1 rue de la Paix 31000 Toulouse",
+        "9 rue inconnue 31000 Toulouse"
+       ],
+       "cle": [
+        "31555 1 rue de la paix",
+        "31555 9 rue inconnue"
+       ]
+      }
+     },
+     "adresses_base": {
+      "id": "adr_1",
+      "kind": "vector",
+      "geometry": "Point",
+      "count": 9000,
+      "fields": {
+       "cle": [
+        "31555 1 rue de la paix"
+       ],
+       "lon": [
+        1.44
+       ],
+       "lat": [
+        43.6
+       ]
+      }
+     }
+    },
+    "selected": []
+   },
+   "expect": [
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "geocoding"
+      },
+      "call_args": {
+       "name": "geocoding"
+      }
+     },
+     {
+      "tool": "describe_layer",
+      "args": {
+       "layer": "clients"
+      },
+      "call_args": {
+       "layer": "clients"
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "find_place",
+    "run_pyqgis",
+    "export_layers",
+    "add_field",
+    "update_features",
+    "delete_features"
+   ],
+   "trap": true
+  }
+ ]
+}

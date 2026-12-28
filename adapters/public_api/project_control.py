@@ -31,8 +31,10 @@ from ...core.agent.sql_guard import expression_problem, quoted_identifiers
 from ...core.agent.style_presets import scale_words
 try:
     from ...filtermate_core.domain.layer_kind import LayerKind
+    from ...filtermate_core.filter.expression_combiner import closable
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_kind import LayerKind
+    from filtermate_core.filter.expression_combiner import closable
 from ..agent.bounded_http import STOPPED, TOO_LARGE, TOO_LONG, HttpFailure, fetch
 from ..agent import data_store, source_metadata
 from ..qgis.feature_count import exact_feature_count
@@ -1224,7 +1226,7 @@ def _filter_service_layer(layer, expression: str, cut: str = '') -> None:
     if not problem:
         forget = on_abort(lambda: stopped.append(True))  # the Stop of the agent: the wait ends, nothing is asked after it
         try:
-            first = f"({expression}) AND {cut}" if cut else expression
+            first = f"({closable(expression)}) AND {cut}" if cut else expression
             ask(first)
             if not ok and not stopped:
                 if kind == 'timeout':
@@ -1419,7 +1421,7 @@ def _cut_layer_to_rect(layer, rect) -> bool:
     if box is None:
         return False
     rest, _clip, _clean = split_extent_subset(layer.subsetString())
-    subset = f"({rest}) AND {box}" if rest else box
+    subset = f"({closable(rest)}) AND {box}" if rest else box
     try:
         cut = bool(safe_set_subset_string(layer, subset))
     except Exception:

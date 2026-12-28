@@ -22,6 +22,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from ...module_sandbox import ModuleSandbox
+
 
 _project_root = pathlib.Path(__file__).resolve().parents[4]
 
@@ -193,6 +195,9 @@ def _ensure_favorites_mocks():
         sys.modules[probe_name] = probe_mod
 
 
+# The stand-ins below are this file's only: see tests/unit/module_sandbox.py.
+_SANDBOX = ModuleSandbox()
+_SANDBOX.open()
 _ensure_favorites_mocks()
 
 
@@ -231,6 +236,8 @@ FavoritesController = favorites_controller.FavoritesController
 favorites_spatial_helpers = sys.modules[
     "_fm_test_ui_shim.ui.controllers.favorites_spatial_helpers"
 ]
+_SANDBOX.close()
+_stand_ins_during_tests = _SANDBOX.fixture()
 
 
 # ---------------------------------------------------------------------------

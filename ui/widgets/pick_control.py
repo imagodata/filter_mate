@@ -47,7 +47,7 @@ _KEY = Qt.ItemDataRole.UserRole
 ARROWS = {False: "/mActionArrowLeft.svg", True: "/mActionArrowRight.svg"}
 # What the spatial filter says of an expression that does not select (ui/widgets/spatial_row.py), translated there
 NOT_A_SELECTION = ("Not read as a selection: the filter is skipped. Write a comparison, such as "
-                   "starts_with(\"name\", 'A') = true.")
+                   "regexp_match(\"name\", '^A').")
 # What the panel says of a layer it does not read (ui/controllers/widgets_driver.py), translated there
 TOO_MANY = "This layer has too many features to list them."
 WATCHED = "fm_pick_watched"  # a widget of the picker whose gestures are heard already

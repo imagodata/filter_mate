@@ -15,6 +15,10 @@ from __future__ import annotations
 import json
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
+try:
+    from ...filtermate_core.filter.expression_combiner import closable
+except ImportError:  # standalone evaluation imports core/ as its root, unit tests the repository root
+    from filtermate_core.filter.expression_combiner import closable
 from . import kinds, spatial
 from .choosers import PICK
 from .map_choice import MAP_CHOICE
@@ -64,7 +68,7 @@ def condition(row: Dict[str, Any], rows: Optional[Sequence[Dict[str, Any]]], quo
             return ""
         if written and written not in parts:
             parts.append(written)
-    return parts[0] if len(parts) == 1 else " AND ".join(f"({part})" for part in parts)
+    return parts[0] if len(parts) == 1 else " AND ".join(f"({closable(part)})" for part in parts)
 
 
 def read(row: Dict[str, Any], rows: Optional[Sequence[Dict[str, Any]]], quote_field: Quote = json.dumps,

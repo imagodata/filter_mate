@@ -88,7 +88,7 @@ from ...core.agent.messages import (
 from ...core.agent.cloud_usage import WARNED
 from ...core.agent.providers import create_provider
 from ...adapters.agent.settings import (
-    account_state, account_units, effort_choices, models_offered, output_limit, read_effort, sales_are_closed, write_effort,
+    account_state, account_units, effort_choices, models_offered, offers_are_full, output_limit, read_effort, sales_are_closed, write_effort,
 )
 from ...core.agent.providers.base import without_credentials
 from ...core.agent.providers.filtermate_cloud import MAX_IMAGE_CHARS
@@ -137,7 +137,7 @@ from . import agent_card_texts as card_texts
 from . import agent_skill_names
 from ...adapters.agent import card_facts, layer_names
 from ...adapters.agent.call_checks import CallChecks
-from .agent_error_texts import ACCOUNT_TAB, CONNECT_TAB, MODEL_TAB, RETRY, SETTINGS, error_words, retry_words
+from .agent_error_texts import ACCOUNT_TAB, CONNECT_TAB, MODEL_TAB, NEW, RETRY, SETTINGS, error_words, missing_words, retry_words
 from .agent_cloud_cost import CloudCost
 from .agent_look import LookTurn
 from .history_tips import button_tip
@@ -348,12 +348,6 @@ def _own_skills() -> tuple:
     return tuple(sorted(skills.fingerprint(skill) for skill in skills.EXTRA.values()))
 
 
-def _consent_words() -> str:
-    """What is missing before a request can go: the account may be connected already (one that is not is said by
-    ``_build_engine``)."""
-    return _tr("Agree to send your data to FilterMate Cloud to use the agent.")
-
-
 class AgentChatController(QObject):
     """One panel and its conversation. Also the listener of the conversation."""
 
@@ -401,6 +395,7 @@ class AgentChatController(QObject):
                                         rules=load_settings().rules)
         self._policy.standing = self._standing_of(load_settings())  # the chat only: recipes read none
         self._policy.agent_script = _agent_script  # each run of a script the agent wrote is asked
+        self._policy.replaces_file = self._replaces_file  # and each export over a file it did not write
         # Code is read in a dialog of its own; a test that answers the questions gets it in the text.
         self._ask_code = ((lambda title, text, code: ask_code(parent_widget, title, text, code)) if ask_user is None
                           else (lambda title, text, code: ask_user(title, text + "\n\n" + code)))
@@ -693,7 +688,8 @@ class AgentChatController(QObject):
                 self._header_label.setText(destination if values.ready else "")
             except RuntimeError:  # the header is gone with its dock
                 self._header_label = None
-        self.panel.set_ready(values.ready, "" if self._header_label is not None else destination)
+        self.panel.set_ready(values.ready, "" if self._header_label is not None else destination,
+                             missing_words(values) if values.has_key else "")
         self.panel.set_by_hand(self._panels() is not None)
         self.panel.set_effort_options(effort_choices(values) if values.ready else (), read_effort(values))
         self._show_units(values)
@@ -1573,7 +1569,7 @@ class AgentChatController(QObject):
             # Another address given in the settings the request opened: the request is the user's to send there
             self.panel.input.setText(text)
             self._say(_tr("The request is back in the line below: send it again when you are ready."))
-        return False, _consent_words() if same_address and not values.has_consent else ""
+        return False, missing_words(values) if same_address and not values.has_consent else ""
 
     def show_tour(self) -> bool:
         """How FilterMate works: the AGENT section opened, and the tour told in its thread (welcome_tour.py), with
@@ -2103,6 +2099,12 @@ class AgentChatController(QObject):
             lines.append(line)
         return _tr("The agent wants to turn these on:\n{}\n\nDo you agree?").format("\n".join(lines))
 
+    def _turn_off_question(self, source_ids) -> str:
+        """The sources the agent would untick, by their titles."""
+        titles = {source.id: source.title for source in self._options_sources(load_settings())}
+        return _tr("The agent wants to turn these off:\n{}\n\nDo you agree?").format("\n".join(
+            f"• {one_line(titles.get(source_id, source_id), 100)}" for source_id in source_ids))
+
     def _apply_pending_options(self) -> None:
         """The changes the agent made during the request that ended, over the settings as they are now."""
         pending, self._pending_options = self._pending_options, []
@@ -2166,8 +2168,6 @@ class AgentChatController(QObject):
         if for_chat and not _holds_web_service_layers():
             # Nothing to copy: it would only weigh on every request of the chat. A recipe always has it.
             left_out.add(COPY_TOOL)
-        if for_chat:
-            self._copy_offered = COPY_TOOL not in left_out  # else offered once a web service layer comes in
         if not databases or not for_chat:
             left_out.update((LIST_TABLES, ADD_TABLE))
         # the tools a setting brings after the others (lot 4 of the token diet: the start stays alike for the cache)
@@ -2951,9 +2951,12 @@ class AgentChatController(QObject):
 
     def _module_tool(self, name, arguments, share_values=True):
         from ...adapters.agent.modules_tools import ModuleTools
+        made = self._request_panel.get("made")
         answer = ModuleTools(self._parent_widget, self._protection, self._request_panel, _split_words).run(
             name, arguments, share_values)
-        if name == "create_module":  # a plan still on its card is being built: its Build would make it twice
+        # A plan still on its card is being built, by create_widget alone too: its Build would make it twice. A widget
+        # added to a panel that was there builds none of it.
+        if name == "create_module" or self._request_panel.get("made") != made:
             from . import agent_panels
             agent_panels.close_plans(self)
         return answer
@@ -3333,6 +3336,7 @@ class AgentChatController(QObject):
         reviewed_rules = dict(values.rules)
         policy = PermissionPolicy(level, protector=self._protection, rules=reviewed_rules)
         policy.agent_script = _agent_script  # a step that runs a script the agent wrote is asked at each run
+        policy.replaces_file = self._replaces_file  # and one that exports over a file the agent did not write
         if not title:
             title = (_tr("Live recipe: {} (its source was saved)") if live else _tr("Recipe: {}")).format(recipe["name"])
         steps = recipe["steps"]
@@ -3692,13 +3696,13 @@ class AgentChatController(QObject):
         values = load_settings()
         if not values.has_consent or not values.model:
             if getattr(self, "_settings_open", False):  # a request that comes while they are open: never a second box
-                self._say(_consent_words())
+                self._say(missing_words(values))
                 return None
             if not self._settings_dialog():  # asked by the request being sent: not refused as open_settings is
                 return None
             values = load_settings()
             if not values.has_consent or not values.model:
-                self._say(_consent_words(), offer_settings=True)
+                self._say(missing_words(values), offer_settings=True)
                 return None
         try:
             # Only the session opened on this server
@@ -3717,6 +3721,9 @@ class AgentChatController(QObject):
                 self._say(str(exc), error=True, offer_settings=ACCOUNT_TAB)
             return None
         tools, handlers, active = self.tools_and_handlers(values)
+        # What this conversation starts with, else offered once a web service layer comes in. Not said by
+        # tools_and_handlers, that the list of « / » reads too: the conversation in hand gains nothing there.
+        self._copy_offered = any(tool.name == COPY_TOOL for tool in tools)
         self._opens_web = getattr(self, "_last_opens_web", False)  # what the checks before a question read (adapters/agent/call_checks.py)
         offered = [tool.name for tool in tools]  # before the families: a tool a skill brings later is offered too
         # Nothing connects here: a connector the user ticked is an entry of load_skill, connected when the model
@@ -4030,6 +4037,7 @@ class AgentChatController(QObject):
             self._conversation_id = identifier
             self._save_transcript()
         self._policy.forget()  # another conversation, or another project: what was allowed is asked again
+        self._outputs.written.clear()  # and the files written before are no longer those of this conversation
         # What came before was said to another account or model, or under other settings: the next one is not told.
         self._recap_from = len(self._transcript)
         self.panel.clear_thread()
@@ -5373,17 +5381,38 @@ class AgentChatController(QObject):
     # The layers the title of a filter names (``_describe``), by tool: told there, so not again in the detail.
     _TITLE_LAYERS = {"cross_filter": ("source_layer", "target_layers"), "geometry_filter": ("target_layers",),
                      "apply_filter": ("layer_name",), "point_cloud_filter": ("layers",), "clear_filters": ("layers",)}
+    # The arguments the title and the detail of a tool tell (``_describe``, ``_run_detail``), where the detail does not
+    # tell them all: the question writes the others after it.
+    _DETAIL_TELLS = {"set_layer_style": ("layer", "mode", "field", "ramp", "classes", "color", "blend", "opacity"),
+                     "set_labels": ("layer", "field"), "create_layout": ("name", "title", "page", "orientation"),
+                     "export_layout": ("name", "format", "dpi", "subfolder")}
     # The shortest cut of a title among the questions (confirm_many, confirm_each): a longer title loses its end.
     _TITLE_SHOWN = 160
     _OPERATORS = COMBINE_OPERATORS
 
     def _call_detail(self, call: ToolCallPart) -> str:
         """What a call does beyond its title, on one line, for the question that asks the user about it: what is
-        written for its tool (``_run_detail``), else its arguments in words (``_call_words``)."""
-        detail = one_line(self._run_detail(call), 300) or one_line(self._call_words(call), 300)
+        written for its tool (``_run_detail``) then what that leaves out, else its arguments in words
+        (``_call_words``). Never cut: the user approves what the question shows, and the end of an expression counts as
+        much as its start."""
+        detail = self._run_detail(call).strip()
+        if not detail:
+            detail = self._call_words(call)
+        elif call.name in self._DETAIL_TELLS:
+            detail = WORDS_SEPARATOR.join([detail, *named_arguments(
+                layer_names.named(call.arguments, call.name), self._DETAIL_TELLS[call.name], _tr("Yes"), _tr("No"))])
         if call.name == "add_service_layer" and (preview := self._source_confirmation_text(call)):
-            detail = one_line(f"{preview}{WORDS_SEPARATOR}{detail}", 300)
-        return detail
+            detail = f"{preview}{WORDS_SEPARATOR}{detail}"
+        if call.name == "export_layers" and (replaced := self._replaced_words(call)):
+            detail = f"{detail}{WORDS_SEPARATOR}{replaced}"
+        return one_line(detail, len(detail))
+
+    def _replaced_words(self, call: ToolCallPart) -> str:
+        """The files an export of layers replaces, "" when it replaces none for sure (its own question says that)."""
+        facts = card_facts.export_layers_facts(call.arguments, self._schema_of(call), self._export_root_now())
+        if facts["zipped"] or (facts["predicted"] and not facts["existing"]):
+            return ""
+        return card_texts.replaced_words(facts["existing"], facts["predicted"], facts["zipped"])
 
     def _call_words(self, call: ToolCallPart) -> str:
         """The arguments of a call in words, never as JSON (2026-11-29: the card of a cross filter read
@@ -5480,8 +5509,9 @@ class AgentChatController(QObject):
         if call.name == "update_features" and isinstance(call.arguments, dict):
             changes = dict(call.arguments.get("values") or {}, **(call.arguments.get("formulas") or {}))
             where = str(call.arguments.get("expression") or "")
+            chosen = _tr("(selected features)") if call.arguments.get("selected_only") else ""
             return " · ".join(part for part in (", ".join(f"{name} = {value}" for name, value in changes.items()),
-                                                where) if part)
+                                                where, chosen) if part)
         if call.name in ("delete_features",) and isinstance(call.arguments, dict):
             return _tr("selection") if call.arguments.get("selected_only") and not call.arguments.get("expression") \
                 else ""
@@ -5606,18 +5636,19 @@ class AgentChatController(QObject):
 
     def _confirm_action(self, call: ToolCallPart) -> bool:
         title = _tr("FilterMate agent")
-        if call.name == TURN_ON_OPTIONS:
-            # What it would turn on, in words: nothing already on is asked; a call the tool refuses runs to say why.
-            from ...core.agent.agent_options import plan_on
+        if call.name in (TURN_ON_OPTIONS, TURN_OFF_OPTIONS):
+            # Nothing already on, or already off, is asked; a call the tool refuses runs to say why.
+            from ...core.agent.agent_options import plan_off, plan_on
             values = load_settings()
             try:
-                change, _answer = plan_on(self._options_sources(values), values.enabled_sources,
-                                          call.arguments.get("sources") or [])
+                change, _answer = (plan_on if call.name == TURN_ON_OPTIONS else plan_off)(
+                    self._options_sources(values), values.enabled_sources, call.arguments.get("sources") or [])
             except ValueError:
                 return True
-            if not change.sources_on:
+            if not (change.sources_on or change.sources_off):
                 return True
-            return bool(self._ask_user(title, self._turn_on_question(change)))
+            if change.sources_on:
+                return bool(self._ask_user(title, self._turn_on_question(change)))
         gate = connector_gate(call)
         if gate is not None:
             loader = self._connectors
@@ -5741,6 +5772,28 @@ class AgentChatController(QObject):
                 return one_line(f"{source.title} · {display_source(source.address)}", 300)
         return one_line(platform, 100)
 
+    def _osm_other_labels(self, named: str) -> List[str]:
+        """The other OpenStreetMap servers a request for ``named`` may be sent to when it cannot answer: those of
+        the sources ticked, in the order the tool asks them (``filtermate_api/agent_tools._other_osm_servers``), two
+        at most (``osm_features.MAX_FALLBACKS``)."""
+        named = named.strip().lower()
+        values = load_settings()
+        ticked = enabled(all_sources(custom_from_json(values.custom_sources)), values.enabled_sources)
+        names = {model_name(source).lower(): source.address for source in ticked if source.kind == KIND_OVERPASS}
+        try:  # a server allowed by the configuration file counts as ticked
+            for name, (kind, address) in parse_extra_domains(self._accessor().configured_domains()).items():
+                if kind == KIND_OVERPASS:
+                    names.setdefault(name.lower(), address)
+        except Exception:  # the question is asked all the same
+            logger.debug("Agent: configured OpenStreetMap servers not read", exc_info=True)
+        asked = {names[named]} if named in names else set()
+        others = []
+        for name in sorted(names):
+            if name != named and names[name] not in asked:
+                asked.add(names[name])
+                others.append(self._osm_label(name))
+        return others[:2]
+
     @staticmethod
     def _previous_copy_line(layer) -> str:
         """What the copy to replace was (its date, features or image, its size on disk): the cost of the new one."""
@@ -5813,6 +5866,13 @@ class AgentChatController(QObject):
         from ...filtermate_api.config import configured_export_root
         return configured_export_root()
 
+    def _replaces_file(self, arguments) -> bool:
+        """Whether an export of layers would write over a file the agent did not write in this conversation. True too
+        when no export folder is chosen yet: what the folder holds is not known."""
+        spec = (getattr(self, "_tools", None) or {}).get("export_layers")
+        files = card_facts.replaced_files(arguments, getattr(spec, "input_schema", None), self._export_root_now())
+        return files is None or not all(self._outputs.wrote(path) for path in files)
+
     def _add_layer_kind(self, call: ToolCallPart) -> str:
         """Where an ``add_layer`` leads: a file of this computer, an address on the host of a source ticked, or any
         other address."""
@@ -5881,6 +5941,8 @@ class AgentChatController(QObject):
             return card_texts.export_undo()
         if call.name == "export_layout":
             return card_texts.export_layout_undo()
+        if call.name == TURN_OFF_OPTIONS:  # a setting of the agent, kept beyond the project
+            return _tr("⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).")
         policy = getattr(self, "_policy", None)
         if policy is not None and policy.runs_agent_script(call.name, call.arguments):
             return _tr("⚠ Undo removes the layers it made, not what the code of the script did.")
@@ -6031,7 +6093,8 @@ class AgentChatController(QObject):
         if bbox:
             lines.append(_service_request_area_text(bbox))
         if service and arguments.get("filter"):
-            lines.append(_tr("Service filter · {}").format(one_line(arguments["filter"], 300)))
+            said = str(arguments["filter"])
+            lines.append(_tr("Service filter · {}").format(one_line(said, len(said))))
         return "\n".join(lines + comparison)
 
     @staticmethod
@@ -6098,6 +6161,9 @@ class AgentChatController(QObject):
             else:
                 shown = "{}\n{}".format(self._osm_tags(call.arguments),
                                         self._osm_label(str(call.arguments.get("platform", OVERPASS_SERVERS[0].id))))
+                if others := self._osm_other_labels(str(call.arguments.get("platform", OVERPASS_SERVERS[0].id))):
+                    shown = "{}\n{}".format(shown, _tr("If it cannot answer, the same request goes to: {}").format(
+                        "; ".join(others)))
             if bbox := card_facts.work_area_bounds(call.arguments):
                 shown = f"{shown}\n{_service_request_area_text(bbox, raster=call.name != OSM_TOOL)}"
             text = _tr("The agent wants to add this layer to the project:\n{}\n\nA remote source is read from its "
@@ -6114,7 +6180,7 @@ class AgentChatController(QObject):
                 chosen = (chosen + " " if chosen else "") + _tr("(selected features)")
             text = _tr("The agent wants to delete features of this layer:\n{}\n{}\n\nThey stay in the edit buffer "
                        "until you save the layer edits, and undoing the turn brings them back. Do you agree?").format(
-                one_line(str(said.get("layer", "")), 100), one_line(chosen, 300))
+                one_line(str(said.get("layer", "")), 100), one_line(chosen, len(chosen)))
             matching = card_facts.matching_count(call.arguments)
             if matching is not None:
                 text = text.replace("\n\n", "\n" + card_texts.matching_features(matching) + "\n\n", 1)
@@ -6123,13 +6189,17 @@ class AgentChatController(QObject):
             text = card_texts.remove_layers_body(layers, memory, unsaved)
         elif call.name in ("change_settings", "apply_settings_profile"):
             text = self._settings_text(call)
+        elif call.name == TURN_OFF_OPTIONS:
+            text = self._turn_off_question(call.arguments.get("sources") or [])
         elif call.name == "export_layers":
             facts = card_facts.export_layers_facts(call.arguments, self._schema_of(call), self._export_root_now())
+            replaced = card_texts.replaced_words(facts["existing"], facts["predicted"], facts["zipped"])
+            if self._policy.replaces_file_of_user(call.name, call.arguments):  # why its card offers Yes and No alone
+                replaced += " " + _tr("Replacing a file the agent did not write is asked each time.")
             text = card_texts.export_layers_body(
                 layers, card_texts.export_folder_text(facts["folder"], facts["subfolder"]),
                 card_texts.export_format_words(facts["vector"], facts["raster"], facts["cloud"], facts["package"],
-                                               facts["single"], facts["styles"]),
-                card_texts.replaced_words(facts["existing"], facts["predicted"], facts["zipped"]))
+                                               facts["single"], facts["styles"]), replaced)
         else:  # a change the level of autonomy shows first, or a tool added since these texts were written
             # The words of the question hold a line for the detail: none is left empty when the title says it all.
             text = _tr("The agent wants to do this:\n{}\n{}\n\nDo you agree?").format(
@@ -6283,9 +6353,9 @@ class AgentChatController(QObject):
             self.panel.clear_steps()
             self._refresh_history()
             return
-        if not dropped:
+        if not dropped or outcome.kept_steps:
             # The failed/stopped exchange may have ended before it could send these corrections. Keep them
-            # visible and paused; a dropped exchange gives back the combined request below instead.
+            # visible and paused; a dropped exchange gives back the combined request below instead, unless it did steps.
             for text in reversed(outcome.pending_messages):
                 self.panel.restore_queued(text, self._request_posture)
         steps = recipe_steps(self._request_calls, self._tools)
@@ -6329,6 +6399,15 @@ class AgentChatController(QObject):
             elif known:  # sent again whole, the request would do those steps twice: the agent knows where it stopped
                 detail = _tr("The request stopped midway. Steps already done, which stay in place (Undo takes "
                              "them back): {}. Ask the agent to go on when you are ready.").format(undone)
+            elif kept and outcome.error.about_content:
+                # Sent again whole, it would do those steps twice, and the agent no longer knows of them: it does not
+                # come back to the line, the user writes what is left (27/12/2026). A skill saved from its form stays
+                # too, and is no step Undo takes back.
+                detail = " ".join(part for part in (
+                    _tr("Stopped. The skill you saved stays.") if skill_saved else "",
+                    _tr("The {} steps before stay, and can be undone.").format(undone) if undone else "",
+                    words.advice if fix else "",
+                    _tr("The agent has forgotten this request: ask only for what is left to do.")) if part)
             else:
                 returned = self._give_back_request()
                 if returned:  # sent again with Enter, it is the same one, as with « Send it again »
@@ -6347,14 +6426,16 @@ class AgentChatController(QObject):
             # The card sends the returned request again (S5): one click, no copy back and forth with the line.
             retry = _tr("Go on with what is left of the request.") if known else self._last_request
             can_retry = words.action == RETRY and not fix and (not kept or known)
-            action = (_tr("Continue") if known else _tr("Send it again")) if can_retry else ""
+            anew = words.action == NEW and not fix
+            action = QCoreApplication.translate("AgentPanel", "Start a new conversation") if anew else (
+                _tr("Continue") if known else _tr("Send it again")) if can_retry else ""
             request, generation, posture = self._memory_request, self._memory_generation, self._request_posture
             selected, rules = self._posture, getattr(self, "_request_rules", ())
             # Sending again may work, and where to act is a click away: both in the card.
             second = words.settings_too and can_retry
             self.panel.show_error(message, detail, words.tab if fix else False, action,
                                   (lambda: self._retry_failed(retry, posture, request, generation, selected, rules))
-                                  if can_retry else None,
+                                  if can_retry else self.new_conversation if anew else None,
                                   QCoreApplication.translate("AgentPanel", "Open the settings") if second else "",
                                   (lambda: self.open_settings(tab=words.tab)) if second else None)
             # A request that failed must not fire the waiting one straight into the same failure (audit of
@@ -6779,7 +6860,8 @@ class AgentChatController(QObject):
         try:
             values = load_settings()
             return error_words(error, model=values.model, address=values.target,
-                               sales_closed=sales_are_closed(values.target), subscription=account_state(values))
+                               sales_closed=sales_are_closed(values.target), subscription=account_state(values),
+                               offers_full=offers_are_full(values.target))
         except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
             logger.exception("Agent: settings not read for the words of a failure")
             return error_words(error)

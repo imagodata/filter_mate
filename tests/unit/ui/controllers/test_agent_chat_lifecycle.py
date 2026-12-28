@@ -172,7 +172,8 @@ def ctrl_module(monkeypatch):
                  ".adapters.qgis.coverage_layers", ".filtermate_api", ".ui", ".ui.controllers", ".ui.widgets"):
         _module(monkeypatch, name)
     _module(monkeypatch, ".adapters.agent.settings", load_settings=lambda: SETTINGS, CLOUD_PRESET="filtermate_cloud",
-            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False, account_state=lambda values: '', output_limit=lambda values: None,
+            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False,
+            offers_are_full=lambda origin: False, account_state=lambda values: '', output_limit=lambda values: None,
             account_units=lambda values: (None, None), models_offered=lambda values, suggested: (list(suggested), []))
     _module(monkeypatch, '.adapters.agent.conversation_store', open_store=lambda: None)
     _module(monkeypatch, '.adapters.public_api.qgis_interface', chat_handlers=lambda schedule=None: {
@@ -1026,8 +1027,8 @@ def test_a_failure_after_steps_says_they_stay_and_keeps_the_request_out_of_the_l
     assert controller._last_request == "Go on with what is left of the request."
 
 
-@pytest.mark.parametrize("kind", ["auth", "quota", "bad_request"])
-def test_a_failure_after_steps_that_settings_or_a_refusal_make_vain_gives_the_request_back(ctrl_module, controller, kind):
+@pytest.mark.parametrize("kind", ["auth", "quota"])
+def test_a_failure_after_steps_that_settings_make_vain_gives_the_request_back(ctrl_module, controller, kind):
     _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
     controller.panel.input.text.return_value = ""
     controller._on_send("add the parks")
@@ -1036,9 +1037,33 @@ def test_a_failure_after_steps_that_settings_or_a_refusal_make_vain_gives_the_re
     detail = controller.panel.show_error.call_args[0][1]
     assert detail.startswith("The 1 steps before stay, and can be undone. The request is back in the line below")
     assert "stopped midway" not in detail and "ask for what is left" not in detail
-    assert ("fix the settings" in detail) is (kind != "bad_request")
-    # The settings, on the tab where it is put right; a refusal of the request itself has nothing there.
-    assert controller.panel.show_error.call_args[0][2] == ("cloud" if kind != "bad_request" else False)
+    assert "fix the settings" in detail
+    assert controller.panel.show_error.call_args[0][2] == "cloud"  # on the tab where it is put right
+    controller.panel.input.setText.assert_called_with("add the parks")
+
+
+@pytest.mark.parametrize("fields", [{}, {"status": 422, "code": "inference_refused"}, {"status": 400, "code": "invalid"}])
+def test_a_request_refused_for_what_it_holds_after_steps_does_not_come_back_whole(ctrl_module, controller, fields):
+    """27/12/2026: it came back in the line while its steps stay and the agent has forgotten it: Enter did them twice."""
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    transport.starts[0](_tool_turn(ctrl_module))
+    transport.starts[1](_failure(ctrl_module, "bad_request", **fields))
+    _title, detail, settings, action = controller.panel.show_error.call_args[0][:4]
+    assert detail == ("The 1 steps before stay, and can be undone. The agent has forgotten this request: ask only for "
+                      "what is left to do.")
+    assert settings is False and action == ""  # no « Send it again » either
+    controller.panel.input.setText.assert_not_called()
+    assert not controller._engine.session.messages
+
+
+def test_a_request_refused_for_what_it_holds_before_any_step_comes_back(ctrl_module, controller):
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    transport.starts[0](_failure(ctrl_module, "bad_request", status=422, code="inference_refused"))
+    assert "back in the line below" in controller.panel.show_error.call_args[0][1]
     controller.panel.input.setText.assert_called_with("add the parks")
 
 
@@ -1106,6 +1131,22 @@ def test_plans_are_not_advised_while_none_is_sold(ctrl_module, controller, monke
     controller._on_send("add the parks")
     transport.starts[0](_failure(ctrl_module, "quota", "trial_exhausted", status=402, code="trial_exhausted"))
     assert asked == [SETTINGS.target] and "closed for now" in controller.panel.show_error.call_args[0][1]
+    monkeypatch.setattr(ctrl_module, "offers_are_full", lambda origin: origin == SETTINGS.target)
+    controller._on_send("add the parks")
+    transport.starts[1](_failure(ctrl_module, "quota", "trial_exhausted", status=402, code="trial_exhausted"))
+    assert "The offers are full for now." in controller.panel.show_error.call_args[0][1]
+
+
+def test_a_text_the_service_does_not_know_offers_a_new_conversation(ctrl_module, controller):
+    """It may be one this conversation read (a skill), and goes with each of its requests: « Send it again » would not
+    pass, and nothing was offered (review of 28/12/2026)."""
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    transport.starts[0](_failure(ctrl_module, "bad_request", "x", status=422, code="agent_text_unknown"))
+    _title, detail, settings, action, callback, second, _on_second = controller.panel.show_error.call_args[0]
+    assert (settings, action, second) == (False, "Start a new conversation", "")
+    assert callback == controller.new_conversation and "The request is back in the line below." in detail
 
 
 def _cut_turn(ctrl_module, *parts, written=0):
@@ -1577,6 +1618,119 @@ def test_a_question_tells_a_filter_in_words_not_in_json(ctrl_module, controller)
     long = call("5", "apply_filter", {"layer_name": "roads", "operator": "AND NOT",
                                       "expression": '"id" IN (' + ", ".join(str(n) for n in range(200)) + ")"})
     assert "Combine with the existing filter (AND NOT)" in controller._call_detail(long)
+
+
+def test_a_question_shows_an_expression_to_its_end(ctrl_module, controller, monkeypatch):  # noqa: F811
+    """27/12/2026: each detail was cut at 300 characters: what the end of an expression keeps was approved unseen."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    long = '"id" IN (' + ", ".join(str(number) for number in range(2000)) + ") OR true"
+    calls = [call("1", "apply_filter", {"layer_name": "roads", "expression": long}),
+             call("2", "update_features", {"layer": "roads", "values": {"a": 1}, "expression": long})]
+    asked = []
+    controller._ask_user = lambda title, text: asked.append(text) or True
+    assert controller.confirm_many(calls) is True and asked[0].count(long) == 2
+    monkeypatch.setattr(controller, "chat_busy", lambda: True)
+    monkeypatch.setattr(controller, "_agent_shown", lambda: True)
+    controller._card_questions = True
+    controller.confirm_each(calls)
+    questions = controller.panel.add_question_card.call_args[0][1]
+    assert [long in question.options[0].description for question in questions] == [True, True]
+    alone = controller._confirm_text(call("3", "delete_features", {"layer": "roads", "expression": long}))
+    assert long in alone and long in controller._confirm_text(calls[0])
+
+
+def test_the_exports_asked_together_name_the_files_they_replace(ctrl_module, controller, monkeypatch):  # noqa: F811
+    """In Auto it is why they are asked (a file the agent did not write)."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    facts = {"zipped": False, "predicted": True, "existing": ["roads.gpkg"]}
+    monkeypatch.setattr(ctrl_module.card_facts, "export_layers_facts", lambda *_args: facts)
+    export = call("1", "export_layers", {"layers": ["roads"]})
+    assert controller._call_detail(export).endswith("These files are replaced: roads.gpkg")
+    facts["existing"] = []
+    assert "replaced" not in controller._call_detail(export)
+    facts["predicted"] = False
+    assert "A file of the same name already in this folder is replaced." in controller._call_detail(export)
+
+
+def test_auto_asks_an_export_over_a_file_it_did_not_write(ctrl_module, controller, monkeypatch):  # noqa: F811
+    found, wrote = [], set()
+    monkeypatch.setattr(ctrl_module.card_facts, "replaced_files", lambda arguments, schema, root: found[0])
+    controller._outputs = types.SimpleNamespace(wrote=lambda path: path in wrote)
+    for files, asked in (([], False), (["/x/a.gpkg"], True), (None, True)):  # None: no export folder chosen yet
+        found[:] = [files]
+        assert controller._policy.replaces_file({"layers": ["a"]}) is asked
+    found[:] = [["/x/a.gpkg", "/x/a.qml"]]
+    wrote.add("/x/a.gpkg")
+    assert controller._policy.replaces_file({}) is True  # the style file is of the user
+    wrote.add("/x/a.qml")
+    assert controller._policy.replaces_file({}) is False
+
+
+def test_the_card_of_an_export_over_a_file_of_the_user_says_it_is_asked_each_time(
+        ctrl_module, controller, monkeypatch):  # noqa: F811
+    """28/12/2026: « Always allow » and « for this conversation » given for the exports replaced a file unasked."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    monkeypatch.setattr(ctrl_module.card_facts, "export_layers_facts", lambda *_args: {
+        "folder": "/x", "subfolder": "export", "zipped": False, "predicted": True, "existing": ["roads.gpkg"],
+        "vector": "GPKG", "raster": None, "cloud": None, "package": "", "single": "", "styles": ""})
+    monkeypatch.setattr(ctrl_module.card_facts, "replaced_files", lambda *_args: ["/x/roads.gpkg"])
+    ours = []
+    controller._outputs = types.SimpleNamespace(wrote=lambda path: path in ours)
+    export = call("1", "export_layers", {"layers": ["roads"]})
+    controller._tools = {tool.name: tool for tool in sys.modules[f"{_PKG}.core.agent.tool_catalog"].chat_tools()}
+    said = "These files are replaced: roads.gpkg Replacing a file the agent did not write is asked each time."
+    assert said in controller._confirm_text(export)
+    assert controller._card_options(export) == []  # Yes or No, nothing wider
+    ours.append("/x/roads.gpkg")
+    assert "asked each time" not in controller._confirm_text(export)
+    assert controller._card_options(export) != []
+
+
+def test_a_recipe_asks_each_step_that_replaces_a_file_of_the_user(ctrl_module, controller, monkeypatch):  # noqa: F811
+    """« Always allow » runs the steps of a live recipe too: a step over a file of the user is asked all the same."""
+    ran, asked = [], []
+    _recipe_tools(monkeypatch, controller, ran, names=("export_layers",))
+    monkeypatch.setattr(SETTINGS, "rules", {"export_layers": "allow"})
+    monkeypatch.setattr(ctrl_module.card_facts, "replaced_files",
+                        lambda arguments, *_args: ["/x/a.gpkg"] if arguments["layers"] == ["A"] else [])
+    controller._outputs = types.SimpleNamespace(wrote=lambda path: False, from_result=lambda *_args, **_kwargs: None)
+    controller._ask_user = lambda title, text: asked.append(text) or False
+    ctrl_module._test_recipes.recipes = [{"id": "r1", "name": "R", "request": "", "steps": [
+        {"tool": "export_layers", "arguments": {"layers": [name]}, "label": name} for name in ("B", "A")]}]
+    controller.run_recipe("r1")
+    assert ran == ["export_layers"] and len(asked) == 1  # B ran, allowed; A was refused by the user
+
+
+def test_what_a_question_lists_says_the_selection_and_what_the_detail_leaves_out(controller):
+    """28/12/2026: « a = 1 » was approved without a word of the features it is for, a style without its unit."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    edit = {"layer": "roads", "values": {"a": 1}}
+    assert controller._call_detail(call("1", "update_features", dict(edit, selected_only=True))) \
+        == "a = 1 · (selected features)"
+    assert controller._call_detail(call("2", "update_features", edit)) == "a = 1"
+    for name, arguments, told, left in (
+            ("set_layer_style", {"layer": "roads", "mode": "single", "color": "#f00", "width": 3}, "single · #f00", "width 3"),
+            ("set_labels", {"layer": "roads", "field": "name", "size": 9}, "name", "size 9"),
+            ("create_layout", {"name": "Plan", "page": "A3", "layers": ["roads"]}, "A3", "layers roads"),
+            ("export_layout", {"name": "Plan", "format": "PDF", "atlas": True}, "PDF", "atlas Yes")):
+        assert controller._call_detail(call("3", name, arguments)) == f"{told} · {left}", name
+
+
+def test_turning_a_source_off_is_asked_and_says_undo_leaves_it_off(ctrl_module, controller, monkeypatch):  # noqa: F811
+    """28/12/2026: it ran in Act without a question, its card said « Undoable », and Undo left the source off."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    monkeypatch.setattr(ctrl_module, "load_settings",
+                        lambda: types.SimpleNamespace(**dict(vars(SETTINGS), enabled_sources=["datagouv"])))
+    monkeypatch.setattr(ctrl_module, "qgis_databases", lambda: [])
+    asked = []
+    controller._ask_user = lambda title, text: asked.append(text) or False
+    off = call("1", "turn_off_agent_options", {"sources": ["datagouv"]})
+    assert controller._confirm_action(off) is False
+    assert asked[0].startswith("The agent wants to turn these off:\n• data.gouv.fr")
+    assert controller._reversibility_text(off).startswith("⚠ Undo does not take it back")
+    assert controller._reversibility_text(off) in asked[0] and "Undoable" not in asked[0]
+    assert controller._confirm_action(call("2", "turn_off_agent_options", {"sources": ["osm_tiles"]})) is True
+    assert len(asked) == 1  # off already: nothing to ask
 
 
 def test_a_title_cut_short_does_not_hide_the_source_of_a_filter(ctrl_module, dock):
@@ -2598,6 +2752,7 @@ class _Look:
 
         monkeypatch.setattr(settings, "provider_config", provider_config)
         self.account = _load(monkeypatch, "adapters.agent.cloud_account", "adapters/agent/cloud_account.py")
+        monkeypatch.setattr(self.account, "QTimer", types.SimpleNamespace(singleShot=lambda ms, step: step()))
         self.asked, self.waiting, self.sent = [], lambda: None, []
         self.answer = types.SimpleNamespace(status=200, content=json.dumps(
             {"token_type": "Bearer", "expires_in": 300, "access_token": "a new session", "refresh_token": "r2"}))
@@ -2956,6 +3111,20 @@ def test_the_gauge_does_not_wait_for_the_agreement_to_send(ctrl_module, controll
     assert controller._cloud_cost.stopped == 0
 
 
+@pytest.mark.parametrize("has_key, has_consent, model, lacks", [
+    (True, False, "m", "Agree to send your data to FilterMate Cloud to use the agent."), (True, True, "m", ""),
+    (True, True, "", "Choose a model in the agent settings to use the agent."), (False, False, "", ""), (False, True, "m", "")])
+def test_the_panel_is_told_what_is_missing_once_the_account_is_there(ctrl_module, controller, monkeypatch, has_key,
+                                                                     has_consent, model, lacks):
+    ready = has_key and has_consent and bool(model)
+    monkeypatch.setattr(ctrl_module, "load_settings", lambda: types.SimpleNamespace(**dict(
+        vars(SETTINGS), ready=ready, has_key=has_key, has_consent=has_consent, model=model)))
+    controller._cloud_cost = _Costs()
+    controller._refresh_ready()
+    _ready, _destination, told = controller.panel.set_ready.call_args[0]
+    assert (_ready, told) == (ready, lacks)
+
+
 def test_nothing_is_read_once_the_plugin_unloads(controller):
     controller._cloud_cost = _Costs()
     controller.shutdown()
@@ -2995,3 +3164,21 @@ def test_the_request_lists_the_panels_in_the_order_of_their_tabs(controller, mon
     sent = controller._project_context(full=True)
     assert 0 < sent.index("Roads") < sent.index("Zones")
     shown.assert_called_once_with(controller._parent_widget, panels)
+
+
+def test_the_card_of_openstreetmap_names_the_other_servers_the_request_may_go_to(ctrl_module, controller,  # noqa: F811
+                                                                                 monkeypatch):
+    """The tool sends the same request to the other servers ticked when the one named cannot answer: the question
+    says so, and names no server that is not ticked."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    asked = call("1", "add_osm_features", {"platform": "overpass_fr", "tags": [{"key": "building"}]})
+    values = types.SimpleNamespace(enabled_sources=("overpass_fr",), custom_sources="[]")
+    monkeypatch.setattr(ctrl_module, "load_settings", lambda: values)
+    monkeypatch.setattr(controller, "_accessor", lambda: types.SimpleNamespace(configured_domains=lambda: ""))
+    monkeypatch.setattr(ctrl_module.card_facts, "work_area_bounds", lambda arguments: None)  # no layer of QGIS here
+    alone = controller._confirm_text(asked)
+    assert "OpenStreetMap: building" in alone and "same request" not in alone and "overpass-api.de" not in alone
+    values.enabled_sources = ("overpass_fr", "overpass_de")
+    said = controller._confirm_text(asked)
+    assert "same request goes to: OpenStreetMap, Overpass (overpass-api.de)" in said
+    assert controller._osm_other_labels("overpass_de") == [controller._osm_label("overpass_fr")]

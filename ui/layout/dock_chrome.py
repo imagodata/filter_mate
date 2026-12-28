@@ -206,6 +206,7 @@ TOP_KEYS = KeysView("top")  # the sections of the upper stack, in their usual or
 BOTTOM_KEYS = KeysView("bottom")  # those of the lower stack (the pages of the tool box)
 TOP_ORDER_KEY = "FilterMate/sections/top_order"  # the order the chips of each rail were dragged into
 BOTTOM_ORDER_KEY = "FilterMate/sections/bottom_order"
+ORDER_KEYS = {"top": TOP_ORDER_KEY, "bottom": BOTTOM_ORDER_KEY}
 
 
 # APP.DOCKWIDGET.SECTION_HEADERS, how the sections are listed: one row of tabs, a tab for each duo of panels (the
@@ -235,6 +236,33 @@ def _saved_order(key: str) -> Any:
         return QSettings().value(key, "")
     except Exception:
         return ""
+
+
+def saved_orders() -> dict:
+    """What the profile holds of the order of the sections of FilterMate, by stack, as it is written there."""
+    return {stack: _saved_order(key) for stack, key in ORDER_KEYS.items()}
+
+
+def save_order(stack: str, order: str) -> None:
+    try:
+        from qgis.PyQt.QtCore import QSettings
+        QSettings().setValue(ORDER_KEYS[stack], order)
+    except Exception:  # nosec B110 - a convenience: the usual order next time
+        pass
+
+
+def kept_order(stack: str) -> list:
+    """The order the profile keeps for the sections of FilterMate of that stack, the usual one when their chips were
+    never dragged: that of a project without a layout of its own. One that is not named there (AGENT, turned off the day
+    it was written) is where it usually is, not last."""
+    from ..widgets.section_rail import named_order
+    usual = [key for key in (TOP_KEYS if stack == "top" else BOTTOM_KEYS) if not REGISTRY.get(key).custom]
+    order = named_order(_saved_order(ORDER_KEYS[stack]), usual)
+    for index, key in enumerate(usual):
+        if key not in order:
+            following = [name for name in usual[index + 1:] if name in order]
+            order.insert(order.index(following[0]) if following else len(order), key)
+    return order
 
 
 def _default_share() -> float:
@@ -928,17 +956,20 @@ class DockSections(QObject):
         return self.bottom_key()
 
     def _save_orders(self) -> None:
-        """The order the user dragged the chips into, for this session and the next ones."""
+        """The order the user dragged the chips into, for this session and the next ones: in the layout of this project,
+        and in the profile, which the projects without a layout of their own follow, when the sections of FilterMate
+        changed places (the tab of a custom panel dragged gives no order of this project to the others)."""
+        from ..widgets.section_rail import format_order
         editor = getattr(self._dock, "_fm_layout_editor", None)
+        before = getattr(editor, "native_order", None)
+        for stack, rail in (("top", self.top_rail), ("bottom", self.bottom_rail)):
+            order = [key for key in rail.sections() if not REGISTRY.get(key).custom]
+            if not callable(before) or order != before(stack):
+                save_order(stack, format_order(order))
         if editor is not None:
             editor.sections_changed()
             return
         try:
-            from qgis.PyQt.QtCore import QSettings
-            from ..widgets.section_rail import format_order
-            settings = QSettings()
-            settings.setValue(TOP_ORDER_KEY, format_order(key for key in self.top_rail.sections() if not REGISTRY.get(key).custom))
-            settings.setValue(BOTTOM_ORDER_KEY, format_order(key for key in self.bottom_rail.sections() if not REGISTRY.get(key).custom))
             if self.on_reordered is not None:
                 self.on_reordered(self.top_rail.sections() + self.bottom_rail.sections())
         except Exception:  # nosec B110 - a convenience: the usual order next time
@@ -1003,13 +1034,12 @@ class DockSections(QObject):
                 self._wrap_top(section.key, page)
             self._lay_top()
             page.hide()
-            rail, keys, settings_key = self.top_rail, TOP_KEYS, TOP_ORDER_KEY
+            rail, keys = self.top_rail, TOP_KEYS
         else:
             self._toolbox.addItem(page, section.title)
-            rail, keys, settings_key = self.bottom_rail, BOTTOM_KEYS, BOTTOM_ORDER_KEY
-        from ..widgets.section_rail import parse_order
+            rail, keys = self.bottom_rail, BOTTOM_KEYS
         # A saved workstation order only applies to the plugin's own sections.
-        order = parse_order(_saved_order(settings_key), [key for key in keys if not REGISTRY.get(key).custom])
+        order = kept_order(section.stack)
         order += [key for key in rail.sections() if REGISTRY.get(key).custom]
         order += [key for key in keys if REGISTRY.get(key).custom and key not in order]
         rail.set_sections(key for key in order if key in self._pages)
@@ -1806,16 +1836,17 @@ def _apply_section_height(dock: Any, config_data: Any, changed: list) -> list:
 
 def _follow_sections(dock: Any) -> None:
     """After a section was turned on or off: one that was in its own panel before it was turned off goes there
-    again, and the buttons go where the sections left can carry them (section_panels.py, section_bars.py)."""
+    again (for the project, when it has a layout of its own), and the buttons go where the sections left can carry them
+    (section_panels.py, section_bars.py)."""
     try:
         panels = getattr(dock, "_fm_panels", None)
+        editor = getattr(dock, "_fm_layout_editor", None)
         if panels is not None:
-            panels.restore()
+            panels.restore(editor.own_panels() if editor is not None else None)
             panels.keep_one_in_dock()  # the section turned off was the last one of the dock: one comes back
         manager = getattr(dock, "_action_bar_manager", None)
         if manager is not None:
             manager.sync_sections()
-        editor = getattr(dock, "_fm_layout_editor", None)
         if editor is not None:
             editor.sync()  # a row of a panel lent to a section turned off goes home, and back (M2)
     except RuntimeError:  # the dock went away
