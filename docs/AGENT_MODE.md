@@ -1943,7 +1943,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --model claude-haiku-5-5                                         # the API of Anthropic, costs money
 
-428 cases in French and English (54 shared, 269 with the skills, 71 of the modes and permissions, 34 of coverage; 428
+440 cases in French and English (54 shared, 281 with the skills, 71 of the modes and permissions, 34 of coverage; 440
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model is good enough to offer.

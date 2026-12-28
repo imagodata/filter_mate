@@ -1615,3 +1615,52 @@ def test_a_form_keeps_its_tools():
 def test_the_chart_that_suits_a_panel_is_advised_from_its_fields(text, skill):
     found = decide(text)
     assert found.skills == (() if skill is None else (skill,)), found
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Calcule la longueur de voirie communale par quartier", "local-government"),
+    ("Find the areas without access to public facilities", "local-government"),
+    ("Vérifie l'adressage de la commune", "local-government"),
+    ("Analyse la desserte en transport en commun des quartiers", "mobility"),
+    ("Analyse les accidents de la route des cinq dernières années", "mobility"),
+    ("Count the road accidents by year and severity", "mobility"),
+    ("Calcule la surface par culture sur les parcelles agricoles", "farming-forestry"),
+    ("Trouve les parcelles de forêt à plus de 30 % de pente", "farming-forestry"),
+    ("Calcule la surface disponible pour l'épandage", "farming-forestry"),
+    ("Work out the area of each crop type per farm", "farming-forestry"),
+    ("Analysiere die Haltestellen im öffentlichen Verkehr", "mobility"),
+    ("Calcola la superficie delle particelle agricole", "farming-forestry"),
+    ("Géocode mon tableau d'adresses", "geocoding"),
+    ("Transforme ces adresses en points", "geocoding"),
+    ("Geocode the addresses of the table clients", "geocoding"),
+    ("Fais un géocodage inverse de mes points", "geocoding"),
+    ("Geolocate my addresses from the CSV file", "geocoding"),
+    ("Geocodifica las direcciones de la tabla", "geocoding"),
+])
+def test_three_trades_more_and_the_geocoding_of_a_table(text, skill):
+    """27/12/2026: local authority services, mobility, farming and forestry, and the addresses of a table."""
+    assert decide(text).skills == (skill,), decide(text)
+    assert not decide(text, facts=po.Facts(posture="act")).skills
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Ajoute les arrêts de bus de Toulouse", "openstreetmap"),
+    ("Colore les pistes cyclables en vert", "cartography"),
+    ("Calcule des isochrones depuis les arrêts de bus", "network-analysis"),
+    ("Fais un tableau de bord des accidents", "modules"),
+    ("Vérifie le réseau d'eau sous la voirie", "water-networks"),
+    # the older trades and methods come first
+    ("Repère les points chauds des accidents", "spatial-statistics"),
+    ("Calcule le nombre d'équipements publics pour 1000 habitants", "indicators"),
+    ("Compte les équipements publics en zone inondable", "natural-risks"),
+    # one address the user writes is for the geocoder alone, and words that only look like those of a trade
+    ("Géocode l'adresse 12 rue de la Paix à Paris", ""),
+    ("Zoom sur l'adresse de la mairie", ""),
+    ("Cherche la table dont la colonne geocode_score est vide", ""),
+    ("Filtre les forêts", ""),
+    ("Check the random forest classification", ""),
+    ("Crop the elevation to the study area and check it", ""),
+    ("Cherche une photo du panneau solaire sur la ferme", ""),
+])
+def test_the_new_trades_give_way_to_what_the_request_asks(text, skill):
+    assert decide(text).skills == ((skill,) if skill else ()), decide(text)

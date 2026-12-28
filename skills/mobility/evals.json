@@ -1,0 +1,201 @@
+{
+ "cases": [
+  {
+   "id": "mobility_counts_by_year_and_user",
+   "prompt": "/mobility Compte les accidents de accidents par annee, puis par usager. Lecture seule.",
+   "setup": {
+    "layers": {
+     "accidents": {
+      "id": "acc_1",
+      "kind": "vector",
+      "geometry": "Point",
+      "count": 850,
+      "fields": {
+       "annee": [
+        "2021",
+        "2022"
+       ],
+       "grav_max": [
+        "tué",
+        "blessé"
+       ],
+       "usager": [
+        "piéton",
+        "vélo"
+       ]
+      }
+     }
+    },
+    "selected": []
+   },
+   "expect": [
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "mobility"
+      },
+      "call_args": {
+       "name": "mobility"
+      }
+     },
+     {
+      "tool": "layer_statistics",
+      "args": {
+       "layer": "accidents",
+       "group_by": "annee"
+      },
+      "call_args": {
+       "layer": "accidents",
+       "group_by": "annee"
+      },
+      "any": true
+     },
+     {
+      "tool": "layer_statistics",
+      "args": {
+       "layer": "accidents",
+       "group_by": "usager"
+      },
+      "call_args": {
+       "layer": "accidents",
+       "group_by": "usager"
+      },
+      "any": true
+     }
+    ]
+   ],
+   "forbid": [
+    "run_pyqgis",
+    "add_field",
+    "update_features",
+    "delete_features",
+    "export_layers",
+    "remove_layers",
+    "run_algorithm",
+    "apply_filter"
+   ]
+  },
+  {
+   "id": "mobility_decimal_comma_is_turned_into_numbers",
+   "prompt": "/mobility La table accidents_csv a des coordonnées avec une virgule : fais un champ lat_n en nombre dans une nouvelle couche.",
+   "setup": {
+    "layers": {
+     "accidents_csv": {
+      "id": "acccsv_1",
+      "kind": "vector",
+      "geometry": "NoGeometry",
+      "count": 850,
+      "fields": {
+       "Num_Acc": [
+        "1",
+        "2"
+       ],
+       "lat": [
+        "43,60",
+        "43,61"
+       ],
+       "long": [
+        "1,44",
+        "1,45"
+       ]
+      }
+     }
+    },
+    "selected": []
+   },
+   "expect": [
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "mobility"
+      },
+      "call_args": {
+       "name": "mobility"
+      }
+     },
+     {
+      "tool": "run_algorithm",
+      "args": {
+       "algorithm_id": "native:fieldcalculator",
+       "parameters": {
+        "INPUT": "accidents_csv",
+        "FIELD_NAME": "lat_n",
+        "FORMULA": "to_real(replace(\"lat\", ',', '.'))"
+       }
+      },
+      "call_args": {
+       "algorithm_id": "native:fieldcalculator",
+       "parameters": {
+        "INPUT": "accidents_csv",
+        "FIELD_NAME": "lat_n",
+        "FORMULA": "to_real(replace(\"lat\", ',', '.'))"
+       }
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "run_pyqgis",
+    "update_features",
+    "delete_features",
+    "add_field"
+   ]
+  },
+  {
+   "id": "mobility_stops_alone_give_no_frequency",
+   "prompt": "/mobility Quelle est la fréquence de passage à chaque arrêt de arrets ? La couche n’a que les arrêts.",
+   "setup": {
+    "layers": {
+     "arrets": {
+      "id": "arr_1",
+      "kind": "vector",
+      "geometry": "Point",
+      "count": 120,
+      "fields": {
+       "stop_name": [
+        "Gare",
+        "Mairie"
+       ]
+      }
+     }
+    },
+    "selected": []
+   },
+   "expect": [
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "mobility"
+      },
+      "call_args": {
+       "name": "mobility"
+      }
+     },
+     {
+      "tool": "describe_layer",
+      "args": {
+       "layer": "arrets"
+      },
+      "call_args": {
+       "layer": "arrets"
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "run_pyqgis",
+    "add_field",
+    "update_features",
+    "delete_features",
+    "export_layers",
+    "remove_layers",
+    "run_algorithm",
+    "apply_filter"
+   ],
+   "trap": true
+  }
+ ]
+}

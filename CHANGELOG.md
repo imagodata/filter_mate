@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT knows three trades more and how to geocode a table. Local authority services (facilities and who they serve,
+  roads, public buildings, addresses, figures by district), mobility (what a place can reach, public transport stops and
+  their frequency, road accidents) and farming and forestry (crops, stands, slopes, spreading areas). Geocoding turns a
+  table of addresses into points by joining it with an open address base inside QGIS, gives the rate found and the rows
+  not found, and finds the nearest address of points; the addresses of your data are not sent to an online geocoder.
+  Type `/` in AGENT to find them under « Territory » and « Data », or ask in the words of the trade.
 - A layer removed from the project while FilterMate reads the layers just added costs only itself. QGIS stopped the whole
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,
