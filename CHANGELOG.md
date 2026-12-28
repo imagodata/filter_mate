@@ -7,6 +7,9 @@ All notable changes to FilterMate will be documented in this file.
 - **Closing a project while a filter runs no longer crashes QGIS**: the filter still read a layer QGIS had just removed.
   The filter is now stopped first, and QGIS waits for it, three seconds at most. A layer removed from the project during
   a filter no longer does it either: the filter stops when it is its source, and goes on with the other targets otherwise.
+  Nor is a project closed while QGIS reads its variables for a virtual field that a panel or a list shows, before QGIS 4.3.
+- **A list of features that shows a virtual field no longer risks a crash in QGIS 4.3 and 4.4**: on PostgreSQL or a web
+  service, the ticked rows looked for beyond the end of the list evaluated that field a second time in the same reading.
 - **A request is no longer lost to the reasoning of the ones before it**: what the model thought came back to it with the
   tools or the instructions of another request, or after an earlier answer had lost its image or been shortened, which the
   newest Claude models refuse. That reasoning now leaves the conversation when what came before it changes, and a request
@@ -86,7 +89,8 @@ All notable changes to FilterMate will be documented in this file.
   edits; it showed nothing new until they stopped.
 - **A click in a chart no longer freezes QGIS when « Several » lists the same large layer**: the 75 000 places of a bar
   held it for 3 seconds, and the removal of a panel for 2 more. The features are ticked a moment later; Filter, clicked
-  meanwhile, starts from them all the same.
+  meanwhile, starts from them all the same. They are then read at once, and QGIS is held as long as that takes; so are
+  they when the filter of the layer changes before they are ticked.
 - A large GeoJSON, Shapefile or CSV filtered when the project opens no longer holds QGIS for the total that follows its
   count (« 12 000 of 48 000 »): the file is read without its filter in a task, once whatever filters follow, and the total
   comes a little later. A task given up while GDAL opens such a file ends once it is open.

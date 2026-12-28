@@ -443,6 +443,7 @@ def other_tasks():
     from filter_mate.core.tasks.expression_evaluation_task import ExpressionEvaluationTask
     from filter_mate.core.tasks.layer_management_task import LayersManagementEngineTask
     from filter_mate.ui.controllers import target_counts
+    from filter_mate.ui.widgets.custom_widgets import QgsCheckableComboBoxFeaturesListPickerWidget
     from qgis.gui import QgsMapCanvas
 
     def virtual():
@@ -463,6 +464,14 @@ def other_tasks():
         layer = points('calc', 6)
         layer.addExpressionField(LOOK, QgsField('most', base.INTEGER))
         return layer
+
+    def said(make):
+        """The same, what its rows say being a calculated field: QGIS 4.4 crashes when it is read twice from one source."""
+        def made():
+            layer = make()
+            layer.addExpressionField('"name"', QgsField('said', layer.fields().at(layer.fields().lookupField('name')).type()))
+            return layer
+        return made
 
     kinds = {'a virtual layer': virtual, 'a subset that looks into a layer': subset}
     six = p(0, 1, 2, 3, 4, 5)
@@ -549,7 +558,32 @@ def other_tasks():
             return act, lambda got: sorted(got[0][(False, 'name')].values())
         return function
 
+    def ticks(make, field='name'):
+        """« Several » of EXPLORING ticks what is selected on the map: read by a task, then at once, as when Filter is
+        clicked meanwhile."""
+        def function():
+            layer = make()
+            picker = QgsCheckableComboBoxFeaturesListPickerWidget({})
+            KEPT.append(picker)  # its reads belong to it
+            picker.setLayer(layer, {'infos': {'primary_key_name': 'num', 'primary_key_is_numeric': True},
+                                    'exploring': {'multiple_selection_expression': field}})
+            pump(lambda: not picker.awaitsRows(), 5)
+            layer.selectAll()
+
+            def act():
+                told = []
+                picker.tickSelected(told.append)
+                pump(lambda: told)
+                picker.tickSelected(told.append)
+                picker.bringRows()
+                return told
+            return act, lambda told: [sorted(keys) for keys in told]
+        return function
+
     for kind, make in kinds.items():
+        case(f'C, the features selected, ticked in a list, {kind}', ticks(make), [[0, 1, 2, 3, 4, 5]] * 2)
+        case(f'C, the features selected, ticked in a list by a calculated field, {kind}', ticks(said(make), 'said'),
+             [[0, 1, 2, 3, 4, 5]] * 2)
         case(f'C, a read of the dock, {kind}', dock(make), six)
         case(f'C, the zoom on the layers filtered, {kind}', zoom(make), [(699975.0, 700075.0)])  # with a margin
         case(f'C, a custom selection, {kind}', custom(make), p(1, 2, 3, 4, 5))
