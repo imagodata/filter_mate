@@ -22,6 +22,11 @@ from .operations import _RUNNING, layer_kind, resolve_layer, running
 logger = logging.getLogger('FilterMate.Introspection')
 
 MAX_FIELDS = 500
+# The fields a reading of the values of a layer looks at, its first ones (``project_profile``): the rest are listed
+MAX_READ_FIELDS = 40
+MAX_UNLISTED_CHARS = 1000  # of the names and types of the fields past MAX_FIELDS
+# QgsFields.FieldOrigin (Qgis.FieldOrigin from 3.38), by its number, the same from 3.22 to 4: a join, an expression
+_ORIGINS = {2: 'joined', 4: 'virtual'}
 MAX_CLASSES = 100
 MAX_VALUE_CHARS = 200
 MAX_STYLE_FIELDS = 8  # the fields a style is drawn by, when it names no single one
@@ -393,16 +398,49 @@ def _vector_details(layer) -> Dict[str, Any]:
     from qgis.core import QgsWkbTypes
     stored = _provider_field_names(layer)
     flaws, fits = _told(layer)
+    columns = layer.fields()
+    every = list(columns)
     fields = [{'name': item.name(), 'type': item.typeName(), 'alias': item.alias() or '',
                'filterable': item.name().lower() in stored,
+               **({'origin': origin} if (origin := _origin(columns, index)) else {}),
                **({'avoid': flaws[item.name()]} if item.name() in flaws else {})}
-              for item in list(layer.fields())[:MAX_FIELDS]]
+              for index, item in enumerate(every[:MAX_FIELDS])]
+    unread = _fields_unread(every)
     count = _safe(lambda: exact_feature_count(layer))  # featureCount() of a filtered GeoPackage can ignore the filter
     why = _safe(lambda: result_note(layer), '')  # its filter does not keep exactly what was asked (2026-12-28)
-    return {'fields': fields, **({'widget_fields': fits} if fits else {}),
+    return {'fields': fields, **({'fields_unread': unread} if unread else {}),
+            **({'widget_fields': fits} if fits else {}),
             'feature_count': -1 if count is None else count, **({'approximate': why} if why else {}),
             'subset': _safe(layer.subsetString, '') or '', 'sql_dialect': sql_dialect(layer),
             'geometry_type': _safe(lambda: QgsWkbTypes.displayString(layer.wkbType()), '') or ''}
+
+
+def _origin(columns, index) -> str:
+    """``joined`` or ``virtual`` for a field the layer adds to those of its source; "" for another one."""
+    origin = _safe(lambda: columns.fieldOrigin(index))
+    return _ORIGINS.get(_safe(lambda: int(getattr(origin, 'value', origin))), '')
+
+
+def _fields_unread(fields: List[Any]) -> str:
+    """What the description leaves out of a layer of many fields, "" for none: the values of the fields past
+    ``MAX_READ_FIELDS`` are not read (no ``avoid``, none in ``widget_fields``), and those past ``MAX_FIELDS`` are not
+    listed: they are counted, and named with their type as far as ``MAX_UNLISTED_CHARS`` go."""
+    listed = fields[:MAX_FIELDS]
+    if len(listed) <= MAX_READ_FIELDS:
+        return ''
+    said = (f"the last {len(listed) - MAX_READ_FIELDS} of fields, from {listed[MAX_READ_FIELDS].name()!r} on, had no "
+            "value read: no avoid nor widget_fields tells of them; field_values reads one")
+    if len(fields) > len(listed):
+        names, size = [], 0
+        for item in fields[MAX_FIELDS:]:
+            name = f"{item.name()[:MAX_VALUE_CHARS]} ({item.typeName()})"
+            size += len(name) + 2
+            if size > MAX_UNLISTED_CHARS:
+                names.append('…')
+                break
+            names.append(name)
+        said += f". {len(fields) - len(listed)} more are not listed: {', '.join(names)}"
+    return said
 
 
 def _told(layer) -> Tuple[Dict[str, str], Dict[str, Any]]:

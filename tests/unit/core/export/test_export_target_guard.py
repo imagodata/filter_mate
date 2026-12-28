@@ -340,6 +340,24 @@ class TestProjectSources:
         sources = ProjectSources(_Project([removed, _Layer('valid', str(path))]))
         assert sources.layer_using(str(path)) == 'valid'
 
+    def test_the_layers_are_all_asked_in_one_call_where_they_live(self, tmp_path):
+        """2026-12-28: the worker of an export asked every layer of the project its name, source and state."""
+        from core.export.target_guard import ProjectSources
+        there, asked = [], []
+        layers = [_Layer('a', str(tmp_path / 'a.gpkg')), _Layer('b', str(tmp_path / 'b.gpkg'))]
+        for layer in layers:
+            layer.customProperty = lambda key: asked.append(list(there))
+
+        def on_their_thread(function):
+            there.append(True)
+            try:
+                return function()
+            finally:
+                there.pop()
+
+        sources = ProjectSources(_Project(layers[:1]), layers[1:], on_their_thread=on_their_thread)
+        assert sources.layer_using(str(tmp_path / 'b.gpkg')) == 'b' and asked == [[True], [True]]
+
     def test_an_unreadable_project_gives_no_source_and_no_error(self):
         from core.export.target_guard import ProjectSources
         assert ProjectSources(object()).layer_using("/tmp/x.gpkg") is None  # nosec B108

@@ -24,7 +24,9 @@ sys.path.insert(0, str(WORK))
 sys.dont_write_bytecode = True
 
 from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform,  # noqa: E402
-                       QgsFeature, QgsField, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle, QgsVectorLayer)
+                       QgsFeature, QgsField, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle,
+                       QgsVectorFileWriter, QgsVectorLayer)
+from qgis.PyQt.QtCore import QMetaType, QVariant  # noqa: E402
 
 RESULTS = []
 STATUSES = ("installed", "planned", "to redo")
@@ -50,6 +52,13 @@ def layer(uri, name, rows):
     made.dataProvider().addFeatures(features)
     made.updateExtents()
     return made
+
+
+def string_field(name):
+    try:
+        return QgsField(name, QMetaType.Type.QString)
+    except TypeError:  # QGIS before 3.38
+        return QgsField(name, QVariant.String)
 
 
 def square(x, y, size):
@@ -262,12 +271,126 @@ def main():
            project_profile.layer_flaws(cabinets, project)))
 
 
+def filtered_by_a_panel(project, plots, name):
+    """What Filter of a panel leaves of ``plots`` for a values widget on ``name``: 10 of its 20 features have it."""
+    from filter_mate.adapters.modules import runner
+    from filter_mate.adapters.modules.panel_pass import PanelPass
+    from filter_mate.core.modules import kinds, model
+
+    value = {"owners_owner": "Ann", "upper_code": "A", "code": "a"}[name]
+    row = kinds.get("values").make(dict(id="m1.w1", kind="values", layer_id=plots.id(), layer_name=plots.name(),
+                                        field=name, title=""), values=[value, "another"])  # all ticked would filter nothing
+    row["chosen"] = [value]
+    module = model.with_row([model.make_module([], "Origins")], "m1", row)[0]
+    reports = []
+    operation = PanelPass(module, project=project, launch=lambda *_args: False, environment=lambda: {},
+                          on_done=reports.append)
+    if not operation.start() or not reports:
+        return "not run"
+    error, held = reports[0].error, plots.subsetString()
+    left = sum(1 for _feature in plots.getFeatures())
+    if not error:
+        runner.unfilter(dict(module, applied=reports[0].applied), project)
+    runner.forget("m1")
+    operation.close()
+    plots.setSubsetString("")
+    said = {key: found for key, found in vars(reports[0]).items() if found and key not in ("applied", "settings")}
+    return f"filter {held!r}, {left} features left, report {said}"
+
+
+def what_describe_layer_tells(project):
+    """What describe_layer tells of the fields not read, of virtual and joined ones, and of a name in doubt."""
+    import json
+
+    from qgis.core import QgsFields, QgsVectorLayerJoinInfo
+    from filter_mate.adapters.modules import rows
+    from filter_mate.core.modules import model
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.agent_tools import build_handlers
+
+    describe = build_handlers(QGISFilterMateAccessor(None, None), WORK)["describe_layer"]
+
+    def numbers(name, count):
+        """A layer of ``count`` fields: a name each feature has its own of, then numbers."""
+        uri = "None?field=name:string&" + "&".join(f"field=n{rank}:integer" for rank in range(2, count + 1))
+        made = layer(uri, name, [(None, [f"Site {row}"] + [row % 7] * (count - 1)) for row in range(30)])
+        project.addMapLayer(made)
+        return made
+
+    for count in (12, 60):
+        answer = describe({"layer": numbers(f"wide{count}", count).name()})
+        size = len(json.dumps(answer, ensure_ascii=False, separators=(",", ":")))
+        print(f"SIZE describe_layer, {count} fields: {size} characters", flush=True)
+        told = answer.get("fields_unread", "")
+        if count == 12:
+            check("12 fields: nothing said of fields not read, nor of a name", not told
+                  and "name_doubt" not in answer["widget_fields"], (told, answer["widget_fields"]))
+        else:
+            check("60 fields: the 20 not read are told, from the 41st", "last 20" in told and "'n41'" in told,
+                  told)
+            check("60 fields: their names and types are listed", len(answer["fields"]) == 60
+                  and answer["fields"][59] == {"name": "n60", "type": answer["fields"][1]["type"]})
+    answer = describe({"layer": numbers("wider", 510).name()})
+    told = answer.get("fields_unread", "")
+    check("510 fields: the 10 not listed are told by name and type", len(answer["fields"]) == 500
+          and "10 more are not listed" in told and "n501 (" in told and "n510 (" in told, told)
+
+    segments = layer("None?field=name:string&field=kind:string", "streets",
+                     [(None, (f"Street {row % 300}", "a" if row % 2 else "b")) for row in range(1000)])
+    project.addMapLayer(segments)
+    fits = describe({"layer": "streets"})["widget_fields"]
+    check("a name several features share is told so", fits.get("name_doubt", "").startswith("300 values for 1000"), fits)
+    many = layer("None?field=name:string", "many", [(None, (f"Item {row}",)) for row in range(2500)])
+    project.addMapLayer(many)
+    fits = describe({"layer": "many"})["widget_fields"]
+    check("a name of more values than are read is not proven", "not proven" in fits.get("name_doubt", ""), fits)
+
+    check("the numbers of the origins of a field", [int(getattr(value, "value", value)) for value in (
+        QgsFields.OriginJoin, QgsFields.OriginExpression)] == [2, 4])
+    other = layer("None?field=code:string&field=owner:string", "owners", [(None, ("a", "Ann")), (None, ("b", "Bob"))])
+    base = str(WORK / "plots.gpkg")
+    source = layer("None?field=name:string&field=code:string", "plots",
+                   [(None, (f"Plot {row}", "a" if row % 2 else "b")) for row in range(20)])
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.layerName = "GPKG", "plots"
+    QgsVectorFileWriter.writeAsVectorFormatV3(source, base, project.transformContext(), options)
+    plots = QgsVectorLayer(f"{base}|layername=plots", "plots", "ogr")
+    project.addMapLayer(other)
+    project.addMapLayer(plots)
+    join = QgsVectorLayerJoinInfo()
+    join.setJoinLayer(other)
+    join.setJoinFieldName("code")
+    join.setTargetFieldName("code")
+    join.setUsingMemoryCache(True)
+    plots.addJoin(join)
+    plots.addExpressionField('upper("code")', string_field("upper_code"))
+    answer = describe({"layer": "plots"})
+    by_name = {item["name"]: item for item in answer["fields"]}
+    check("a joined field is marked", by_name["owners_owner"].get("origin") == "joined", by_name)
+    check("a virtual field is marked", by_name["upper_code"].get("origin") == "virtual", by_name)
+    check("a field of the source is not", "origin" not in by_name["name"] and "origin" not in by_name["code"])
+
+    # What the widgets do with such a field (unchanged by this lot, told here); "code", of the source, to compare
+    print(f"INFO Filter of a values widget on code: {filtered_by_a_panel(project, plots, 'code')}", flush=True)
+    tabs = [model.make_module([], "Origins")]
+    for name in ("owners_owner", "upper_code"):
+        for kind in ("values", "chart"):
+            try:
+                made = rows.create_row(tabs, "m1", kind, layer="plots", field=name, project=project, worth=True)
+                refused = rows.pick_field_refusal(made, project) if kind == "chart" else ""
+                print(f"INFO {kind} on {name}: created; pick refusal: {refused!r}", flush=True)
+            except Exception as error:
+                print(f"INFO {kind} on {name}: refused: {error}", flush=True)
+        print(f"INFO Filter of a values widget on {name}: {filtered_by_a_panel(project, plots, name)}", flush=True)
+
+
 if __name__ == "__main__":
     app = QgsApplication([], False)
     app.initQgis()
     print("QGIS " + Qgis.QGIS_VERSION, flush=True)
     try:
         main()
+        what_describe_layer_tells(QgsProject.instance())
     except Exception:
         traceback.print_exc()
         RESULTS.append(False)

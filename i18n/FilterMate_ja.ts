@@ -6247,6 +6247,16 @@ Auto を使用しますか?</translation>
         <translation>法的表示</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>このサービスは法的ページを示していません。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>このサービスの利用規約を読む</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Privacy</source>
         <translation>プライバシー</translation>

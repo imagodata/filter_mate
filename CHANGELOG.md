@@ -7,6 +7,34 @@ All notable changes to FilterMate will be documented in this file.
 - **Closing a project while a filter runs no longer crashes QGIS**: the filter still read a layer QGIS had just removed.
   The filter is now stopped first, and QGIS waits for it, three seconds at most. A layer removed from the project during
   a filter no longer does it either: the filter stops when it is its source, and goes on with the other targets otherwise.
+- **Filtering on a joined or a virtual field no longer empties the layer**: Filter of a panel on such a field left no
+  feature of a GeoPackage, a SpatiaLite or a memory layer, without a word (a Shapefile refused it), and so did
+  FILTERING on a memory layer. The filter now lists the features QGIS keeps, so the layer shows the right ones; if it
+  keeps none, the panel says so and filters nothing. A click in a chart of such a field still only selects, and the
+  agent says it when it makes one.
+- **A widget moved in a layout session moves in its panel too**: Move up, Move down or a drag changed only what was
+  shown. Two spatial filters swapped gave another result at the next Filter while the panel said nothing, and the
+  agent or an export read the order of before. Once the session is done, the project keeps the order shown; the panel
+  says it has changes to apply, and one that filters by itself filters again. Discard changes nothing. The Undo of an
+  agent's request still works after you reordered the widgets, and keeps your order, unless the panel filtered again.
+- **The agent knows which fields of a large layer were not read**: the values of the first 40 fields of a layer are
+  read to tell what each is worth; past them nothing was, and nothing said it. The description of a layer now counts
+  them and says from which field, and past 500 fields it counts and names those it does not list. No more values are
+  read.
+- **The agent no longer takes a name that repeats for one that tells the features apart**: the field proposed to name
+  the features now comes with how many values it has for how many features when some are shared or missing, or with
+  why it is not proven (more than 2,000 values, a filtered layer, a count PostgreSQL only estimates).
+- **The agent sees which fields are virtual or joined**: the description of a layer only said they could not be
+  filtered, not why.
+- **"@" names a panel or a widget too**: after the layers, the list offers the custom panels of the project and their
+  widgets, found by their titles, and writes the title and the id the agent knows them by; the tools that change a
+  panel or a widget named this way come with the request. Only the menu of a panel or of a widget could name one.
+- **The terms can be read before agreeing**: on a profile that never signed in, the box « I agree » had no link to the
+  terms it names. A link under it now asks the service where they are, when you click it and not before, and says when
+  the service names none or could not be reached.
+- **OpenStreetMap tags written as a text run at once**: the agent sometimes wrote `highway`, or
+  `building=school OR amenity=school`, where a list is expected, and lost a turn. A text that reads in one way only is
+  read as that list.
 - **The last units of a period can be used**: when what is left does not cover a request, the panel no longer says that
   the units are used up. It says how many this request needs and how many are left, takes the images and the long
   results out of the conversation, and offers to send the request again: a lighter one asks for fewer. A new
@@ -266,9 +294,17 @@ All notable changes to FilterMate will be documented in this file.
   QGIS could no longer read; a layer that cannot be read without the filter it has. FILTERING, EXPORTING and the panels
   say it, AGENT is given the reason beside the number, and the project keeps it.
 - A temporary layer whose edits are saved while a filter runs: the filter could read it half written, with features missing.
-  It now reads what the layer held as Filter was clicked. Not yet for a source layer that was being edited then, or that
-  has joined or calculated fields, for a temporary layer that only an expression reads, nor in QGIS 4 for one that was
-  given a spatial index.
+  It now reads what the layer held as Filter was clicked, its edits not saved yet, its joined and calculated fields, its
+  selection and its spatial index included. The same holds for the exports, Unfilter, Reset, the filters of AGENT and of
+  the Processing tools, the lists and the numbers of the dock, and the zoom. When something else reads a temporary layer
+  (an expression with `aggregate()` or `overlay_within()`, a calculated field made of one, the query of a virtual layer),
+  QGIS reads it a little at a time between two gestures: the first figure of an aggregate over a very large layer can
+  still hold it for as long as QGIS takes to compute it. When QGIS cannot answer for a minute, the filter is refused with
+  a message, and nothing is filtered.
+- **An export to GeoPackage of a temporary layer being edited holds its edits not saved yet**, as the exports to every
+  other format did: it wrote the values of the last save, without a word. A layer read from a file or a database still
+  gets that in a GeoPackage in its own projection: save its edits first. When a value typed in a temporary layer does not
+  fit its field (a text too long), no format can hold it: the export says which value and which layer, and leaves no file.
 - The projection chosen in EXPORTING is kept when QGIS is started with the project: that of the project took its place.
 - When another project is saved over a file, and QGIS keeps no backup of the one it held (a `.qgz`), what FilterMate kept
   of that one goes with it, its settings and its favorites. That is as before; FilterMate now says it, once.

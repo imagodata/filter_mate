@@ -331,18 +331,39 @@ def fits(own: profile.LayerProfile, hints: Hints = Hints()) -> Dict[str, Any]:
     Asked on 26/12/2026 (« choix des bons widgets »): the model chose a field by its name, « + » by its values; this
     tells the model what « + » knows. By what the fields hold, not by widget (review of 26/12/2026): boxes to tick
     take up to ``profile.MAX_VALUES`` values where the duos stop at ``FEW``, a histogram takes a number; the model
-    reads the count of values and chooses."""
+    reads the count of values and chooses. ``name_doubt`` says when the name may not tell the features apart
+    (``_name_doubt``)."""
     layer = _Layer(own, frozenset(), hints)
     flawed = profile.flaws(own)
     shaped = [item for item in own.fields if _of_shape(item.name) and item.name.casefold() not in COORDINATES
               and item.name not in flawed and not is_code(item.name)
               and not item.name.casefold().startswith(("objectid", "object_id"))]  # a row number of an export
     numbers = layer.numbers + profile._range_fields(replace(own, fields=tuple(shaped)))
-    found = {"name": _known_by(layer),
+    name = _known_by(layer)
+    found = {"name": name,
+             "name_doubt": _name_doubt(own, name),
              "categories": {item.name: item.distinct for item in layer.kinds[:MOST_FITS]},
              "numbers": [item.name for item in numbers[:MOST_FITS]],
              "dates": [item.name for item in layer.days[:MOST_FITS]]}
     return {kind: fields for kind, fields in found.items() if fields}
+
+
+def _name_doubt(own: profile.LayerProfile, name: str) -> str:
+    """Why the field ``name`` is not known to tell the features of ``own`` apart; "" when each of them, all read, has
+    a value of its own in it, or when there is no such field. The distinct values counted are neither NULL nor blank,
+    ``MAX_ZONE_FEATURES`` at most."""
+    field = next((item for item in own.fields if item.name == name), None)
+    if field is None:
+        return ""
+    count = own.feature_count
+    if field.capped:
+        return (f"not proven unique: more than {profile.MAX_ZONE_FEATURES} values for {count} features, "
+                "not all compared")
+    if field.distinct is None or count is None or own.count_guessed or field.distinct > count:
+        return "not proven unique: the values or the count of features are not known exactly"
+    if field.distinct < count:
+        return f"{field.distinct} values for {count} features: names repeat or are missing"
+    return "not proven unique: only the filtered features were read" if own.filtered else ""
 
 
 # --- the widgets --------------------------------------------------------------------------------------------------

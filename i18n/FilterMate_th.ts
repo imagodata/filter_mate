@@ -6247,6 +6247,16 @@ Use Auto?</source>
         <translation>ประกาศทางกฎหมาย</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>บริการนี้ไม่ได้ระบุหน้าข้อกฎหมายใด</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>อ่านข้อกำหนดของบริการนี้</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Privacy</source>
         <translation>ความเป็นส่วนตัว</translation>

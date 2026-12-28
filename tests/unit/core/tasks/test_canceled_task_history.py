@@ -259,7 +259,7 @@ def test_run_discards_the_rows_of_a_panel_whether_the_task_ran_or_raised(env, mo
     task.task_action, task.layers_count, task.db_file_path, task.project_uuid = "filter", 1, env.db, "p"
     task._layer_facts = None
     task._history_layer_ids = lambda _params: []
-    task._release_worker_resources = MagicMock()
+    task._release_worker_resources, task._give_layers_back = MagicMock(), MagicMock()
     for name in ("_initialize_source_layer", "_configure_metric_crs", "_organize_layers_to_filter",
                  "_log_backend_info", "_execute_task_action", "_get_contextual_performance_warning", "isCanceled",
                  "setProgress"):
@@ -269,3 +269,4 @@ def test_run_discards_the_rows_of_a_panel_whether_the_task_ran_or_raised(env, mo
     assert outcome is (not raises), getattr(task, "exception", None)
     assert _all(env) == ([("cables", "F0"), ("cables", "F1")] if discard_fails else [("cables", "F0")])
     task._release_worker_resources.assert_called_once()
+    task._give_layers_back.assert_called_once()  # 2026-12-28: finished() filters the layers of the project

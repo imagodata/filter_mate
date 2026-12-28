@@ -6247,6 +6247,16 @@ Auto kullanılsın mı?</translation>
         <translation>Yasal uyarı</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>Bu hizmet hiçbir yasal sayfa belirtmiyor.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>Bu hizmetin koşullarını oku</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Privacy</source>
         <translation>Gizlilik</translation>

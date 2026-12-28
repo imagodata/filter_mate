@@ -34,7 +34,7 @@ of its own (``FM_ONLY=reads`` runs it alone).
 
 Then the passes a turn of the agent asks, with « Filter directly »: they wait for its end, run in it, and its Undo
 takes them back, gives the panels back in their order and leaves those the user made meanwhile (``FM_ONLY=turn`` runs
-them alone; ``FM_ONLY=order``, a widget the agent moves in its panel; ``FM_ONLY=page``, a panel it puts on the dashboard
+them alone; ``FM_ONLY=order``, a widget the agent moves in its panel, then one a layout session moves; ``FM_ONLY=page``, a panel it puts on the dashboard
 page and the tiles of that page; ``FM_ONLY=single``, the picker of one feature).
 A layer the user protected from the agent keeps its filter whatever the agent asks of the panels, and the user filters
 it from the same panel (``FM_ONLY=protected`` runs it alone).
@@ -1500,6 +1500,75 @@ def s_agent_widget_order():
         yield settled(1.0, over)
 
 
+def s_session_widget_order():
+    """« Move down » of a layout session on a spatial filter, then Done: the rows of the project follow what is shown,
+    the panel has something else to apply, and one that filters by itself runs its pass again (limit lifted on
+    28/12/2026); a session discarded changes nothing."""
+    bat = 'bat_gpkg'
+    layer(bat).setSubsetString('')
+    was = module('adapters.modules.store').direct() is True
+    if was:
+        controller().set_direct(False)
+    modules_tools = module('adapters.agent.modules_tools')
+    key_of_module = module('core.modules.model').section_key
+    name = panel('Session order', [('stat', bat, {}, {}), spatial('pop_gpkg', [bat], ('west',)),
+                                   spatial('mro_gpkg', [bat], ('mro_w1',))])
+    yield settled(1.0, over)
+    run(name, 'filter')
+    yield settled(1.5, over)
+    count, first, second = (row['id'] for row in stored(name)['rows'])
+    editor = dock()._fm_layout_editor
+
+    def order():
+        """(on the screen from the top, in the project, as the agent reads them)"""
+        tab = controller().tab(name)
+        tops = {row_id: tab.control(row_id).mapTo(tab, QPoint(0, 0)).y() for row_id in (count, first, second)}
+        read = next(item for item in modules_tools.as_read(dock(), controller().modules()) if item['id'] == name)
+        return (sorted(tops, key=tops.get), [row['id'] for row in stored(name)['rows']],
+                [row['id'] for row in read['rows']])
+
+    def said():
+        controller().refresh_status()
+        return status(name)
+    pending = module('ui.controllers.modules_controller')._tr('Changes to apply · click Filter')
+    start, moved = [count, first, second], [count, second, first]
+    dock()._fm_sections.open_section(key_of_module(name))
+    yield settled(1.0, over)
+    check('session order: control, applied as they were made',
+          order() == (start,) * 3 and said() != pending, (order(), said()))
+    check('session order: the session opens', editor.begin_panel(key_of_module(name)))
+    yield settled(1.0, over)
+    check('session order: Move down', editor._step_row(first, 1))
+    editor.abandon()
+    yield settled(1.0, over)
+    check('session order: discarded, nothing moved', order() == (start,) * 3 and said() != pending, (order(), said()))
+    editor.begin_panel(key_of_module(name))
+    yield settled(1.0, over)
+    editor._step_row(first, 1)
+    editor.finish()
+    yield settled(1.5, over)
+    check('session order: Done, the project keeps the order shown', order() == (moved,) * 3, order())
+    check('session order: two spatial filters swapped, the panel says it has something to apply', said() == pending,
+          said())
+    run(name, 'filter')
+    yield settled(1.5, over)
+    controller().set_direct(True)
+    yield settled(1.5, over)
+    editor.begin_panel(key_of_module(name))
+    yield settled(1.0, over)
+    editor._step_row(second, 1)
+    editor.finish()
+    yield settled(2.0, over)
+    fingerprint = module('core.modules.apply_plan').settings
+    check('session order: a panel that filters by itself runs its pass again', order() == (start,) * 3
+          and stored(name).get('applied_settings') == fingerprint(stored(name)) and said() != pending,
+          (order(), said()))
+    remove(name)
+    controller().set_direct(was)
+    layer(bat).setSubsetString('')
+    yield settled(1.0, over)
+
+
 def s_agent_dashboard_page():
     """``dashboard`` of set_module on the real dock and its panels window: a panel sent to the page, its tiles and the map
     where they are asked, on the screen and in the answer; the Undo and the Redo of the turn; the page kept under a name in
@@ -2096,7 +2165,7 @@ def s_plan():
             'switch-filtering': [s_filtering_changed_during_task],
             'removed': [s_project_cleared_at_every_moment, s_layers_removed_while_called], 'targets': [s_targets_ticked],
             'reads': [s_reads_the_list], 'turn': [s_agent_turn_passes, s_agent_panel_order, s_agent_panel_meanwhile],
-            'order': [s_agent_widget_order], 'page': [s_agent_dashboard_page], 'protected': [s_agent_protected_layer],
+            'order': [s_agent_widget_order, s_session_widget_order], 'page': [s_agent_dashboard_page], 'protected': [s_agent_protected_layer],
             'single': [s_single_picker]}
     steps = only.get(ONLY, [])
     if not ONLY:
@@ -2104,7 +2173,7 @@ def s_plan():
             steps += store_steps(label, pop, mro, bat)
         steps += [s_single_picker, s_list_and_expression, s_memory_source, s_targets_ticked, s_reads_the_list,
                   s_agent_panel, s_agent_turn_passes, s_agent_protected_layer, s_agent_panel_order, s_agent_widget_order,
-                  s_agent_dashboard_page, s_agent_panel_meanwhile, s_runner_checks,
+                  s_session_widget_order, s_agent_dashboard_page, s_agent_panel_meanwhile, s_runner_checks,
                   s_editor_height, s_project_changed_during_pass, s_project_cleared_at_every_moment,
                   s_layers_removed_while_called]
     at = STEPS.index(s_plan) + 1

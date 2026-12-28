@@ -379,6 +379,9 @@ class LayoutEditor(QObject):
         self.session = 0  # counts the sessions: what opened one can tell it from a later one
         self._edited_hosts = set()
         self._pending_place = None  # (row, panel, index): where the row a move gives the other half of a duo goes
+        # The widgets the session moved by hand, the lines of the panels as it began, and the panels whose rows are then
+        # put in the order shown once it is over (``_order_panels``).
+        self._moved, self._lines_at_start, self._to_order = set(), {}, set()
         # The two panels the session of a duo began with: Discard puts back the link between them, even once an agent
         # undid it; Undo and Redo do not (``_carry_live_changes``).
         self._halves = ()
@@ -449,6 +452,10 @@ class LayoutEditor(QObject):
         self._follow_timer.setSingleShot(True)
         self._follow_timer.setInterval(0)
         self._follow_timer.timeout.connect(self._follow_page)
+        self._order_timer = QTimer(self)  # a pass runs, or another session is open: the rows are ordered after it
+        self._order_timer.setSingleShot(True)
+        self._order_timer.setInterval(200)
+        self._order_timer.timeout.connect(self._order_panels)
         self._build_ui()
         self._exploring_drag = ExploringDrag(self)
         self._theme_manager = getattr(dock, "_theme_manager", None)
@@ -1323,6 +1330,8 @@ class LayoutEditor(QObject):
         self._profile_due = False  # the project that comes says where its sections are
         self._stop_drag()
         self._drop_steps()  # a height still waiting belongs to the project that leaves
+        self._order_timer.stop()
+        self._to_order.clear()  # as the order of the rows of its panels
         self._sync_timer.stop()
         self._busy_timer.stop()
         self._thaw()
@@ -1656,6 +1665,7 @@ class LayoutEditor(QObject):
         self._profile = None  # the tools ticked in the session before are not of this one
         self._profile = self._profile_now()
         self._baseline = self._snapshot()
+        self._moved, self._lines_at_start = set(), self._home_lines()
         self._start = self._entries()
         self._clean_at_start = self._project_clean()
         self._session_writable = layout_store.writable(self.project)
@@ -2359,8 +2369,62 @@ class LayoutEditor(QObject):
         not end left Filter, Export and Undo greyed for good.
         """
         self._drop_steps()  # Done made them already; the panel gone or another project: never on what comes
+        if reason in ("done", "panel_removed"):  # the session keeps what it did
+            self._quietly(lambda: self._to_order.update(self._reordered_panels()))
+        self._moved = set()
         with self._steady_panels():
             self._run_end(reason)
+        if reason == "panel_removed":  # told from within a save of the panels: once it is over
+            self._order_timer.start()
+        elif reason == "done":
+            self._quietly(self._order_panels)
+
+    def _home_lines(self):
+        """``{panel: its own widgets shown in it, in their order}``: not those lent to another section, nor the rows of
+        another panel or of FILTERING shown there."""
+        return {host: [name for name in names if name in self.rows and self.rows[name].owner == host]
+                for host, names in self.positions().items() if host.startswith("module_")}
+
+    def _reordered_panels(self):
+        """The ids of the panels where a widget moved by hand in the session stands otherwise than at its start."""
+        if not self._moved:
+            return set()
+        return {host[len("module_"):] for host, line in self._home_lines().items()
+                if self._moved.intersection(line) and line != self._lines_at_start.get(host)}
+
+    def _order_panels(self):
+        """The rows of the panels ``_to_order`` in the project, in the order their widgets are shown: the pass of a
+        panel runs in the order shown, while what it is said to apply, and what the agent and an export read, follow
+        the rows of the project. As the agent orders them (``modules_tools.as_read``): counted among the widgets the
+        panel shows itself, one shown elsewhere keeps its place. Saved as any change of the panels: spatial filters
+        that changed order leave the panel with something else to apply, and one that filters by itself is asked its
+        pass."""
+        modules = getattr(self.dock, "_fm_modules", None)
+        if not self._to_order or modules is None or self.closed or self._project_changing:
+            return
+        if self.editing or getattr(modules, "_feedback", None) is not None:  # a save is refused while a pass runs
+            self._order_timer.start()
+            return
+        wanted, self._to_order = self._to_order, set()
+        before, lines = modules.modules(), self._home_lines()
+        after, changed = [], []
+        for module in before:
+            if module["id"] in wanted:
+                rows = {row["id"]: row for row in module["rows"]}
+                order = panel_layout.in_turn(list(rows), lines.get("module_" + module["id"], ()))
+                if order != list(rows):
+                    module = dict(module, rows=[rows[name] for name in order])
+                    changed.append(module["id"])
+            after.append(module)
+        if not changed:
+            return
+        try:
+            modules.save(after)
+        except ValueError as exc:  # a ModuleError: the project did not take them; they stay shown as the user put them
+            from ...infrastructure.feedback import show_warning
+            show_warning(str(exc))
+            return
+        modules.ask_moved(before, *changed)
 
     @contextlib.contextmanager
     def _steady_panels(self):
@@ -3002,6 +3066,7 @@ class LayoutEditor(QObject):
                     state["rows"][key] = [name for name in state["rows"][key] if name not in shown]
         state = panel_layout.moved_row(state, row_id, destination, index, owners)
         self._selected = row_id
+        self._moved.add(row_id)
         self._record(state)
         self._follow_editing(destination)
         self._apply()
@@ -4181,6 +4246,7 @@ class LayoutEditor(QObject):
         self._generation += 1
         self._stop_drag()
         self._sync_timer.stop()
+        self._order_timer.stop()
         self._profile_timer.stop()
         self._follow_timer.stop()
         self._busy_timer.stop()

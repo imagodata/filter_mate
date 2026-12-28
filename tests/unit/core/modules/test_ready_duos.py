@@ -301,7 +301,8 @@ def test_a_name_several_features_share_is_still_what_they_are_known_by():
     streets = L("r", "Rues", p.LINE, 1000, BOX, fields=(
         F("fid", p.INTEGER, technical=True, distinct=1000, minimum=1, maximum=1000),
         F("nom_voie", p.TEXT, distinct=300), F("sens", p.TEXT, **few("double", "unique"))))
-    assert ready.fits(streets) == dict(name="nom_voie", categories={"sens": 2})
+    assert ready.fits(streets) == dict(name="nom_voie", categories={"sens": 2},
+                                       name_doubt="300 values for 1000 features: names repeat or are missing")
     shown = L("r", "Rues", p.LINE, 1000, BOX, fields=(F("voie", p.TEXT, distinct=300), F("sens", p.TEXT, **few("a", "b"))))
     assert "name" not in ready.fits(shown) and ready.fits(shown, ready.Hints(label="voie"))["name"] == "voie"
 

@@ -6247,6 +6247,16 @@ Utilizați Auto?</translation>
         <translation>Mențiuni legale</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>Acest serviciu nu indică nicio pagină juridică.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>Citiți condițiile acestui serviciu</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Privacy</source>
         <translation>Confidențialitate</translation>
