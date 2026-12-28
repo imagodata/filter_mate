@@ -17,7 +17,7 @@ import json
 import os
 import re
 import zlib
-from typing import Iterable, List, Optional, Tuple
+from typing import Callable, Iterable, List, Optional, Tuple
 from urllib.parse import unquote, urlparse
 
 logger = logging.getLogger('FilterMate.Export')
@@ -129,7 +129,15 @@ class ProjectSources:
     at most, not once per layer of an export).
     """
 
-    def __init__(self, project, layers: Iterable = (), additional_sources: Iterable[Tuple[str, str]] = ()) -> None:
+    def __init__(self, project, layers: Iterable = (), additional_sources: Iterable[Tuple[str, str]] = (),
+                 on_their_thread: Callable = lambda function: function()) -> None:
+        """
+        Args:
+            project: The project.
+            layers: Layers that may not be in it.
+            additional_sources: ``(name, source)`` of files to spare too.
+            on_their_thread: Calls a function on the thread the layers live in, for an export in a worker.
+        """
         self._entries = []  # (layer name, path, normalised key, real path)
         resolved = {}
 
@@ -139,24 +147,34 @@ class ProjectSources:
                     resolved[path] = (_key(path), _resolved(path))
                 self._entries.append((name, path) + resolved[path])
 
-        try:
-            project_layers = list(project.mapLayers().values()) if project is not None else []
-        except Exception as e:  # a project we cannot inspect must not block the export
-            logger.debug(f"Could not list the files the project layers read from: {e}")
-            project_layers = []
-        for layer in project_layers + list(layers):
+        def described():
+            """(name, source, state of a derived layer) of each layer."""
             try:
-                add(layer.name(), layer.source())
+                project_layers = list(project.mapLayers().values()) if project is not None else []
+            except Exception as e:  # a project we cannot inspect must not block the export
+                logger.debug(f"Could not list the files the project layers read from: {e}")
+                project_layers = []
+            found = []
+            for layer in project_layers + list(layers):
+                try:
+                    getter = getattr(layer, 'customProperty', None)
+                    found.append((layer.name(), layer.source(),
+                                  getter('filtermate/derived') if getter is not None else None))
+                except (AttributeError, RuntimeError, TypeError) as exc:
+                    logger.debug("Could not inspect an export source: %s", exc)
+            return found
+
+        for layer_name, source, raw in on_their_thread(described):
+            try:
+                add(layer_name, source)
                 # Derived layers read the cache now, but Unfilter / Undo and
                 # project reload still need their original files intact.
-                getter = getattr(layer, 'customProperty', None)
-                raw = getter('filtermate/derived') if getter is not None else None
                 if isinstance(raw, str) and raw.startswith('zlib:'):
                     raw = zlib.decompress(base64.b64decode(raw[5:], validate=True)).decode('utf-8')
                 snapshot = json.loads(raw) if isinstance(raw, str) else raw
                 if isinstance(snapshot, dict):
                     for key in ('source', 'original_source', 'enriched_source'):
-                        add(layer.name(), snapshot.get(key))
+                        add(layer_name, snapshot.get(key))
             except (AttributeError, RuntimeError, TypeError, ValueError, zlib.error) as exc:
                 logger.debug("Could not inspect an export source: %s", exc)
         for name, source in additional_sources:

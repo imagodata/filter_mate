@@ -23,6 +23,10 @@ import logging
 import os
 from typing import Any, Callable, Dict, List, Optional
 
+try:
+    from ...filtermate_core.domain.layer_facts import in_a_worker
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import in_a_worker
 from ...infrastructure.logging import setup_logger
 from ...infrastructure.streaming import StreamingExporter, StreamingConfig
 from ...config.config import ENV_VARS
@@ -33,6 +37,23 @@ logger = setup_logger(
     os.path.join(ENV_VARS.get("PATH_ABSOLUTE_PROJECT", "."), 'logs', 'filtermate_tasks.log'),
     level=logging.INFO
 )
+
+
+def _on_main_thread(function, *args):
+    """infrastructure.utils.layer_facts.on_main_thread, for what asks every layer of the project."""
+    if not in_a_worker():
+        return function(*args)
+    from ...infrastructure.utils.layer_facts import on_main_thread
+    return on_main_thread(function, *args)
+
+
+def _worker_layer(layer):
+    """In the worker of an export, what stands for a layer it may not read in the project
+    (infrastructure.utils.layer_facts.worker_layer)."""
+    if not in_a_worker():
+        return layer
+    from ...infrastructure.utils.layer_facts import worker_layer
+    return worker_layer(layer)
 
 
 class ExportHandler:
@@ -124,14 +145,15 @@ class ExportHandler:
         Returns:
             QgsVectorLayer or None if not found
         """
-        layers_found = project.mapLayersByName(layer_name)
+        layers_found = _on_main_thread(project.mapLayersByName, layer_name)
         if layers_found:
             return layers_found[0]
         logger.warning(f"Layer '{layer_name}' not found in project")
         return None
 
     def get_export_layer(self, project: Any, layer_item: Any) -> Optional[Any]:
-        """The project layer of a layer to export (layer info dict or name), by its id first.
+        """The project layer of a layer to export (layer info dict or name), by its id first; in a worker what stands
+        for a memory layer (layer_facts.worker_layer).
 
         2026-11-12: two layers may share a name, and the first of them was
         exported whichever was ticked. The name is used only when the item has
@@ -143,9 +165,10 @@ class ExportHandler:
             layer = project.mapLayer(layer_item['layer_id'])
             if layer is None:
                 logger.warning(f"Layer '{layer_item.get('layer_name')}' ({layer_item['layer_id']}) not found in project")
-            return layer
-        layer_name = layer_item['layer_name'] if isinstance(layer_item, dict) else layer_item
-        return self.get_layer_by_name(project, layer_name)
+        else:
+            layer = self.get_layer_by_name(
+                project, layer_item['layer_name'] if isinstance(layer_item, dict) else layer_item)
+        return _worker_layer(layer)
 
     def save_layer_style(
         self,
@@ -626,7 +649,7 @@ class ExportHandler:
 
             exported_count = 0
             failed_layers = []
-            from ..export.layer_exporter import get_extension_for_format
+            from ..export.layer_exporter import get_extension_for_format, write_styles
             from ..export.batch_exporter import (
                 _disambiguate_basename, sanitize_filename,
             )
@@ -691,15 +714,16 @@ class ExportHandler:
                             # Single-layer streaming: each output_path is a
                             # standalone .gpkg, so the layer's table_name in
                             # that file is the (sanitized) layer name.
-                            write_layer_styles_to_gpkg(
-                                output_path, [(layer, safe)]
-                            )
+                            write_styles(lambda layers: write_layer_styles_to_gpkg(
+                                output_path, [(layers[0], safe)]
+                            ), [layer])
                         except Exception as e:
                             logger.warning(
                                 f"Style embedding failed for {output_path}: {e}"
                             )
                     elif style_format:
-                        self.save_layer_style(layer, output_path, style_format, datatype)
+                        write_styles(lambda layers: self.save_layer_style(
+                            layers[0], output_path, style_format, datatype), [layer])
 
                 if is_canceled():
                     logger.info("Export cancelled by user")

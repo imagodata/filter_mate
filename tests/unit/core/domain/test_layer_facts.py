@@ -18,7 +18,10 @@ import pytest
 
 from filtermate_core.domain.source_capability import Locality, classify_layer
 from filtermate_core.domain import layer_facts
-from filtermate_core.domain.layer_facts import capture, facts_of, id_of, name_of, provider_key_of, source_of, unfiltered_of
+from filtermate_core.domain.layer_facts import (
+    Reading, capture, facts_of, id_of, name_of, not_for_workers, project_layer, provider_key_of, reading_of, source_of,
+    task_is_canceled,
+)
 from filtermate_core.sql.spatialite.expression_builder import gpkg_layer_location
 
 pytestmark = pytest.mark.unit
@@ -208,29 +211,38 @@ def test_the_spatialite_builder_locates_a_geopackage_without_calling_the_layer()
     assert snapshot is not None
 
 
-def test_the_copy_made_for_a_filter_is_found_behind_a_later_task():
-    """2026-12-28: a layer registered, or an export, during a filter reads the layers again, without their copy."""
+class Read(Reading):
+    def __init__(self, layer, task):
+        self.layer, self.task = layer, task
+
+
+def test_the_reading_made_for_a_filter_is_found_behind_a_later_task():
+    """2026-12-28: a layer registered during a filter reads the layers again, without their features."""
     layer = Layer("memory", "Point?crs=EPSG:2154", "shops", "shops")
-    filtering = capture([layer], unfiltered_of=lambda _layer: "the copy")
+    filtering = capture([layer], read=lambda given: Read(given, "a filter"))
     later = capture([layer])
-    assert in_worker(lambda: unfiltered_of(layer)) == "the copy" and unfiltered_of(layer) is None  # main thread
-    assert in_worker(lambda: facts_of(layer)).unfiltered is None  # the names and the source: the latest reading
+    reading = in_worker(lambda: reading_of(layer))
+    assert reading.task == "a filter" and reading_of(layer) is None  # the main thread reads the layer
+    assert project_layer(reading) is layer and project_layer(layer) is layer and project_layer(None) is None
+    assert in_worker(lambda: facts_of(layer)).reading is None  # the names and the source: the latest reading
     filtering.release()
-    assert in_worker(lambda: unfiltered_of(layer)) is None and later is not None
+    assert in_worker(lambda: reading_of(layer)) is None and later is not None
 
 
-def test_the_worker_of_a_task_reads_its_own_copy_first():
+def test_the_worker_of_a_task_has_its_own_reading_first():
     """2026-12-28: that of another task goes when that task ends, whatever this one was reading in it."""
     layer = Layer("memory", "Point?crs=EPSG:2154", "shops", "shops")
-    mine = capture([layer], unfiltered_of=lambda _layer: "mine")
-    other = capture([layer], unfiltered_of=lambda _layer: "of another task")
+    mine = capture([layer], read=lambda given: Read(given, "mine"), not_for_workers=frozenset(["shops"]))
+    other = capture([layer], read=lambda given: Read(given, "another"))
+    canceled = []
 
     def work():
-        with mine.read_first():
-            read = unfiltered_of(layer), facts_of(layer).unfiltered, in_worker(lambda: unfiltered_of(layer))
-        return read, unfiltered_of(layer)
+        with mine.read_first(lambda: canceled):
+            read = reading_of(layer).task, facts_of(layer).reading.task, in_worker(lambda: reading_of(layer)).task
+            told = not_for_workers(), task_is_canceled(), canceled.append(True), task_is_canceled()
+        return read, told, reading_of(layer).task, not_for_workers(), task_is_canceled()
 
-    assert in_worker(work) == (("mine", "mine", "of another task"), "of another task")
+    assert in_worker(work) == (("mine", "mine", "another"), ({"shops"}, False, None, True), "another", None, False)
     with pytest.raises(ValueError):
         with mine.read_first():
             raise ValueError
