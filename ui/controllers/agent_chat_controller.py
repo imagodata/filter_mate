@@ -88,7 +88,7 @@ from ...core.agent.messages import (
 from ...core.agent.cloud_usage import WARNED
 from ...core.agent.providers import create_provider
 from ...adapters.agent.settings import (
-    account_state, account_units, effort_choices, models_offered, output_limit, read_effort, sales_are_closed, write_effort,
+    account_state, account_units, effort_choices, models_offered, offers_are_full, output_limit, read_effort, sales_are_closed, write_effort,
 )
 from ...core.agent.providers.base import without_credentials
 from ...core.agent.providers.filtermate_cloud import MAX_IMAGE_CHARS
@@ -137,7 +137,7 @@ from . import agent_card_texts as card_texts
 from . import agent_skill_names
 from ...adapters.agent import card_facts, layer_names
 from ...adapters.agent.call_checks import CallChecks
-from .agent_error_texts import ACCOUNT_TAB, CONNECT_TAB, MODEL_TAB, RETRY, SETTINGS, error_words, retry_words
+from .agent_error_texts import ACCOUNT_TAB, CONNECT_TAB, MODEL_TAB, NEW, RETRY, SETTINGS, error_words, missing_words, retry_words
 from .agent_cloud_cost import CloudCost
 from .agent_look import LookTurn
 from .history_tips import button_tip
@@ -344,12 +344,6 @@ def _own_skills() -> tuple:
     """What tells the skills of the user apart, as last read: a conversation lists them as they were when it was made."""
     from ...core.agent import skills
     return tuple(sorted(skills.fingerprint(skill) for skill in skills.EXTRA.values()))
-
-
-def _consent_words() -> str:
-    """What is missing before a request can go: the account may be connected already (one that is not is said by
-    ``_build_engine``)."""
-    return _tr("Agree to send your data to FilterMate Cloud to use the agent.")
 
 
 class AgentChatController(QObject):
@@ -691,7 +685,8 @@ class AgentChatController(QObject):
                 self._header_label.setText(destination if values.ready else "")
             except RuntimeError:  # the header is gone with its dock
                 self._header_label = None
-        self.panel.set_ready(values.ready, "" if self._header_label is not None else destination)
+        self.panel.set_ready(values.ready, "" if self._header_label is not None else destination,
+                             missing_words(values) if values.has_key else "")
         self.panel.set_by_hand(self._panels() is not None)
         self.panel.set_effort_options(effort_choices(values) if values.ready else (), read_effort(values))
         self._show_units(values)
@@ -1571,7 +1566,7 @@ class AgentChatController(QObject):
             # Another address given in the settings the request opened: the request is the user's to send there
             self.panel.input.setText(text)
             self._say(_tr("The request is back in the line below: send it again when you are ready."))
-        return False, _consent_words() if same_address and not values.has_consent else ""
+        return False, missing_words(values) if same_address and not values.has_consent else ""
 
     def show_tour(self) -> bool:
         """How FilterMate works: the AGENT section opened, and the tour told in its thread (welcome_tour.py), with
@@ -3651,13 +3646,13 @@ class AgentChatController(QObject):
         values = load_settings()
         if not values.has_consent or not values.model:
             if getattr(self, "_settings_open", False):  # a request that comes while they are open: never a second box
-                self._say(_consent_words())
+                self._say(missing_words(values))
                 return None
             if not self._settings_dialog():  # asked by the request being sent: not refused as open_settings is
                 return None
             values = load_settings()
             if not values.has_consent or not values.model:
-                self._say(_consent_words(), offer_settings=True)
+                self._say(missing_words(values), offer_settings=True)
                 return None
         try:
             # Only the session opened on this server
@@ -6290,14 +6285,16 @@ class AgentChatController(QObject):
             # The card sends the returned request again (S5): one click, no copy back and forth with the line.
             retry = _tr("Go on with what is left of the request.") if known else self._last_request
             can_retry = words.action == RETRY and not fix and (not kept or known)
-            action = (_tr("Continue") if known else _tr("Send it again")) if can_retry else ""
+            anew = words.action == NEW and not fix
+            action = QCoreApplication.translate("AgentPanel", "Start a new conversation") if anew else (
+                _tr("Continue") if known else _tr("Send it again")) if can_retry else ""
             request, generation, posture = self._memory_request, self._memory_generation, self._request_posture
             selected, rules = self._posture, getattr(self, "_request_rules", ())
             # Sending again may work, and where to act is a click away: both in the card.
             second = words.settings_too and can_retry
             self.panel.show_error(message, detail, words.tab if fix else False, action,
                                   (lambda: self._retry_failed(retry, posture, request, generation, selected, rules))
-                                  if can_retry else None,
+                                  if can_retry else self.new_conversation if anew else None,
                                   QCoreApplication.translate("AgentPanel", "Open the settings") if second else "",
                                   (lambda: self.open_settings(tab=words.tab)) if second else None)
             # A request that failed must not fire the waiting one straight into the same failure (audit of
@@ -6719,7 +6716,8 @@ class AgentChatController(QObject):
         try:
             values = load_settings()
             return error_words(error, model=values.model, address=values.target,
-                               sales_closed=sales_are_closed(values.target), subscription=account_state(values))
+                               sales_closed=sales_are_closed(values.target), subscription=account_state(values),
+                               offers_full=offers_are_full(values.target))
         except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
             logger.exception("Agent: settings not read for the words of a failure")
             return error_words(error)

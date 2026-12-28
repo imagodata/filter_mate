@@ -1109,6 +1109,57 @@ def test_the_paid_service_is_not_asked_again_after_a_failure_it_may_have_charged
     assert transport.starts[0][0].headers["X-Request-ID"] == transport.starts[1][0].headers["X-Request-ID"]
 
 
+def _signed_in_cloud():
+    """The real provider of FilterMate Cloud, and what its session is asked for."""
+    provider, asked = _cloud(), []
+    provider.set_access_token_source(lambda *refused: asked.append(refused) or ("renewed" if refused else "token"))
+    return provider, asked
+
+
+REFUSED = ProviderError("auth", "Session expired or invalid", status=401)
+
+
+def test_a_session_refused_is_renewed_and_the_turn_asked_once_more_without_a_word():
+    provider, asked = _signed_in_cloud()
+    delays = []
+    engine, _, transport, listener, _ = _engine(provider, delays=delays)
+    engine.send("hello")
+    transport.emit(StreamFailure(REFUSED))
+    assert asked == [(), ("token",)] and len(transport.starts) == 2 and listener.outcomes == []
+    assert delays == [] and listener.retries == []  # nothing to wait for, nothing to tell
+    assert transport.starts[1][0].headers["Authorization"] == "Bearer renewed"
+    transport.emit(StreamFailure(REFUSED), index=0)  # what the first try still says is stale
+    assert listener.outcomes == []
+    transport.emit(turn(STOP_END, TextPart("Hello")))
+    assert listener.outcomes[0].status == "done"
+
+
+def test_a_session_refused_again_once_renewed_ends_the_request():
+    provider, asked = _signed_in_cloud()
+    engine, _, transport, listener, _ = _engine(provider)
+    engine.send("go")
+    transport.emit(turn(STOP_TOOL_USE, call("write", "1")))
+    transport.emit(StreamFailure(REFUSED))
+    transport.emit(StreamFailure(REFUSED))
+    assert len(transport.starts) == 3 and len(asked) == 3
+    assert listener.outcomes[0].status == "failed" and listener.outcomes[0].error is REFUSED
+    assert listener.outcomes[0].kept_steps == 1 and not engine.busy
+
+
+def test_stop_before_the_new_try_of_a_session_renewed_sends_nothing():
+    provider, asked = _signed_in_cloud()
+    engine, _, transport, listener, _ = _engine(provider)
+    steps = []
+    engine._defer = steps.append
+    engine.send("hello")
+    transport.emit(StreamFailure(REFUSED))
+    engine.cancel()
+    for step in steps:
+        step()
+    assert len(transport.starts) == 1 and asked == [()]
+    assert [outcome.status for outcome in listener.outcomes] == ["cancelled"]
+
+
 @pytest.mark.parametrize("status, code", [(409, "request_already_submitted"), (410, "plugin_update_required"),
                                           (413, "request_body_too_large"), (413, "agent_request_too_large")])
 def test_a_refusal_that_is_not_about_the_content_keeps_what_the_steps_changed(status, code):

@@ -76,13 +76,26 @@ The server's European location does not by itself establish European processing 
 
 Sign-in opens your system browser with OAuth PKCE. The personal access and refresh tokens stay in the QGIS
 authentication database, bound to the exact service address.
+QGIS has a network log (View > Panels > Debugging/Development Tools), which records nothing until you turn it on. While
+it records, it shows whole what the agent and the dictation send to FilterMate Cloud: the words, and the token of your
+session, valid for a few minutes. Do not share a screenshot or an export of that log. The token that renews the session
+and the requests of the account page are not in it.
 In **Agent settings → Cloud account**, you can register, sign in, open your identity profile or billing portal,
 and sign out. Account changes take effect immediately: signed in again to the same account, the conversation goes on;
 with another one it is put away, once the agent has finished the request under way, and the former session is closed at the
-service. Where the service offers it, a session lasts for weeks: « Sign out » closes it. QGIS waits fifteen minutes for the
+service. Where the service offers it, a session lasts for weeks: « Sign out » closes it. Two QGIS on one computer (QGIS 3
+and QGIS 4, or two profiles) signed in through a browser where you were signed in to your account on the site share the
+session of that browser: signing out of one signs out the other, and the site. QGIS waits fifteen minutes for the
 browser, on `127.0.0.1` alone, whether the settings are open or not, until « Cancel ». The page the browser then shows is
-written by QGIS on this computer and loads nothing from elsewhere. The account screen can copy a support reference for
-requests such as account closure. It uses your verified email for display without adding it to the usage database.
+written by QGIS on this computer and loads nothing from elsewhere. Where there is no browser to open (a container, a
+remote session), the address of the page is shown, to copy into a browser of the same computer. When the service says that
+an account created now could not use the agent (no trial, no subscription for sale), FilterMate says it before it opens
+the browser, with what the account opens all the same, and asks whether to go on. Signing out needs the master password of
+QGIS too: refused, or forgotten, FilterMate asks whether to sign out of QGIS only. The session then stays open at FilterMate
+Cloud until you close it in your account on the site, and its entry stays in the QGIS authentication
+database, which only its master password opens. The account screen can copy a support
+reference for requests such as account closure. It uses your verified email for display without adding it to the usage
+database.
 New account labels are available in French and English. Existing translations are reused in other locales
 where available, with English used for the remaining labels.
 Connecting, refreshing the account and opening billing pages make explicit account-related requests.

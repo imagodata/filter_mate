@@ -4,6 +4,36 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- When FilterMate Cloud says that no subscription is for sale and gives no trial, it is said before you create an account,
+  not after: what the account opens all the same (the recipes and the Processing algorithms of FilterMate) and that the
+  agent does not come with it, then whether to go on. « Connect FilterMate » says first that an account you have signs in
+  as usual. « New subscriptions are currently closed. » says what the account opens too.
+- Connected to FilterMate Cloud without having agreed to send your data, or without a model, AGENT read « Connect to
+  FilterMate Cloud to start ». It now says which of the two is missing, with a button to the settings where it is given,
+  whatever the project holds; so do the tour and the end of the setup.
+- A FilterMate Cloud session the service refuses while QGIS believes it good (the clock of the computer was put back) is
+  renewed once, and the request goes on; so does a dictation, which was lost. It asked to sign in again. Two QGIS of one
+  profile that renew it at the same moment no longer read « Your Cloud session expired. ».
+- The master password of QGIS refused is said as it is in a conversation, on the account page and in the Cloud library, no
+  longer « The request could not be sent. » or « Connect to your account, then refresh it. ». Refused while signing out,
+  you choose between staying signed in and signing out of QGIS only: the session was left open at the service, and in
+  QGIS under no name, without a word.
+- An offer of FilterMate Cloud with no place left reads « full for now » in the place of its button, instead of a button
+  the service then refused; when all are full, the account and AGENT say that they are full, no longer that the
+  subscriptions are closed.
+- The account page says that you withdrew from a subscription, and that a first payment is not finished, where it read that
+  a payment was about to be confirmed or sent you to the billing portal. « My account on the site » opens the page where
+  such a payment is ended; a suspended account gets it too, with the support.
+- Where QGIS has no browser to open, the address of the sign-in page is shown, with « Copy », and the sign-in waits for it.
+  It says that the sign-in cannot end from another computer.
+- « FilterMate Cloud and this version of FilterMate do not match. » no longer sends a FilterMate up to date to the plugin
+  manager: it says to update if the manager offers it, and to try later otherwise. When a text of the conversation is the
+  cause, it offers a new one.
+- The refusals of FilterMate Cloud about the billing, the library and a request given up have their own words: a payment
+  still open, a subscription there already, an offer with no place left, an item gone or too large, a name it does not
+  take, too many requests. An account being closed is no longer said only « suspended ».
+- The page of a proxy no longer shows as the title of an error of AGENT, which gives the number of the refusal instead.
+- The window of what is new says that an API key of your own and Ollama no longer work with AGENT.
 - A layer removed from the project while FilterMate reads the layers just added costs only itself. QGIS stopped the whole
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,
