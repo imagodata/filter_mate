@@ -65,7 +65,8 @@ Choose each widget by what the user wants to do, then its field in widget_fields
 - see which ones are left: the results.
 
 In each panel, what chooses first, its figures next, then the charts and what narrows; the count first when nothing is
-chosen there. A need with no field for it in a layer that was read is said, never filled with another widget.
+chosen there. In a panel, one widget filters a field of a layer; a chart, a figure or the results may show it too.
+A need with no field for it in a layer that was read is said, never filled with another widget.
 
 Keep panels short: a question each, three widgets above and four below at most, several short duos rather than one
 long panel. A chart counts features, a figure computes: never plan a chart of sums. When two designs are truly
