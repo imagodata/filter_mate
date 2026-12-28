@@ -8,7 +8,7 @@ import json
 import pytest
 
 from core.agent.cloud_usage import (
-    Balance, account_models, balance_kept, model_choices, output_limits, plan_of_models, sales_closed,
+    Balance, account_models, balance_kept, model_choices, offers_full, output_limits, plan_of_models, sales_closed,
 )
 from .test_settings_providers import CLOUD, agent_settings, fake_qgs_settings as _fake_qgs_settings, stored_session
 
@@ -37,6 +37,16 @@ def test_the_limits_are_read_without_trusting_them(document, limits):
     ({"checkout_available": "no", "subscription_status": "none"}, None), ({}, None), (None, None)])
 def test_closed_sales_are_not_guessed(status, closed):
     assert sales_closed(status) is closed
+
+
+@pytest.mark.parametrize("plans, full", [
+    ([{"code": "a", "full": True}, {"code": "b", "full": True}], True),
+    ([{"code": "a", "full": True}, {"code": "b", "full": False}], False),
+    ([{"code": "a", "full": True}, {"code": "b"}], False), ([{"code": "a", "full": 1}], False),
+    ([{"code": "a"}], False),  # a service that does not say: closed, as before
+    ([], False), (None, False), ("full", False), ([None], False)])
+def test_offers_are_full_only_when_the_service_says_so_of_each(plans, full):
+    assert offers_full({"plans": plans}) is full and not offers_full(None)
 
 
 # --- the account: its units and its models, from one reading to the next ----------------------------------------------
@@ -160,6 +170,19 @@ def test_sales_that_open_are_said_open(fake_qgs_settings):
     agent_settings.remember_service(CLOUD, {"checkout_available": False, "subscription_status": "none"})
     agent_settings.remember_service(CLOUD, {"checkout_available": True, "subscription_status": "none"})
     assert not agent_settings.sales_are_closed(CLOUD)
+
+
+def test_offers_that_are_full_are_kept_apart_from_sales_that_are_closed(fake_qgs_settings):
+    none_left = {"checkout_available": False, "subscription_status": "none", "plans": [{"code": "pro", "full": True}]}
+    assert not agent_settings.offers_are_full(CLOUD)  # never said
+    agent_settings.remember_service(CLOUD, none_left)
+    assert agent_settings.sales_are_closed(CLOUD) and agent_settings.offers_are_full(CLOUD)
+    agent_settings.remember_service(CLOUD, {"trial_units": 0, "sales_open": False})  # the public document: it does not say
+    assert agent_settings.offers_are_full(CLOUD)
+    agent_settings.remember_service(CLOUD, dict(none_left, plans=[]))
+    assert agent_settings.sales_are_closed(CLOUD) and not agent_settings.offers_are_full(CLOUD)
+    agent_settings.remember_service(CLOUD, dict(none_left, checkout_available=True))
+    assert not agent_settings.sales_are_closed(CLOUD) and not agent_settings.offers_are_full(CLOUD)
 
 
 def test_only_the_efforts_that_leave_room_for_an_answer_are_offered(fake_qgs_settings):

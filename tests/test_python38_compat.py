@@ -12,7 +12,7 @@ Python 3.9 CI job:
    (``ast.parse(..., feature_version=(3, 8))``);
 2. nothing evaluated at import or call time may use a builtin generic
    (``list[int]``, ``dict[K, V]``, ``tuple[...]``, ``set[...]``), a ``X | Y``
-   type union, or a ``typing`` name / stdlib API added after 3.8. Annotations
+   type union, a ``{...} | {...}`` union of dicts, or a ``typing`` name / stdlib API added after 3.8. Annotations
    are not evaluated when the module starts with
    ``from __future__ import annotations`` (nor are annotations of local
    variables); everything else (defaults, aliases, ``isinstance``) is.
@@ -40,7 +40,14 @@ TYPING_AFTER_38 = {
 }
 MODULES_AFTER_38 = {"zoneinfo", "graphlib", "tomllib"}
 METHODS_AFTER_38 = {"removeprefix", "removesuffix"}  # str, 3.9
-KEYWORDS_AFTER_38 = {("zip", "strict"), ("dataclass", "slots"), ("dataclass", "kw_only")}
+# (function, keyword): the Python that knows it. 2026-12-27: hashlib.md5(..., usedforsecurity=False) in
+# FilterMateApp.__init__ raised TypeError, and the plugin did not start; what goes through is filtermate_core.digest.md5.
+KEYWORDS_AFTER_38 = {
+    ("zip", "strict"): (3, 10), ("dataclass", "slots"): (3, 10), ("dataclass", "kw_only"): (3, 10),
+    ("shutdown", "cancel_futures"): (3, 9),
+    **{(name, "usedforsecurity"): (3, 9) for name in (
+        "new", "md5", "sha1", "sha224", "sha256", "sha384", "sha512", "blake2b", "blake2s")},
+}
 
 
 def _plugin_python_files():
@@ -64,6 +71,14 @@ def _is_type_checking_test(test):
         isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING")
 
 
+def _oldest_python_of(test):
+    """``(3, 9)`` for ``sys.version_info >= (3, 9)``: the oldest Python that runs the body. None for another test."""
+    if (isinstance(test, ast.Compare) and _name_of(test.left) == "version_info" and len(test.ops) == 1
+            and isinstance(test.ops[0], ast.GtE) and isinstance(test.comparators[0], ast.Tuple)):
+        return ast.literal_eval(test.comparators[0])
+    return None
+
+
 def _name_of(node):
     if isinstance(node, ast.Name):
         return node.id
@@ -80,6 +95,12 @@ def _is_type_union_operand(side):
     if isinstance(side, ast.Subscript):
         return _name_of(side.value) in BUILTIN_GENERICS | TYPING_GENERICS
     return False
+
+
+def _is_dict(side):
+    if isinstance(side, ast.IfExp):
+        return _is_dict(side.body) or _is_dict(side.orelse)
+    return isinstance(side, (ast.Dict, ast.DictComp)) or (isinstance(side, ast.Call) and _name_of(side.func) == "dict")
 
 
 def _runtime_unsafe(node, annotation, generics=frozenset(BUILTIN_GENERICS)):
@@ -101,6 +122,7 @@ class _Visitor(ast.NodeVisitor):
         self.future = future_annotations
         self.generics = generics
         self.offences = []
+        self.python = (3, 8)  # the oldest one that runs what is visited
         self._function_depth = 0
 
     def _report(self, items):
@@ -111,11 +133,13 @@ class _Visitor(ast.NodeVisitor):
             self._report(_runtime_unsafe(node, True, self.generics))
 
     def visit_If(self, node):
-        if _is_type_checking_test(node.test):  # the body never runs
-            for child in node.orelse:
+        if not _is_type_checking_test(node.test):  # else the body never runs
+            before, self.python = self.python, max(self.python, _oldest_python_of(node.test) or self.python)
+            for child in [node.test] + node.body:
                 self.visit(child)
-            return
-        self.generic_visit(node)
+            self.python = before
+        for child in node.orelse:
+            self.visit(child)
 
     def visit_Try(self, node):
         # 'try: from typing import Annotated / except ImportError: <fallback>' is the fix, not a defect.
@@ -162,6 +186,13 @@ class _Visitor(ast.NodeVisitor):
     def visit_BinOp(self, node):
         if isinstance(node.op, ast.BitOr):
             self._report(_runtime_unsafe(node, False, self.generics))
+            if _is_dict(node.left) or _is_dict(node.right):
+                self._report([(node.lineno, "{...} | {...} needs Python 3.9: write {**a, **b}")])
+        self.generic_visit(node)
+
+    def visit_AugAssign(self, node):
+        if isinstance(node.op, ast.BitOr) and _is_dict(node.value):
+            self._report([(node.lineno, "a |= {...} needs Python 3.9: write a.update({...})")])
         self.generic_visit(node)
 
     def visit_Call(self, node):
@@ -173,8 +204,9 @@ class _Visitor(ast.NodeVisitor):
         if isinstance(node.func, ast.Attribute) and node.func.attr in METHODS_AFTER_38:
             self._report([(node.lineno, f".{node.func.attr}() needs Python 3.9")])
         for keyword in node.keywords:
-            if (name, keyword.arg) in KEYWORDS_AFTER_38:
-                self._report([(node.lineno, f"{name}({keyword.arg}=...) needs Python 3.10")])
+            since = KEYWORDS_AFTER_38.get((name, keyword.arg), self.python)
+            if since > self.python:
+                self._report([(node.lineno, f"{name}({keyword.arg}=...) needs Python {since[0]}.{since[1]}")])
         self.generic_visit(node)
 
     def visit_ImportFrom(self, node):
@@ -269,3 +301,29 @@ class TestDetector:
         assert _scan("from typing import Annotated")
         assert _scan("name.removeprefix('a')")
         assert _scan("from typing import List, Dict") == []
+
+    def test_keywords_of_python_39(self):
+        assert _scan("hashlib.md5(data, usedforsecurity=False)")
+        assert _scan("executor.shutdown(wait=False, cancel_futures=True)")
+        assert _scan("hashlib.md5(data)\nexecutor.shutdown(wait=False)") == []
+
+    def test_what_a_newer_python_alone_runs_is_accepted(self):
+        guarded = "if sys.version_info >= (3, 9):\n    hashlib.md5(b'', usedforsecurity=False)\nelse:\n    {}"
+        assert _scan(guarded.format("hashlib.md5(b'')")) == []
+        assert _scan(guarded.format("hashlib.sha1(b'', usedforsecurity=False)"))
+        assert _scan("if sys.version_info >= (3, 8):\n    hashlib.md5(b'', usedforsecurity=False)")
+
+    def test_a_version_guard_covers_what_that_python_knows(self):
+        assert _scan("if sys.version_info >= (3, 9):\n    zip(a, b, strict=True)")
+        assert _scan("if sys.version_info >= (3, 10):\n    zip(a, b, strict=True)") == []
+        assert _scan("if sys.version_info >= (3, 9):\n    pass\nzip(a, b, strict=True)\nmd5(b'', usedforsecurity=False)")
+
+    @pytest.mark.parametrize("union", [
+        "x = {'a': 1} | y", "x = y | {}", "x = y | ({'a': 1} if z else {})", "x = dict(a=1) | y", "x |= {'a': 1}",
+        "x = {k: v for k, v in y} | z", "def f():\n    return {k: {'a': 1}\n            | ({} if v else {}) for k, v in y}"])
+    def test_a_union_of_dicts_is_flagged(self, union):
+        """2026-12-28: core/modules/model.py had one, valid syntax for 3.8: each panel that filters raised TypeError."""
+        assert _scan(union)
+
+    def test_the_other_unions_are_not(self):
+        assert _scan("x = {1, 2} | y\nx |= {3}\nx = set(a) | set(b)\nx = {**a, **({'b': 1} if c else {})}") == []

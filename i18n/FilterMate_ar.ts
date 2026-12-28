@@ -628,6 +628,11 @@ Do you agree?</source>
         <translation>وافق على إرسال بياناتك إلى FilterMate Cloud لاستخدام الوكيل.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>اختر نموذجًا في إعدادات الوكيل لاستخدام الوكيل.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>جارٍ الاتصال بـ {}…</translation>
@@ -1527,6 +1532,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 يقرأ QGIS المصدر البعيد من خادمه، وقد يُرسَل محتوى الطبقة إلى FilterMate Cloud. هل توافق؟</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>إذا تعذّر عليه الرد، يُرسَل الطلب نفسه إلى: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1640,7 +1650,12 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>الاشتراكات الجديدة مغلقة في الوقت الحالي. ستعرض علامة التبويب Cloud account في إعدادات الوكيل الخطط فور فتحها.</translation>
+        <translation>الاشتراكات الجديدة مغلقة في الوقت الحالي. ستعرض علامة التبويب حساب Cloud في إعدادات الوكيل الخطط فور فتحها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>العروض مكتملة حاليًا. ستعرضها علامة التبويب Cloud account في إعدادات الوكيل من جديد فور توفر مكان.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1666,6 +1681,26 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>لا يزال طلب آخر لهذا الحساب قيد التنفيذ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>ربما تغيّر اشتراكك في هذه الأثناء. تحقّق منه في علامة التبويب Cloud account في إعدادات الوكيل، ثم أعد إرسال الطلب.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>تخلّى FilterMate Cloud عن هذا الطلب قبل أن يجيب النموذج.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>إذا لم تطلب إغلاقه، فاتصل بالدعم.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>حساب FilterMate Cloud هذا معلّق أو قيد الإغلاق.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -1705,17 +1740,17 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>اختر خطة من علامة التبويب Cloud account في إعدادات الوكيل.</translation>
+        <translation>اختر خطة من علامة التبويب حساب Cloud في إعدادات الوكيل.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>تعرض علامة التبويب Cloud account في إعدادات الوكيل حسابك وما يتيحه.</translation>
+        <translation>تعرض علامة التبويب حساب Cloud في إعدادات الوكيل حسابك وما يتيحه.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>تحقّق من دفعتك في بوابة الفوترة، من علامة التبويب Cloud account في إعدادات الوكيل.</translation>
+        <translation>تحقّق من دفعتك في بوابة الفوترة، من علامة التبويب حساب Cloud في إعدادات الوكيل.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -2416,6 +2451,16 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
         <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
         <translation>حدّث FilterMate من مدير الإضافات في QGIS، ثم أعد إرسال الطلب.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>في هذه الأثناء، قد تنجح محادثة جديدة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>ثبّت تحديث FilterMate إذا كان مدير الإضافات في QGIS يعرض تحديثًا. وإلا فقد لا تكون الخدمة جاهزة لهذا الإصدار بعد: أعد المحاولة لاحقًا.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
@@ -3193,7 +3238,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>تحقّق من جلسة FilterMate واشتراكك والنموذج المختار في إعدادات الوكيل.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3201,7 +3246,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>سجّل الدخول إلى FilterMate Cloud من جديد</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -5792,27 +5837,27 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="781"/>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Dictate with the microphone</source>
-        <translation>أقرّب مع الميكروفون</translation>
+        <translation>الإملاء بالميكروفون</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>إعدادات الميكروفون...</translation>
+        <translation>إعدادات الميكروفون…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>إلغاء الديكتة</translation>
+        <translation>إلغاء الإملاء</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>توقف عن التسجيل ونقل</translation>
+        <translation>إيقاف التسجيل وتفريغه نصيًا</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Cancel transcription</source>
-        <translation>إلغاء النسخة</translation>
+        <translation>إلغاء التفريغ النصي</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="800"/>
@@ -5917,11 +5962,16 @@ Use Auto?</source>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>دعم الحساب…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>حسابي على الموقع</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>الإلغاء مجدول بتاريخ {}.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5930,11 +5980,11 @@ Use Auto?</source>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>تغيير الحساب</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>تحقّق من دفعتك في بوابة الفوترة.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5942,21 +5992,31 @@ Use Auto?</source>
         <translation>{} · €{}/شهريًا دون ضريبة</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · مكتمل حاليًا</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>تُفتح وحداتها مع الدفع، عادةً خلال ساعة. حدّث حسابك عندئذٍ.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>لقد عدلت عن هذا الاشتراك: لم يعد الوكيل يجيب بموجبه.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>اختيار إصدار</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>اختيار عنصر</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>اختر الطبقة المتجهية لهذه المفضلة</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5964,79 +6024,79 @@ Use Auto?</source>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>حساب Cloud</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>حساب Cloud…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>حُذف العنصر من Cloud.</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>مكتبة Cloud…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>حُفظت جلسة Cloud. حدّث حسابك.</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>أكمل العملية في Stripe، ثم حدّث حسابك.</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>مؤكَّد</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>ربط FilterMate</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>اتصل بحسابك، ثم حدّثه.</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>تم الاتصال. اختر عرضًا لتفعيل الوكيل المستضاف.</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>تم الاتصال. احفظ الإعدادات لاستخدام هذه الجلسة.</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>نُسخ إلى هذا المشروع.</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>نسخ إصدار إلى هذا المشروع…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>نسخ مرجع الدعم</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>هل تريد نسخ «{}» إلى المشروع الحالي؟</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>إنشاء حساب</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>تنتهي الفترة الحالية في {} (بالتوقيت المحلي).</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>حذف من Cloud…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>هل تريد حذف «{}» وجميع إصداراته في Cloud؟</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6044,11 +6104,11 @@ Use Auto?</source>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>إلغاء تحديد كل المصادر الظاهرة</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · ‏9 € شهريًا دون الضريبة</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6056,15 +6116,15 @@ Use Auto?</source>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>مفضلة</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>المفضلات: {} / {} · الوصفات: {} / {}. يظل الاستيراد والحذف متاحين بعد انتهاء الصلاحية.</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>استهلاك FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6073,7 +6133,7 @@ Use Auto?</source>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>أكمل تسجيل الدخول في متصفحك، ثم عُد إلى QGIS.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6137,27 +6197,62 @@ Use Auto?</source>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>Haiku محسَّن لـ FilterMate</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>إدارة الفوترة</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>إدارة ملفي الشخصي</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>إدارة الاشتراك</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>استدعاءات النموذج (بالتوقيت المحلي)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>الاشتراكات الجديدة مغلقة حاليًا.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>إذا كان لديك حساب بالفعل، فسجّل الدخول كالمعتاد.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>لا يقبل FilterMate Cloud اشتراكات جديدة في الوقت الحالي.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>العروض مكتملة حاليًا. حاول مرة أخرى لاحقًا.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>لا يوجد مكان متبقٍّ في هذا العرض حاليًا. حاول مرة أخرى لاحقًا.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>هل تريد المتابعة إلى صفحة تسجيل الدخول؟</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>الحساب الذي يُنشأ الآن يفتح وصفات FilterMate وخوارزميات Processing الخاصة به، لكنه لا يفتح الوكيل.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>يفتح حسابك بالفعل وصفات FilterMate وخوارزميات Processing الخاصة به.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6175,61 +6270,101 @@ Use Auto?</source>
         <translation>عند نفادها يتوقف الوكيل إلى حين فتح الاشتراكات الجديدة.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>عند نفادها يتوقف الوكيل إلى حين توفر مكان في أحد العروض.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>اختر خطة لمواصلة استخدام الوكيل.</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>دون رسوم</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>يجري تأكيد الدفع. حدّث حسابك بعد الدفع.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>هذا لا يوقف الاشتراك: ألغِه في حسابك على موقع FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>لم تعد لهذا الحساب صفحة فوترة: لا يوجد ما يُدار هناك. اشتراك جديد يفتح صفحة أخرى.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>لم يكتمل الدفع الأول لاشتراكك. تابعه أو تخلَّ عنه في حسابك على موقع FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>فوترة هذا الحساب قيد التغيير. انتظر لحظة، وحدّث حسابك، ثم أعد المحاولة.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>ليس لهذا الحساب صفحة فوترة بعد.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>لهذا الحساب اشتراك بالفعل. حدّث حسابك، ثم افتح «{}».</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>ما زال دفع عرض آخر مفتوحًا. أكمله أو تخلَّ عنه في حسابك على موقع FilterMate Cloud، ثم أعد المحاولة.</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>قيد الانتظار</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>مكتبة Cloud الشخصية</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · ‏29 € شهريًا دون الضريبة</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>وصفة</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>إعادة الاتصال</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>تحديث الحساب</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>تحديث المكتبة</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>إزالة الجلسة</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>راجع المحتوى الدقيق ضمن «إظهار التفاصيل».</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>احفظ الإعدادات لفصل هذا الحساب.</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>حُفظ في مكتبتك على Cloud.</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6237,51 +6372,56 @@ Use Auto?</source>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>تحديد كل المصادر الظاهرة</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>إرسال مفضلة…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>إرسال وصفة…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>هل تريد إرسال «{}» إلى مكتبتك الخاصة على {}؟</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>هل تريد إرسال «{}» إلى {} كإصدار جديد من العنصر الموجود؟</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>سجّل الدخول في متصفحك. تُحفظ الجلسة في قاعدة بيانات المصادقة الخاصة بـ QGIS.</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>تسجيل الخروج</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>تعذّر إتمام تسجيل الدخول. تحقّق من اتصالك وأعد المحاولة.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>مسجَّل الدخول باسم {}</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>سجّلت الخروج من FilterMate Cloud.</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>سجّلت الخروج من QGIS. تحقّق من الجلسات النشطة في المتصفح عند الحاجة.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>هل تريد تسجيل الخروج من QGIS فقط؟ تبقى الجلسة مفتوحة لدى FilterMate Cloud إلى أن تغلقها في حسابك على الموقع.</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>تعليمات متخصصة في نظم المعلومات الجغرافية، وسجل وإجابات أقصر، وجهد استدلال منخفض افتراضيًا. تبقى أذوناتك وأدواتك كما هي. متاح مع Claude Haiku 5.5.</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6289,59 +6429,69 @@ Use Auto?</source>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>الاشتراك: {} · المتبقي {} وحدة</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>نُسخ مرجع الدعم.</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>فوترة تجريبية. لا يُحصَّل أي مبلغ حقيقي.</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>تعذّر تحديث حساب Cloud. أعد المحاولة.</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>أُغلقت صفحة حساب Cloud.</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>تعذّر فتح الملف الشخصي للحساب.</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>تعذّر فتح صفحة الفوترة. اتصل وتحقّق من اشتراكك.</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>تعذّر فتح المتصفح.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>إذا كان QGIS يعمل في حاوية أو على حاسوب آخر، فلا يمكن أن يكتمل تسجيل الدخول في متصفحك.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>افتح هذا العنوان في متصفح على هذا الحاسوب لتسجيل الدخول، ثم عد إلى QGIS.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>تعذّر إغلاق المحادثة الحالية. أعد المحاولة.</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>لم تستجب خدمة الهوية.</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>أعادت خدمة الهوية إجابة غير صالحة.</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>أعادت خدمة الهوية بيانات أكثر من اللازم.</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>تعذّر إتمام عملية المكتبة. حدّثها وأعد المحاولة.</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>تعذّر بدء الاستقبال المحلي لتسجيل الدخول.</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6349,47 +6499,57 @@ Use Auto?</source>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>تعذّر على الخدمة إتمام هذا الطلب. تحقّق من حسابك وأعد المحاولة.</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>أعادت الخدمة إجابة غير مقروءة.</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>تعذّر فتح تقرير الاستهلاك. تحقّق من اتصالك وحسابك.</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>لا توجد حصة مدفوعة حالية.</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>عُلِّق حساب Cloud هذا. اتصل بالدعم.</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>تغيّر هذا العنصر على جهاز آخر. حدّث المكتبة قبل تعديله.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>لم يعد هذا العنصر في مكتبة Cloud الخاصة بك. حدّث المكتبة.</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>يتجاوز هذا العنصر حدود المكتبة أو يستخدم محتوى غير مدعوم.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>لا تقبل مكتبة Cloud هذا الاسم. أعطِ العنصر اسمًا أقصر في سطر واحد ومن دون أحرف غير مرئية (بعض الرموز التعبيرية تحتوي عليها)، ثم أعد إرساله.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>لا يحتوي هذا المشروع على عناصر متوافقة لإرسالها.</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>تحتاج هذه الوصفة إلى خطوات متوافقة وطبقات بأسماء فريدة في المشروع.</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>الوحدات</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>عرض الاستهلاك…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6401,15 +6561,15 @@ Use Auto?</source>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>تغيّرت جلسة Cloud الخاصة بك. سجّل الدخول من جديد.</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>انتهت صلاحية جلسة Cloud الخاصة بك. سجّل الدخول من جديد.</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>لا تتسع خطتك الحالية لهذا العنصر.</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8491,6 +8651,16 @@ Use Auto?</source>
         <translation>نماذج وعلاقات لإدخال البيانات</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>ترميز العناوين جغرافيًا</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>الزراعة والغابات</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>تجهيز صور الأقمار الصناعية وNDVI</translation>
@@ -8509,6 +8679,16 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>تخطيطات الطباعة والأطالس</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>التنقل والنقل</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>خدمات الجماعات المحلية</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -9251,177 +9431,177 @@ Use Auto?</source>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>صفِّ حقلًا رقميًا بين حدَّين.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>صفِّ حقلًا بتحديد القيم المراد الإبقاء عليها.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>اعرض عددًا أو ملخصًا رقميًا.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>استكشف توزيع قيم حقل أو تعبير.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>معاينة</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>لوحة المعلومات ممتلئة. أزل عنصرًا لإضافة آخر.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>أضف طبقة متجهية إلى المشروع لإنشاء عنصر واجهة.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>اختر طبقة محلية أو أنشئ نسخة محلية من هذه الخدمة.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>يوجد لهذا الحقل عنصر تصفية بالفعل. اختر حقلًا آخر أو مخططًا أو إحصائية.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>اختر حقلًا رقميًا للمجال.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>تحقّق من حقل المخطط ومن التعبيرات في خيارات العنصر.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>اختر حقلًا أو تعبيرًا صالحًا.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>اختر حقلًا.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>بيانات المعاينة غير متاحة.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>تعذّر حفظ لوحة المعلومات في المشروع.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>امسح عامل تصفية هذا العنصر قبل تغيير حقله.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>لم يعد حقل العنصر متاحًا.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>تعذّر حفظ لوحة المعلومات أو استعادة عامل تصفيتها.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>التصفية المباشرة متاحة لمخططات الحقول التي ليس نطاقها امتداد الخريطة.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>لم يعد حقل المخطط متاحًا.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>لا يمكن حفظ اختيار المخطط هذا كعامل تصفية.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>تغيّر هذا العنصر. افتح إعداداته من جديد.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>بيانات المخطط غير متاحة.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>لا توجد بيانات في هذا النطاق.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>إزالة هذا العنصر وعامل تصفيته</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>تحديث حدَّي المجال</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>تحديث القيم المتاحة</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>مسح عامل تصفية هذا العنصر</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>تصفية بهذا الاختيار</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>تم تطبيق التصفية</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>{} قيمة</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>لوحة المعلومات</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>التراجع عن تغيير لوحة المعلومات</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>توسيع لوحة المعلومات</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>طي لوحة المعلومات</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9431,7 +9611,7 @@ Use Auto?</source>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>تكبير إلى المعالم المحددة</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9441,17 +9621,17 @@ Use Auto?</source>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>مسح التحديد على الخريطة</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>التحديد على الخريطة · {} في {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>البحث عن قيمة</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -13874,17 +14054,17 @@ First attribute: {1}</source>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>التصفية</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>إلغاء التصفية</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – اكتُشف وضع التحرير</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13893,31 +14073,31 @@ First attribute: {1}</source>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>الطبقات التالية في وضع التحرير حاليًا:
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+لا يستطيع QGIS تطبيق عوامل التصفية أثناء تحرير طبقة.
+ماذا تريد أن تفعل؟</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>حفظ التغييرات ثم {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>تجاهل التغييرات ثم {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
         <source>Cancel</source>
-        <translation>Cancel</translation>
+        <translation>إلغاء</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>تعذّر حفظ تغييرات الطبقة &quot;{0}&quot;. أُلغيت العملية.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14246,6 +14426,16 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>سجل المشروع</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>الوكيل فقط</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>اعرض ما فعله الوكيل فقط، تحت الطلب الذي استدعاه.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
@@ -16397,6 +16587,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Exception: {0}</source>
         <translation>استثناء: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>طبقات بقيت خارج FilterMate: {0}. استخدم F5 لإعادة المحاولة. السبب: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>تعذّرت قراءة '{0}': {1}. يعيد FilterMate قراءته عند تصفية طبقاته.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17633,6 +17833,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="919"/>
         <source>Replaced by a later filter of this panel.</source>
         <translation>استُبدل بمرشح لاحق في هذه اللوحة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>لم يُقرأ كتحديد: تم تخطي المرشح. اكتب مقارنة، مثل regexp_match(&quot;name&quot;, '^A').</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
@@ -20857,12 +21062,12 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>إعدادات QFieldCloud...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>تصدير الطبقات المصفّاة إلى QFieldCloud</translation>
     </message>
 </context>
 <context>
@@ -20870,42 +21075,42 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>تصدير إلى QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>عامل التصفية النشط</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>لا يوجد عامل تصفية نشط</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
         <source>Filter:</source>
-        <translation>Filter:</translation>
+        <translation>عامل التصفية:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 طبقة</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>الطبقات:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>مشروع QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>اسم المشروع:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20915,22 +21120,22 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>إنشاء جديد</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>تحديث مشروع موجود:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>الوضع:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>أوضاع الطبقات</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20950,82 +21155,82 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>{0} طبقة ({1} معلم)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>{0} طبقة (لا يوجد عامل تصفية نشط)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>الاسم ناقص</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>أدخل اسم المشروع.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>غير متصل</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>QFieldCloud غير متصل. اضبط بيانات الاعتماد أولًا.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>لا توجد طبقات</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>لا توجد طبقات صالحة للتصدير.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>خطأ في التصدير</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>فشل تصدير الطبقة &apos;{0}&apos;: {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>فشل تصدير GPKG: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>اكتمل الإرسال!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>أُرسل المشروع بنجاح إلى QFieldCloud!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>المشروع: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>الملفات: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>المدة: {0:.1f}s</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21035,29 +21240,29 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>تحذيرات:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>اكتمل الإرسال</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
         <source>Error: {0}</source>
-        <translation>Error: {0}</translation>
+        <translation>خطأ: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>فشل الإرسال</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>فشل الإرسال:
 
 {0}</translation>
     </message>
@@ -21067,12 +21272,12 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>إعداد QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
         <source>Server</source>
-        <translation>Server</translation>
+        <translation>الخادم</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="71"/>
@@ -21082,47 +21287,47 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>بيانات الاعتماد</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>اسم المستخدم</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>اسم المستخدم:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>كلمة المرور (لأول تسجيل دخول)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>كلمة المرور:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>رمز JWT (يُملأ تلقائيًا بعد تسجيل الدخول)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>تسجيل الدخول</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>سجّل الدخول باسم المستخدم وكلمة المرور للحصول على رمز</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
         <source>Token:</source>
-        <translation>Token:</translation>
+        <translation>الرمز:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="102"/>
@@ -21132,87 +21337,87 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>اختبار الاتصال</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>التفضيلات</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>المشروع الافتراضي:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>بدء التحزيم بعد الرفع</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>الرمز محفوظ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>حقول ناقصة</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>يرجى ملء URL واسم المستخدم وكلمة المرور.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>جارٍ تسجيل الدخول...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>مسجَّل الدخول باسم {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>فشل تسجيل الدخول: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>الإعداد ناقص</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>اضبط URL وسجّل الدخول أولًا.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>جارٍ اختبار الاتصال...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>تم الاتصال! ({0} مشروع متاح)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>فشل الاتصال: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>URL ناقص</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>URL الخادم مطلوب.</translation>
     </message>
 </context>
 <context>
@@ -26176,6 +26381,11 @@ Folder: {6}</source>
         <translation>يصفّي AGENT البيانات وينسّقها ويجلبها انطلاقًا من جملة، بحساب FilterMate Cloud. وتحتاج إليه أيضًا خوارزميات Processing الخاصة بـ FilterMate. أما التصفية والاستكشاف والتصدير ولوحاتك فتعمل بدون حساب.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>لم يعد مفتاح API الخاص بك ولا Ollama يعملان مع AGENT: الحساب يحل محلهما.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
         <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
         <translation>FilterMate في بضع خطوات: الزر أسفل كل خطوة يفتح ما تتحدث عنه. وAGENT، حيث تقرأ هذا، ينفذها أيضًا انطلاقًا من جملة.</translation>
@@ -26221,7 +26431,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">تم تغيير اللغة إلى &apos;{0}&apos;.</translation>
     </message>
 </context>
 <context>
@@ -26256,24 +26466,24 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Choose a transcription model (at most 200 characters).</source>
-        <translation>اختر نموذج النسخ (على الأكثر 200 حرف).</translation>
+        <translation>اختر نموذج تفريغ نصي (200 حرف كحد أقصى).</translation>
     </message>
     <message>
         <source>Choose a transcription service.</source>
-        <translation>اختر خدمة نقل.</translation>
+        <translation>اختر خدمة تفريغ نصي.</translation>
     </message>
     <message>
         <source>Choose whether to send recorded audio to this transcription service.</source>
-        <translation>اختر ما إذا كنت ترسل صوتًا مسجلًا إلى هذه الخدمة.</translation>
+        <translation>اختر ما إذا كنت تريد إرسال الصوت المسجَّل إلى خدمة التفريغ النصي هذه.</translation>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
-        <translation>إعداد خدمة الميكروفون قبل التسجيل.</translation>
+        <translation>اضبط خدمة الميكروفون قبل التسجيل.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>إضافة القراءة إلى المسودة مراجعتها، ثم اضغط على إرسال.</translation>
+        <translation>أُضيف الإملاء إلى المسودة. راجعه، ثم اضغط على إرسال.</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26286,12 +26496,12 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>تم رفض وصول الميكروفون تمكينها في إعدادات خصوصية النظام.</translation>
+        <translation>تم رفض الوصول إلى الميكروفون. فعّله في إعدادات خصوصية النظام.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
         <source>Microphone configured. Click the microphone to dictate.</source>
-        <translation>الميكروفون جاهز اضغط على الميكروفون لتقرر</translation>
+        <translation>تم إعداد الميكروفون. انقر على الميكروفون للإملاء.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="21"/>
@@ -26310,20 +26520,20 @@ Folder: {6}</source>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>
-        <translation>لم يتم تسجيل أي صوت تحقق من الميكروفون و حاول مرة أخرى.</translation>
+        <translation>لم يتم تسجيل أي صوت. تحقق من الميكروفون وحاول مرة أخرى.</translation>
     </message>
     <message>
         <source>No microphone is available. Check the device in Microphone settings.</source>
-        <translation>لا يوجد ميكروفون متاح تحقق من الجهاز في إعدادات الميكروفون.</translation>
+        <translation>لا يوجد ميكروفون متاح. تحقق من الجهاز في إعدادات الميكروفون.</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>لم يتم التعرف على أي خطاب حاول التسجيل مرة أخرى.</translation>
+        <translation>لم يتم التعرف على أي كلام. حاول التسجيل مرة أخرى.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
         <source>Previously selected microphone (unavailable)</source>
-        <translation>الميكروفون الذي تم اختياره سابقاً (ليس متاح)</translation>
+        <translation>الميكروفون المحدد سابقًا (غير متاح)</translation>
     </message>
     <message>
         <source>Qt Multimedia is unavailable in this QGIS installation.</source>
@@ -26332,18 +26542,18 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>تسجيل... {} · {}</translation>
+        <translation>جارٍ التسجيل… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>إزالة مفتاح النسخ المخزن</translation>
+        <translation>إزالة مفتاح التفريغ النصي المخزَّن</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>تطلب وصول الميكروفون...</translation>
+        <translation>جارٍ طلب الوصول إلى الميكروفون…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26358,12 +26568,12 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>
         <source>Send recorded audio to this service for transcription</source>
-        <translation>أرسل الصوت المسجل إلى هذه الخدمة من أجل النسخ</translation>
+        <translation>إرسال الصوت المسجَّل إلى هذه الخدمة للتفريغ النصي</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>ابدأ محلية OpenAI-compatible خادم النسخ أولاً لا صوت يغادر هذا الكمبيوتر.</translation>
+        <translation>شغّل أولًا خادم التفريغ النصي المحلي المتوافق مع OpenAI. لا يغادر أي صوت هذا الكمبيوتر.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26381,11 +26591,11 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The chat provider has no stored key for this transcription address.</source>
-        <translation>لم يكن لدى مزود الدردشة مفتاح مخزن لهذه العنوان.</translation>
+        <translation>لا يملك مزوّد الدردشة مفتاحًا مخزَّنًا لعنوان التفريغ النصي هذا.</translation>
     </message>
     <message>
         <source>The local transcription service must run on this computer (localhost).</source>
-        <translation>يجب أن تعمل خدمة النسخ المحلية على هذا الكمبيوتر (localhost).</translation>
+        <translation>يجب أن تعمل خدمة التفريغ النصي المحلية على هذا الكمبيوتر (localhost).</translation>
     </message>
     <message>
         <source>The microphone audio format is not supported.</source>
@@ -26393,58 +26603,58 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The microphone could not be started. Check permissions and audio input settings.</source>
-        <translation>الميكروفون لم يتم تشغيله تحقق من الإذنات وإعدادات إدخال الصوت.</translation>
+        <translation>تعذّر تشغيل الميكروفون. تحقق من الأذونات وإعدادات إدخال الصوت.</translation>
     </message>
     <message>
         <source>The microphone stopped unexpectedly. Check the selected input device.</source>
-        <translation>توقف الميكروفون بشكل غير متوقع. تحقق من جهاز المدخل المختار.</translation>
+        <translation>توقف الميكروفون بشكل غير متوقع. تحقق من جهاز الإدخال المحدد.</translation>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>الصوت المسجل فارغ أو يتجاوز حدود القراءة.</translation>
+        <translation>الصوت المسجَّل فارغ أو يتجاوز حد الإملاء.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>الخدمة المختارة تتلقى الصوت المسجل ويمكن أن تتقاضى تكاليف النسخ. يتم تخزين المفاتيح في قاعدة بيانات المصادقة QGIS.</translation>
+        <translation>تتلقى الخدمة المحددة الصوت المسجَّل وقد تفرض رسومًا على التفريغ النصي. تُخزَّن المفاتيح في قاعدة بيانات المصادقة في QGIS.</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
-        <translation>مفتاح النسخ المخزن ينتمي إلى عنوان خدمة آخر.</translation>
+        <translation>مفتاح التفريغ النصي المخزَّن يخص عنوان خدمة آخر.</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>النسخة طويلة جداً للاختيار</translation>
+        <translation>النص المفرَّغ طويل جدًا بالنسبة إلى الإملاء.</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
-        <translation>استجابة النسخة كبيرة جدا.</translation>
+        <translation>استجابة التفريغ النصي كبيرة جدًا.</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>خدمة النسخ لا يمكن الوصول إليها تحقق من عنوانها والاتصال</translation>
+        <translation>تعذّر الوصول إلى خدمة التفريغ النصي. تحقق من عنوانها ومن الاتصال.</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
-        <translation>خدمة النسخة لم تعيد نسخة JSON.</translation>
+        <translation>لم تُرجع خدمة التفريغ النصي نصًا مفرَّغًا بتنسيق JSON.</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>خدمة النسخ أعادت توجيه الطلب تحقق من عنوانها في إعدادات الميكروفون</translation>
+        <translation>أعادت خدمة التفريغ النصي توجيه الطلب. تحقق من عنوانها في إعدادات الميكروفون.</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
-        <translation>خدمة النسخ استغرق وقتا طويلا جدا للإجابة.</translation>
+        <translation>استغرقت خدمة التفريغ النصي وقتًا طويلًا جدًا للرد.</translation>
     </message>
     <message>
         <source>This transcription service needs an API key.</source>
-        <translation>خدمة النسخة هذه تحتاج إلى مفتاح API.</translation>
+        <translation>تحتاج خدمة التفريغ النصي هذه إلى مفتاح API.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>-تنسيق ...</translation>
+        <translation>جارٍ التفريغ النصي…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26461,7 +26671,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Transcription service</source>
-        <translation>خدمة النسخ</translation>
+        <translation>خدمة التفريغ النصي</translation>
     </message>
     <message>
         <source>Service address</source>
@@ -26469,7 +26679,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Transcription model</source>
-        <translation>نموذج النسخ</translation>
+        <translation>نموذج التفريغ النصي</translation>
     </message>
     <message>
         <source>Language</source>
@@ -26488,7 +26698,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="70"/>
         <source>Test transcription</source>
-        <translation>اختبار تحويل الصوت إلى نص</translation>
+        <translation>اختبار التفريغ النصي</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="76"/>
@@ -26498,12 +26708,12 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
         <source>Record up to 10 seconds, then test transcription with the settings above.</source>
-        <translation>سجل حتى 10 ثوان، ثم اختبار النسخة مع الإعدادات أعلاه.</translation>
+        <translation>سجّل لمدة تصل إلى 10 ثوانٍ، ثم اختبر التفريغ النصي بالإعدادات أعلاه.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>تغيرت الإعدادات إختبار النسخة مرة أخرى.</translation>
+        <translation>تغيرت الإعدادات. اختبر التفريغ النصي مرة أخرى.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26513,27 +26723,27 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>اختبار الميكروفون</translation>
+        <translation>إيقاف اختبار الميكروفون</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
         <source>Speak into the microphone… {} / 10 s</source>
-        <translation>تحدث إلى الميكروفون ... {} / 10 ثانية</translation>
+        <translation>تحدث في الميكروفون… {} / 10 ثوانٍ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>التسجيل جاهز انقر فوق النسخة الاختبارية للتحقق من الخدمة.</translation>
+        <translation>التسجيل جاهز. انقر على «اختبار التفريغ النصي» للتحقق من الخدمة.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
         <source>Cancel transcription</source>
-        <translation>إلغاء النسخة</translation>
+        <translation>إلغاء التفريغ النصي</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
         <source>Transcription test succeeded.</source>
-        <translation>اختبار النسخ نجح</translation>
+        <translation>نجح اختبار التفريغ النصي.</translation>
     </message>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
@@ -26541,75 +26751,75 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>إلغاء التثبيت</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>اختر طريقة الإملاء. يبقى النص المتعرَّف عليه في مسودتك إلى أن ترسله.</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>انقر في المسودة، ثم اضغط على Windows + H للإملاء. تستخدم الكتابة بالصوت في Windows خدمة عبر الإنترنت؛ ويدير Windows إعدادات الميكروفون والخصوصية.</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>تعذّر تشغيل Python لـ Whisper. استخدم إملاء النظام أو اضبط خادمًا محليًا.</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>هل تريد تنزيل Whisper وتثبيته لـ FilterMate؟
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+يُنزَّل المحرك من PyPI والنموذج الأساسي متعدد اللغات من Hugging Face (نحو 150 MB للنموذج، إضافة إلى حزم المحرك). تُحفظ الملفات في ملف تعريف QGIS الخاص بك، منفصلة عن حزم Python الخاصة بـ QGIS. بعد التثبيت يجري التعرّف محليًا على المعالج ولا يُرفع أي صوت. يمكنك إلغاء التثبيت.</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>جارٍ تنزيل نموذج Whisper والتحقق منه…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>فعّل الإملاء في إعدادات النظام &gt; لوحة المفاتيح، ثم انقر في المسودة واستخدم اختصار الإملاء أو مفتاح الميكروفون. يبيّن macOS ما إذا كان التعرّف يجري على جهاز Mac هذا أم يستخدم خادمًا.</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>خادم محلي موجود (متقدم)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>تثبيت Whisper</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>ثبّت Whisper قبل اختيار وضع الإملاء هذا.</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>ثبّت Whisper قبل اختبار التفريغ النصي.</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>تثبيت Whisper…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>تثبيت Whisper أو إصلاحه…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>أُلغي التثبيت.</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>جارٍ تثبيت محرك Whisper…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>جارٍ تثبيت المحرك وتنزيل النموذج…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>إملاء النظام (دون تثبيت)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26653,39 +26863,39 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>استخدم أداة الإملاء في سطح المكتب داخل المسودة إن كانت مثبتة. لا يوجد في Linux اختصار مشترك لإملاء النظام. للإملاء الذي يديره FilterMate، اختر Whisper على هذا الكمبيوتر.</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>انتظر حتى ينتهي التثبيت، أو ألغِه أولًا.</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>تعذّر على Whisper إتمام العملية. تحقّق من الاتصال ومساحة القرص المتاحة، أو استخدم إملاء النظام.</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>تعذّر على Whisper التفريغ النصي. افتح إعدادات الميكروفون لإصلاح التثبيت.</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Whisper جاهز. اختبر الميكروفون، ثم احفظ.</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>Whisper على هذا الكمبيوتر</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>Whisper على هذا الكمبيوتر (دون اتصال بعد التثبيت)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>يتعرّف Whisper على الكلام على هذا الكمبيوتر دون مفتاح API ولا خادم. ينزّل التثبيت المحرك ونموذجًا متعدد اللغات (نحو 150 MB للنموذج، إضافة إلى حزم المحرك). لا يُرسَل أي صوت مسجَّل إلى أي خدمة.</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>استغرق Whisper وقتًا طويلًا. أعد المحاولة أو استخدم إملاء النظام.</translation>
     </message>
 </context>
 <context>
@@ -26814,7 +27024,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>الانتهاء  ⁇  جاهز للإرسال</translation>
+        <translation>انتهى — جاهز لرسالة</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26894,7 +27104,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>نسخ تسجيلك</translation>
+        <translation>جارٍ التفريغ النصي لتسجيلك</translation>
     </message>
 </context>
 </TS>

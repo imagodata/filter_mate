@@ -6,8 +6,10 @@ Three marks hold a page back, and each is searched in website/*.html:
 - ``data-provisional``: a figure estimated, not yet measured on real projects;
 - ``data-todo``: a blank to fill (a company name, an address, a clause).
 
-Exit 1 while any is left. Run it before publishing the site; ops/deploy_site.sh of the Cloud server refuses such a
-site too.
+A page that holds none of them any more is one to be found: it must have left ``noindex`` and be in sitemap.xml.
+
+Exit 1 while any is left, or while a ready page is still hidden. Run it before publishing the site; ops/deploy_site.sh
+of the Cloud server refuses a marked site too.
 """
 import re
 import sys
@@ -29,12 +31,34 @@ def pending(root=WEBSITE):
     return found
 
 
+def hidden(root=WEBSITE):
+    """[(page, why)] for the pages without any mark that search engines are still kept from."""
+    root = Path(root)
+    sitemap = root / 'sitemap.xml'
+    listed = sitemap.read_text(encoding='utf-8') if sitemap.is_file() else ''
+    marked = {page for page, _, _ in pending(root)}
+    found = []
+    for page in sorted(root.glob('*.html')):
+        if page.name in marked:
+            continue
+        if re.search(r'<meta\s+name="robots"\s+content="[^"]*noindex', page.read_text(encoding='utf-8')):
+            found.append((page.name, 'still says noindex'))
+        address = '' if page.name == 'index.html' else page.name
+        if not re.search(r'<loc>https://[^/<]+/' + re.escape(address) + '</loc>', listed):
+            found.append((page.name, 'is not in sitemap.xml'))
+    return found
+
+
 def main():
     left = pending()
     for page, mark, count in left:
         print(f'{page}: {count} × {mark} ({MARKS[mark]})')
+    kept = hidden()
+    for page, why in kept:
+        print(f'{page}: no mark left, but it {why}')
     if left:
         print(f'Not ready to publish: {len({page for page, _, _ in left})} page(s) hold a mark.')
+    if left or kept:
         return 1
     print('Nothing holds the site back.')
     return 0

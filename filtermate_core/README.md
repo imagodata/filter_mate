@@ -17,7 +17,7 @@ It is the part of the plugin another GIS (or a plain Python program) can embed.
 | `sql/identifiers.py` | `sanitize_sql_identifier` |
 | `sql/spatialite/` | **the SpatiaLite / GeoPackage SQL of the spatial filters** (`SpatialiteSqlBuilder`, GeoPackage R-tree prefilter read with `sqlite3`), QGIS expression → SpatiaLite (`qgis_expression`), index and temp-table managers, cache, Spatialite connection |
 | `tasks/builders/` | subset-string builder shared with the host's task layer |
-| `log.py`, `constants.py` | logger access and the constants the SQL generation needs |
+| `log.py`, `constants.py`, `digest.py` | logger access, the constants the SQL generation needs, the MD5 of names and cache keys |
 
 ## Rules
 

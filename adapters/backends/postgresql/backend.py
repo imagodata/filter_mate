@@ -22,11 +22,13 @@ import time
 from typing import Optional, List, Dict, Any, Tuple
 
 try:
+    from ....filtermate_core.digest import md5
     from ....filtermate_core.ports.backend_port import BackendPort, BackendInfo, BackendCapability
     from ....filtermate_core.domain.filter_expression import FilterExpression, ProviderType
     from ....filtermate_core.domain.filter_result import FilterResult
     from ....filtermate_core.domain.layer_info import LayerInfo
 except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.digest import md5
     from filtermate_core.ports.backend_port import BackendPort, BackendInfo, BackendCapability
     from filtermate_core.domain.filter_expression import FilterExpression, ProviderType
     from filtermate_core.domain.filter_result import FilterResult
@@ -533,10 +535,9 @@ class PostgreSQLBackend(BackendPort):
             Optional[str]: Full qualified table name or None
         """
         try:
-            import hashlib
             from ....infrastructure.constants import DEFAULT_TEMP_SCHEMA
 
-            digest = hashlib.md5(usedforsecurity=False)  # nosec B324 - a name, not a secret
+            digest = md5()
             digest.update(f"{self._session_id}|{full_table}|{pk_field}|".encode())
             digest.update(formatted_fids.encode())
             temp_name = f"fm_temp_src_sel_{digest.hexdigest()[:12]}"

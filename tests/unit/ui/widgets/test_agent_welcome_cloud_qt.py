@@ -8,6 +8,7 @@ Loaded under a private package with ``qgis.PyQt`` pointing at the real Qt for th
 Qt for the other tests), and ``qgis.core`` mocked.
 """
 import importlib
+import json
 import os
 import pathlib
 import sys
@@ -109,10 +110,11 @@ class FakeLogin(QtCore.QObject):
     completed = QtCore.pyqtSignal(str)
     failed = QtCore.pyqtSignal(str)
     cancelled = QtCore.pyqtSignal()
+    page_opened = QtCore.pyqtSignal()
 
     def __init__(self):
         super().__init__()
-        self.active = False
+        self.active, self.address = False, ""
         self.trial_units = 0
         self.opened_again = 0
 
@@ -460,6 +462,61 @@ def test_sales_closed_leaves_the_duo_by_hand_as_the_way_out():
     assert panel.plans_button.isHidden()
     assert panel.hand_button.isVisible() and panel.try_button.isVisible()  # never a dead end
     assert chat.sent == []
+
+
+CONSENT = "Agree to send your data to FilterMate Cloud to use the agent."
+MODEL = "Choose a model in the agent settings to use the agent."
+
+
+@pytest.mark.parametrize("missing", [CONSENT, MODEL])
+def test_connected_without_the_agreement_or_a_model_the_welcome_says_it_and_leads_to_it(missing):
+    """The line stayed grey on « Connect to FilterMate Cloud to start » for who was connected, a subscriber even, and
+    without a vector layer nothing led to the agreement (audit of 27/12/2026)."""
+    account = FakeAccount(signed_in=True, words=SIGNED_IN, status=ACTIVE)
+    panel, chat, welcome = _wired(account)
+    panel.set_ready(False, "", missing)
+    tabs = []
+    panel.settings_tab_requested.connect(tabs.append)
+    assert not panel.input.isEnabled() and panel.input.placeholderText() == missing
+    assert panel.input.toolTip() == panel.input.accessibleDescription() == panel.cloud_note.text() == missing
+    assert panel.plans_button.isVisible() and panel.plans_button.text() == "Open the settings"
+    chat.vector = False
+    panel.try_button.click()  # no duo to make: the way to the agreement stays under the reason
+    assert "Add a vector layer" in panel.account_words.text() and panel.plans_button.text() == "Open the settings"
+    panel.plans_button.click()
+    label, tip, run = panel.activity_entries()[0]
+    assert (label, tip) == ("Open the settings", missing)
+    run()
+    assert tabs == ["connect", "connect"]  # the tab of what is missing (AgentChatController._settings_dialog)
+    panel.set_cloud_words(missing)  # refused in the settings the click opened: said once
+    assert panel.account_words.isVisible() and panel.cloud_note.isHidden()
+    panel.set_cloud_words("Connected. Choose an offer to activate the hosted agent.", "plans")
+    assert panel.plans_button.text() == "See the plans"  # what the account needs first
+    panel.set_ready(True, "Cloud")
+    assert panel.plans_button.isHidden() and panel.input.isEnabled()
+    panel.set_ready(False, "")  # signed out
+    assert panel.input.placeholderText() == "Connect to FilterMate Cloud to start" and panel.plans_button.isHidden()
+    assert panel.cloud_note.text() == "With a FilterMate Cloud account."
+
+
+def test_words_of_a_session_that_is_over_lead_to_the_account_not_to_the_agreement_missing_too():
+    """« Open the settings » under « Your Cloud session expired. » opened the page of the agreement (review of
+    28/12/2026)."""
+    account = FakeAccount(signed_in=True, session_over=True)
+    panel, _chat, welcome = _wired(account)
+    panel.set_ready(False, "", CONSENT)
+    tabs = []
+    panel.settings_tab_requested.connect(tabs.append)
+    panel.try_button.click()  # the session is over: its sign-in, which fails
+    account.login.active = False
+    account.note.setText("The identity service did not answer.")
+    account.login.failed.emit("The identity service did not answer.")
+    assert panel.account_words.text() == "The identity service did not answer."
+    panel.plans_button.click()
+    account.finish_sign_in(ACTIVE, SIGNED_IN)
+    panel.set_cloud_words("")
+    panel.plans_button.click()  # signed in again: what is missing is the agreement
+    assert tabs == ["cloud", "connect"]
 
 
 def test_the_quota_reached_is_said_with_the_billing_of_the_account():
@@ -971,6 +1028,37 @@ def test_a_price_no_float_holds_never_breaks_the_account_page(monkeypatch):
     page.deleteLater()
 
 
+PRO = {"code": "pro", "name": "Pro", "monthly_eur_cents_ex_tax": 2900}
+FULL_OFFER = "This offer has no place left for now. Try again later."
+
+
+@pytest.mark.parametrize("says, text, offered, tip", [
+    ({"full": True}, "Pro · full for now", False, FULL_OFFER),
+    ({"full": False}, "Pro · €29.00/month excl. tax", True, ""),
+    ({}, "Pro · €29.00/month excl. tax", True, "")])  # a service of before says nothing of it
+def test_an_offer_with_no_place_left_is_said_in_its_place_and_not_offered(monkeypatch, says, text, offered, tip):
+    """Its button led to a refusal of the service (``sales_full``, 27/12/2026). The other offer is not touched."""
+    monkeypatch.setattr(account_module, "cloud_ref", lambda origin: "cloud-session")
+    monkeypatch.setattr(account_module.CloudAccountWidget, "_over", lambda self: False)
+    before = QtCore.QLocale()
+    QtCore.QLocale.setDefault(QtCore.QLocale("en_US"))
+    try:
+        page = account_module.CloudAccountWidget(lambda: ORIGIN)
+        asked = []
+        monkeypatch.setattr(page, "_billing", asked.append)
+        page._status = {"checkout_available": True, "plans": [
+            {"code": "essential", "name": "Essential", "monthly_eur_cents_ex_tax": 900, "full": False}, dict(PRO, **says)]}
+        page._actions()
+        button = page.pro_button
+        assert not button.isHidden() and (button.text(), button.isEnabled(), button.toolTip()) == (text, offered, tip)
+        assert page.essential_button.isEnabled() and page.essential_button.text().startswith("Essential · €9.00")
+        button.click()
+        assert asked == (["pro"] if offered else [])
+        page.deleteLater()
+    finally:
+        QtCore.QLocale.setDefault(before)
+
+
 def _said(monkeypatch, status):
     """What the account page says of the profile ``status`` of ``GET /v1/me``."""
     monkeypatch.setattr(account_module, "cloud_ref", lambda origin: "cloud-session")
@@ -1046,12 +1134,15 @@ def _trial(remaining=243_000, **says):
 
 
 LEFT, USED_UP = "Trial: 24.3 units left of 25.", "The trial credit of this account is used up."
-CLOSED, CONFIRMING = ("New subscriptions are currently closed.",
+CLOSED, CONFIRMING = ("New subscriptions are currently closed. Your account already opens the recipes and the Processing "
+                      "algorithms of FilterMate.",
                       "Payment is being confirmed. Refresh your account after Checkout.")
 TRIALS = [(_trial(), [LEFT, "Once they are used, the agent stops until new subscriptions open."]),
           (_trial(checkout_available=True), [LEFT, "Once they are used, the agent stops until you choose a plan."]),
           (_trial(trial_paused=True, trial_units=0),
            [LEFT, "The trials of FilterMate Cloud are paused until next month; your credit is kept."]),
+          (_trial(plans=[{"code": "pro", "name": "Pro", "full": True}]),
+           [LEFT, "Once they are used, the agent stops until an offer has a place left."]),
           (_trial(checkout_pending=True), [LEFT, CONFIRMING]),
           (_trial(0, trial_units=0), [USED_UP, CLOSED]),
           (_trial(0, trial_units=0, checkout_available=True), [USED_UP, "Choose a plan to go on with the agent."])]
@@ -1088,6 +1179,96 @@ def test_an_account_without_a_trial_reads_as_before(monkeypatch):
         assert _said(monkeypatch, status) == CLOSED
     assert _said(monkeypatch, dict(status, checkout_available=True)) == "Connected. Choose an offer to activate the hosted agent."
     assert _said(monkeypatch, dict(status, checkout_pending=True)) == CONFIRMING
+
+
+def test_the_offers_all_full_are_not_said_closed(monkeypatch):
+    """The service then has none to sell (``checkout_available`` false), as when the sales are closed."""
+    opens = " Your account already opens the recipes and the Processing algorithms of FilterMate."
+    status = {"subscription_status": "none", "checkout_available": False}
+    full, free = dict(PRO, full=True), dict(PRO, full=False)
+    assert _said(monkeypatch, dict(status, plans=[full, dict(full, code="essential")])) == (
+        "The offers are full for now. Try again later." + opens)
+    for plans in ([full, free], [free], [PRO], []):  # closed by the operator; a service of before says no ``full``
+        assert _said(monkeypatch, dict(status, plans=plans)) == CLOSED
+    used_up = _said(monkeypatch, _trial(0, trial_units=0, plans=[full]))
+    assert used_up.splitlines() == [USED_UP, "The offers are full for now. Try again later." + opens]
+
+
+CHANGING = "The billing of this account is changing. Wait a moment, refresh your account, then try again."
+CLOSING = ("This FilterMate Cloud account is suspended or being closed. If you did not ask to close it, contact support.\n"
+           "This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.")
+TOO_LARGE = "This item exceeds the library limits or uses unsupported content."
+GENERIC = "The service could not complete this request. Check your account and try again."
+
+
+@pytest.mark.parametrize("status, code, words", [
+    (503, "sales_not_open", CLOSED),
+    (403, "account_suspended", CLOSING), (409, "account_closing", CLOSING),
+    (409, "another_checkout_is_pending", "The payment of another offer is still open. Finish it or give it up in your "
+                                         "account on the FilterMate Cloud site, then try again."),
+    (409, "checkout_payment_pending", CONFIRMING),
+    (409, "use_billing_portal_for_existing_subscription",
+     "This account already has a subscription. Refresh your account, then open “Manage billing”."),
+    (409, "billing_portal_not_available", "This account has no billing page yet."),
+    (409, "billing_customer_missing", "This account no longer has a billing page: there is nothing to manage there. A new "
+                                      "subscription opens another one."),
+    (503, "sales_full", "This offer has no place left for now. Try again later."),
+    (409, "customer_mismatch", CHANGING), (409, "checkout_changed", CHANGING), (409, "checkout_expired", CHANGING),
+    (409, "plan_change_in_progress", CHANGING), (409, "plan_change_not_available", CHANGING),
+    (404, "library_item_missing", "This item is no longer in your Cloud library. Refresh the library."),
+    (422, "invalid_library_content", TOO_LARGE), (413, "request_body_too_large", TOO_LARGE), (413, None, TOO_LARGE),
+    (429, "rate_limit", "Too many requests for now: try again in a moment."),
+    (409, "library_version_conflict", "This item changed on another device. Refresh the library before updating it."),
+    (409, "another_code", GENERIC), (403, None, GENERIC),
+    (409, ["not", "a code"], GENERIC), (409, {"not": "a code"}, GENERIC), (409, 7, GENERIC)])
+def test_a_refusal_of_the_service_says_what_it_is(status, code, words):
+    """All read « The service could not complete this request. » (audit of 27/12/2026)."""
+    with pytest.raises(account_module.CloudAccountError) as refused:
+        account_module._json(types.SimpleNamespace(status=status, content=json.dumps(
+            {"error": {"code": code}} if code else {"detail": "a sentence"}).encode()))
+    assert str(refused.value) == words
+
+
+@pytest.mark.parametrize("path, words", [
+    ("/v1/library/items", "The Cloud library does not take this name. Give the item a shorter one, on one line and without "
+                          "invisible characters (some emoji hold some), then send it again."),
+    ("/v1/billing/checkout", GENERIC), ("", GENERIC)])
+def test_a_form_refused_speaks_of_a_name_only_for_the_library(path, words):
+    """Refused before the service looks at it, it has no code: the body is the one of FastAPI. The same was said of the
+    billing and of the session (review of 28/12/2026)."""
+    body = json.dumps({"detail": [{"loc": ["body", "name"], "type": "string_too_long"}]}).encode()
+    with pytest.raises(account_module.CloudAccountError) as refused:
+        account_module._json(types.SimpleNamespace(status=422, content=body), path)
+    assert str(refused.value) == words
+
+
+WITHDRAWN = "You withdrew from this subscription: the agent no longer answers for it."
+UNFINISHED = ("The first payment of your subscription is not finished. Go on with it or give it up in your account on the "
+              "FilterMate Cloud site.")
+
+
+@pytest.mark.parametrize("status, words", [
+    # The contract is over for the service while Stripe still says active: « its units open with the payment » was said
+    (dict(subscription_status="active", plan=None, withdrawn=True), WITHDRAWN),
+    (dict(subscription_status="active", plan=None, withdrawn=False), None),
+    # The first payment waits in Checkout, which the billing portal does not show
+    (dict(subscription_status="incomplete", checkout_pending=True, checkout_available=True), UNFINISHED),
+    (dict(subscription_status="none", checkout_processing=True, checkout_available=True), CONFIRMING),
+    (dict(subscription_status="incomplete", checkout_processing=True), CONFIRMING)])
+def test_what_the_account_waits_for_is_read_before_the_state_of_its_subscription(monkeypatch, status, words):
+    said = _said(monkeypatch, status)
+    assert said == words if words else said.startswith("The payment of this period of your subscription is not confirmed")
+
+
+def test_the_usage_of_a_subscription_withdrawn_from_waits_for_no_payment(monkeypatch):
+    usage = dict(_trial(), subscription_status="active", withdrawn=True)
+    assert _usage_said(monkeypatch, usage)[0] == [WITHDRAWN]
+
+
+@pytest.mark.parametrize("plans", [None, 3, [None, {"name": "Pro"}, {"code": ["pro"]}]])
+def test_a_profile_whose_offers_cannot_be_read_never_breaks_the_page(monkeypatch, plans):
+    """Kept as it came, it broke every update of the buttons that followed: a sign-out, a cancel."""
+    assert _said(monkeypatch, {"subscription_status": "none", "checkout_available": False, "plans": plans}) == CLOSED
 
 
 @pytest.mark.parametrize("language, left, amounts, call", [

@@ -243,6 +243,13 @@ def trial_units(value):
         return 0
 
 
+def opens_no_agent(document):
+    """Whether an account created now could not use the agent, by the public document read when a sign-in starts: no trial
+    (``trial_units``), and ``sales_open`` false. ``sales_open``, optional, is true while any account can take a
+    subscription; absent, or not a boolean, nothing is known, and nothing is said."""
+    return isinstance(document, dict) and document.get('sales_open') is False and trial_units(document) == 0
+
+
 def remaining_units(status):
     """The units of the subscription left in the profile ``GET /v1/me`` (``remaining_units``, as the account page
     reads it); None when it says none or nothing readable."""

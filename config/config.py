@@ -986,7 +986,9 @@ def init_env_vars():
             _set_option_value(options, key, val.replace("sducournau", "imagodata"))
             config_dirty = True
     github_page_val = _get_option_value(options.get("GITHUB_PAGE"), "")
-    if not github_page_val.endswith("index.html"):
+    # Nothing, or the former site, the default up to 5.1.4 (2026-12-27). Any other address is the user's own: one that did
+    # not end with index.html was replaced at every start (2026-12-28).
+    if not github_page_val or "imagodata.github.io/filter_mate" in github_page_val:
         _set_option_value(options, "GITHUB_PAGE", "https://www.filtermate.cloud/index.html")
         config_dirty = True
 

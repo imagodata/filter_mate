@@ -39,6 +39,10 @@ class FilterMateCloudProvider:
         self._namespace = uuid.uuid4()
         self._access_token_source = None
         self._answering = False  # the answer of the try under way has started to arrive
+        self._try = None  # the last try: one before it may still wait for its session, and end after
+        self._sent_token = ''  # its access token
+        self._refused_token = ''  # the one the service refused, to renew before the next try (``renew_session``)
+        self._renewed = False  # done once for the request of the user under way
         self._belongs = {}  # the headers that say the request of the user (``belongs_to``)
         # Never the address AnthropicProvider goes to without one: the session of the account is for the service alone.
         self._provider = AnthropicProvider(replace(config, base_url=config.base_url or CLOUD_URL, api_key='',
@@ -50,6 +54,7 @@ class FilterMateCloudProvider:
     def begin_request(self):
         # A deliberate new user request is distinct from an automatic transport retry.
         self._namespace = uuid.uuid4()
+        self._refused_token, self._renewed = '', False
 
     def belongs_to(self, request_id, kind):
         """The request of the user the next calls are part of, and its kind so far. Never a word of it."""
@@ -71,8 +76,13 @@ class FilterMateCloudProvider:
         return HttpRequest(url, headers, request.body)
 
     def _access_token(self):
+        refused, self._refused_token = self._refused_token, ''
+        self._try = this = object()
         try:
-            return self._access_token_source()
+            token = self._access_token_source(refused) if refused else self._access_token_source()
+            if self._try is this:
+                self._sent_token = token
+            return token
         except ValueError as exc:
             # What the account says is for its user: without this the chat only knows that "the request could not
             # be sent". ``sign_in_again``: the session is over (expired, changed, unreadable). Anything else may
@@ -97,6 +107,18 @@ class FilterMateCloudProvider:
             return False
         status = getattr(error, 'status', None)
         return status is None or status == 429 or (status == 503 and getattr(error, 'retry_after', None) is not None)
+
+    def renew_session(self, error):
+        """Whether the try the service refused with ``error`` is asked again at once, its session renewed first.
+
+        Only a 401, which the service answers at its door, before it takes the identifier: the same one is sent again.
+        Once for a request of the user, whatever its number of turns: refused again with the session renewed, it is the
+        account the service no longer knows, and only signing in again helps.
+        """
+        if getattr(error, 'status', None) != 401 or self._renewed or not self._sent_token:
+            return False
+        self._renewed, self._refused_token = True, self._sent_token
+        return True
 
     def new_parser(self):
         parent = self
