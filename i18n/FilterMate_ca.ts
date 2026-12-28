@@ -1527,6 +1527,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 QGIS llegeix una font remota des del seu servidor, i el contingut de la capa es pot enviar a FilterMate Cloud. Hi esteu d'acord?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>Si no pot respondre, la mateixa petició va a: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -14246,6 +14251,16 @@ Què voleu fer?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>Historial del projecte</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>Només l'agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>Mostra només el que ha fet l'agent, sota la petició que ho ha demanat.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>

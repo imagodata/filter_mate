@@ -1527,6 +1527,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 远程来源由 QGIS 从其服务器读取，图层所含内容可能会发送给 FilterMate Cloud。是否同意？</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>如果它无法应答，同一请求将发送到：{}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -14246,6 +14251,16 @@ What would you like to do?</source>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>项目的历史记录</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>仅智能体</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>仅列出智能体所做的操作，归在提出要求的请求之下。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>

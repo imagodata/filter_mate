@@ -2981,3 +2981,21 @@ def test_the_request_lists_the_panels_in_the_order_of_their_tabs(controller, mon
     sent = controller._project_context(full=True)
     assert 0 < sent.index("Roads") < sent.index("Zones")
     shown.assert_called_once_with(controller._parent_widget, panels)
+
+
+def test_the_card_of_openstreetmap_names_the_other_servers_the_request_may_go_to(ctrl_module, controller,  # noqa: F811
+                                                                                 monkeypatch):
+    """The tool sends the same request to the other servers ticked when the one named cannot answer: the question
+    says so, and names no server that is not ticked."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    asked = call("1", "add_osm_features", {"platform": "overpass_fr", "tags": [{"key": "building"}]})
+    values = types.SimpleNamespace(enabled_sources=("overpass_fr",), custom_sources="[]")
+    monkeypatch.setattr(ctrl_module, "load_settings", lambda: values)
+    monkeypatch.setattr(controller, "_accessor", lambda: types.SimpleNamespace(configured_domains=lambda: ""))
+    monkeypatch.setattr(ctrl_module.card_facts, "work_area_bounds", lambda arguments: None)  # no layer of QGIS here
+    alone = controller._confirm_text(asked)
+    assert "OpenStreetMap: building" in alone and "same request" not in alone and "overpass-api.de" not in alone
+    values.enabled_sources = ("overpass_fr", "overpass_de")
+    said = controller._confirm_text(asked)
+    assert "same request goes to: OpenStreetMap, Overpass (overpass-api.de)" in said
+    assert controller._osm_other_labels("overpass_de") == [controller._osm_label("overpass_fr")]

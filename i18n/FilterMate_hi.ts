@@ -1527,6 +1527,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 दूरस्थ स्रोत को QGIS उसके सर्वर से पढ़ता है, और परत की सामग्री FilterMate Cloud को भेजी जा सकती है। क्या आप सहमत हैं?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>यदि वह उत्तर न दे सके, तो वही अनुरोध यहाँ भेजा जाता है: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -14246,6 +14251,16 @@ What would you like to do?</source>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>प्रोजेक्ट का इतिहास</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>केवल एजेंट</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>केवल वही दिखाएँ जो एजेंट ने किया, उस अनुरोध के नीचे जिसने उसे माँगा।</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>

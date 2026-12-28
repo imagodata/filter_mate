@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **What AGENT did, alone in the history**: once the agent did something, the history of the project has a box
+  « Agent only ». It lists its turns, each under the request that asked it, with their steps.
+- The question asked before AGENT reads OpenStreetMap names the other servers you ticked, which get the same request
+  when the one named cannot answer.
 - The texts added since 5.1.4 that 32 languages still showed in English are translated: the Cloud account, dictation,
   the cards and menus of AGENT, the dialogs of QField Cloud (235 texts first, then 1 451 corrections around dictation
   and 243 more found by a check). `scripts/i18n_check_same.py` and its test fail when a message that French translates
