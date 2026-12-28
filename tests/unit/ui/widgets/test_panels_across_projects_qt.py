@@ -663,7 +663,9 @@ def test_every_section_put_back_while_the_one_apart_is_off_is_the_last_word(plug
     assert panels.groups() == () and editor._state["panels"] == [["exporting"]]
     panels.attach_all()  # none to move
     _turn(plugin, "exporting", True)
-    assert panels.groups() == () and profile[APART] == "" and _kept(entries)["panels"] == []
+    assert panels.groups() == () and profile[APART] == ""
+    # The project with a layout forgets it too; one without any is not written for that
+    assert (_kept(entries)["panels"] == []) if layout else (ENTRY not in entries)
 
 
 def test_the_panels_window_does_not_keep_apart_a_section_that_is_off(plugin, profile):

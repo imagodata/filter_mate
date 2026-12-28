@@ -4433,6 +4433,17 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         index = self._key_index()
         return index < 0 or all(str(feature.attribute(index)) == str(feature.id()) for feature in features)
 
+    def _say_missing(self, keys, found: int, wanted: int) -> None:
+        """Some of the features chosen are not there any more: said once for that choice, not at every reading."""
+        if found >= wanted:
+            return
+        choice = (self.current_layer.id(), frozenset(map(str, keys)), found)
+        if getattr(self, '_said_missing', None) == choice:
+            return
+        self._said_missing = choice
+        show_warning("FilterMate", self.tr("{0} of the {1} chosen features were not found: they are left out.").format(
+            wanted - found, wanted))
+
     def _features_of_keys(self, keys) -> list:
         """The features of ``keys``, those the filter of a file hides too, as OGR answers an id: « Exclude » hides what
         it was made from, and the next Filter starts from it again (26/12/2026)."""
@@ -4702,12 +4713,15 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
                 # Now fetch features WITH geometry
                 if feature_ids_to_fetch:
+                    wanted, partly = len(set(map(str, feature_ids_to_fetch))), []
                     try:
                         request = QgsFeatureRequest().setFilterFids(feature_ids_to_fetch)
                         features = list(self._choice_layer().getFeatures(request))
                         if features and self._known_by_id(features):
-                            logger.debug(f"  → Got {len(features)} features from multiple selection")
-                            return features, ""
+                            if len(features) >= wanted:
+                                logger.debug(f"  → Got {len(features)} features from multiple selection")
+                                return features, ""
+                            partly = features  # asked again by their key, which the filter of a file does not hide
                     except Exception as e:
                         logger.debug(f"  → setFilterFids failed: {e}, trying expression")
 
@@ -4719,9 +4733,12 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                             features = self._features_of_keys(feature_ids_to_fetch)
                             if features:
                                 logger.debug(f"  → Got {len(features)} features via expression")
-                                return features, ""
+                                partly = features
                     except Exception as e:
                         logger.debug(f"  → Expression fallback failed: {e}")
+                    if partly:
+                        self._say_missing(feature_ids_to_fetch, len(partly), wanted)
+                        return partly, ""
 
                 # Last resort: Try QGIS canvas selection (allowed for multiple_selection)
                 qgis_selected = self.current_layer.selectedFeatures()

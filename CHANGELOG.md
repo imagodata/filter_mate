@@ -581,6 +581,16 @@ All notable changes to FilterMate will be documented in this file.
   The order the tabs of the sections were dragged into is kept from one project to the next again too. A project that
   has its own layout still shows that one. The other projects follow a section moved there, not its custom panels, and
   Undo and Discard take that back too.
+- The tools of the EXPLORING rail ticked by right-click are kept from one project to the next again, as in 5.1.4. A
+  project that has its own layout keeps its own choice.
+- Taking a section out of the dock, dragging its tab or ticking a tool of the rail no longer marks a project that has no
+  layout of its own as modified, and writes nothing in it.
+- A layer removed and put back under the same id is followed again by the numbers of FILTERING and EXPORTING.
+- When some of the features chosen in the list are not found any more, it is said that they are left out,
+  instead of going on with the others without a word.
+- A custom panel or a widget that this version cannot read is no longer erased when another panel is changed.
+- The « Filter » question of a panel is not kept in memory once answered, and the panels shut down completely even when
+  a signal is already disconnected.
 - The guided setup asks three cards, the sections, the data and the layout, then shows the changes; « More settings »,
   on the third, asks the others (colours, language, buttons of EXPLORING, filtering, exporting). They were six in a row.
 - The tabs of panels made around one layer no longer show the same icon (three pins for « Lieux », « Note » and

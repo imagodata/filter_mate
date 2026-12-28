@@ -237,8 +237,9 @@ def dock(monkeypatch):
 
     in_dock = {'__package__': PACKAGE, 'Qt': Qt, 'QgsExpression': _QgsExpression, 'show_warning': MagicMock()}
     for name in ('get_current_features', '_fallback_get_current_features', '_key_index', '_known_by_id',
-                 '_features_of_keys'):
+                 '_features_of_keys', '_say_missing'):
         setattr(dock, name, MethodType(_method('filter_mate_dockwidget.py', 'FilterMateDockWidget', name, **in_dock), dock))
+    dock.tr = lambda text: text
     dock._controller_integration = SimpleNamespace(delegate_get_current_features=controller.get_current_features)
     # updatingCheckedItemList is connected to the dock's exploring_features_changed, which hands it to the controller.
     dock.choice = _Choice(layer, controller.exploring_features_changed)

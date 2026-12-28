@@ -156,8 +156,10 @@ class ShownCounts:
             found[layer.id()] = self._count(layer, state, self.BUDGET, False).number
         self._next = time.monotonic() + LATE_SHARE * (time.monotonic() - begun)
 
-    def forget_layers(self) -> None:
-        for layer_id in [layer_id for layer_id in self._known if QgsProject.instance().mapLayer(layer_id) is None]:
+    def forget_layers(self, layer_ids: Any = None) -> None:
+        """The layers ``layer_ids`` leave the project (still in it when QGIS says so), and those no longer there."""
+        for layer_id in [layer_id for layer_id in self._known
+                         if layer_id in (layer_ids or ()) or QgsProject.instance().mapLayer(layer_id) is None]:
             del self._known[layer_id]
 
 
@@ -461,12 +463,15 @@ class TargetCounts(QObject):
         self._clear_selections()
         self.schedule()
 
-    def forget_layers(self) -> None:
-        self._watched = {layer_id: True for layer_id in self._watched
-                         if QgsProject.instance().mapLayer(layer_id) is not None}
-        self._native.shown.forget_layers()
+    def forget_layers(self, layer_ids: Any = None) -> None:
+        """The layers ``layer_ids`` leave the project (still in it when QGIS says so), and those no longer there."""
+        def gone(layer_id: str) -> bool:
+            return layer_id in (layer_ids or ()) or QgsProject.instance().mapLayer(layer_id) is None
+
+        self._watched = {layer_id: True for layer_id in self._watched if not gone(layer_id)}
+        self._native.shown.forget_layers(layer_ids)
         for kept in (self._ours, self._bare):
-            for layer_id in [layer_id for layer_id in kept if QgsProject.instance().mapLayer(layer_id) is None]:
+            for layer_id in [layer_id for layer_id in kept if gone(layer_id)]:
                 del kept[layer_id]
 
     # --- on the map ---------------------------------------------------------------------------

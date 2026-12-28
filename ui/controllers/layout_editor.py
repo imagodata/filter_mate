@@ -943,7 +943,9 @@ class LayoutEditor(QObject):
         tabs."""
         from ..layout.dock_chrome import saved_orders
         kept = getattr(getattr(self.dock, "_fm_panels", None), "kept_apart", None)
-        return {"panels": kept() if callable(kept) else (), "rails": saved_orders()}
+        return {"panels": kept() if callable(kept) else (), "rails": saved_orders(),
+                # The tools of the rail the session ticked by right-click, ``{(kind, name): shown}``
+                "tools": dict((self._profile or {}).get("tools", {}))}
 
     def _profile_back(self, snapshot):
         """Undo and Discard give the profile back what it kept before the moves they take back, not the layout of this
@@ -958,6 +960,9 @@ class LayoutEditor(QObject):
         for stack, order in kept["rails"].items():
             if order != now["rails"][stack]:
                 save_order(stack, order)
+        for (kind, name), shown in kept.get("tools", {}).items():
+            if now.get("tools", {}).get((kind, name)) != shown:
+                self._keep_tool(kind, name, shown)
 
     def _snapshot_now(self):
         """The same, with the page as it is now: between two steps its columns follow the width of the window."""
@@ -1006,6 +1011,7 @@ class LayoutEditor(QObject):
                 self.finish(say=True)
             captured, profile = self.capture(), self._profile_now()
             if self.editing and self.editing_host is not None:
+                tidying = self._only_tidying(captured)
                 self._state, self._profile = captured, profile
                 snapshots = [self._baseline] + self.history.undo_stack + self.history.redo_stack
                 for snapshot in snapshots:
@@ -1013,11 +1019,42 @@ class LayoutEditor(QObject):
                         for key in ("rails", "panels", "window"):
                             if key in captured:
                                 snapshot["layout"][key] = copy.deepcopy(captured[key])
-                        snapshot["profile"] = profile
-                self._write()
+                        self._snapshot_profile(snapshot, profile)
+                if not tidying:
+                    self._write()
+            elif self._only_tidying(captured):
+                self._state, self._profile = panel_layout.clean(captured), profile
             else:
                 self._record(captured, profile)
         self._set_rails_editing()
+
+    def _only_tidying(self, captured):
+        """Sections and tabs of FilterMate moved in a project that has no layout of its own: the profile keeps all of
+        it and the project shows what the profile keeps, so nothing is written in it, nor asked to be saved. A session
+        of every panel is a layout wanted in the project: it is written."""
+        if self._version == 1 or (self.editing and self.editing_host is None):
+            return False
+        kept = getattr(getattr(self.dock, "_fm_panels", None), "kept_apart", None)
+        if not callable(kept):
+            return False
+        after = panel_layout.clean(captured)
+        if set(map(tuple, after["panels"])) != set(map(tuple, kept())):
+            return False  # apart here otherwise than the profile says: a custom panel, which it never holds
+        from ..layout.dock_chrome import kept_order
+        for zone, rail in after["rails"].items():
+            known = [key for key in REGISTRY.keys(stack=zone) if key in self.dock._fm_sections._pages]
+            if self._rail_order(rail, known) != self._rail_order(kept_order(zone), known):
+                return False  # the tab of a custom panel dragged: an order of this project alone
+        before = panel_layout.clean(self._state)
+        for layout in (before, after):
+            del layout["panels"], layout["rails"]
+        return before == after
+
+    @staticmethod
+    def _snapshot_profile(snapshot, profile):
+        """``profile`` in a step of the session, which keeps its own tools of the rail."""
+        tools = (snapshot.get("profile") or {}).get("tools", {})
+        snapshot["profile"] = dict(profile, tools=tools)
 
     def sections_merged(self):
         """Every section was put back in the dock. None had to move when the one kept apart is turned off: the project
@@ -1029,7 +1066,7 @@ class LayoutEditor(QObject):
             self._profile = self._profile_now()
             if self.editing_host is not None:  # what the sections do meanwhile is not of the session of one panel
                 for snapshot in [self._baseline] + self.history.undo_stack + self.history.redo_stack:
-                    snapshot["profile"] = self._profile
+                    self._snapshot_profile(snapshot, self._profile)
 
     def section_drag_started(self):
         if not self.closed:
@@ -1607,6 +1644,7 @@ class LayoutEditor(QObject):
         self._state = self.capture()
         self._follows = None if self._version else panel_layout.clean(self._state)
         self._last_modules = self._modules_data()
+        self._profile = None  # the tools ticked in the session before are not of this one
         self._profile = self._profile_now()
         self._baseline = self._snapshot()
         self._start = self._entries()
@@ -3520,11 +3558,53 @@ class LayoutEditor(QObject):
             spreader.reset()
         return True
 
-    def set_exploring_tools(self, kind, hidden, order=None, *, shortcuts=None):
+    def choose_exploring_tool(self, kind, name, shown):
+        """A tool of the rail ticked or unticked by the right-click of the rail, a choice of the person: kept in the
+        configuration, which every project without a choice of its own follows (as in 5.1.4), and in the project too
+        when it has a layout. What the configuration cannot say (« More », Reset, a command pinned to the rail) is of
+        the project alone. False when it could not be applied."""
+        from ...core.domain import exploring_tools as choice
+        hidden = set(self.exploring_layout_hidden(kind))
+        hidden.discard(name) if shown else hidden.add(name)
+        if name not in choice.tools_of(kind) or name in choice.LOCKED | choice.IN_MORE:
+            return self.change_exploring_tools(kind, hidden)
+        was = name not in choice.hidden_in_config(getattr(self.dock, "CONFIG_DATA", None), kind)
+        if self.is_editing("exploring"):  # a step of the session: Undo and Discard give the configuration back
+            for snapshot in [self._baseline] + self.history.undo_stack + self.history.redo_stack:
+                if snapshot is not None and snapshot.get("profile") is not None:
+                    snapshot["profile"].setdefault("tools", {}).setdefault((kind, name), was)
+            self._profile.setdefault("tools", {}).setdefault((kind, name), was)
+            profile = dict(self._profile, tools={**self._profile["tools"], (kind, name): shown})
+            return self.set_exploring_layout_tools(kind, hidden, profile=profile) and self._keep_tool(kind, name, shown)
+        if self._version == 1 or self.exploring_hidden(kind) is not None:
+            if not self.change_exploring_tools(kind, hidden):
+                return False
+            return self._keep_tool(kind, name, shown)
+        if not self._keep_tool(kind, name, shown):
+            return False
+        self._apply_tools()
+        return True
+
+    def _keep_tool(self, kind, name, shown):
+        """``name`` of the rail of ``kind`` shown or hidden in the configuration; the others stay as they are there."""
+        from ...core.domain import exploring_tools as choice
+        apply_settings = getattr(getattr(self.dock, "_config_model_manager", None), "apply_settings", None)
+        if apply_settings is None:
+            return False
+        hidden = set(choice.hidden_in_config(getattr(self.dock, "CONFIG_DATA", None), kind))
+        hidden.discard(name) if shown else hidden.add(name)
+        try:
+            apply_settings({choice.SETTING_PATHS[kind]: choice.format_hidden(kind, hidden)})
+        except RuntimeError as exc:
+            logger.warning("Tools of the rail not kept: %s", exc)
+            return False
+        return True
+
+    def set_exploring_tools(self, kind, hidden, order=None, *, shortcuts=None, profile=None):
         from .exploring_tool_choice import LAYOUT_BUTTONS
         if not self.is_editing("exploring") or kind not in LAYOUT_BUTTONS or self._busy():
             return False
-        self._record(self._tools_state(kind, hidden, order, shortcuts))
+        self._record(self._tools_state(kind, hidden, order, shortcuts), profile)
         self._apply_tools()
         return True
 
@@ -3578,11 +3658,12 @@ class LayoutEditor(QObject):
         if spreader is not None:
             spreader.reset()
 
-    def set_exploring_layout_tools(self, kind, hidden, order=None):
+    def set_exploring_layout_tools(self, kind, hidden, order=None, *, profile=None):
         """The rail of ``kind`` with ``hidden`` off it: the whole list, the commands of More tools included
         (one it leaves out is pinned to the rail)."""
         from .exploring_tool_choice import SHORTCUTS
-        return self.set_exploring_tools(kind, hidden, order, shortcuts=SHORTCUTS[kind].keys() - set(hidden))
+        return self.set_exploring_tools(kind, hidden, order, shortcuts=SHORTCUTS[kind].keys() - set(hidden),
+                                        profile=profile)
 
     def exploring_rank(self, names, usual):
         if not self._state.get("exploring"):

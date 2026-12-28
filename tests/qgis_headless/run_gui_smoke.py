@@ -2782,10 +2782,9 @@ def bottom_header(page):
 
 
 def saved_bottom_order():
-    from filter_mate.adapters.modules import layout_store
-
-    layout, _version = layout_store.read()
-    return layout['rails']['bottom']
+    """The order the profile keeps: a project without a layout of its own is not written for a chip dragged."""
+    value = str(QSettings().value('FilterMate/sections/bottom_order') or '')
+    return [key for key in value.split(',') if key]
 
 
 def s_section_rail():
@@ -2812,7 +2811,7 @@ def s_section_rail():
           and [toolbox.indexOf(page) for page in (d.FILTERING, d.EXPORTING, d.CONFIGURATION)] == [0, 1, 2]
           and d.tabTools_current_index == 0, str(d.tabTools_current_index))
     saved = saved_bottom_order()
-    check('rail: the order is saved in the project', saved == ['configuration', 'filtering', 'exporting'], str(saved))
+    check('rail: the order is saved in the profile', saved == ['configuration', 'filtering', 'exporting'], str(saved))
     check('rail: a chip of the other stack is refused', not bottom.takes('agent', top) and not top.takes('filtering', bottom)
           and not bottom.drop('exploring', 5, top) and bottom.sections() == ['configuration', 'filtering', 'exporting'])
     bottom.drop('configuration', bottom.width() - 2, bottom)

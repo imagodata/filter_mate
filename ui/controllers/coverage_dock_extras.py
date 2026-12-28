@@ -830,10 +830,10 @@ class CoverageDockExtras(QObject):
         forget_linked_styles(layer_ids)
         counts = getattr(self._native(), 'counts', None)
         if counts is not None:
-            counts.forget_layers()
+            counts.forget_layers(layer_ids)
         view = getattr(getattr(self.dockwidget, '_fm_sections', None), 'view', None)
         if getattr(view, 'export_band', None) is not None:
-            view.export_band.forget_layers()
+            view.export_band.forget_layers(layer_ids)
 
         def gone(layer_id: Optional[str]) -> bool:
             return layer_id is not None and (layer_ids is None or layer_id in layer_ids)
@@ -1414,16 +1414,18 @@ class CoverageDockExtras(QObject):
 
     def set_tool_shown(self, kind: str, key: str, shown: bool) -> bool:
         """Show or hide a button of the rail of ``kind`` by writing the setting as the configuration tree does (saved,
-        the rail laid out again by the handler of the change). False when the panel could not apply it."""
+        the rail laid out again by the handler of the change). With the layout editor, a project that has a layout of
+        its own keeps the choice too (``LayoutEditor.choose_exploring_tool``). False when the panel could not apply
+        it."""
         from ...core.domain import exploring_tools as choice
         editor = getattr(self.dockwidget, '_fm_layout_editor', None)
-        hidden = set(self.layout_hidden_tools(kind) if editor is not None else self.hidden_tools(kind))
+        if editor is not None:
+            return editor.choose_exploring_tool(kind, key, shown)
+        hidden = set(self.hidden_tools(kind))
         if shown:
             hidden.discard(key)
         else:
             hidden.add(key)
-        if editor is not None:
-            return editor.change_exploring_tools(kind, hidden)
         manager = getattr(self.dockwidget, '_config_model_manager', None)
         apply_settings = getattr(manager, 'apply_settings', None)
         if apply_settings is None:
