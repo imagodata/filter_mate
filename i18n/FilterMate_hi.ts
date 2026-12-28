@@ -14261,6 +14261,11 @@ First attribute: {1}</source>
         <translation>उपयोगकर्ता गाइड खोलें</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>देखें कि {0} में क्या बदला</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>
         <source>This expression cannot be evaluated safely for a service.</source>
         <translation>इस व्यंजक का किसी सेवा के लिए सुरक्षित मूल्यांकन नहीं किया जा सकता।</translation>

@@ -23,6 +23,9 @@ class _Button:
         pass
 
 
+_LABELS = ("Open the user guide", "See what changed in 5.2")  # the button of the page, never both
+
+
 def _opened(monkeypatch, seen, locale, shipped=None):
     """The address the button of the guide opens for a profile that saw ``seen``; ``shipped`` replaces the version of
     the dialog (a later release than the one that brought the upgrade page)."""
@@ -50,8 +53,9 @@ def _opened(monkeypatch, seen, locale, shipped=None):
     if shipped:
         plugin.WHATS_NEW_VERSION = shipped
     assert namespace["_show_whats_new"](plugin) is True
-    button = next(b for b in _Button.made if b.label == "Open the user guide")
+    button = next(b for b in _Button.made if b.label in _LABELS)
     button.clicked.connect.call_args[0][0]()
+    _opened.label = button.label
     return urls[0]
 
 
@@ -67,3 +71,12 @@ def test_who_comes_from_before_5_2_opens_the_upgrade_page(monkeypatch, seen, loc
 def test_who_already_had_5_2_keeps_the_guide(monkeypatch, locale, suffix):
     assert _opened(monkeypatch, 7, locale, shipped=8) == f"{_SITE}guide{suffix}#interface"
     assert _opened(monkeypatch, 6, locale, shipped=8) == f"{_SITE}upgrade-5.2{suffix}"
+
+
+@pytest.mark.unit
+def test_the_button_says_the_page_it_opens(monkeypatch):
+    """It said "Open the user guide" for the upgrade page too (28/12/2026)."""
+    assert _opened(monkeypatch, 6, "en").endswith("upgrade-5.2.html")
+    assert _opened.label == "See what changed in 5.2"
+    assert _opened(monkeypatch, 7, "en", shipped=8).endswith("guide.html#interface")
+    assert _opened.label == "Open the user guide"

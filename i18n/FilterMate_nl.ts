@@ -14261,6 +14261,11 @@ Eerste attribuut: {1}</translation>
         <translation>Gebruikershandleiding openen</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>Bekijk wat er in {0} is veranderd</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>
         <source>This expression cannot be evaluated safely for a service.</source>
         <translation>Deze expressie kan niet veilig voor een dienst worden geëvalueerd.</translation>

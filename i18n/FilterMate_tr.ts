@@ -14261,6 +14261,11 @@ First attribute: {1}</source>
         <translation>Kullanıcı kılavuzunu aç</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>{0} sürümünde nelerin değiştiğini görün</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>
         <source>This expression cannot be evaluated safely for a service.</source>
         <translation>Bu ifade bir hizmet için güvenle değerlendirilemez.</translation>
