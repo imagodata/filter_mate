@@ -2042,6 +2042,61 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>አልተወገዱም፣ ያልተቀመጡ አርትዖቶች አሏቸው፦ {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>በመስተካከል ላይ፦ {}። ማስተካከያዎቹን ያስቀምጡ ወይም ይጣሉ፣ ከዚያ እንደገና ይሞክሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>እንዳለ ተተወ፣ ከዚያ በኋላ አርትዖቶች ተቀምጠውበታል፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>አርትዖቶቻቸው እንደገና ሊተገበሩ አይችሉም፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>ሊመለስ አልቻለም፣ የአካባቢ ቅጂው ፋይል የለም፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>ሊመለስ አልቻለም፣ አዲስ የአካባቢ ቅጂ ያነብ የነበረውን ተክቶታል፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>ያለ ማጣሪያው ይታያል፣ ምንጩ ማጣሪያውን አልተቀበለም፦ {}። እንደገና ያጣሩት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>ሊመለስ አልቻለም፣ ምንጩ ማጣሪያውን አልተቀበለም፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>ሊመለስ አልቻለም፣ ምንጩ አልተከፈተም፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>ሊመለስ አልቻለም፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>«እንደገና አድርግ» ከዚያ «ቀልብስ» እንደገና ይሞክራል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>«ቀልብስ» ከዚያ «እንደገና አድርግ» እንደገና ይሞክራል።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}

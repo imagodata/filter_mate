@@ -2042,6 +2042,61 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
         <translation>Hindi inalis, may mga hindi pa na-save na edit ang mga ito: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>Ine-edit: {}. I-save o itapon ang mga edit, pagkatapos ay subukan ulit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Iniwan kung ano ito, may mga edit na na-save dito mula noon: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Hindi na mailalapat muli ang mga edit ng mga ito: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Hindi naibalik, wala na ang file ng lokal na kopya: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Hindi naibalik, pinalitan ng mas bagong lokal na kopya ang binabasa nito: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Ipinapakita nang walang filter, tinanggihan ito ng source: {}. I-filter ulit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Hindi naibalik, tinanggihan ng source ang filter: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Hindi naibalik, hindi nabuksan ang source: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Hindi naibalik: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>I-redo, pagkatapos ay I-undo para subukan ulit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>I-undo, pagkatapos ay I-redo para subukan ulit.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}

@@ -2042,6 +2042,61 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>हटाई नहीं गईं, इनमें असहेजे गए संपादन हैं: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>संपादित हो रहा है: {}। संपादन सहेजें या छोड़ दें, फिर दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>जस का तस छोड़ा गया, इसमें बाद में संपादन सहेजे गए: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>इनके संपादन फिर से लागू नहीं किए जा सकते: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>पुनर्स्थापित नहीं किया जा सका, स्थानीय प्रतिलिपि की फ़ाइल अब मौजूद नहीं है: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>पुनर्स्थापित नहीं किया जा सका, पढ़ी जा रही प्रतिलिपि की जगह नई स्थानीय प्रतिलिपि आ गई है: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>अपने फ़िल्टर के बिना दिखाया गया, स्रोत ने उसे अस्वीकार किया: {}. फिर से फ़िल्टर करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>पुनर्स्थापित नहीं किया जा सका, स्रोत ने फ़िल्टर अस्वीकार किया: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>पुनर्स्थापित नहीं किया जा सका, स्रोत नहीं खुला: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>पुनर्स्थापित नहीं किया जा सका: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>“फिर से करें”, फिर “पूर्ववत करें” दोबारा कोशिश करता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>“पूर्ववत करें”, फिर “फिर से करें” दोबारा कोशिश करता है।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}

@@ -522,3 +522,65 @@ def test_an_output_in_words_goes_without_the_key_of_its_source():
         SimpleNamespace(name=lambda: "REPORT", type=lambda: "outputString")])
     answer = tools._values(algorithm, {"REPORT": "read https://h/ows?token=abc123", "OTHER": 1}, set())
     assert answer == {"REPORT": "read https://h/ows?token=***"}
+
+
+# --- the layers an algorithm adds to the project itself (2026-12-28) ----------------------------------------------------
+
+class _Task:
+    """QgsProcessingAlgRunnerTask stand-in: it runs as the event loop turns."""
+
+    def __init__(self, algorithm, _values, _context, _feedback):
+        self.algorithm, self.slots = algorithm, []
+        self.executed = SimpleNamespace(connect=self.slots.append)
+
+
+class TestTheLayersAnAlgorithmAdds:
+    """The undo of the turn takes them away with those of the tools: they came by code FilterMate did not write. Those of
+    the user, loaded while an algorithm of QGIS computes, stay."""
+
+    def _run(self, monkeypatch, provider, threaded=True, fails=False):
+        layers, noted = {"there": layer("there", "there", LayerKind.VECTOR)}, []
+        project = SimpleNamespace(mapLayers=lambda: dict(layers), mapLayer=layers.get)
+
+        def ran(*_args):
+            layers["came"] = layer("came", "came", LayerKind.VECTOR)
+            if fails:
+                raise RuntimeError("a script that fails after its layer")
+            return {}, True
+        algorithm = SimpleNamespace(id=lambda: f"{provider}:x", flags=lambda: 0 if threaded else 64, run=ran,
+                                    provider=lambda: SimpleNamespace(id=lambda: provider) if provider else None)
+        started = []
+        loop = SimpleNamespace(quit=lambda: None, exec=lambda: [slot(True, ran()[0]) for slot in started[0].slots])
+        for name, value in {"QgsProject": SimpleNamespace(instance=lambda: project), "QgsProcessingAlgRunnerTask": _Task,
+                            "QgsApplication": SimpleNamespace(taskManager=lambda: SimpleNamespace(addTask=started.append))
+                            }.items():
+            monkeypatch.setattr(sys.modules["qgis.core"], name, value, raising=False)
+        monkeypatch.setattr(sys.modules["qgis.PyQt.QtCore"], "QEventLoop", lambda: loop, raising=False)
+        http = types.ModuleType(_PKG + ".adapters.agent.bounded_http")
+        http.on_abort = lambda call: lambda: None
+        monkeypatch.setitem(sys.modules, _PKG + ".adapters.agent", types.ModuleType(_PKG + ".adapters.agent"))
+        monkeypatch.setitem(sys.modules, _PKG + ".adapters.agent.bounded_http", http)
+        monkeypatch.setattr(tools, "_flag", lambda scope, new, old: 64)
+        monkeypatch.setattr(tools, "_is_model", lambda item: False)
+        monkeypatch.setattr(tools.map_coherence, "note_added", lambda item: noted.append(item.id()))
+        try:
+            tools._run(algorithm, {}, "context", SimpleNamespace(cancel=lambda: None))
+        except RuntimeError:
+            assert fails
+        return noted
+
+    @pytest.mark.parametrize("provider", ["script", "another_plugin", "grass"])
+    def test_a_script_or_another_plugin_run_in_a_task_may_add_some(self, monkeypatch, provider):
+        assert self._run(monkeypatch, provider) == ["came"]
+
+    @pytest.mark.parametrize("provider", ["native", "qgis", "gdal", "pdal", ""])
+    def test_the_algorithms_of_qgis_add_none(self, monkeypatch, provider):
+        assert self._run(monkeypatch, provider) == []
+
+    @pytest.mark.parametrize("provider", ["script", "native"])
+    def test_all_of_them_while_qgis_is_held(self, monkeypatch, provider):
+        assert self._run(monkeypatch, provider, threaded=False) == ["came"]
+
+    @pytest.mark.parametrize("threaded", [True, False])
+    def test_also_when_it_fails_after(self, monkeypatch, threaded):
+        assert self._run(monkeypatch, "script", threaded=threaded, fails=True) == ["came"]

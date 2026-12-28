@@ -2042,6 +2042,61 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>ยังไม่ได้นำออก เพราะมีการแก้ไขที่ยังไม่ได้บันทึก: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>กำลังแก้ไข: {} โปรดบันทึกหรือทิ้งการแก้ไข แล้วลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>คงไว้ตามเดิม เพราะมีการบันทึกการแก้ไขลงไปหลังจากนั้น: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>ไม่สามารถใช้การแก้ไขของเลเยอร์เหล่านี้อีกครั้งได้: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้ ไม่มีไฟล์ของสำเนาในเครื่องแล้ว: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้ สำเนาในเครื่องที่ใหม่กว่าแทนที่สำเนาที่อ่านอยู่แล้ว: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>แสดงโดยไม่มีตัวกรอง เพราะแหล่งข้อมูลปฏิเสธตัวกรอง: {} โปรดกรองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้ แหล่งข้อมูลปฏิเสธตัวกรอง: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้ เปิดแหล่งข้อมูลไม่ได้: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>กด “ทำซ้ำ” แล้ว “เลิกทำ” เพื่อลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>กด “เลิกทำ” แล้ว “ทำซ้ำ” เพื่อลองอีกครั้ง</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
