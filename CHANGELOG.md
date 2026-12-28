@@ -4,15 +4,17 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
-- **The panels follow the links your forms and your joins already say**: a field shown as « Value relation » in the form
-  of its layer, or a table joined to a layer, now links the two layers as a relation of the project does. « + » offers
-  the panels that go together, a widget takes the linked layer, and a choice in one filters the other, without a
-  relation to add first. Relations and the keys of a database come first: between two layers they join, nothing
-  changes. A field that holds several values, a key that is an expression, a virtual field, a date, or a table that
-  holds several lists told apart by a filter is not a link.
+- **« + » and the map of the relations propose the links your forms and your joins say**: a field shown as « Value
+  relation » in the form of its layer, or a table joined to a layer, often says that two layers go together. Such a link
+  is now the first one proposed, once its values prove it: each value of the key once, and every value of the other
+  field one of them. « + » says what it comes from. Nothing follows it until you add it, as any guessed link: the panels
+  of your projects keep and count what they did. A join is read the way its values tell (a town joined to its counts of
+  each year is the parent of them), and the way you wrote it when both hold. A key that repeats is never proposed, nor
+  a code written « 01001 » in one layer and 1001 in the other. The fields a join brings are no longer taken for a link.
 - **The agent knows what links your layers**: each request says the links between the layers it lists, twelve at most,
-  with the fields and what says each (a relation, the database, a form or a join), and says them again only when they
-  change. The description of a layer gives the links no relation declares too. Names only: no value is read.
+  with the fields, what says each (a relation, the database, a form or a join) and which the panels follow, and says
+  them again only when they change. The description of a layer says it too. Names only: no value is read, and no
+  database is asked for them.
 - **A layer is named as your forms name it**: when the form of another layer lists the features of a layer by a field,
   the panels « + » offers and the agent choose them by that field, before the one QGIS shows them with.
 - **Filtering on a joined or a virtual field no longer empties the layer**: Filter of a panel on such a field left no

@@ -408,15 +408,23 @@ Rules worth keeping:
   message, so the cached prefix does not change. Three levels:
   - always: the project CRS, the scale, the visible extent, the active layer; up to 30 layers in the order of the layer
     tree with kind, feature count, CRS when it is not the project's, group, hidden, filter; the links between these
-    layers, up to 12, as the panels follow them (`adapters/modules/links.py`): `parent.field ← child.field` and what says
-    it (`relation`, `database`, `form`, `join`), sent again only when they change; the selections;
+    layers, up to 12 (`links.told`, `adapters/modules/links.py`): `parent.field ← child.field` and what says it, sent
+    again only when they change; the selections;
   - what changed since the last answer, when something did: layers added or removed, filters, visibility, selections,
     active layer, view. The project is read when an answer ends and compared at the next request, so these are changes
     made outside the conversation;
   - on demand, `describe_layer`: place in the tree, extent, style (renderer, its field, how many classes, labels,
-    opacity, scale range), joins and relations (a link no relation of the project declares has its `origin`:
-    `database`, `form`, `join`). No attribute value is in the style: class values and labels stay out,
+    opacity, scale range), joins and relations (a link no relation of the project declares has its `origin`; `followed`
+    says whether the panels follow it). No attribute value is in the style: class values and labels stay out,
     as `field_values` does when values are not shared. The extent of a web service is not read.
+- **What links two layers.** The panels follow a `relation` of the project and a foreign key of the `database`, nothing
+  else (`links.between`). What a `form` (« Value relation ») or a `join` says is a likely link: neither proves one. It is
+  the first of those « + », `propose_panels` and the map of the relations offer (`ready_duos.guesses`), once the values of
+  the two layers prove it, as for a link guessed by the names, and the panels follow it when the user adds it: it is then
+  a relation of the project. A join is tried both ways, since QGIS takes the first of several rows: the parent is the
+  layer that has each value once. When both have (one to one), the layer joined is the parent, as its author wrote it.
+  The state and `describe_layer` tell both kinds apart; they read no value and ask no database: a foreign key is told
+  once the panels, « + » or the map have found it.
 - **What a request took** shows under the thread when it ends: *Took 14 s*, and *· 12 740 tokens* (read and written,
   as the service counted them: `messages.request_usage`) when it counted; nothing of tokens when it counted none. The
   detail (tokens read, from the cache, written) is the tooltip of the line. No price: prices change, and the
