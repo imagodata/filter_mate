@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from ..cloud_usage import MODEL_REASONS, MOST_MICRO_USD
 from ..messages import (
     BECAUSE_THINKING, ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER,
-    REASON_MODEL, REASON_NOT_FOUND, Message, ProviderError, StreamEvent,
+    INFERENCE_REFUSED, REASON_MODEL, REASON_NOT_FOUND, Message, ProviderError, StreamEvent,
 )
 from ..tool_catalog import ToolSpec
 
@@ -247,9 +247,9 @@ def error_from_response(status: int, body: bytes = b"", headers: Optional[Mappin
     reason = ""
     if status == 404:
         reason = REASON_MODEL if names_missing_model(message) else REASON_NOT_FOUND
-    because = _error_word(body, "because")
+    code, because = _error_word(body, "code"), _error_word(body, "because")
     return ProviderError(kind, message, status=status, retry_after=retry_after, reason=reason,
-                         code=_error_word(body, "code"), model=served_model(headers), model_why=served_why(headers),
+                         code=code, model=served_model(headers), model_why=served_why(headers),
                          left_micro_usd=_error_amount(body, "left_micro_usd"),
                          needed_micro_usd=_error_amount(body, "needed_micro_usd"),
-                         because=because if because == BECAUSE_THINKING else "")
+                         because=because if code == INFERENCE_REFUSED and because == BECAUSE_THINKING else "")

@@ -36,8 +36,9 @@ REASON_UNREADABLE = "unreadable"  # an answer no parser expected
 REASON_SESSION = "session"  # the personal session of the service must be opened again (``message`` says why)
 REASON_IDENTITY = "identity"  # the session could not be renewed for now (``message`` says why)
 
-# Why the provider of the model refused a request, when FilterMate Cloud says it (ProviderError.because): a reasoning block
-# sent back no longer fits the conversation (``AgentSession.rethinking``).
+# The provider of the model refused a request for what it holds (ProviderError.code), and why, when FilterMate Cloud says
+# it (ProviderError.because): a reasoning block sent back no longer fits the conversation (``AgentSession.rethinking``).
+INFERENCE_REFUSED = "inference_refused"
 BECAUSE_THINKING = "thinking"
 
 

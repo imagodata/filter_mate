@@ -20,8 +20,9 @@ from .compaction import _size, compact, trim_read_results, trim_results
 from .filtered_zip import filtered_zip
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
 from .messages import (
-    BECAUSE_THINKING, ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, OpaquePart,
-    ProviderError, RequestNotSent, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
+    BECAUSE_THINKING, INFERENCE_REFUSED, ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE,
+    Message, OpaquePart, ProviderError, RequestNotSent, StreamFailure, TextPart, ToolCallPart, ToolResultPart,
+    TurnComplete, Usage,
 )
 from .permissions import CONNECTOR_DECLINED
 from .open_data import (
@@ -107,6 +108,9 @@ REWRITE_TARGET = 0.7
 LIVE_TRIM_SHARE = 0.25
 # ... and at least this many times what follows the first result shortened, which is written again.
 LIVE_TRIM_GAIN = 2
+# A request is asked again without its reasoning blocks (``AgentSession.rethinking``) this many times at most: refused for
+# those it writes anew each time, it would pay a refusal at every turn.
+MAX_RETHINKS = 2
 
 
 def tool_weight(tool: ToolSpec) -> int:
@@ -259,6 +263,7 @@ class AgentSession:
         self._requested_reads: set[str] = set()
         # The digest of what the last request sent before its messages (``_open_with``); None before the first one.
         self._head: Optional[str] = None
+        self._rethought = 0  # the times the request under way was asked again without its reasoning (``rethinking``)
         # The project shows its measures in other units than metres: set by the host when it reads the project, before
         # each request. The instructions change only when these units do (the cache of the instructions).
         self.other_units = False
@@ -324,7 +329,8 @@ class AgentSession:
         A conversation past ``max_history_chars`` first loses its oldest requests, summed up in their place.
         """
         first = not self._messages or self._restored
-        self._messages = [_without_request_parts(message) for message in self._messages]
+        before = self._messages
+        self._messages = [_without_request_parts(message) for message in before]
         self.images_left_out = 0
         writes = list(self._writers)
         trimmed = 0
@@ -336,6 +342,12 @@ class AgentSession:
             # Lot 3: the results of old requests go first; requests are summed up only if that is not enough.
             self._messages, trimmed = trim_results(self._messages, writes=writes)
             self._messages, summarized = compact(self._messages, int(budget * REWRITE_TARGET), writes)
+        # The messages before the first one changed are sent as they were; after it, the reasoning goes
+        # (``_without_thoughts``). No more to pay: the cache of what follows is written again anyway.
+        changed = 0 if summarized else next(
+            (index for index, (old, new) in enumerate(zip(before, self._messages)) if old != new), None)
+        if changed is not None:
+            self._messages[changed + 1:] = _without_thoughts(self._messages[changed + 1:])
         self.summarized += summarized
         # Lot 3: the history was rewritten; the next context carries the whole state again.
         self.rewritten = bool(summarized or trimmed)
@@ -349,6 +361,7 @@ class AgentSession:
         self._restored = False
         self._turns = 0
         self._summary_only = False
+        self._rethought = 0
         self._failures = {}
         self._same = (None, 0)
         self._zip_pending = wants_filtered_zip(text)
@@ -538,8 +551,17 @@ class AgentSession:
 
     def rethinking(self, error) -> bool:
         """Whether the turn refused with ``error`` is asked again at once, without the reasoning blocks: one of them no
-        longer fits the conversation. They all leave: a second refusal finds none, and ends the request."""
-        return getattr(error, "because", "") == BECAUSE_THINKING and self.forget_thoughts()
+        longer fits the conversation. They all leave: a second refusal finds none, and ends the request; so does one for
+        a block written since, past ``MAX_RETHINKS``.
+
+        The service of before says that the model refused the request, not why. The blocks leave as well, since one of
+        them would have every later request refused in its turn; this one ends, as it did."""
+        if error.code != INFERENCE_REFUSED or not error.about_content or not self.forget_thoughts():
+            return False
+        if error.because != BECAUSE_THINKING or self._rethought >= MAX_RETHINKS:
+            return False
+        self._rethought += 1
+        return True
 
     def next_request(self, *, allows_tool: Optional[Callable[[ToolSpec], bool]] = None,
                      system: Optional[str] = None) -> HttpRequest:

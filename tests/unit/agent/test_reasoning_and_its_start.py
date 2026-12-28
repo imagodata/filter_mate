@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """The reasoning blocks and what a request starts with (28/12/2026): a block is signed with the instructions, the tools
 and the messages before it. When the instructions or the tools change in the middle of a conversation, every block
-leaves it; a refusal that still names them takes them out and asks the turn again, once."""
+leaves it; when a message does, those after it; a refusal that still names them takes them out and asks the turn again."""
 import json
 from dataclasses import replace
 
@@ -9,8 +9,8 @@ import pytest
 
 from core.agent.chat_engine import ChatEngine
 from core.agent.messages import (
-    ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_TOOL_USE, Message, OpaquePart, StreamFailure, TextPart, ToolCallPart,
-    ToolResultPart,
+    ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_TOOL_USE, Message, OpaquePart, ProviderError, StreamFailure, TextPart,
+    ToolCallPart, ToolResultPart,
 )
 from core.agent.permissions import PermissionPolicy
 from core.agent.postures import posture_level
@@ -108,6 +108,12 @@ def _described(session):
     return {}
 
 
+def _reshaped(session):
+    schema = {"type": "object", "properties": {"layer": {"type": "string"}}}
+    session._tools = (replace(READ, input_schema=schema),) + session._tools[1:]
+    return {}
+
+
 def _filtered(_session):
     return {"allows_tool": lambda tool: tool.read_only}
 
@@ -126,7 +132,8 @@ def _summed_up(session):
     return {}
 
 
-@pytest.mark.parametrize("change", [_offered, _taken_out, _described, _filtered, _instructed, _in_other_units, _summed_up])
+@pytest.mark.parametrize("change", [_offered, _taken_out, _described, _reshaped, _filtered, _instructed, _in_other_units,
+                                    _summed_up])
 def test_every_block_leaves_when_the_instructions_or_the_tools_change(change):
     session = started()
     step(session, 2)
@@ -165,6 +172,55 @@ def test_a_note_joined_to_the_instructions_or_gone_from_them_counts(text, tool):
     assert signatures(noted) == []
     step(session, 2, tool.name)  # the note goes once the tool answered
     assert sent(session)["system"] == plain["system"] and signatures(sent(session)) == []
+
+
+# --- a message before them changes -----------------------------------------------------------------------------------
+
+def test_the_image_of_the_request_before_takes_the_blocks_after_it():
+    """It goes with its request only (``_without_request_parts``): the answer that held it is another message now. The
+    blocks before it still follow what they followed, and the cache reads them again."""
+    session = started()
+    session.accept_turn(turn(STOP_TOOL_USE, thought(2), ToolCallPart("c2", "read", {})))
+    session.add_tool_results([ToolResultPart("c2", "{}", images=(("image/jpeg", "AA"),))])
+    step(session, 3)
+    session.accept_turn(turn(STOP_END, thought(4), TextPart("done")))
+    before = sent(session)
+    assert signatures(before) == ["s1", "s2", "s3", "s4"]
+    session.add_user_text("again")
+    after = sent(session)
+    assert signatures(after) == ["s1", "s2"] and after["messages"][:4] == before["messages"][:4]
+    step(session, 5)
+    session.accept_turn(turn(STOP_END, thought(6), TextPart("done")))
+    session.add_user_text("and again")  # no image left to take out: nothing changes any more
+    assert signatures(sent(session)) == ["s1", "s2", "s5", "s6"]
+
+
+def test_old_results_shortened_take_the_blocks_after_them():
+    session = started(limits=AgentLimits(max_history_chars=4_000))
+    step(session, 2, content="x" * 3_000)  # the first result is short: it stays, and so does what follows it
+    session.accept_turn(turn(STOP_END, thought(3), TextPart("done")))
+    for number, size in ((4, 200), (6, 1_000)):  # past the budget with the last one only
+        session.add_user_text("again")
+        step(session, number, content="y" * size)
+        session.accept_turn(turn(STOP_END, thought(number + 1), TextPart("done")))
+    assert signatures(sent(session)) == ["s1", "s2", "s3", "s4", "s5", "s6", "s7"]
+    session.add_user_text("go on")
+    assert session.rewritten and not session.summarized
+    assert signatures(sent(session)) == ["s1", "s2"]
+
+
+def test_requests_summed_up_take_every_block():
+    session = started(limits=AgentLimits(max_history_chars=4_000))
+    session.accept_turn(turn(STOP_END, thought(2), TextPart("z" * 3_000)))
+    session.add_user_text("again")
+    step(session, 3)
+    session.accept_turn(turn(STOP_END, thought(4), TextPart("z" * 900)))
+    assert signatures(sent(session)) == ["s1", "s2", "s3", "s4"]
+    session.add_user_text("go on")
+    assert session.summarized == 1
+    body = sent(session)
+    assert signatures(body) == [] and [message["role"] for message in body["messages"]] == [
+        "user", "assistant", "user", "assistant", "user"]
 
 
 # --- the same turn asked again ----------------------------------------------------------------------------------------
@@ -264,6 +320,7 @@ def thinking_turn(number, name="read"):
     (b'{"error": {"code": "inference_refused"}}', ""),
     (b'{"error": {"code": "inference_refused", "because": "the weather"}}', ""),
     (b'{"error": {"code": "inference_refused", "because": ["thinking"]}}', ""),
+    (b'{"error": {"code": "invalid_request", "because": "thinking"}}', ""), (b'{"error": {"because": "thinking"}}', ""),
     (b'{"because": "thinking"}', ""), (b"thinking", "")])
 def test_why_the_model_refused_is_read_from_a_closed_list(body, because):
     error = error_from_response(422, body)
@@ -299,17 +356,68 @@ def test_a_second_refusal_of_the_same_turn_ends_the_request_as_before():
     assert listener.outcomes[0].status == "failed" and listener.outcomes[0].error is MISMATCH
 
 
-def test_a_later_turn_refused_for_its_own_new_block_is_asked_again_too():
-    """Bounded by the turns of the request: a new try needs a block written since the last one."""
+def test_a_later_turn_refused_for_its_own_new_block_is_asked_again_too_twice_a_request():
+    """Whatever has every new block refused, a request pays two refusals, not one at each of its turns."""
+    engine, transport, listener, _delays = engine_of(cloud())
+    for count in (1, 2):  # the next request has its own two
+        engine.send("hello")
+        starts = len(transport.starts)
+        for number in (1, 2):
+            transport.emit(thinking_turn(number))
+            transport.emit(StreamFailure(MISMATCH))
+        assert len(transport.starts) == starts + 4 and len(listener.outcomes) == count - 1
+        assert signatures(asked(transport)) == []
+        transport.emit(thinking_turn(3))
+        transport.emit(StreamFailure(MISMATCH))
+        assert len(transport.starts) == starts + 5 and not engine.busy
+        assert listener.outcomes[-1].status == "failed" and listener.outcomes[-1].error is MISMATCH
+
+
+def test_asked_again_for_its_reasoning_a_turn_keeps_its_tries_for_a_busy_service():
+    engine, transport, listener, delays = engine_of(cloud())
+    engine.send("hello")
+    transport.emit(thinking_turn(1))
+    transport.emit(StreamFailure(MISMATCH))
+    for _try in range(2):
+        transport.emit(StreamFailure(ProviderError("rate_limit", "service_busy", status=429)))
+    assert delays == [2.0, 6.0] and listener.outcomes == []
+    transport.emit(turn(STOP_END, TextPart("Done")))
+    assert [outcome.status for outcome in listener.outcomes] == ["done"]
+
+
+OF_BEFORE = error_from_response(422, b'{"error": {"code": "inference_refused"}}')
+
+
+def test_a_refusal_without_a_reason_ends_the_request_and_not_the_conversation():
+    """The service of before: the block refused, kept, would have every later request refused in its turn."""
     engine, transport, listener, _delays = engine_of(cloud())
     engine.send("hello")
-    for number in (1, 2):
-        transport.emit(thinking_turn(number))
-        transport.emit(StreamFailure(MISMATCH))
-    assert len(transport.starts) == 5 and listener.outcomes == [] and signatures(asked(transport)) == []
+    transport.emit(turn(STOP_END, thought(1), TextPart("done")))
+    engine.send("and now?")
+    assert signatures(asked(transport)) == ["s1"]
+    transport.emit(StreamFailure(OF_BEFORE))
+    assert len(transport.starts) == 2 and listener.outcomes[-1].error is OF_BEFORE  # not asked again
+    engine.send("and now?")
+    body = asked(transport)
+    assert signatures(body) == [] and [message["role"] for message in body["messages"]] == ["user", "assistant", "user"]
 
 
-@pytest.mark.parametrize("error", [MISMATCH, error_from_response(422, b'{"error": {"code": "inference_refused"}}')])
+@pytest.mark.parametrize("status, body", [
+    (413, b'{"error": {"code": "inference_refused"}}'),  # too long for the model: the request is made shorter
+    (402, b'{"error": {"code": "quota_exhausted", "because": "thinking"}}'), (400, b'{"error": {"code": "invalid"}}'),
+    (502, b'{"error": {"code": "inference_unavailable", "because": "thinking"}}')])
+def test_a_refusal_for_anything_else_leaves_the_reasoning_where_it_is(status, body):
+    engine, transport, listener, _delays = engine_of(cloud())
+    engine.send("hello")
+    transport.emit(turn(STOP_END, thought(1), TextPart("done")))
+    engine.send("and now?")
+    transport.emit(StreamFailure(error_from_response(status, body)))
+    assert len(transport.starts) == 2 and listener.outcomes[-1].status == "failed"
+    engine.send("and now?")
+    assert signatures(asked(transport)) == ["s1"]
+
+
+@pytest.mark.parametrize("error", [MISMATCH, OF_BEFORE])
 def test_without_a_block_or_a_reason_the_refusal_ends_the_request(error):
     engine, transport, listener, _delays = engine_of(cloud())
     engine.send("hello")

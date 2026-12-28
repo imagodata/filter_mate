@@ -97,9 +97,12 @@ Rules worth keeping:
 
 - Reasoning blocks come back to the model that wrote them, unchanged, as `OpaquePart`. Without its signature a block
   makes the next request invalid. The signature covers what came before the block: when the instructions or the tools are
-  not those of the request before, every block leaves the conversation (`AgentSession._open_with`). All of them or none:
-  each block also covers the ones before it. A refusal that says `because: "thinking"` takes them out too, and the turn is
-  asked again once, without a word (`AgentSession.rethinking`).
+  not those of the request before, every block leaves the conversation (`AgentSession._open_with`). When a message sent
+  before changes (its image gone, its old results shortened, the first requests summed up), the blocks after it leave and
+  those before it stay (`add_user_text`, `_shorten_read_results`, `_leave_image_out`). A refusal that says
+  `because: "thinking"` takes them all out, and the turn is asked again without a word, twice a request at most
+  (`AgentSession.rethinking`); an `inference_refused` that says no reason (a service of before) takes them out too, and ends
+  the request.
 - A refused turn, or tool calls cut by `max_tokens`, stay out of the history: a call with no result breaks every later
   request.
 - Tools and system prompt are constant and serialized in a fixed order: a prompt cache needs identical bytes.
