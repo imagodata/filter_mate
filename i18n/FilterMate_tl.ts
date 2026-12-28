@@ -10326,9 +10326,24 @@ Gamitin ang Auto?</translation>
         <translation>{0}: walang natatanging key field ang layer na ito at hindi mailista ang mga feature id nito sa filter nito (kailangan ng virtual layer ng natatanging id column, ang uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: hindi mailista ang mga feature ng layer na ito sa filter nito. Itinatago ng field nitong “FID” ang numero ng bawat isa. Palitan ang pangalan ng field na ito, pagkatapos ay mag-filter muli.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: hindi mailista ang mga feature ng layer na ito sa filter nito. Walang field na nagpapaiba sa isa't isa. Magdagdag ng field na may ibang value para sa bawat isa (halimbawa, isang numerong pinangalanang “id”), pagkatapos ay mag-filter muli.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} napiling feature, higit sa {2} na ipinapadala sa isang web service. Paliitin ang pinili o gumamit ng attribute filter.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} napiling feature, higit sa {2} na kayang ilista ng filter ng format ng file na ito. I-convert ang layer sa GeoPackage, pagkatapos ay mag-filter muli.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <translation>{0}: hindi nabasa mula sa web service ang mga key value ng mga napiling feature.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: hindi nabasa ang key ng ilang feature na ililista. Iniwan ang layer sa dati nitong kalagayan.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>ay pinananatili ang dating filter nito</translation>
@@ -25710,6 +25730,11 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Walang natitirang feature sa pinili sa '{0}': walang na-filter.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: hindi mabasa ang {1} napiling feature. Ginawa ang filter nang wala ang mga ito.</translation>
     </message>
 </context>
 <context>

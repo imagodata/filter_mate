@@ -70,12 +70,12 @@ class _Layer:
         return "routes_1234"
 
 
-def _manage(executor, session_id, name="routes_1234"):
+def _manage(executor, session_id, name="routes_1234", key="fid"):
     executor.created.reset_mock()
     executor.build_spatialite_query = lambda **kwargs: "SELECT fid, geom FROM routes"
     queued = []
     ok = executor.manage_spatialite_subset(
-        layer=_Layer(), sql_subset_string="1=1", primary_key_name="fid", geom_key_name="geom",
+        layer=_Layer(), sql_subset_string="1=1", primary_key_name=key, geom_key_name="geom",
         name=name, session_id=session_id, project_uuid=None,
         queue_subset_func=lambda layer, subset: queued.append(subset),
         get_spatialite_datasource_func=lambda layer: ("/data/reseau.gpkg", "routes", 4326, True))
@@ -90,6 +90,11 @@ class TestTableAndSubsetAgree:
         created_name = executor.created.call_args.kwargs["table_name"]
         assert created_name == f"fm_temp_{SID}_routes_1234"
         assert queued == [f'"fid" IN (SELECT "fid" FROM {created_name})']
+
+    def test_a_quote_in_the_name_of_the_key(self, executor):
+        """2026-12-28: it ended the name."""
+        _ok, queued = _manage(executor, SID, key='a"b')
+        assert queued == [f'"a""b" IN (SELECT "a""b" FROM fm_temp_{SID}_routes_1234)']
 
     def test_without_a_session_a_real_one_is_used(self, executor):
         """fm_temp_<name> with no session id is a name the cleanups (and a user) cannot tell from theirs."""

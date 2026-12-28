@@ -656,8 +656,8 @@ class FilterOrchestrator:
     def _is_key_list_subset(layer, subset: str) -> bool:
         """Whether ``subset`` is the key list of a previous spatial step (2026-10-17).
 
-        The key must be ``fid``, ``$id`` (the feature-id list of a memory /
-        delimited text layer), one of the layer's primary-key fields or the
+        The key must be the feature id (``fid`` where it is no field, ``FID``,
+        ``$id``: names_feature_id), one of the layer's primary-key fields or the
         stable key the OGR backend lists (filtermate_core.domain.stable_key, e.g.
         ``"cleabs"`` / ``"gml_id"`` on a web service, a unique ``"id"``), so a
         user filter such as ``"nature" IN ('Route', 'Chemin')`` stays an
@@ -671,9 +671,14 @@ class FilterOrchestrator:
         match = _KEY_LIST_SUBSET_RE.match(text)
         if not match:
             return False
-        keys = {'fid'}
+        try:
+            from ...filtermate_core.domain.stable_key import names_feature_id
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.stable_key import names_feature_id
+        keys, names = set(), []
         try:
             fields = layer.fields()
+            names = [field.name() for field in fields]
             keys |= {fields.at(index).name().lower() for index in layer.primaryKeyAttributes()}
         except Exception:  # nosec B110 - no primary key info: "fid" only
             pass
@@ -684,7 +689,7 @@ class FilterOrchestrator:
                 keys.add(choice.name.lower())
         except Exception:  # nosec B110 - no stable key: the declared key and "fid" only
             pass
-        return match.group('name').lower() in keys
+        return match.group('name').lower() in keys or names_feature_id(match.group('name'), bool(match.group(1)), names)
 
     def _get_combine_operator(self) -> Optional[str]:
         """

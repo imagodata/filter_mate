@@ -10326,9 +10326,24 @@ Use Auto?</source>
         <translation>{0}：此图层没有唯一键字段，无法在其过滤器中列出要素 ID（虚拟图层需要唯一 ID 列，即 uid）。</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}：无法在此图层的过滤器中列出其要素。它的字段“FID”遮住了每个要素的编号。请重命名此字段，然后重新过滤。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}：无法在此图层的过滤器中列出其要素。没有字段可以区分它们。请添加一个对每个要素取值都不同的字段（例如名为“id”的数字），然后重新过滤。</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}：所选要素有 {1} 个，超过了可发送到 Web 服务的 {2} 个上限。请缩小选择范围或使用属性过滤。</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}：所选要素有 {1} 个，超过了此文件格式的过滤器可列出的 {2} 个上限。请将图层转换为 GeoPackage，然后重新过滤。</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}：无法从 Web 服务读取所选要素的键值。</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}：无法读取部分待列出要素的键。图层保持原样。</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>保留其先前的过滤器</translation>
@@ -25710,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>“{0}”的选择未保留任何要素：未进行任何过滤。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}：无法读取 {1} 个所选要素。过滤器是在不含这些要素的情况下创建的。</translation>
     </message>
 </context>
 <context>

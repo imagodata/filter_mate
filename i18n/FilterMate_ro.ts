@@ -10326,9 +10326,24 @@ Utilizați Auto?</translation>
         <translation>{0}: acest strat nu are un câmp cheie unic, iar ID-urile entităților sale nu pot fi enumerate în filtrul său (un strat virtual necesită o coloană de ID unic, uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: entitățile acestui strat nu pot fi enumerate în filtrul său. Câmpul său „FID” ascunde numărul fiecăreia. Redenumiți acest câmp, apoi filtrați din nou.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: entitățile acestui strat nu pot fi enumerate în filtrul său. Niciun câmp nu le deosebește. Adăugați un câmp cu o valoare diferită pentru fiecare (de exemplu, un număr numit „id”), apoi filtrați din nou.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} entități selectate, mai multe decât cele {2} trimise unui serviciu web. Restrângeți selecția sau folosiți un filtru de atribute.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} entități selectate, mai multe decât cele {2} pe care le poate enumera filtrul acestui format de fișier. Convertiți stratul în GeoPackage, apoi filtrați din nou.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <translation>{0}: valorile cheie ale entităților selectate nu au putut fi citite din serviciul web.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: cheia unora dintre entitățile de enumerat nu a putut fi citită. Stratul a rămas cum era.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>își păstrează filtrul anterior</translation>
@@ -25710,6 +25730,11 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Selecția din „{0}” nu păstrează nicio entitate: nu a fost filtrat nimic.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} entitate/entități selectate nu au putut fi citite. Filtrul a fost făcut fără ele.</translation>
     </message>
 </context>
 <context>

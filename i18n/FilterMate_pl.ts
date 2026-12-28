@@ -10326,9 +10326,24 @@ Użyć Auto?</translation>
         <translation>{0}: ta warstwa nie ma unikalnego pola klucza, a identyfikatory jej obiektów nie mogą zostać wylistowane w jej filtrze (warstwa wirtualna wymaga unikalnej kolumny identyfikatora, uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: obiekty tej warstwy nie mogą zostać wylistowane w jej filtrze. Jej pole „FID” zasłania numer każdego z nich. Zmień nazwę tego pola, a potem filtruj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: obiekty tej warstwy nie mogą zostać wylistowane w jej filtrze. Żadne pole ich nie rozróżnia. Dodaj pole z inną wartością dla każdego z nich (na przykład liczbę o nazwie „id”), a potem filtruj ponownie.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: wybrano {1} obiektów, więcej niż {2} wysyłanych do usługi sieciowej. Zawęź wybór lub użyj filtra atrybutów.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: wybrano {1} obiektów, więcej niż {2}, które może wylistować filtr tego formatu pliku. Przekonwertuj warstwę do formatu GeoPackage, a potem filtruj ponownie.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <translation>{0}: nie udało się odczytać wartości kluczy wybranych obiektów z usługi sieciowej.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: nie udało się odczytać klucza niektórych obiektów do wylistowania. Warstwa pozostała bez zmian.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>zachowuje poprzedni filtr</translation>
@@ -25710,6 +25730,11 @@ Pochodzi z {1}, jest sprawdzany przez SHA-256 i trafia do twojego profilu QGIS. 
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Zaznaczenie warstwy „{0}” nie zachowuje żadnego obiektu: nic nie zostało przefiltrowane.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: liczba zaznaczonych obiektów, których nie udało się odczytać: {1}. Filtr utworzono bez nich.</translation>
     </message>
 </context>
 <context>

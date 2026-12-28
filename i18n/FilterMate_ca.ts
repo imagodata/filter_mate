@@ -10326,9 +10326,24 @@ Vols utilitzar Auto?</translation>
         <translation>{0}: aquesta capa no té cap camp de clau única i els identificadors de les seves entitats no es poden enumerar al seu filtre (una capa virtual necessita una columna d'id única, el seu uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: les entitats d'aquesta capa no es poden enumerar al seu filtre. El seu camp «FID» amaga el número de cadascuna. Canvieu el nom d'aquest camp i torneu a filtrar.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: les entitats d'aquesta capa no es poden enumerar al seu filtre. Cap camp no les distingeix. Afegiu un camp amb un valor diferent per a cadascuna (per exemple, un número anomenat «id») i torneu a filtrar.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} entitats seleccionades, més de les {2} que s'envien a un servei web. Redueixi la selecció o utilitzi un filtre per atributs.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} entitats seleccionades, més de les {2} que pot enumerar el filtre d'aquest format de fitxer. Convertiu la capa a GeoPackage i torneu a filtrar.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <translation>{0}: no s'han pogut llegir del servei web els valors de clau de les entitats seleccionades.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: no s'ha pogut llegir la clau d'algunes de les entitats que cal enumerar. La capa es deixa com estava.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>conserva el filtre anterior</translation>
@@ -25710,6 +25730,11 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>La selecció de '{0}' no conserva cap entitat: no s'ha filtrat res.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: no s'han pogut llegir {1} entitat(s) seleccionada(es). El filtre s'ha fet sense elles.</translation>
     </message>
 </context>
 <context>

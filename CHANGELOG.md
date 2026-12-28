@@ -146,6 +146,30 @@ All notable changes to FilterMate will be documented in this file.
   changes for those who used 5.1.4 (Unfilter, AND NOT, the row of tabs, the dashboard of the agent, a project kept in a
   database, the keys of earlier versions). The listing no longer says that psycopg2 and PDAL are installed on consent:
   onnxruntime and Whisper are. The README no longer shows the card « Set up FilterMate? », gone since December.
+- **A Shapefile or a GeoJSON file with a field `fid`** whose values repeat, or are missing, is filtered right: the filter
+  read this field as the number of the features, and kept others without a word. Where the field is named `FID`, in
+  capitals, and no other field tells the features apart, the filter is refused, and the message says to rename it.
+- A view of a GeoPackage without a key, or whose column `fid` repeats (a join), is filtered by a field proven unique, also
+  when it has a filter already, or refused with the reason: it came out empty, or kept other features.
+- « Several » in EXPLORING, and the choice of a panel, filter a Shapefile or a GeoJSON file that has no unique field: the
+  file refused their filter. So do the expressions that QGIS alone reads (`$id`, `$area`, a virtual field), up to 5,000
+  features.
+- The key of a layer is looked for again once its features are edited and saved: an `id` repeated by a copy kept both
+  features, and one put right stayed refused until QGIS was started again.
+- A file first read through a filter is no longer taken for a file without a unique key once the filter is gone, in the
+  projects already saved too.
+- A virtual field is no longer the key of a file, which does not know it, in the projects already saved too. Nor is a
+  date, which each format writes its own way: the filter kept nothing.
+- Codes of a Shapefile or a GeoJSON file that differ only by their capitals (« ab », « AB ») are no longer taken for a
+  unique key: the filter kept both features for one.
+- A key field with a double quote in its name no longer empties a GeoPackage or SpatiaLite layer.
+- AND NOT on a Shapefile already filtered counts the features its filter shows, no longer those of the whole file: it was
+  refused beyond 5,000 features to list, even when most of them were hidden already.
+- A filter made without some of the chosen features, because QGIS could no longer read them, says how many are missing:
+  they were left out with a line in the log, or the filter stopped on a technical error. When none can be read, nothing is
+  filtered: every feature of the layer could be taken in their place.
+- A layer is left as it was, with the reason, when the key of some features to list cannot be read: their numbers in QGIS
+  were written in place of their keys.
 - A layer removed from the project while FilterMate reads the layers just added costs only itself. QGIS stopped the whole
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,

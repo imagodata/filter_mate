@@ -10326,9 +10326,24 @@ Use Auto?</source>
         <translation>{0}: ليس لهذه الطبقة حقل مفتاح فريد ولا يمكن إدراج معرّفات معالمها في عامل التصفية الخاص بها (تحتاج الطبقة الافتراضية إلى عمود معرّف فريد، uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: لا يمكن إدراج معالم هذه الطبقة في عامل التصفية الخاص بها. حقلها «FID» يخفي رقم كل معلم. أعد تسمية هذا الحقل، ثم أعد التصفية.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: لا يمكن إدراج معالم هذه الطبقة في عامل التصفية الخاص بها. لا يوجد حقل يميّز بعضها عن بعض. أضف حقلاً بقيمة مختلفة لكل معلم (رقم باسم «id» مثلاً)، ثم أعد التصفية.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} معلماً محدداً، أكثر من {2} المرسلة إلى خدمة ويب. ضيّق التحديد أو استخدم عامل تصفية بالخصائص.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} معلماً محدداً، أكثر من {2} التي يمكن لعامل تصفية هذا التنسيق من الملفات إدراجها. حوّل الطبقة إلى GeoPackage، ثم أعد التصفية.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}: تعذّرت قراءة قيم المفاتيح للمعالم المحددة من خدمة الويب.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: تعذّرت قراءة مفتاح بعض المعالم المطلوب إدراجها. تُركت الطبقة كما كانت.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>تحتفظ بعامل التصفية السابق</translation>
@@ -25710,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>تحديد '{0}' لا يبقي أي معلم: لم تتم تصفية أي شيء.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: تعذّرت قراءة {1} من المعالم المحددة. تم إنشاء عامل التصفية بدونها.</translation>
     </message>
 </context>
 <context>

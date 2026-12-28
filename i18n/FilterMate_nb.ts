@@ -10326,9 +10326,24 @@ Bruke Auto?</translation>
         <translation>{0}: dette laget har ikke noe unikt nøkkelfelt, og objekt-ID-ene kan ikke listes opp i filteret (et virtuelt lag trenger en unik id-kolonne, uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: objektene i dette laget kan ikke listes opp i filteret. Feltet «FID» skjuler nummeret til hvert av dem. Gi dette feltet et nytt navn, og filtrer på nytt.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: objektene i dette laget kan ikke listes opp i filteret. Ingen felt skiller dem fra hverandre. Legg til et felt med en ulik verdi for hvert objekt (for eksempel et tall med navnet «id»), og filtrer på nytt.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} valgte objekter, flere enn de {2} som kan sendes til en nettjeneste. Begrens utvalget eller bruk et attributtfilter.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} valgte objekter, flere enn de {2} som filteret for dette filformatet kan liste opp. Konverter laget til GeoPackage, og filtrer på nytt.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY definert.</translation>
         <translation>{0}: nøkkelverdiene til de valgte objektene kunne ikke leses fra nettjenesten.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: nøkkelen til noen av objektene som skal listes opp, kunne ikke leses. Laget er uendret.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>beholder det forrige filteret</translation>
@@ -25710,6 +25730,11 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Utvalget i '{0}' beholder ingen objekter: ingenting ble filtrert.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} valgte objekt(er) kunne ikke leses. Filteret ble laget uten dem.</translation>
     </message>
 </context>
 <context>
