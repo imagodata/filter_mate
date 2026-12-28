@@ -86,7 +86,9 @@ and the next request does not. « More power for the next request » of the mode
 next request that leaves (`_on_send`), not with a message that waited already; a request of which the service took no call
 gives it back (`ChatOutcome.unsent`: a session to open again), and another conversation, project or account drops it
 (`_reset_view`). A request sent again after a failure, from its card or with Enter, keeps its identifier and its power. The
-service chooses at the first call of a request, so one sent without the tick, then ticked, opens another identifier.
+service chooses at the first call of a request, so one sent without the tick, then ticked, opens another identifier. A
+request that goes on with a design whose skill is loaded already (« build it ») is chosen as an ordinary one: nothing joins
+the skill again, so nothing asks for the larger model, and the tick is how to ask for it.
 
 An adapter never touches the network. `build_request` gives URL, headers and body; `new_parser` turns the bytes of the
 response into events. The transport is the caller's: `QgsNetworkAccessManager` in the dock (it follows the proxy settings
