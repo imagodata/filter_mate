@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **AGENT brings two skills when your request asks for two things**: the study of a trade or data brought in, then a
+  new panel (« zones humides sous l'emprise, puis un panneau pour les suivre »), or data brought in, then its colours.
+  Never more than two, nor two too heavy together. It also brings at once the instructions on basemaps, on the settings
+  of FilterMate, on coordinating a whole map, on finding a skill, on PyQGIS in expert mode and on the QGIS window, when
+  your words ask for them: before, it took one more turn of the model.
 - A layer removed from the project while FilterMate reads the layers just added costs only itself. QGIS stopped the whole
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,
