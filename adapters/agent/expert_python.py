@@ -22,11 +22,18 @@ MAX_OUTPUT_CHARS = 6_000
 
 
 def _for_model(text: str) -> str:
-    """The end of ``text``, without the home folder: it names the user of this computer. Masked first: cut in the
-    middle of the folder, the end of the name would leave."""
-    from ...infrastructure.logging.redaction import mask_home_dir
-    text = mask_home_dir(text)
+    """The end of ``text``, without secrets nor the home folder (it names the user of this computer). Masked first: cut
+    in the middle of the folder, the end of the name would leave."""
+    from ...infrastructure.logging.redaction import mask_for_model
+    text = mask_for_model(text)
     return text if len(text) <= MAX_OUTPUT_CHARS else "…" + text[-MAX_OUTPUT_CHARS:]
+
+
+class _Printed(io.StringIO):
+    """What the code prints; ``sys.stdout.close()`` in it does not take it away."""
+
+    def close(self) -> None:
+        pass
 
 
 def run_code(code: str, purpose: str = "") -> Dict[str, Any]:
@@ -50,14 +57,19 @@ def run_code(code: str, purpose: str = "") -> Dict[str, Any]:
         iface = None
     logger.warning("Agent expert mode, code confirmed by the user, run now (%s):\n%s", purpose[:200], code)
     namespace: Dict[str, Any] = {"__name__": "__filtermate_agent__", "iface": iface, "project": QgsProject.instance()}
-    printed, errors = io.StringIO(), io.StringIO()
-    error = None
+    printed, errors = _Printed(), _Printed()
+    error, note = None, "Not undone with the turn: what the code changed stays as it is."
     with redirect_stdout(printed), redirect_stderr(errors):
         try:
             compiled = compile(code, "<agent code>", "exec")
             # Expert mode: the user turned it on, read this code in full and confirmed this very run.
             exec(compiled, namespace)  # nosec B102
-        except Exception:  # its own error, for the model to read and correct
+        except SystemExit as left:  # sys.exit() ends the code, not the step: it would leave the chat busy
+            if left.code is None or type(left.code) in (int, bool) and not left.code:
+                note = "The code called sys.exit(): what comes after that call did not run. " + note
+            else:
+                error = traceback.format_exc(limit=6)
+        except BaseException:  # its own error, for the model to read and correct
             error = traceback.format_exc(limit=6)
     result = namespace.get("result")
     answer: Dict[str, Any] = {"ok": error is None, "printed": _for_model(printed.getvalue())}
@@ -66,6 +78,10 @@ def run_code(code: str, purpose: str = "") -> Dict[str, Any]:
     if error is not None:
         answer["error"] = _for_model(error)
     if result is not None:
-        answer["result"] = _for_model(repr(result))
-    answer["note"] = "Not undone with the turn: what the code changed stays as it is."
+        try:
+            shown = repr(result)
+        except BaseException as exc:  # a layer deleted by the code: it ran all the same
+            shown = "(result cannot be shown: " + traceback.format_exception_only(type(exc), exc)[-1].strip() + ")"
+        answer["result"] = _for_model(shown)
+    answer["note"] = note
     return answer

@@ -230,6 +230,7 @@ def _load():
 
 stream_copy = _load()
 rules = stream_copy.rules
+undo_report = stream_copy.undo_report
 
 
 @pytest.fixture(autouse=True)
@@ -446,3 +447,345 @@ def test_recopy_keeps_the_previous_file_until_replacement(monkeypatch):
         assert layer.subsetString() == SQLITE_SUBSET
     finally:
         _drop(path)
+
+
+# --- the undo of a turn of the agent (read_again, 2026-12-27) -----------------------------------------------------------
+
+AREA = "filtermate/work_area_cut"
+
+
+@pytest.fixture
+def store(monkeypatch):
+    """The store of the files of the agent: what a save of the project moved, what it made permanent."""
+    found = types.SimpleNamespace(moved={}, protected=set(), resolve=lambda path: found.moved.get(path, path))
+    monkeypatch.setattr(stream_copy.data_store, "store_for", lambda project=None: found)
+    return found
+
+
+class _Strict(_Layer):
+    """Its GeoPackage refuses the cut by extent of the service, as SQLite does (no such function)."""
+
+    def setSubsetString(self, value):
+        assert self._provider != "ogr" or "intersects_bbox" not in value, "a cut by extent asked of a GeoPackage"
+        return super().setSubsetString(value)
+
+
+def _copied(path, before, after="", area=("", "")):
+    """A layer a turn copied, and what the recorder kept of it before and after."""
+    layer = _Strict(SERVICE, "wfs", before)
+    if area[0]:
+        layer.setCustomProperty(AREA, area[0])
+    was = stream_copy.what_it_reads(layer)
+    stream_copy.switch_to_copy(layer, _record(path, before))
+    layer.setSubsetString(after)
+    if area[1]:
+        layer.setCustomProperty(AREA, area[1])
+    return layer, was, stream_copy.what_it_reads(layer)
+
+
+@pytest.mark.parametrize("before, after", [(CUT, ""), (f"({QGIS_SUBSET}) AND {CUT}", QGIS_SUBSET), ("", ""),
+                                           ('"num" IN (1, 2)', '"num" IN (1, 2)')])
+def test_a_copy_undone_then_done_again(store, before, after):
+    """The cut by extent of the service is no SQL for a GeoPackage: it was put on the copy, refused at each click."""
+    path = _copy_path()
+    try:
+        layer, was, now = _copied(path, before, after)
+        assert layer.providerType() == "ogr" and was["copy"] == "" and now["copy"]
+        assert stream_copy.read_again(layer, was, now) == "done"
+        assert layer.providerType() == "wfs" and layer.subsetString() == before
+        assert stream_copy.record_of(layer) is None and layer.customProperty(rules.PROPERTY) is None
+        assert os.path.isfile(path)  # its Redo reads it again
+        assert stream_copy.read_again(layer, was, now) == "there"
+        assert stream_copy.read_again(layer, now, was) == "done"
+        assert layer.providerType() == "ogr" and layer.subsetString() == after
+        assert stream_copy.record_of(layer).path == path
+    finally:
+        _drop(path)
+
+
+def test_the_work_area_of_the_layer_goes_back_with_its_source(store):
+    path = _copy_path()
+    try:
+        layer, was, now = _copied(path, CUT, area=("the area it had", "the area of the copy"))
+        assert stream_copy.read_again(layer, was, now) == "done"
+        assert layer.customProperty(AREA) == "the area it had"
+        assert stream_copy.read_again(layer, now, was) == "done"
+        assert layer.customProperty(AREA) == "the area of the copy"
+        layer, was, now = _copied(path, "", area=("", "the area of the copy"))
+        assert stream_copy.read_again(layer, was, now) == "done" and layer.customProperty(AREA) is None
+    finally:
+        _drop(path)
+
+
+def test_what_moved_since_is_left_with_its_filter(store):
+    path, other = _copy_path(), _copy_path()
+    try:
+        layer, was, now = _copied(path, CUT)
+        layer.setSubsetString(QGIS_SUBSET)  # the user filters the copy
+        assert stream_copy.read_again(layer, was, now) == undo_report.CHANGED
+        assert layer.providerType() == "ogr" and layer.subsetString() == QGIS_SUBSET
+        layer, was, now = _copied(path, CUT)
+        stream_copy.switch_to_copy(layer, _record(other), subset="")  # copied again by the user
+        assert stream_copy.read_again(layer, was, now) == undo_report.CHANGED
+        assert stream_copy.record_of(layer).path == other
+        layer, was, now = _copied(path, CUT)
+        assert stream_copy.read_again(layer, was, now) == "done"
+        # Since, another service, or another layer of the same one (2026-12-28: that one was replaced)
+        for another in (SERVICE.replace("9999", "8888"), SERVICE.replace("fm:capped", "fm:other")):
+            layer._source = another
+            assert stream_copy.read_again(layer, now, was) == undo_report.CHANGED and layer.source() == another
+    finally:
+        _drop(path)
+        _drop(other)
+
+
+def test_a_copy_whose_file_is_gone_is_left_on_its_service_cut(store):
+    """Given the filter of the copy alone, the service would be read whole."""
+    path = _copy_path()
+    layer, was, now = _copied(path, CUT)
+    assert stream_copy.read_again(layer, was, now) == "done"
+    _drop(path)
+    assert stream_copy.read_again(layer, now, was) == undo_report.GONE
+    assert layer.providerType() == "wfs" and layer.subsetString() == CUT
+
+
+def test_a_copy_being_edited_waits(store, monkeypatch):
+    path = _copy_path()
+    try:
+        layer, was, now = _copied(path, CUT)
+        monkeypatch.setattr(layer, "isEditable", lambda: True, raising=False)
+        assert stream_copy.read_again(layer, was, now) == undo_report.EDITING and layer.providerType() == "ogr"
+    finally:
+        _drop(path)
+
+
+def test_a_service_that_does_not_answer_leaves_the_copy(store, monkeypatch):
+    path = _copy_path()
+    try:
+        layer, was, now = _copied(path, CUT)
+        snapshots = sys.modules[f"{_PKG}.adapters.qgis.coverage_layers.snapshots"]
+        monkeypatch.setattr(snapshots, "swap_source", lambda *_args: False)
+        assert stream_copy.read_again(layer, was, now) == undo_report.UNOPENED
+        assert layer.providerType() == "ogr" and stream_copy.record_of(layer).path == path
+    finally:
+        _drop(path)
+
+
+def test_a_service_that_does_not_take_its_filter_is_never_left_whole(store, monkeypatch):
+    path = _copy_path()
+    try:
+        layer, was, now = _copied(path, CUT, QGIS_SUBSET)
+        real = layer.setSubsetString
+        monkeypatch.setattr(layer, "setSubsetString",
+                            lambda text: "intersects_bbox" not in text and real(text), raising=False)
+        assert stream_copy.read_again(layer, was, now) == undo_report.REFUSED
+        assert layer.providerType() == "ogr" and layer.subsetString() == QGIS_SUBSET
+    finally:
+        _drop(path)
+
+
+def test_a_copy_saved_with_its_project_since_is_the_same_copy(store):
+    """« Save the project and its data » moved the file next to the project: undone, and done again from there."""
+    path, saved = _copy_path(), _copy_path()
+    try:
+        layer, was, now = _copied(path, CUT)
+        store.moved[path], store.protected = saved, {saved}
+        layer._source = f"{saved}|layername=capped"
+        layer.setCustomProperty(rules.PROPERTY, _record(saved, CUT).to_json())
+        layer.setCustomProperty(stream_copy.data_store.PERSISTENT_PROPERTY, True)
+        assert stream_copy.read_again(layer, was, now) == "done" and os.path.isfile(saved)
+        assert stream_copy.read_again(layer, now, was) == "done"
+        assert stream_copy.record_of(layer).path == saved
+        stream_copy.switch_to_stream(layer)  # the user, from the dock: a file the project names is never removed
+        assert os.path.isfile(saved)
+    finally:
+        _drop(path)
+        _drop(saved)
+
+
+def test_a_copy_kept_with_its_project_stays_so_when_its_service_refuses_the_filter(store, monkeypatch):
+    """2026-12-28: put back on its copy without that mark, the way back of the dock then deleted a file the project
+    names."""
+    path = _copy_path()
+    try:
+        layer, was, now = _copied(path, QGIS_SUBSET)
+        layer.setCustomProperty(stream_copy.data_store.PERSISTENT_PROPERTY, True)
+        real = layer.setSubsetString
+        monkeypatch.setattr(layer, "setSubsetString",
+                            lambda text: not (layer.providerType() == "wfs" and text) and real(text), raising=False)
+        assert stream_copy.read_again(layer, was, now) == undo_report.REFUSED and layer.providerType() == "ogr"
+        assert layer.customProperty(stream_copy.data_store.PERSISTENT_PROPERTY) is True
+        stream_copy.switch_to_stream(layer)  # the user, from the dock
+        assert os.path.isfile(path)
+    finally:
+        _drop(path)
+
+
+def test_a_layer_that_cannot_go_back_to_its_copy_is_not_said_left(store, monkeypatch):
+    """2026-12-28: its service refused its filter, then the copy did not open: it is on its service, whole."""
+    path = _copy_path()
+    try:
+        layer, was, now = _copied(path, QGIS_SUBSET)
+        monkeypatch.setattr(layer, "setSubsetString", lambda text: False, raising=False)
+        snapshots = sys.modules[f"{_PKG}.adapters.qgis.coverage_layers.snapshots"]
+        real = snapshots.swap_source
+        monkeypatch.setattr(snapshots, "swap_source",
+                            lambda layer, source, provider, *rest: provider == "wfs" and real(layer, source, provider))
+        assert stream_copy.read_again(layer, was, now) == undo_report.BARE
+        assert layer.providerType() == "wfs" and layer.subsetString() == ""
+    finally:
+        _drop(path)
+
+
+def test_the_work_area_stays_with_the_filter_the_user_set_since(store):
+    """2026-12-28: back on the service by the dock, then filtered: the area said was then not the one of the filter."""
+    path = _copy_path()
+    try:
+        layer, was, now = _copied(path, CUT, area=("the area it had", "the area of the copy"))
+        stream_copy.leave_copy(layer)
+        layer.setSubsetString(QGIS_SUBSET)
+        assert stream_copy.read_again(layer, was, now) == "there"
+        assert layer.customProperty(AREA) == "the area of the copy" and layer.subsetString() == QGIS_SUBSET
+        layer.setSubsetString(CUT)
+        assert stream_copy.read_again(layer, was, now) == "there" and layer.customProperty(AREA) == "the area it had"
+    finally:
+        _drop(path)
+
+
+def test_a_filter_already_as_before_does_not_keep_the_copy(store):
+    path = _copy_path()
+    try:
+        layer, was, now = _copied(path, "", QGIS_SUBSET)
+        layer.setSubsetString("")  # by the user, as it was before the turn
+        assert stream_copy.read_again(layer, was, now) == "done" and layer.providerType() == "wfs"
+    finally:
+        _drop(path)
+
+
+def test_the_same_copy_under_another_record_is_the_same_source(store):
+    """A copy again that is not made writes the record anew, under the filter of then: a turn of nothing was recorded."""
+    path, other = _copy_path(), _copy_path()
+    try:
+        layer, was, now = _copied(path, CUT)
+        rewritten = {**now, "copy": _record(path, QGIS_SUBSET).to_json()}
+        assert rewritten["copy"] != now["copy"] and not stream_copy.reads_another(now, rewritten)
+        assert stream_copy.reads_another(was, now) and stream_copy.reads_another(now, was)
+        assert stream_copy.reads_another(now, {**now, "copy": _record(other).to_json()})
+        assert not stream_copy.reads_another(was, {**was, "filter": "other"})
+    finally:
+        _drop(path)
+        _drop(other)
+
+
+def test_the_table_of_a_copy_keeps_its_name_when_the_project_renames_the_file(monkeypatch):
+    """« Save the project and its data » writes ``parcels_2.gpkg`` when the name is taken: its table is still parcels, and
+    Redo did not open it."""
+    tables = {"/saved/parcels_2.gpkg": ["parcels"]}
+
+    def opened(path):
+        names = tables.get(path)
+        return names and types.SimpleNamespace(GetLayerCount=lambda: len(names), GetLayer=lambda index: types.SimpleNamespace(
+            GetName=lambda: names[index]))
+    osgeo = types.ModuleType("osgeo")
+    osgeo.ogr = types.SimpleNamespace(Open=opened)
+    monkeypatch.setitem(sys.modules, "osgeo", osgeo)
+    monkeypatch.setitem(sys.modules, "osgeo.ogr", osgeo.ogr)
+    assert stream_copy._copy_source(_record("/saved/parcels_2.gpkg")) == ("/saved/parcels_2.gpkg|layername=parcels", "ogr")
+    # One that does not open: by its name, as before
+    assert stream_copy._copy_source(_record("/saved/roads.gpkg")) == ("/saved/roads.gpkg|layername=roads", "ogr")
+
+
+class _Heard:
+    """A signal that calls what is connected to it."""
+
+    def __init__(self):
+        self.slots = []
+
+    def connect(self, slot):
+        self.slots.append(slot)
+
+    def disconnect(self, slot):
+        self.slots.remove(slot)
+
+    def emit(self, *values):
+        for slot in list(self.slots):
+            slot(*values)
+
+
+@pytest.fixture
+def heard(store, monkeypatch):
+    """A layer on its copy whose saves are heard: ``commit(with edits or not)``."""
+    monkeypatch.setattr(_Layer, "isModified", lambda self: getattr(self, "modified", False), raising=False)
+    monkeypatch.setattr(stream_copy, "_SAVED", {})
+    monkeypatch.setattr(stream_copy, "_HEARD", {})
+    real = _Layer.__init__
+
+    def with_signals(self, *args, **kwargs):
+        real(self, *args, **kwargs)
+        for signal in ("beforeCommitChanges", "afterCommitChanges") + stream_copy._WRITES:
+            setattr(self, signal, _Heard())
+
+    def commit(layer, edits=True):
+        layer.modified = edits
+        layer.beforeCommitChanges.emit(False)
+        layer.modified = False
+        layer.afterCommitChanges.emit()
+    monkeypatch.setattr(_Layer, "__init__", with_signals)
+    path = _copy_path()
+    yield types.SimpleNamespace(path=path, commit=commit)
+    _drop(path)
+
+
+def test_edits_saved_in_the_copy_since_keep_it_on_the_map(heard):
+    """2026-12-28: undone, the layer read its service again and what the user had just saved was no longer shown, not a
+    word said."""
+    layer, was, now = _copied(heard.path, CUT)
+    heard.commit(layer, edits=False)  # the editing mode left without a change
+    assert stream_copy.how_it_stands(layer, was, now) == "ready"
+    heard.commit(layer)
+    assert stream_copy.read_again(layer, was, now) == undo_report.SAVED
+    assert layer.providerType() == "ogr" and layer.subsetString() == ""
+    # From then on they are part of what a turn finds: the one that goes back undoes
+    was, now = stream_copy.what_it_reads(layer), None
+    stream_copy.leave_copy(layer)
+    now = stream_copy.what_it_reads(layer)
+    assert stream_copy.read_again(layer, was, now) == "done" and layer.providerType() == "ogr"
+
+
+@pytest.mark.parametrize("signal", ["committedFeaturesAdded", "committedFeaturesRemoved", "committedGeometriesChanges",
+                                    "committedAttributeValuesChanges", "committedAttributesAdded",
+                                    "committedAttributesDeleted"])
+def test_edits_saved_in_buffered_groups_are_heard_too(heard, signal):
+    """The project saves its layers together there, and QGIS never says that the save of a layer starts: only what it
+    writes, then that it ended."""
+    layer, was, _now = _copied(heard.path, CUT)
+    heard.commit(layer)  # in another mode: it does not make the next one count
+    now = stream_copy.what_it_reads(layer)
+    layer.afterCommitChanges.emit()  # the editing mode left without a change
+    assert stream_copy.how_it_stands(layer, was, now) == "ready"
+    getattr(layer, signal).emit(layer.id(), ["what was written"])
+    layer.afterCommitChanges.emit()
+    assert stream_copy.read_again(layer, was, now) == undo_report.SAVED and layer.providerType() == "ogr"
+
+
+def test_edits_saved_before_the_turn_ended_go_with_it(heard):
+    """What was saved before the state the turn left is part of it."""
+    layer, was, _now = _copied(heard.path, CUT)
+    heard.commit(layer)
+    now = stream_copy.what_it_reads(layer)
+    assert now["saved"] == 1 and stream_copy.read_again(layer, was, now) == "done"
+
+
+def test_the_saves_are_heard_once_and_no_more_when_the_plugin_leaves(heard):
+    layer, _was, _now = _copied(heard.path, CUT)
+    stream_copy.switch_to_copy(layer, _record(heard.path, CUT))  # again: not twice
+    twin = _Strict(layer.source(), "ogr", layer_id="twin")
+    twin.setCustomProperty(rules.PROPERTY, _record(heard.path).to_json())
+    other = _Strict(SERVICE, "wfs", layer_id="other")
+    stream_copy._hear_layers([layer, twin, other, types.SimpleNamespace(id=lambda: "raster", customProperty=lambda key: "")])
+    for one in (layer, twin, other):
+        heard.commit(one)
+    assert stream_copy._SAVED == {"lyr1": 1, "twin": 1}
+    stream_copy.uninstall()
+    heard.commit(layer)
+    assert stream_copy._SAVED == {"lyr1": 1, "twin": 1} and stream_copy._HEARD == {}

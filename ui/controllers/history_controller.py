@@ -45,6 +45,7 @@ from ...core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_STE
                                              mark, of_panels, of_unfilter, redo_marks, redoable, timeline,
                                              UNFILTER_KEY, vector_items, walkable, walked_together, went_back)
 from ..styles.mockup_design import plugin_is_dark, tokens
+from .agent_card_texts import left_as_is
 from .compare_controller import PIN_COLOUR, pin_label
 from .history_tips import button_tip, history_name
 
@@ -989,8 +990,7 @@ class HistoryController(QObject):
             else:
                 text = _agent_tr("Applied again: {}.").format(", ".join(changed)) if changed else _agent_tr(
                     "Nothing to redo.")
-            if left:
-                text += " " + _agent_tr("Changed since, left as is: {}.").format(", ".join(left))
+            text += left_as_is(left, undo=undo)
             label = label_of(refs[0])
             self._say(labelled(label, text) if label else text)
         self._after_change()
@@ -1442,9 +1442,7 @@ class HistoryController(QObject):
             self._say(_agent_tr("Nothing to restore."))
             return None
         message = label if changed else _agent_tr("Nothing to restore.")
-        if left:
-            message += " " + _agent_tr("Changed since, left as is: {}.").format(", ".join(left))
-        self._say(message)
+        self._say(message + left_as_is(left))
         self._after_change()
         return changed, left
 
@@ -1466,9 +1464,7 @@ class HistoryController(QObject):
         restored, left = TurnCheckpoint().undo()
         message = (_agent_tr("Restored: {}.").format(", ".join(restored)) if restored
                    else _agent_tr("Nothing to restore."))
-        if left:
-            message += " " + _agent_tr("Changed since, left as is: {}.").format(", ".join(left))
-        self._say(message)
+        self._say(message + left_as_is(left, undo=True))
         self._after_change()
         return bool(restored)
 

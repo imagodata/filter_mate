@@ -350,6 +350,17 @@ Do you agree?</source>
 คุณเห็นด้วยหรือไม่</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>เอเจนต์ต้องการปิดใช้สิ่งเหล่านี้:
+{}
+
+คุณเห็นด้วยหรือไม่</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>ส่งสิ่งที่เอเจนต์ร้องขอไปยัง {}</translation>
@@ -579,6 +590,16 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>ไม่สามารถบันทึกความจำได้: {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>QGIS อื่นกำลังเขียนความจำ: ลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>ลบล็อกเก่าไม่ได้ ลบไฟล์นี้แล้วลองอีกครั้ง: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
@@ -1014,6 +1035,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ เลิกทำจะลบเลเยอร์ที่สร้างขึ้น แต่ไม่ได้ย้อนสิ่งที่โค้ดของสคริปต์ทำ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ “เลิกทำ” จะไม่นำสิ่งนี้กลับมา ทำเครื่องหมายแหล่งข้อมูลอีกครั้งในการตั้งค่าเอเจนต์ (แท็บแหล่งข้อมูล)</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2026,6 +2052,61 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>ยังไม่ได้นำออก เพราะมีการแก้ไขที่ยังไม่ได้บันทึก: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>กำลังแก้ไข: {} โปรดบันทึกหรือทิ้งการแก้ไข แล้วลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>คงไว้ตามเดิม เพราะมีการบันทึกการแก้ไขลงไปหลังจากนั้น: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>ไม่สามารถใช้การแก้ไขของเลเยอร์เหล่านี้อีกครั้งได้: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้ ไม่มีไฟล์ของสำเนาในเครื่องแล้ว: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้ สำเนาในเครื่องที่ใหม่กว่าแทนที่สำเนาที่อ่านอยู่แล้ว: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>แสดงโดยไม่มีตัวกรอง เพราะแหล่งข้อมูลปฏิเสธตัวกรอง: {} โปรดกรองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้ แหล่งข้อมูลปฏิเสธตัวกรอง: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้ เปิดแหล่งข้อมูลไม่ได้: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>กด “ทำซ้ำ” แล้ว “เลิกทำ” เพื่อลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>กด “เลิกทำ” แล้ว “ทำซ้ำ” เพื่อลองอีกครั้ง</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2145,6 +2226,11 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>ไฟล์เหล่านี้จะถูกแทนที่: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>การแทนที่ไฟล์ที่เอเจนต์ไม่ได้เขียนจะถามทุกครั้ง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2621,6 +2707,51 @@ Do you agree?</source>
         <translation>กำลังแสดงแผนของแผง</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>หยุดแล้ว สกิลที่คุณบันทึกยังอยู่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>คำขอหยุดกลางคัน สกิลที่คุณบันทึกยังอยู่ ให้เอเจนต์ทำต่อเมื่อคุณพร้อม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>คุณมีสกิล {limit} รายการ ซึ่งเป็นจำนวนสูงสุดที่อ่าน: ลบออกหนึ่งรายการก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>เอเจนต์ยังไม่ได้ตอบ: ส่งคำขอของคุณอีกครั้งก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>เอเจนต์จำบทสนทนาด้านบนไม่ได้แล้ว: ถามอะไรสักอย่างก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>ต้องใช้เครื่องมือที่ปิดอยู่ในแท็บเครื่องมือของการตั้งค่าเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>กำลังเขียนสกิลจากการสนทนา</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>บันทึกการสนทนานี้เป็นสกิล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>ถามเอเจนต์ก่อน: การสนทนานี้ยังว่างอยู่</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>กำลังอ่านแผง {}</translation>
@@ -2724,6 +2855,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>{} ขั้นตอนก่อนหน้ายังคงอยู่ และเลิกทำได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>เอเจนต์ลืมคำขอนี้ไปแล้ว: ขอเฉพาะสิ่งที่ยังเหลือให้ทำ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3219,6 +3355,46 @@ Do you agree to all of them? No runs none of them.</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3372"/>
         <source>The conversation could not be archived. It has been kept open.</source>
         <translation>การพูดคุยไม่ได้ถูกบันทึกไว้ มันถูกเปิดไว้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>ลบออกจากประวัติแล้ว สิ่งที่พูดไว้อาจยังอยู่ในไฟล์จนกว่า FilterMate จะเริ่มทำงานอีกครั้ง: QGIS อื่นกำลังใช้ไฟล์นี้ หรือดิสก์เต็ม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“บันทึกเป็น” ได้สร้างสำเนาของบทสนทนานี้ ซึ่งยังคงอยู่ใน: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>บทสนทนานี้ถูกลบจาก QGIS อื่น เริ่มบทสนทนาใหม่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>ยังบันทึกสิ่งที่พูดไว้ลงในประวัติไม่ได้: QGIS อื่นอาจกำลังใช้งานอยู่ หรือดิสก์อาจเต็ม ระบบเก็บแยกไว้ก่อนและจะย้ายไปที่นั่นทันทีที่ทำได้ หากดิสก์เต็ม ให้เพิ่มพื้นที่ว่างก่อนปิด QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>เข้าถึงประวัติบทสนทนาไม่ได้ QGIS อื่นอาจกำลังใช้งานอยู่ ลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>การดำเนินการนี้ย้อนกลับไม่ได้ สิ่งที่เอเจนต์เปลี่ยนในโปรเจกต์ของคุณจะยังคงอยู่ คำขอจะยังแสดงใน “โปรเจกต์นี้” จนกว่าจะปิดโปรเจกต์ และใน “ทุกโปรเจกต์” จนกว่าคุณจะล้างรายการนั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>ลบบทสนทนา “{}” ออกจากคอมพิวเตอร์เครื่องนี้หรือไม่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>ลบบทสนทนาทั้งหมดที่เก็บไว้ในคอมพิวเตอร์เครื่องนี้ ของทุกโปรเจกต์หรือไม่</translation>
     </message>
     <message>
         <source>Custom skill; review and permissions still apply</source>
@@ -5055,6 +5231,11 @@ Use Auto?</source>
         <translation>บทสนทนาจะถูกเก็บไว้ในคอมพิวเตอร์เครื่องนี้สำหรับแต่ละโปรเจกต์ จนกว่าคุณจะเริ่มบทสนทนาใหม่</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>บทสนทนา 200 รายการล่าสุดจะถูกเก็บไว้ในคอมพิวเตอร์เครื่องนี้ ในโปรไฟล์ QGIS ของคุณ คุณลบได้ในประวัติ</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>เมื่อเลือกไว้ อาจส่งภาพของแผนที่หรือแผนภูมิไปด้วย</translation>
@@ -5930,6 +6111,16 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>การพูดคุยแบบเปิด</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>ลบบทสนทนาทั้งหมด…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>ลบบทสนทนานี้…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
@@ -8926,6 +9117,51 @@ Use Auto?</source>
         <translation>นำเข้าสกิล…</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>เมื่อบันทึกแล้ว เรียกใช้ด้วย /{name}</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>บันทึกสำหรับรุ่นนี้อยู่ดี โดยไม่มีข้อกำหนดนั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>ต้องใช้ FilterMate {version} ขึ้นไป แต่นี่คือ {running}: บันทึกตามสภาพเดิมไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>เขียนแล้วแต่อ่านกลับไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>ไม่มีคำแนะนำใดๆ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>บันทึกสกิลแล้ว: {title} (/{name}) การเลิกทำจะไม่ลบสกิลนี้ เลิกทำจะย้อนคำขอล่าสุดที่เปลี่ยนโครงการ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>เอเจนต์เขียนสิ่งนี้จากการสนทนาของคุณ อ่านทั้งหมดและแก้ไขตามต้องการ จะไม่มีการบันทึกใดๆ จนกว่าคุณจะคลิกบันทึก เมื่อบันทึกแล้วจะเป็นสกิลของคุณ และใช้ได้โดยไม่ถามอีก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>เอเจนต์จะเขียนวิธีการจากการสนทนานี้แล้วเปิดแบบฟอร์ม ให้คุณอ่านก่อนแล้วจึงบันทึก การทำเช่นนี้จะส่งคำขอไปยังเอเจนต์ นับรวมในหน่วยของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>บันทึกการสนทนานี้เป็นสกิล…</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
         <source>Turn off</source>
         <translation>ปิดใช้</translation>
@@ -10090,9 +10326,24 @@ Use Auto?</source>
         <translation>{0}: เลเยอร์นี้ไม่มีฟิลด์คีย์ที่ไม่ซ้ำกัน จึงไม่สามารถแสดงรายการ id ของฟีเจอร์ในตัวกรองได้ (เลเยอร์เสมือนต้องมีคอลัมน์ id ที่ไม่ซ้ำกัน คือ uid)</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: ไม่สามารถแสดงรายการฟีเจอร์ของเลเยอร์นี้ในตัวกรองได้ ฟิลด์ “FID” ของเลเยอร์นี้บังหมายเลขของแต่ละฟีเจอร์ เปลี่ยนชื่อฟิลด์นี้ แล้วกรองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: ไม่สามารถแสดงรายการฟีเจอร์ของเลเยอร์นี้ในตัวกรองได้ ไม่มีฟิลด์ใดที่แยกฟีเจอร์ออกจากกันได้ เพิ่มฟิลด์ที่มีค่าต่างกันสำหรับแต่ละฟีเจอร์ (เช่น ตัวเลขชื่อ “id”) แล้วกรองอีกครั้ง</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: เลือกฟีเจอร์ {1} รายการ มากกว่า {2} รายการที่ส่งไปยังเว็บเซอร์วิสได้ โปรดจำกัดการเลือกหรือใช้ตัวกรองแอตทริบิวต์</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: เลือกฟีเจอร์ {1} รายการ มากกว่า {2} รายการที่ตัวกรองของรูปแบบไฟล์นี้แสดงได้ แปลงเลเยอร์เป็น GeoPackage แล้วกรองอีกครั้ง</translation>
     </message>
 </context>
 <context>
@@ -16587,6 +16838,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Exception: {0}</source>
         <translation>ข้อยกเว้น: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>เลเยอร์ที่ไม่ได้รวมอยู่ใน FilterMate: {0} ใช้ F5 เพื่อลองอีกครั้ง สาเหตุ: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>ไม่สามารถอ่าน '{0}': {1} FilterMate จะอ่านอีกครั้งเมื่อมีการกรองเลเยอร์ของไฟล์นี้</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17976,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ไม่ได้กรองพร้อมชั้นอื่น เพราะกำลังแก้ไข: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>ไม่ได้กรองพร้อมชั้นอื่น เพราะป้องกันไว้จากเอเจนต์: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>รายการเชิงพื้นที่</translation>
@@ -17825,6 +18091,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ถูกแทนที่โดยตัวกรองถัดมาของแผงนี้</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>ไม่ได้อ่านเป็นการเลือก: ข้ามตัวกรองนี้ เขียนการเปรียบเทียบ เช่น regexp_match(&quot;name&quot;, '^A')</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>ไม่ได้อ่านเป็นการเลือก: ข้ามตัวกรองนี้ เขียนการเปรียบเทียบ เช่น starts_with(&quot;name&quot;, 'A') = true</translation>
@@ -17848,6 +18119,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate ยังไม่ได้อ่านเลเยอร์ {}: กรองอีกครั้งในอีกสักครู่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>อ่านเลเยอร์ที่ป้องกันไว้จากเอเจนต์ไม่ได้ คลิก “กรอง” เพื่อกรองด้วยตนเอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>เอเจนต์กรองเลเยอร์ที่คุณป้องกันไว้จากเอเจนต์ไม่ได้: {} คลิก “กรอง” เพื่อกรองด้วยตนเอง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18506,6 +18787,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="702"/>
         <source>{0}: the key values of the selected features could not be read from the web service.</source>
         <translation>{0}: ไม่สามารถอ่านค่าคีย์ของฟีเจอร์ที่เลือกจากเว็บเซอร์วิสได้</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: ไม่สามารถอ่านคีย์ของฟีเจอร์บางรายการที่ต้องแสดงได้ เลเยอร์ยังคงเป็นเหมือนเดิม</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
@@ -25444,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>การเลือกของ '{0}' ไม่เหลือฟีเจอร์ใดเลย: ไม่มีการกรองสิ่งใด</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: อ่านฟีเจอร์ที่เลือกไว้ {1} รายการไม่ได้ ตัวกรองถูกสร้างโดยไม่มีฟีเจอร์เหล่านั้น</translation>
     </message>
 </context>
 <context>

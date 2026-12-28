@@ -350,6 +350,17 @@ Do you agree?</source>
 Er du enig?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Agenten vil slå følgende fra:
+{}
+
+Er du enig?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>sender det, agenten beder om, til {}</translation>
@@ -579,6 +590,16 @@ Er du enig?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>Hukommelsen kunne ikke gemmes: {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>en anden QGIS skriver i hukommelsen: prøv igen</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>en gammel lås kan ikke fjernes. Slet denne fil, og prøv igen: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
@@ -1014,6 +1035,11 @@ Skal det installeres i værktøjskassen Processing?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Fortryd fjerner de lag, den har lavet, ikke det, scriptets kode har gjort.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Fortryd bringer det ikke tilbage. Sæt hak ved kilderne igen i agentens indstillinger (fanen Kilder).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2026,6 +2052,61 @@ Dens værktøjer ser kun det af dit projekt, som agenten sender dem, og det, de 
         <translation>Ikke fjernet, de har ikke-gemte redigeringer: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>Redigeres: {}. Gem eller kassér redigeringerne, og prøv igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Ladet urørt, der er gemt redigeringer i dem siden: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Deres redigeringer kan ikke anvendes igen: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Kunne ikke gendannes, filen med den lokale kopi findes ikke længere: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Kunne ikke gendannes, en nyere lokal kopi har erstattet den, der blev læst: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Vises uden deres filter, kilden afviste det: {}. Filtrer dem igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Kunne ikke gendannes, kilden afviste filteret: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Kunne ikke gendannes, kilden kunne ikke åbnes: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Kunne ikke gendannes: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>Gentag og derefter Fortryd prøver igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>Fortryd og derefter Gentag prøver igen.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2145,6 +2226,11 @@ Accepterer du?</translation>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>Disse filer erstattes: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Der spørges hver gang, før en fil, som agenten ikke har skrevet, erstattes.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2621,6 +2707,51 @@ Er du enig?</translation>
         <translation>Viser planen for panelerne</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Stoppet. Den gemte skill bliver.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Anmodningen stoppede undervejs. Den gemte skill bliver. Bed agenten fortsætte, når du er klar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Du har {limit} skills, det højeste antal der læses: fjern en først.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Agenten har ikke svaret endnu: send din anmodning igen først.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Agenten husker ikke længere samtalen ovenfor: spørg den om noget først.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Det kræver et værktøj, der er slået fra under fanen Værktøjer i agentens indstillinger.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Skriver en skill ud fra samtalen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Gem denne samtale som en skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Spørg først agenten om noget: denne samtale er tom.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Læser panelet {}</translation>
@@ -2724,6 +2855,11 @@ Er du enig?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>De {} foregående trin bliver, og kan fortrydes.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Agenten har glemt denne anmodning: bed kun om det, der mangler at blive gjort.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3219,6 +3355,46 @@ Accepterer du dem alle? Nej udfører ingen af dem.</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3372"/>
         <source>The conversation could not be archived. It has been kept open.</source>
         <translation>Samtalen kunne ikke arkiveres. Den er blevet holdt åben.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Slettet fra Historik. Det, der blev sagt, kan blive i dens fil, indtil FilterMate starter igen: en anden QGIS bruger den, eller disken er fuld.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“Gem som” lavede en kopi af den, som bliver i: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Denne samtale blev slettet fra en anden QGIS. En ny begynder.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Det, der blev sagt, kunne endnu ikke gemmes i Historik: måske bruger en anden QGIS den, eller disken er fuld. Det gemmes for sig selv og kommer med, så snart det kan lade sig gøre. Hvis disken er fuld, så frigør plads, før du lukker QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Samtalernes historik kunne ikke nås. Måske bruger en anden QGIS den. Prøv igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Dette kan ikke fortrydes. Det, agenten har ændret i dine projekter, bliver. Anmodningerne bliver stående på “Dette projekt”, indtil projektet lukkes, og på “Alle projekter”, indtil du tømmer den liste.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Slet samtalen “{}” fra denne computer?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Slet alle samtaler, der er gemt på denne computer, for alle projekter?</translation>
     </message>
     <message>
         <source>Custom skill; review and permissions still apply</source>
@@ -5055,6 +5231,11 @@ Bruge Auto?</translation>
         <translation>Samtalen gemmes på denne computer for hvert projekt, indtil du starter en ny.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>De seneste 200 samtaler gemmes på denne computer, i din QGIS-profil. Du kan slette dem i Historik.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Når det er markeret, kan et billede af kortet eller af et diagram også sendes.</translation>
@@ -5930,6 +6111,16 @@ Bruge Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Åben samtale</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Slet alle samtaler…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Slet denne samtale…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
@@ -8926,6 +9117,51 @@ Bruge Auto?</translation>
         <translation>Importér en skill…</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Når den er gemt, kalder du den med /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Gem den alligevel til denne version, uden det krav</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Den kræver FilterMate {version} eller nyere, og dette er {running}: den kan ikke gemmes, som den er.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Den kunne ikke læses igen efter at være skrevet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Den har ingen instruktioner.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Skill gemt: {title} (/{name}). Fortryd fjerner den ikke. Fortryd tager den seneste anmodning tilbage, som ændrede projektet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Agenten har skrevet dette ud fra din samtale. Læs det hele, og ret det, du vil: intet gemmes, før du klikker på Gem. Når den er gemt, er det din skill, og den bruges uden at spørge dig igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Agenten skriver metoden fra denne samtale og åbner formularen: du læser den og gemmer den derefter. Det sender en anmodning til agenten. Den tæller med i dine enheder.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Gem denne samtale som skill…</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
         <source>Turn off</source>
         <translation>Slå fra</translation>
@@ -10090,9 +10326,24 @@ Bruge Auto?</translation>
         <translation>{0}: dette lag har intet entydigt nøglefelt, og dets objekt-id'er kan ikke angives i dets filter (et virtuelt lag kræver en entydig id-kolonne, dets uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: objekterne i dette lag kan ikke angives i dets filter. Feltet “FID” skjuler nummeret på hvert af dem. Omdøb dette felt, og filtrér igen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: objekterne i dette lag kan ikke angives i dets filter. Intet felt adskiller dem fra hinanden. Tilføj et felt med en forskellig værdi for hvert objekt (for eksempel et tal med navnet “id”), og filtrér igen.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} valgte objekter, flere end de {2}, der sendes til en webtjeneste. Indsnævr markeringen, eller brug et attributfilter.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} valgte objekter, flere end de {2}, som filteret for dette filformat kan angive. Konvertér laget til GeoPackage, og filtrér igen.</translation>
     </message>
 </context>
 <context>
@@ -16587,6 +16838,16 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <source>Exception: {0}</source>
         <translation>Undtagelse: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Lag udeladt af FilterMate: {0}. Brug F5 for at prøve igen. Årsag: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}' kunne ikke læses: {1}. FilterMate læser den igen, når dens lag filtreres.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17976,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <translation>Ikke filtreret sammen med de andre, da de redigeres: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Ikke filtreret sammen med de andre, da de er beskyttet mod agenten: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Rumlig liste</translation>
@@ -17825,6 +18091,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <translation>Erstattet af et senere filter i dette panel.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Læses ikke som en markering: filteret springes over. Skriv en sammenligning, f.eks. regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Læses ikke som en markering: filteret springes over. Skriv en sammenligning, f.eks. starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17848,6 +18119,16 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate har ikke læst laget {} endnu: filtrer igen om et øjeblik.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>De lag, der er beskyttet mod agenten, kunne ikke læses. Klik på Filtrér for at gøre det selv.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Agenten kan ikke filtrere de lag, du har beskyttet mod den: {}. Klik på Filtrér for at gøre det selv.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18506,6 +18787,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="702"/>
         <source>{0}: the key values of the selected features could not be read from the web service.</source>
         <translation>{0}: nøgleværdierne for de valgte objekter kunne ikke læses fra webtjenesten.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: nøglen til nogle af de objekter, der skal angives, kunne ikke læses. Laget er uændret.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
@@ -25444,6 +25730,11 @@ Den kommer fra {1}, kontrolleres mod sin SHA-256 og lægges i din QGIS-profil. D
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Markeringen i '{0}' beholder ingen objekter: intet blev filtreret.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} markeret/markerede objekt(er) kunne ikke læses. Filteret blev lavet uden dem.</translation>
     </message>
 </context>
 <context>

@@ -350,6 +350,17 @@ Do you agree?</source>
 Sind Sie einverstanden?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Der Agent möchte Folgendes deaktivieren:
+{}
+
+Sind Sie einverstanden?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>sendet, was der Agent verlangt, an {}</translation>
@@ -579,6 +590,16 @@ Sind Sie einverstanden?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>Das Gedächtnis konnte nicht gespeichert werden: {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>ein anderes QGIS schreibt gerade das Gedächtnis: Versuchen Sie es erneut</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>eine alte Sperre lässt sich nicht entfernen. Löschen Sie diese Datei und versuchen Sie es erneut: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
@@ -1014,6 +1035,11 @@ In der Processing-Werkzeugkiste installieren?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Rückgängig entfernt die erzeugten Layer, nicht das, was der Code des Skripts getan hat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ „Rückgängig“ stellt das nicht wieder her. Haken Sie die Quellen in den Einstellungen des Agenten (Tab „Quellen“) wieder an.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2026,6 +2052,61 @@ Seine Werkzeuge sehen von Ihrem Projekt nur das, was der Agent ihnen sendet, und
         <translation>Nicht entfernt, sie haben nicht gespeicherte Änderungen: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>In Bearbeitung: {}. Speichern oder verwerfen Sie die Änderungen und versuchen Sie es dann erneut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Unverändert belassen, seitdem wurden darin Änderungen gespeichert: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Ihre Änderungen können nicht erneut angewendet werden: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Konnte nicht wiederhergestellt werden, die Datei der lokalen Kopie ist nicht mehr vorhanden: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Konnte nicht wiederhergestellt werden, eine neuere lokale Kopie hat die gelesene ersetzt: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Ohne Filter angezeigt, die Quelle hat ihn abgelehnt: {}. Filtern Sie erneut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Konnte nicht wiederhergestellt werden, die Quelle hat den Filter abgelehnt: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Konnte nicht wiederhergestellt werden, die Quelle ließ sich nicht öffnen: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Konnte nicht wiederhergestellt werden: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>„Wiederholen“, dann „Rückgängig“ versucht es erneut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>„Rückgängig“, dann „Wiederholen“ versucht es erneut.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2145,6 +2226,11 @@ Sind Sie einverstanden?</translation>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>Diese Dateien werden ersetzt: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Das Ersetzen einer Datei, die der Agent nicht geschrieben hat, wird jedes Mal erfragt.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2621,6 +2707,51 @@ Sind Sie einverstanden?</translation>
         <translation>Plan der Bedienfelder wird angezeigt</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Angehalten. Der gespeicherte Skill bleibt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Die Anfrage wurde unterwegs abgebrochen. Der gespeicherte Skill bleibt. Bitten Sie den Agenten weiterzumachen, wenn Sie bereit sind.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Sie haben {limit} Skills, mehr werden nicht gelesen: Entfernen Sie zuerst einen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Der Agent hat noch nicht geantwortet: Senden Sie zuerst Ihre Anfrage erneut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Der Agent erinnert sich nicht mehr an das Gespräch oben: Fragen Sie ihn zuerst etwas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Dafür ist ein Werkzeug nötig, das im Reiter Werkzeuge der Agenteneinstellungen ausgeschaltet ist.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Skill aus dem Gespräch wird geschrieben</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Speichere dieses Gespräch als Skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Fragen Sie zuerst den Agenten etwas: Dieses Gespräch ist leer.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Bedienfeld {} wird gelesen</translation>
@@ -2724,6 +2855,11 @@ Sind Sie einverstanden?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Die {} Schritte davor bleiben und können rückgängig gemacht werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Der Agent hat diese Anfrage vergessen: Bitten Sie nur um das, was noch zu tun ist.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3219,6 +3355,46 @@ Stimmen Sie allen zu? Bei Nein wird keine ausgeführt.</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3372"/>
         <source>The conversation could not be archived. It has been kept open.</source>
         <translation>Das Gespräch konnte nicht archiviert werden. Es ist offen gehalten worden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Aus dem Verlauf gelöscht. Das Gesagte kann in seiner Datei bleiben, bis FilterMate wieder startet: Ein anderes QGIS benutzt sie, oder die Festplatte ist voll.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>„Speichern als“ hat eine Kopie davon angelegt, die hier bleibt: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Dieses Gespräch wurde aus einem anderen QGIS gelöscht. Ein neues beginnt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Das Gesagte konnte noch nicht im Verlauf gespeichert werden: Vielleicht benutzt ihn ein anderes QGIS, oder die Festplatte ist voll. Es wird gesondert aufbewahrt und kommt dorthin, sobald es geht. Ist die Festplatte voll, schaffen Sie Platz, bevor Sie QGIS schließen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Der Verlauf der Gespräche ist nicht erreichbar. Vielleicht benutzt ihn ein anderes QGIS. Versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Das lässt sich nicht rückgängig machen. Was der Agent in Ihren Projekten geändert hat, bleibt. Die Anfragen bleiben unter „Dieses Projekt“ aufgeführt, bis das Projekt geschlossen wird, und unter „Alle Projekte“, bis Sie diese Liste leeren.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Das Gespräch „{}“ von diesem Rechner löschen?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Alle auf diesem Rechner aufbewahrten Gespräche löschen, für alle Projekte?</translation>
     </message>
     <message>
         <source>Custom skill; review and permissions still apply</source>
@@ -5055,6 +5231,11 @@ Auto verwenden?</translation>
         <translation>Die Unterhaltung wird für jedes Projekt auf diesem Rechner aufbewahrt, bis Sie eine neue beginnen.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Die letzten 200 Gespräche werden auf diesem Rechner aufbewahrt, in Ihrem QGIS-Profil. Sie können sie im Verlauf löschen.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Ist es angekreuzt, kann auch ein Bild der Karte oder eines Diagramms gesendet werden.</translation>
@@ -5930,6 +6111,16 @@ Auto verwenden?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Offener Gespräch</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Alle Gespräche löschen…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Dieses Gespräch löschen…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
@@ -8926,6 +9117,51 @@ Auto verwenden?</translation>
         <translation>Skill importieren…</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Nach dem Speichern rufen Sie ihn mit /{name} auf.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Trotzdem für diese Version speichern, ohne diese Anforderung</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Er verlangt FilterMate {version} oder neuer, dies ist {running}: So kann er nicht gespeichert werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Er konnte nach dem Schreiben nicht wieder gelesen werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Er enthält keine Anweisungen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Skill gespeichert: {title} (/{name}). Rückgängig entfernt ihn nicht. Rückgängig nimmt die letzte Anfrage zurück, die das Projekt geändert hat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Der Agent hat dies aus Ihrem Gespräch geschrieben. Lesen Sie alles und ändern Sie, was Sie möchten: Gespeichert wird erst, wenn Sie auf Speichern klicken. Danach ist es Ihr Skill und wird ohne erneute Rückfrage verwendet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Der Agent schreibt die Methode dieses Gesprächs auf und öffnet das Formular: Sie lesen sie und speichern sie dann. Dabei wird eine Anfrage an den Agenten gesendet. Sie zählt zu Ihren Einheiten.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Dieses Gespräch als Skill speichern…</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
         <source>Turn off</source>
         <translation>Ausschalten</translation>
@@ -10090,9 +10326,24 @@ Auto verwenden?</translation>
         <translation>{0}: Dieser Layer hat kein eindeutiges Schlüsselfeld, daher können die Objekt-IDs nicht in seinem Filter aufgelistet werden (ein virtueller Layer benötigt eine eindeutige ID-Spalte, seine uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: Die Objekte dieses Layers können nicht in seinem Filter aufgelistet werden. Sein Feld „FID“ verdeckt die Nummer jedes Objekts. Benennen Sie dieses Feld um und filtern Sie dann erneut.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: Die Objekte dieses Layers können nicht in seinem Filter aufgelistet werden. Kein Feld unterscheidet sie voneinander. Fügen Sie ein Feld mit einem eigenen Wert für jedes Objekt hinzu (zum Beispiel eine Zahl namens „id“) und filtern Sie dann erneut.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} ausgewählte Objekte, mehr als die {2}, die an einen Webdienst gesendet werden. Schränken Sie die Auswahl ein oder verwenden Sie einen Attributfilter.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} ausgewählte Objekte, mehr als die {2}, die der Filter dieses Dateiformats auflisten kann. Wandeln Sie den Layer in GeoPackage um und filtern Sie dann erneut.</translation>
     </message>
 </context>
 <context>
@@ -16587,6 +16838,16 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <source>Exception: {0}</source>
         <translation>Ausnahme: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Von FilterMate ausgelassene Layer: {0}. Drücken Sie F5, um es erneut zu versuchen. Ursache: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>„{0}“ konnte nicht gelesen werden: {1}. FilterMate liest die Datei erneut, wenn ihre Layer gefiltert werden.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17976,11 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <translation>Nicht mit den anderen gefiltert, da in Bearbeitung: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Nicht mit den anderen gefiltert, da vor dem Agenten geschützt: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Räumliche Liste</translation>
@@ -17825,6 +18091,11 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <translation>Durch einen späteren Filter dieses Bedienfelds ersetzt.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Nicht als Auswahl gelesen: Der Filter wird übersprungen. Schreiben Sie einen Vergleich, etwa regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Nicht als Auswahl gelesen: Der Filter wird übersprungen. Schreiben Sie einen Vergleich, etwa starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17848,6 +18119,16 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate hat den Layer {} noch nicht gelesen: Filtern Sie gleich noch einmal.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Die vor dem Agenten geschützten Layer konnten nicht gelesen werden. Klicken Sie auf Filtern, um es selbst zu tun.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Der Agent kann die Layer nicht filtern, die Sie vor ihm geschützt haben: {}. Klicken Sie auf Filtern, um es selbst zu tun.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18506,6 +18787,11 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <location filename="../adapters/backends/ogr/expression_builder.py" line="702"/>
         <source>{0}: the key values of the selected features could not be read from the web service.</source>
         <translation>{0}: Die Schlüsselwerte der ausgewählten Objekte konnten nicht vom Webdienst gelesen werden.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: Der Schlüssel einiger aufzulistender Objekte konnte nicht gelesen werden. Der Layer bleibt, wie er war.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
@@ -25444,6 +25730,11 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Die Auswahl von '{0}' behält kein Objekt: Es wurde nichts gefiltert.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} ausgewählte(s) Objekt(e) konnte(n) nicht gelesen werden. Der Filter wurde ohne sie erstellt.</translation>
     </message>
 </context>
 <context>

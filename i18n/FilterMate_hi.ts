@@ -350,6 +350,17 @@ Do you agree?</source>
 क्या आप सहमत हैं?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>एजेंट इन्हें बंद करना चाहता है:
+{}
+
+क्या आप सहमत हैं?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>एजेंट जो माँगता है उसे {} को भेजता है</translation>
@@ -579,6 +590,16 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>स्मृति सहेजी नहीं जा सकी: {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>कोई दूसरा QGIS स्मृति लिख रहा है: फिर से कोशिश करें</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>एक पुराना लॉक हटाया नहीं जा सकता। यह फ़ाइल हटाएँ, फिर दोबारा कोशिश करें: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
@@ -1014,6 +1035,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ पूर्ववत करने पर वे परतें हट जाती हैं जो उसने बनाई थीं, वह नहीं जो स्क्रिप्ट के कोड ने किया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ «पूर्ववत करें» इसे वापस नहीं लाता। एजेंट की सेटिंग्स (स्रोत टैब) में स्रोतों पर फिर से टिक करें।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2026,6 +2052,61 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>हटाई नहीं गईं, इनमें असहेजे गए संपादन हैं: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>संपादित हो रहा है: {}। संपादन सहेजें या छोड़ दें, फिर दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>जस का तस छोड़ा गया, इसमें बाद में संपादन सहेजे गए: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>इनके संपादन फिर से लागू नहीं किए जा सकते: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>पुनर्स्थापित नहीं किया जा सका, स्थानीय प्रतिलिपि की फ़ाइल अब मौजूद नहीं है: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>पुनर्स्थापित नहीं किया जा सका, पढ़ी जा रही प्रतिलिपि की जगह नई स्थानीय प्रतिलिपि आ गई है: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>अपने फ़िल्टर के बिना दिखाया गया, स्रोत ने उसे अस्वीकार किया: {}. फिर से फ़िल्टर करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>पुनर्स्थापित नहीं किया जा सका, स्रोत ने फ़िल्टर अस्वीकार किया: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>पुनर्स्थापित नहीं किया जा सका, स्रोत नहीं खुला: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>पुनर्स्थापित नहीं किया जा सका: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>“फिर से करें”, फिर “पूर्ववत करें” दोबारा कोशिश करता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>“पूर्ववत करें”, फिर “फिर से करें” दोबारा कोशिश करता है।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2145,6 +2226,11 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>ये फ़ाइलें बदल दी जाएँगी: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>जो फ़ाइल एजेंट ने नहीं लिखी, उसे बदलने से पहले हर बार पूछा जाता है।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2621,6 +2707,51 @@ Do you agree?</source>
         <translation>पैनलों की योजना दिखाई जा रही है</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>रोका गया। आपकी सहेजी स्किल बनी रहती है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>अनुरोध बीच में रुक गया। आपकी सहेजी स्किल बनी रहती है। तैयार होने पर एजेंट से जारी रखने को कहें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>आपके पास {limit} स्किल हैं, इससे अधिक नहीं पढ़ी जातीं: पहले एक हटाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>एजेंट ने अभी उत्तर नहीं दिया: पहले अपना अनुरोध दोबारा भेजें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>एजेंट को ऊपर की बातचीत अब याद नहीं: पहले उससे कुछ पूछें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>इसके लिए एक ऐसा टूल चाहिए जो एजेंट सेटिंग के टूल टैब में बंद है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>बातचीत से स्किल लिखी जा रही है</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>इस बातचीत को स्किल के रूप में सहेजो।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>पहले एजेंट से कुछ पूछें: यह बातचीत खाली है।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>पैनल {} पढ़ा जा रहा है</translation>
@@ -2724,6 +2855,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>पहले के {} चरण बने रहते हैं, और उन्हें पूर्ववत किया जा सकता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>एजेंट यह अनुरोध भूल चुका है: केवल वही माँगें जो करना बाकी है।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3219,6 +3355,46 @@ Do you agree to all of them? No runs none of them.</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3372"/>
         <source>The conversation could not be archived. It has been kept open.</source>
         <translation>बातचीत को अभिलेखागार में नहीं रखा जा सका। इसे खुला रखा गया है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>इतिहास से हटाया गया। जो कहा गया, वह FilterMate के फिर से शुरू होने तक उसकी फ़ाइल में रह सकता है: कोई दूसरा QGIS उसका उपयोग कर रहा है, या डिस्क भरी है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“इस रूप में सहेजें” ने इसकी एक प्रति बनाई, जो यहाँ बनी रहेगी: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>यह बातचीत किसी दूसरे QGIS से हटा दी गई। एक नई शुरू हो रही है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>जो कहा गया, वह अभी इतिहास में सहेजा नहीं जा सका: शायद कोई दूसरा QGIS उसका उपयोग कर रहा है, या डिस्क भरी है। इसे अलग रखा गया है और संभव होते ही वहाँ पहुँच जाएगा। यदि डिस्क भरी है, तो QGIS बंद करने से पहले जगह खाली करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>बातचीत के इतिहास तक नहीं पहुँचा जा सका। शायद कोई दूसरा QGIS उसका उपयोग कर रहा है। फिर से कोशिश करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>इसे पूर्ववत नहीं किया जा सकता। एजेंट ने आपके प्रोजेक्ट में जो बदला, वह बना रहेगा। अनुरोध “यह प्रोजेक्ट” में प्रोजेक्ट बंद होने तक, और “सभी प्रोजेक्ट” में तब तक दिखेंगे जब तक आप वह सूची खाली न करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>बातचीत “{}” को इस कंप्यूटर से हटाएँ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>इस कंप्यूटर पर रखी गई सभी प्रोजेक्ट की सारी बातचीत हटाएँ?</translation>
     </message>
     <message>
         <source>Custom skill; review and permissions still apply</source>
@@ -5055,6 +5231,11 @@ Auto इस्तेमाल करें?</translation>
         <translation>बातचीत हर प्रोजेक्ट के लिए इस कंप्यूटर पर रखी जाती है, जब तक आप नई शुरू न करें।</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>पिछली 200 बातचीत इस कंप्यूटर पर, आपकी QGIS प्रोफ़ाइल में रखी जाती हैं। आप उन्हें इतिहास में हटा सकते हैं।</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>इसे चुनने पर मानचित्र या किसी चार्ट की एक छवि भी भेजी जा सकती है।</translation>
@@ -5930,6 +6111,16 @@ Auto इस्तेमाल करें?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>खुली बातचीत</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>सभी बातचीत हटाएँ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>यह बातचीत हटाएँ…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
@@ -8926,6 +9117,51 @@ Auto इस्तेमाल करें?</translation>
         <translation>स्किल आयात करें…</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>सहेजने के बाद इसे /{name} से बुलाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>फिर भी इस संस्करण के लिए सहेजें, उस शर्त के बिना</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>इसे FilterMate {version} या नया चाहिए और यह {running} है: इसे वैसे का वैसा सहेजा नहीं जा सकता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>लिखने के बाद इसे दोबारा पढ़ा नहीं जा सका।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>इसमें कोई निर्देश नहीं हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>स्किल सहेजी गई: {title} (/{name})। पूर्ववत करें इसे नहीं हटाता। पूर्ववत करें प्रोजेक्ट बदलने वाले आख़िरी अनुरोध को वापस लेता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>एजेंट ने इसे आपकी बातचीत से लिखा है। पूरा पढ़ें और जो चाहें बदलें: जब तक आप सहेजें पर क्लिक नहीं करते, कुछ भी सहेजा नहीं जाता। सहेजने के बाद यह आपकी स्किल है, जिसका उपयोग आपसे दोबारा पूछे बिना होता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>एजेंट इस बातचीत का तरीका लिखकर फ़ॉर्म खोलता है: आप उसे पढ़ें, फिर सहेजें। इससे एजेंट को एक अनुरोध भेजा जाता है। यह आपकी इकाइयों में गिना जाता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>इस बातचीत को स्किल के रूप में सहेजें…</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
         <source>Turn off</source>
         <translation>बंद करें</translation>
@@ -10090,9 +10326,24 @@ Auto इस्तेमाल करें?</translation>
         <translation>{0}: इस परत में कोई अद्वितीय कुंजी फ़ील्ड नहीं है और इसके फ़िल्टर में इसकी फ़ीचर आईडी सूचीबद्ध नहीं की जा सकतीं (वर्चुअल परत को अद्वितीय आईडी कॉलम, यानी इसका uid, चाहिए)।</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: इस परत के फ़ीचर इसके फ़िल्टर में सूचीबद्ध नहीं किए जा सकते। इसका फ़ील्ड “FID” हर फ़ीचर की संख्या छिपा देता है। इस फ़ील्ड का नाम बदलें, फिर दोबारा फ़िल्टर करें।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: इस परत के फ़ीचर इसके फ़िल्टर में सूचीबद्ध नहीं किए जा सकते। कोई फ़ील्ड उन्हें एक-दूसरे से अलग नहीं करता। ऐसा फ़ील्ड जोड़ें जिसमें हर फ़ीचर का अलग मान हो (जैसे “id” नाम की संख्या), फिर दोबारा फ़िल्टर करें।</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} चयनित फ़ीचर, जो वेब सेवा को भेजे जाने वाले {2} से अधिक हैं। चयन सीमित करें या एट्रिब्यूट फ़िल्टर का उपयोग करें।</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} चयनित फ़ीचर, जो इस फ़ाइल फ़ॉर्मेट के फ़िल्टर में सूचीबद्ध हो सकने वाले {2} से अधिक हैं। परत को GeoPackage में बदलें, फिर दोबारा फ़िल्टर करें।</translation>
     </message>
 </context>
 <context>
@@ -16587,6 +16838,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Exception: {0}</source>
         <translation>अपवाद: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>FilterMate से बाहर छूटी परतें: {0}। फिर से प्रयास करने के लिए F5 का उपयोग करें। कारण: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}' नहीं पढ़ा जा सका: {1}। जब इसकी परतें फ़िल्टर की जाती हैं, तो FilterMate इसे फिर से पढ़ता है।</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17976,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>दूसरों के साथ फ़िल्टर नहीं किया गया, क्योंकि संपादन में हैं: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>दूसरों के साथ फ़िल्टर नहीं किया गया, क्योंकि एजेंट से सुरक्षित हैं: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>स्थानिक सूची</translation>
@@ -17825,6 +18091,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>इस पैनल के बाद वाले फ़िल्टर ने इसे बदल दिया।</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>चयन के रूप में नहीं पढ़ा गया: फ़िल्टर छोड़ दिया गया है। एक तुलना लिखें, जैसे regexp_match(&quot;name&quot;, '^A')।</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>चयन के रूप में नहीं पढ़ा गया: फ़िल्टर छोड़ दिया गया है। एक तुलना लिखें, जैसे starts_with(&quot;name&quot;, 'A') = true।</translation>
@@ -17848,6 +18119,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate ने परत {} को अभी तक नहीं पढ़ा है: थोड़ी देर में फिर से फ़िल्टर करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>एजेंट से सुरक्षित परतें पढ़ी नहीं जा सकीं। इसे स्वयं करने के लिए «फ़िल्टर» पर क्लिक करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>एजेंट उन परतों को फ़िल्टर नहीं कर सकता जिन्हें आपने उससे सुरक्षित किया है: {}। इसे स्वयं करने के लिए «फ़िल्टर» पर क्लिक करें।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18506,6 +18787,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="702"/>
         <source>{0}: the key values of the selected features could not be read from the web service.</source>
         <translation>{0}: चयनित फ़ीचर के कुंजी मान वेब सेवा से पढ़े नहीं जा सके।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: सूचीबद्ध किए जाने वाले कुछ फ़ीचर की कुंजी पढ़ी नहीं जा सकी। परत जैसी थी वैसी ही छोड़ी गई है।</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
@@ -25444,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>'{0}' का चयन कोई फ़ीचर नहीं रखता: कुछ भी फ़िल्टर नहीं किया गया।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} चयनित फ़ीचर पढ़े नहीं जा सके। फ़िल्टर उनके बिना बनाया गया।</translation>
     </message>
 </context>
 <context>

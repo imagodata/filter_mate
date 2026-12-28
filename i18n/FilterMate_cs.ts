@@ -350,6 +350,17 @@ Do you agree?</source>
 Souhlasíte?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Agent chce vypnout tyto položky:
+{}
+
+Souhlasíte?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>odešle na {} to, oč agent požádá</translation>
@@ -579,6 +590,16 @@ Souhlasíte?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>Paměť se nepodařilo uložit: {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>paměť právě zapisuje jiný QGIS: zkuste to znovu</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>starý zámek nelze odstranit. Smažte tento soubor a zkuste to znovu: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
@@ -1014,6 +1035,11 @@ Nainstalovat ho do sady nástrojů Processing?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Vrácení odstraní vrstvy, které vytvořil, ale ne to, co udělal kód skriptu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Příkaz Zpět to nevrátí. Zaškrtněte zdroje znovu v nastavení agenta (karta Zdroje).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2026,6 +2052,61 @@ Jeho nástroje uvidí z vašeho projektu jen to, co jim agent pošle, a jejich o
         <translation>Neodebráno, mají neuložené úpravy: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>Právě se upravuje: {}. Uložte nebo zahoďte úpravy a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Ponecháno beze změny, mezitím v nich byly uloženy úpravy: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Jejich úpravy nelze znovu použít: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Nepodařilo se obnovit, soubor místní kopie už neexistuje: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Nepodařilo se obnovit, čtenou kopii nahradila novější místní kopie: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Zobrazeno bez filtru, zdroj ho odmítl: {}. Vyfiltrujte znovu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Nepodařilo se obnovit, zdroj odmítl filtr: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Nepodařilo se obnovit, zdroj se neotevřel: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Nepodařilo se obnovit: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>Znovu a pak Vrátit to zkusí ještě jednou.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>Vrátit a pak Znovu to zkusí ještě jednou.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2145,6 +2226,11 @@ Souhlasíte?</translation>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>Tyto soubory budou nahrazeny: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Na nahrazení souboru, který agent nezapsal, se ptá pokaždé.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2621,6 +2707,51 @@ Souhlasíte?</translation>
         <translation>Zobrazuji plán panelů</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Zastaveno. Uložený skill zůstává.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Požadavek se zastavil v půli. Uložený skill zůstává. Požádejte agenta o pokračování, až budete chtít.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Máte {limit} skillů, víc se nenačte: nejprve jeden odeberte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Agent ještě neodpověděl: nejprve pošlete požadavek znovu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Agent si konverzaci výše už nepamatuje: nejprve se ho na něco zeptejte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>K tomu je potřeba nástroj vypnutý na kartě Nástroje v nastavení agenta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Psaní skillu z konverzace</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Ulož tuto konverzaci jako skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Nejprve se agenta na něco zeptejte: tato konverzace je prázdná.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Čtu panel {}</translation>
@@ -2724,6 +2855,11 @@ Souhlasíte?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Předchozích {} kroků zůstává a lze je vrátit zpět.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Agent tento požadavek zapomněl: požádejte jen o to, co ještě zbývá udělat.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3219,6 +3355,46 @@ Souhlasíte se všemi? Ne: neprovede se žádná.</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3372"/>
         <source>The conversation could not be archived. It has been kept open.</source>
         <translation>Ta konverzace nemohla být archivována. Je otevřená.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Smazáno z Historie. To, co bylo řečeno, může v jejím souboru zůstat, dokud se FilterMate znovu nespustí: používá jej jiný QGIS nebo je plný disk.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>Příkaz „Uložit jako“ vytvořil její kopii, která zůstává v: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Tato konverzace byla smazána z jiného QGIS. Začíná nová.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>To, co bylo řečeno, se zatím nepodařilo uložit do Historie: možná ji používá jiný QGIS nebo je plný disk. Je to uloženo stranou a přesune se tam, jakmile to půjde. Pokud je disk plný, uvolněte místo, než QGIS zavřete.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Historie konverzací není dostupná. Možná ji používá jiný QGIS. Zkuste to znovu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Tuto akci nelze vrátit. Co agent změnil ve vašich projektech, zůstane. Požadavky zůstanou uvedeny na kartě „Tento projekt“, dokud se projekt nezavře, a na kartě „Všechny projekty“, dokud tento seznam nevyprázdníte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Smazat konverzaci „{}“ z tohoto počítače?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Smazat všechny konverzace uložené na tomto počítači, pro všechny projekty?</translation>
     </message>
     <message>
         <source>Custom skill; review and permissions still apply</source>
@@ -5055,6 +5231,11 @@ Použít Auto?</translation>
         <translation>Konverzace se uchovává na tomto počítači pro každý projekt, dokud nezačnete novou.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Posledních 200 konverzací se uchovává na tomto počítači, ve vašem profilu QGIS. Smazat je můžete v Historii.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Je-li zaškrtnuto, může se odeslat i obrázek mapy nebo grafu.</translation>
@@ -5930,6 +6111,16 @@ Použít Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Otevřená konverzace</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Smazat všechny konverzace…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Smazat tuto konverzaci…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
@@ -8926,6 +9117,51 @@ Použít Auto?</translation>
         <translation>Importovat skill…</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Po uložení jej vyvoláte pomocí /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Přesto uložit pro tuto verzi bez tohoto požadavku</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Vyžaduje FilterMate {version} nebo novější a toto je {running}: v této podobě jej nelze uložit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Po zapsání se ho nepodařilo znovu načíst.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Neobsahuje žádné pokyny.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Skill uložen: {title} (/{name}). Vrátit ho neodstraní. Zpět vrátí poslední požadavek, který změnil projekt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Agent to napsal z vaší konverzace. Přečtěte si vše a upravte, co chcete: nic se neuloží, dokud nekliknete na Uložit. Po uložení je to váš skill a používá se bez dalšího dotazu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Agent sepíše postup z této konverzace a otevře formulář: přečtete si ho a pak uložíte. Tím se agentovi odešle požadavek. Počítá se do vašich jednotek.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Uložit tuto konverzaci jako skill…</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
         <source>Turn off</source>
         <translation>Vypnout</translation>
@@ -10090,9 +10326,24 @@ Použít Auto?</translation>
         <translation>{0}: tato vrstva nemá jedinečné klíčové pole a ID jejích prvků nelze vypsat v jejím filtru (virtuální vrstva vyžaduje sloupec s jedinečným ID, uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: prvky této vrstvy nelze vypsat v jejím filtru. Její pole „FID“ skrývá číslo každého z nich. Přejmenujte toto pole a filtrujte znovu.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: prvky této vrstvy nelze vypsat v jejím filtru. Žádné pole je od sebe neodlišuje. Přidejte pole s jinou hodnotou pro každý z nich (například číslo s názvem „id“) a filtrujte znovu.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: vybráno {1} prvků, více než {2} odesílaných webové službě. Zúžte výběr nebo použijte atributový filtr.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: vybráno {1} prvků, více než {2}, které dokáže filtr tohoto formátu souboru vypsat. Převeďte vrstvu do formátu GeoPackage a filtrujte znovu.</translation>
     </message>
 </context>
 <context>
@@ -16580,6 +16831,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Exception: {0}</source>
         <translation>Výjimka: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Vrstvy vynechané z FilterMate: {0}. Stiskněte F5 a zkuste to znovu. Příčina: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>Soubor „{0}“ se nepodařilo přečíst: {1}. FilterMate jej přečte znovu při filtrování jeho vrstev.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17708,6 +17969,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Nefiltrováno spolu s ostatními, protože se upravuje: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Nefiltrováno spolu s ostatními, protože je chráněno před agentem: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Prostorový seznam</translation>
@@ -17818,6 +18084,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Nahrazeno pozdějším filtrem tohoto panelu.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Nečte se jako výběr: filtr se přeskočí. Napište porovnání, například regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Nečte se jako výběr: filtr se přeskočí. Napište porovnání, například starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17841,6 +18112,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate vrstvu {} ještě nenačetl: zkuste filtrovat znovu za chvíli.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Vrstvy chráněné před agentem se nepodařilo přečíst. Klikněte na Filtrovat a udělejte to sami.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Agent nemůže filtrovat vrstvy, které jste před ním chránili: {}. Klikněte na Filtrovat a udělejte to sami.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18499,6 +18780,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="702"/>
         <source>{0}: the key values of the selected features could not be read from the web service.</source>
         <translation>{0}: hodnoty klíčů vybraných prvků se nepodařilo načíst z webové služby.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: klíč některých prvků, které se mají vypsat, se nepodařilo načíst. Vrstva zůstala beze změny.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
@@ -25437,6 +25723,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Výběr vrstvy „{0}“ neponechává žádný prvek: nic nebylo filtrováno.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: počet vybraných prvků, které nebylo možné přečíst: {1}. Filtr byl vytvořen bez nich.</translation>
     </message>
 </context>
 <context>

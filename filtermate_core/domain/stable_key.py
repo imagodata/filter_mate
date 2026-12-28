@@ -26,7 +26,7 @@ Order:
      pattern;
 
 3. nothing else. A local layer is then keyed by its QGIS feature id
-   (:data:`FEATURE_ID_KEY`, written ``fid`` in OGR SQL, ``$id`` in a QGIS
+   (:data:`FEATURE_ID_KEY`, written ``FID`` in OGR SQL, ``$id`` in a QGIS
    expression); a web service gets no key list at all.
 
 The QGIS feature id of a Shapefile, an OGR CSV or a delimited text layer is
@@ -132,3 +132,16 @@ def is_feature_id_key(name: Optional[str], field_names: Sequence[str]) -> bool:
     if name == FEATURE_ID_KEY:
         return True
     return name.lower() == LEGACY_FEATURE_ID_KEY and name not in field_names
+
+
+def names_feature_id(name: str, quoted: bool, field_names: Sequence[str]) -> bool:
+    """True when ``name``, in a list ``name IN (...)`` of a layer, is the QGIS feature id: ``$id``, or ``fid``.
+
+    2026-12-28: on a layer that has a field "fid", ``FID`` alone, in capitals and without quotes (what FilterMate
+    writes there): ``"fid" IN (1, 2)`` is a filter of the user on this field.
+    """
+    if name == FEATURE_ID_KEY:
+        return True
+    if name.lower() != LEGACY_FEATURE_ID_KEY:
+        return False
+    return (name == 'FID' and not quoted) or not any(field.lower() == LEGACY_FEATURE_ID_KEY for field in field_names)

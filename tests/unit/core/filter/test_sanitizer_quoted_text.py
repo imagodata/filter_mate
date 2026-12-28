@@ -17,6 +17,7 @@ Module tested: filtermate_core.filter.expression_sanitizer, filtermate_core.filt
 """
 import pytest
 
+from filtermate_core.filter.expression_combiner import combine_with_old_filter, has_or_outside_subqueries, normalize_expression
 from filtermate_core.filter.expression_sanitizer import sanitize_subset_string
 from filtermate_core.filter.sql_quotes import mask_quoted, map_outside_quotes, qgis_literals_to_sql, unmask_quoted
 
@@ -73,6 +74,46 @@ class TestSqlQuotes:
     def test_qgis_backslash_escapes_become_sql_ones(self):
         assert qgis_literals_to_sql(["'it\\'s'", "'C:\\\\'", '"x\\\'"', "'plain'"]) == [
             "'it''s'", "'C:\\'", '"x\\\'"', "'plain'"]
+
+    @pytest.mark.parametrize("text, expected", [
+        ("\"path\" = 'C:\\' AND \"note\" = 'a  b'", ['"path"', "'C:\\'", '"note"', "'a  b'"]),
+        ("\"path\" IN ('C:\\', 'D:\\', 'l''eau')", ['"path"', "'C:\\'", "'D:\\'", "'l''eau'"]),
+        ("\"path\" = 'C:\\' AND \"size\" = '5\" and 6'", ['"path"', "'C:\\'", '"size"', "'5\" and 6'"]),
+    ])
+    def test_a_value_that_ends_with_a_backslash_is_whole_in_sql(self, text, expected):
+        """2026-12-27: its closing quote was read as an escaped one, and the next value as text outside quotes."""
+        masked, parts = mask_quoted(text)
+        assert list(parts) == expected
+        assert unmask_quoted(masked, parts) == text
+
+    @pytest.mark.parametrize("subset", [
+        "\"path\" = 'C:\\' AND \"note\" = 'here OR  there'",
+        # 2026-12-28 (review): the -- of the next value, or the apostrophe of a comment, closed the count of the quotes
+        "\"path\" = 'C:\\' AND \"note\" = 'here OR  there -- z'",
+        "\"path\" IN ('C:\\', 'x  ET y -- z')",
+        "\"path\" IN ('C:\\', '  -- z')",
+        "\"path\" = 'C:\\' AND \"note\" = '  -- z'",
+        "\"path\" = 'C:\\' AND \"note\" = '= 5 /* ET  y */'",
+    ])
+    def test_a_value_that_ends_with_a_backslash_leaves_the_next_one_alone(self, subset):
+        assert normalize_expression(subset) == subset
+        assert sanitize_subset_string(subset) == subset
+        assert not has_or_outside_subqueries(subset)
+        assert qgis_literals_to_sql(["'C:\\'"]) == ["'C:\\'"]
+
+    @pytest.mark.parametrize("text, expected", [
+        (r""""p" = 'it\'s' AND "q" = 'x -- y'""", [r"'it\'s'", "'x -- y'"]),
+        (r""""p" = 'it\' OR  -- y'""", [r"'it\' OR  -- y'"]),
+        (r""""p" IN ('\'', 'a\\', 'l''eau') -- l'eau""", [r"'\''", r"'a\\'", "'l''eau'"]),
+        (r"""CASE WHEN "p" LIKE 'it\'s' THEN 'a' ELSE 'b' END""", [r"'it\'s'", "'a'", "'b'"]),
+    ])
+    def test_an_escaped_quote_of_qgis_is_still_one(self, text, expected):
+        assert [part for part in mask_quoted(text)[1] if part.startswith("'")] == expected
+
+    def test_a_backslash_before_the_comment_of_a_filter(self):
+        """The apostrophe of the comment closed the count too: the closing parenthesis was in the comment."""
+        combined = combine_with_old_filter('"b" = 2', "\"path\" = 'C:\\' -- l'eau", 'AND')
+        assert combined == "(\"path\" = 'C:\\' -- l'eau\n) AND (\"b\" = 2)"
 
 
 class TestCommentsKeepTheirContent:

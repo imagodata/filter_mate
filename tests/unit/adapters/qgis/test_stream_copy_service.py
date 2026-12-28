@@ -78,6 +78,13 @@ def test_another_service_of_the_same_kind_does_not():
     assert not stream_copy.same_service(WFS_B, "wfs", WFS_A, "wfs")
 
 
+def test_another_layer_of_the_same_service_does_not():
+    """2026-12-28: only the address was compared; Redo put the copy of one layer in place of the one chosen since."""
+    assert not stream_copy.same_service(WFS_A.replace("communes", "roads"), "wfs", WFS_A, "wfs")
+    # What one of the two does not say is not compared
+    assert stream_copy.same_service("url=https://data.example.org/wfs", "wfs", WFS_A, "wfs")
+
+
 def test_another_kind_does_not():
     assert not stream_copy.same_service(WFS_A, "oapif", WFS_A, "wfs")
 

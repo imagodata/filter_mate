@@ -111,6 +111,9 @@ def test_postgis_conversion_uses_the_layer_geometry_column(executor_module, geom
     ('"x" in (1)', True),
     ('"ordre" is null', True),
     ('coalesce("origine", \'OR\')', False),
+    ('within($geometry, @zone)', True),  # with a variable: written as an expression, as before 2026-12-27
+    ('"geom"@ST_MakeEnvelope(0, 0, 1, 1)', True),
+    ('"zone" @> 3', True),
 ])
 def test_has_comparison_operator(text, expected):
     assert has_comparison_operator(text) is expected

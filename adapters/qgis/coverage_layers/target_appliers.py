@@ -381,7 +381,14 @@ class VectorTargetJob(TargetJob):
             from filtermate_core.domain.source_capability import asks_by_rectangle
         self._by_rectangle = asks_by_rectangle(layer.source())
         self._no_key = ''
+        self._unlisted_ids = ''
         if self._pk is None:
+            # 2026-12-27: a file where nothing reads the feature id (a field "FID", a view of a GeoPackage): why, and
+            # the source its key is proven on in compute().
+            from ..source_capability_probe import feature_ids_refusal
+            self._unlisted_ids = feature_ids_refusal(layer)
+            self._uri, self._provider = layer.source(), layer.providerType()
+        if self._pk is None and not self._unlisted_ids:
             no_key = translate(
                 "VectorTargetJob",
                 "{0}: no unique key field, its features cannot be listed in its filter "
@@ -395,13 +402,14 @@ class VectorTargetJob(TargetJob):
         self._expression = ''
 
     def _takes_json_keys(self, layer: QgsVectorLayer) -> bool:
-        """A local GeoPackage / SQLite target keyed by a field, whose SQLite evaluates ``json_each``.
+        """A local GeoPackage / SQLite target keyed by a field (maybe found in compute), whose SQLite evaluates
+        ``json_each``.
 
         The module of the JSON form is imported here, on the main thread, for every target: compute() uses it in a
         worker."""
         try:
             from ...backends.ogr.expression_builder import is_sqlite_storage, json1_available
-            if self._pk is None or self._raw_pk or self._remote_target is not None:
+            if self._raw_pk or self._remote_target is not None:
                 return False
             return layer.providerType() == 'ogr' and is_sqlite_storage(layer) and json1_available()
         except Exception:  # the plain list, as before
@@ -529,8 +537,9 @@ class VectorTargetJob(TargetJob):
 
         2026-10-17: verdicts already proven only (this runs on the main thread:
         no read of the layer). ``(None, False)`` where feature ids cannot be
-        listed (a web service or a virtual layer without key): refused. The FID
-        of a Shapefile / CSV is its row number, renumbered when the file is edited.
+        listed (a web service or a virtual layer without key): refused, but for
+        a file, whose key is still to be proven (``_find_key``). The FID of a
+        Shapefile / CSV is its row number, renumbered when the file is edited.
         """
         from ..source_capability_probe import stable_key_for_layer
         choice = stable_key_for_layer(layer, scan=False)
@@ -542,10 +551,27 @@ class VectorTargetJob(TargetJob):
             return 'FID', True
         return '$id', True
 
+    def _find_key(self) -> bool:
+        """The key field of a file whose feature ids cannot be listed, proven by a read of a copy opened here (worker).
+
+        2026-12-28: the verdict is kept for the layer of the project, not for the copy: each filter read the file again.
+        """
+        from ..source_capability_probe import stable_key_for_layer
+        options = QgsVectorLayer.LayerOptions(False, False)
+        options.skipCrsValidation = True
+        key = stable_key_for_layer(QgsVectorLayer(self._uri, self.layer_name, self._provider, options),
+                                   layer_id=self.layer_id)
+        if key.is_field:
+            self._pk = key.name
+        return key.is_field
+
     def compute(self, source_geometry, source_crs, context, request, is_canceled) -> None:
         self._started = time.perf_counter()
         if self._error:
             self.outcome.message = self._error
+            return
+        if self._unlisted_ids and not self._find_key():
+            self.outcome.message = self._unlisted_ids
             return
         self._use_centroids = self._centroid_eligible and any(
             target.layer_id == self.layer_id and target.use_centroids for target in request.targets)

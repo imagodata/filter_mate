@@ -38,6 +38,10 @@ try:
 except ImportError:  # imported from the repository root (tests)
     from filtermate_core.filter.expression_sanitizer import (
         _is_standalone_display_expression, contains_well_formed_exists)
+try:
+    from ...infrastructure.logging.redaction import mask_sensitive_text
+except ImportError:  # imported from the repository root (tests)
+    from infrastructure.logging.redaction import mask_sensitive_text
 from ...infrastructure.constants import (
     PROVIDER_POSTGRES, PROVIDER_SPATIALITE, PROVIDER_OGR, PROVIDER_MEMORY,
     QGIS_PROVIDER_POSTGRES,
@@ -345,17 +349,17 @@ class FilterOrchestrator:
             else:
                 self._log_filter_failure(layer, backend_name)
                 error_detail = getattr(backend, 'last_error', None) or f"Backend {backend_name} returned failure"
-                raise BackendError(f"{name_of(layer)}: {error_detail}")
+                raise BackendError(f"{name_of(layer)}: {mask_sensitive_text(str(error_detail))}")
 
         except BackendError:
             raise
         except Exception as e:
             QgsMessageLog.logMessage(
-                f"orchestrate_geometric_filter EXCEPTION for {name_of(layer)}: {e}",
+                f"orchestrate_geometric_filter EXCEPTION for {name_of(layer)}: {mask_sensitive_text(str(e))}",
                 "FilterMate", Qgis.MessageLevel.Critical
             )
             logger.error(f"Error in orchestrate_geometric_filter for {name_of(layer)}: {e}", exc_info=True)
-            raise BackendError(f"{name_of(layer)}: {e}") from e
+            raise BackendError(f"{name_of(layer)}: {mask_sensitive_text(str(e))}") from e
 
     # =====================================================================
     # PRIVATE HELPER METHODS
@@ -652,8 +656,8 @@ class FilterOrchestrator:
     def _is_key_list_subset(layer, subset: str) -> bool:
         """Whether ``subset`` is the key list of a previous spatial step (2026-10-17).
 
-        The key must be ``fid``, ``$id`` (the feature-id list of a memory /
-        delimited text layer), one of the layer's primary-key fields or the
+        The key must be the feature id (``fid`` where it is no field, ``FID``,
+        ``$id``: names_feature_id), one of the layer's primary-key fields or the
         stable key the OGR backend lists (filtermate_core.domain.stable_key, e.g.
         ``"cleabs"`` / ``"gml_id"`` on a web service, a unique ``"id"``), so a
         user filter such as ``"nature" IN ('Route', 'Chemin')`` stays an
@@ -667,9 +671,14 @@ class FilterOrchestrator:
         match = _KEY_LIST_SUBSET_RE.match(text)
         if not match:
             return False
-        keys = {'fid'}
+        try:
+            from ...filtermate_core.domain.stable_key import names_feature_id
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.stable_key import names_feature_id
+        keys, names = set(), []
         try:
             fields = layer.fields()
+            names = [field.name() for field in fields]
             keys |= {fields.at(index).name().lower() for index in layer.primaryKeyAttributes()}
         except Exception:  # nosec B110 - no primary key info: "fid" only
             pass
@@ -680,7 +689,7 @@ class FilterOrchestrator:
                 keys.add(choice.name.lower())
         except Exception:  # nosec B110 - no stable key: the declared key and "fid" only
             pass
-        return match.group('name').lower() in keys
+        return match.group('name').lower() in keys or names_feature_id(match.group('name'), bool(match.group(1)), names)
 
     def _get_combine_operator(self) -> Optional[str]:
         """
@@ -778,7 +787,8 @@ class FilterOrchestrator:
                 ogr_error = getattr(ogr_backend, 'last_error', None) or "OGR fallback returned failure"
                 logger.error(f"✗ OGR fallback also FAILED for {name_of(layer)}: {ogr_error}")
                 raise BackendError(
-                    f"{name_of(layer)}: {backend_name} expression failed, OGR fallback also failed: {ogr_error}"
+                    f"{name_of(layer)}: {backend_name} expression failed, OGR fallback also failed: "
+                    f"{mask_sensitive_text(str(ogr_error))}"
                 )
 
         except BackendError:
@@ -786,7 +796,7 @@ class FilterOrchestrator:
         except Exception as e:
             logger.error(f"✗ OGR fallback exception: {e}", exc_info=True)
             raise BackendError(
-                f"{name_of(layer)}: {backend_name} expression failed, OGR fallback exception: {e}"
+                f"{name_of(layer)}: {backend_name} expression failed, OGR fallback exception: {mask_sensitive_text(str(e))}"
             ) from e
 
     def _handle_backend_failure(
@@ -856,7 +866,7 @@ class FilterOrchestrator:
             try:
                 provider = layer.dataProvider()
                 if provider and hasattr(provider, 'error') and provider.error():
-                    pg_err = provider.error().message()
+                    pg_err = mask_sensitive_text(provider.error().message())
                     if pg_err:
                         logger.error(f"  → PostgreSQL provider error: {pg_err}")
                         QgsMessageLog.logMessage(
@@ -931,11 +941,11 @@ class FilterOrchestrator:
                 ogr_error = getattr(ogr_backend, 'last_error', None) or "OGR fallback returned failure"
                 logger.error(f"✗ OGR fallback also FAILED for {name_of(layer)}: {ogr_error}")
                 QgsMessageLog.logMessage(
-                    f"⚠️ OGR fallback FAILED for {name_of(layer)}: {ogr_error}",
+                    f"⚠️ OGR fallback FAILED for {name_of(layer)}: {mask_sensitive_text(str(ogr_error))}",
                     "FilterMate", Qgis.MessageLevel.Warning
                 )
                 raise BackendError(
-                    f"{name_of(layer)}: {backend_name} failed, OGR fallback also failed: {ogr_error}"
+                    f"{name_of(layer)}: {backend_name} failed, OGR fallback also failed: {mask_sensitive_text(str(ogr_error))}"
                 )
 
         except BackendError:
@@ -943,11 +953,11 @@ class FilterOrchestrator:
         except Exception as e:
             logger.error(f"✗ OGR fallback exception: {e}", exc_info=True)
             QgsMessageLog.logMessage(
-                f"⚠️ OGR fallback exception for {name_of(layer)}: {str(e)[:100]}",
+                f"⚠️ OGR fallback exception for {name_of(layer)}: {mask_sensitive_text(str(e))[:100]}",
                 "FilterMate", Qgis.MessageLevel.Warning
             )
             raise BackendError(
-                f"{name_of(layer)}: {backend_name} failed, OGR fallback exception: {e}"
+                f"{name_of(layer)}: {backend_name} failed, OGR fallback exception: {mask_sensitive_text(str(e))}"
             ) from e
 
     def _collect_backend_warnings(self, backend: Any) -> None:

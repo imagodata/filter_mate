@@ -5,7 +5,6 @@ Centralizes V3 TaskBridge delegation methods (Strangler Fig pattern) that
 attempt to use the new v3 architecture before falling back to legacy code.
 
 Methods in this handler:
-- try_v3_attribute_filter: Attempt v3 attribute filtering
 - try_v3_spatial_filter: Attempt v3 spatial filtering
 - try_v3_multi_step_filter: Attempt v3 multi-step filtering
 - try_v3_export: Attempt v3 streaming export
@@ -57,7 +56,7 @@ class V3BridgeHandler:
 
     Example:
         >>> handler = V3BridgeHandler(task)
-        >>> result = handler.try_v3_attribute_filter(expression, features)
+        >>> result = handler.try_v3_multi_step_filter(layers_dict)
         >>> if result is None:
         ...     # Fallback to legacy code
     """
@@ -67,38 +66,9 @@ class V3BridgeHandler:
 
         Args:
             task: FilterEngineTask instance providing access to task state
-                  (_task_bridge, _get_attribute_executor, _get_spatial_executor, etc.)
+                  (_task_bridge, _get_spatial_executor, etc.)
         """
         self.task = task
-
-    def try_v3_attribute_filter(self, task_expression, task_features):
-        """Try v3 TaskBridge attribute filter.
-
-        Phase E13: Delegates to AttributeFilterExecutor.
-
-        Args:
-            task_expression: Filter expression string.
-            task_features: Feature list for filtering.
-
-        Returns:
-            True/False if v3 handled it, None to signal fallback to legacy.
-        """
-        executor = self.task._get_attribute_executor()
-
-        result = executor.try_v3_attribute_filter(
-            task_expression=task_expression,
-            task_features=task_features,
-            task_bridge=self.task._task_bridge,
-            source_layer=self.task.source_layer,
-            primary_key_name=self.task.primary_key_name,
-            task_parameters=self.task.task_parameters
-        )
-
-        # Update task state from executor result
-        if result is True and hasattr(executor, '_last_expression'):
-            self.task.expression = executor._last_expression
-
-        return result
 
     def try_v3_spatial_filter(self, layer, layer_props, predicates):
         """Try v3 TaskBridge spatial filter.

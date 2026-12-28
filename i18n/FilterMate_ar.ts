@@ -350,6 +350,17 @@ Do you agree?</source>
 هل توافق؟</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>يريد الوكيل إيقاف ما يلي:
+{}
+
+هل توافق؟</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>يرسل ما يطلبه الوكيل إلى {}</translation>
@@ -579,6 +590,16 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>تعذّر حفظ الذاكرة: {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>نسخة أخرى من QGIS تكتب الذاكرة: حاول مرة أخرى</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>تعذّرت إزالة قفل قديم. احذف هذا الملف ثم حاول مرة أخرى: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
@@ -1014,6 +1035,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ التراجع يزيل الطبقات التي أنشأها، لا ما فعلته شيفرة النص البرمجي.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ لا يعيده «التراجع». حدّد المصادر من جديد في إعدادات الوكيل (علامة التبويب «المصادر»).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2026,6 +2052,61 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>لم تُزَل، فلديها تعديلات غير محفوظة: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>قيد التحرير: {}. احفظ التعديلات أو تجاهلها، ثم أعد المحاولة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>تُرك كما هو، فقد حُفظت فيه تعديلات منذ ذلك الحين: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>لا يمكن إعادة تطبيق تعديلاتها: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>تعذّرت الاستعادة، ملف النسخة المحلية لم يعد موجوداً: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>تعذّرت الاستعادة، حلّت نسخة محلية أحدث محل النسخة التي كانت تُقرأ: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>معروضة بلا تصفيتها، فقد رفضها مصدرها: {}. صفِّها من جديد.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>تعذّرت الاستعادة، رفض المصدر التصفية: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>تعذّرت الاستعادة، لم يُفتح المصدر: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>تعذّرت الاستعادة: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>«إعادة» ثم «تراجع» لإعادة المحاولة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>«تراجع» ثم «إعادة» لإعادة المحاولة.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2145,6 +2226,11 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>تُستبدل هذه الملفات: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>يُطلب الإذن في كل مرة لاستبدال ملف لم يكتبه الوكيل.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2621,6 +2707,51 @@ Do you agree?</source>
         <translation>عرض خطة اللوحات</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>تم الإيقاف. تبقى المهارة التي حفظتها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>توقف الطلب في منتصفه. تبقى المهارة التي حفظتها. اطلب من الوكيل المتابعة حين تشاء.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>لديك {limit} من المهارات، وهو الحد الأقصى المقروء: احذف واحدة أولاً.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>لم يُجب الوكيل بعد: أعد إرسال طلبك أولاً.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>لم يعد الوكيل يتذكر المحادثة أعلاه: اسأله عن شيء أولاً.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>يتطلب هذا أداة معطّلة في تبويب الأدوات من إعدادات الوكيل.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>جارٍ كتابة مهارة من المحادثة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>احفظ هذه المحادثة كمهارة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>اسأل الوكيل شيئًا أولًا: هذه المحادثة فارغة.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>قراءة اللوحة {}</translation>
@@ -2724,6 +2855,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>تبقى الخطوات {} السابقة ويمكن التراجع عنها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>نسي الوكيل هذا الطلب: اطلب فقط ما تبقّى إنجازه.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3219,6 +3355,46 @@ Do you agree to all of them? No runs none of them.</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3372"/>
         <source>The conversation could not be archived. It has been kept open.</source>
         <translation>المحادثة لم تتمكن من حفظها لقد تم إبقاءها مفتوحة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>حُذفت من السجل. قد يبقى ما قيل في ملفه إلى أن يبدأ FilterMate من جديد: نسخة أخرى من QGIS تستخدمه، أو القرص ممتلئ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>أنشأ «حفظ باسم» نسخة منها، وتبقى في: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>حُذفت هذه المحادثة من نسخة أخرى من QGIS. تبدأ محادثة جديدة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>تعذّر حفظ ما قيل في السجل حتى الآن: ربما تستخدمه نسخة أخرى من QGIS، أو ربما يكون القرص ممتلئًا. يُحفظ جانبًا ويُنقل إلى السجل حالما يصبح ذلك ممكنًا. إذا كان القرص ممتلئًا فأفرغ مساحة قبل إغلاق QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>تعذّر الوصول إلى سجل المحادثات. ربما تستخدمه نسخة أخرى من QGIS. حاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>لا يمكن التراجع عن ذلك. ما غيّره الوكيل في مشاريعك يبقى. وتبقى الطلبات مدرجة في «هذا المشروع» حتى يُغلق المشروع، وفي «جميع المشاريع» إلى أن تفرغ تلك القائمة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>هل تريد حذف المحادثة «{}» من هذا الحاسوب؟</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>هل تريد حذف جميع المحادثات المحفوظة على هذا الحاسوب، لكل المشاريع؟</translation>
     </message>
     <message>
         <source>Custom skill; review and permissions still apply</source>
@@ -5055,6 +5231,11 @@ Use Auto?</source>
         <translation>تُحفظ المحادثة على هذا الحاسوب لكل مشروع، إلى أن تبدأ محادثة جديدة.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>تُحفظ آخر 200 محادثة على هذا الحاسوب، في ملف تعريف QGIS الخاص بك. يمكنك حذفها من السجل.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>عند تحديده، يمكن أيضًا إرسال صورة للخريطة أو لمخطط بياني.</translation>
@@ -5930,6 +6111,16 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>محادثة مفتوحة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>حذف جميع المحادثات…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>حذف هذه المحادثة…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
@@ -8926,6 +9117,51 @@ Use Auto?</source>
         <translation>استيراد مهارة…</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>بعد الحفظ تستدعيها بـ /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>احفظها مع ذلك لهذا الإصدار، دون ذلك الشرط</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>تتطلب FilterMate {version} أو أحدث، وهذا {running}: لا يمكن حفظها كما هي.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>تعذرت قراءتها بعد كتابتها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>لا تحتوي على أي تعليمات.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>حُفظت المهارة: {title} (/{name}). التراجع لا يزيلها. «تراجع» يلغي آخر طلب غيّر المشروع.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>كتب الوكيل هذا من محادثتك. اقرأه كله وغيّر ما تشاء: لن يُحفظ شيء حتى تنقر على حفظ. بعد الحفظ تصبح مهارتك، وتُستخدم دون سؤالك مرة أخرى.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>يكتب الوكيل الطريقة المتبعة في هذه المحادثة ويفتح النموذج: تقرؤها ثم تحفظها. يرسل هذا طلبًا إلى الوكيل. يُحتسب ضمن وحداتك.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>حفظ هذه المحادثة كمهارة…</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
         <source>Turn off</source>
         <translation>إيقاف</translation>
@@ -10090,9 +10326,24 @@ Use Auto?</source>
         <translation>{0}: ليس لهذه الطبقة حقل مفتاح فريد ولا يمكن إدراج معرّفات معالمها في عامل التصفية الخاص بها (تحتاج الطبقة الافتراضية إلى عمود معرّف فريد، uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: لا يمكن إدراج معالم هذه الطبقة في عامل التصفية الخاص بها. حقلها «FID» يخفي رقم كل معلم. أعد تسمية هذا الحقل، ثم أعد التصفية.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: لا يمكن إدراج معالم هذه الطبقة في عامل التصفية الخاص بها. لا يوجد حقل يميّز بعضها عن بعض. أضف حقلاً بقيمة مختلفة لكل معلم (رقم باسم «id» مثلاً)، ثم أعد التصفية.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} معلماً محدداً، أكثر من {2} المرسلة إلى خدمة ويب. ضيّق التحديد أو استخدم عامل تصفية بالخصائص.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} معلماً محدداً، أكثر من {2} التي يمكن لعامل تصفية هذا التنسيق من الملفات إدراجها. حوّل الطبقة إلى GeoPackage، ثم أعد التصفية.</translation>
     </message>
 </context>
 <context>
@@ -16587,6 +16838,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Exception: {0}</source>
         <translation>استثناء: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>طبقات بقيت خارج FilterMate: {0}. استخدم F5 لإعادة المحاولة. السبب: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>تعذّرت قراءة '{0}': {1}. يعيد FilterMate قراءته عند تصفية طبقاته.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17976,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>لم تُصفَّ مع الأخرى لأنها قيد التحرير: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>لم تُصفَّ مع الأخرى لأنها محمية من الوكيل: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>قائمة مكانية</translation>
@@ -17825,6 +18091,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>استُبدل بمرشح لاحق في هذه اللوحة.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>لم يُقرأ كتحديد: تم تخطي المرشح. اكتب مقارنة، مثل regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>لم يُقرأ كتحديد: تم تخطي المرشح. اكتب مقارنة، مثل starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17848,6 +18119,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>لم يقرأ FilterMate الطبقة {} بعد: أعد التصفية بعد لحظة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>تعذّرت قراءة الطبقات المحمية من الوكيل. انقر على «تصفية» للقيام بذلك بنفسك.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>لا يمكن للوكيل تصفية الطبقات التي قمت بحمايتها منه: {}. انقر على «تصفية» للقيام بذلك بنفسك.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18506,6 +18787,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="702"/>
         <source>{0}: the key values of the selected features could not be read from the web service.</source>
         <translation>{0}: تعذّرت قراءة قيم المفاتيح للمعالم المحددة من خدمة الويب.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: تعذّرت قراءة مفتاح بعض المعالم المطلوب إدراجها. تُركت الطبقة كما كانت.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
@@ -25444,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>تحديد '{0}' لا يبقي أي معلم: لم تتم تصفية أي شيء.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: تعذّرت قراءة {1} من المعالم المحددة. تم إنشاء عامل التصفية بدونها.</translation>
     </message>
 </context>
 <context>

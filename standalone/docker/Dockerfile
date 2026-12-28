@@ -1,6 +1,7 @@
 # FilterMate in a browser: the standalone application on a virtual screen, served by noVNC.
 #
-# Build from the repository root, after `bash scripts/build_wheel.sh`:
+# Build from the repository root, after `bash scripts/build_wheel.sh` (`--local` in a checkout that holds the texts of
+# the agent: an image made of that wheel stays on your machine):
 #     docker build -f standalone/docker/Dockerfile -t filtermate .
 # Run, then open http://localhost:6080 :
 #     docker run --rm -p 127.0.0.1:6080:6080 -v "$PWD:/data" -v filtermate-home:/filtermate filtermate

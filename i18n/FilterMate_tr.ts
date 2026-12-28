@@ -350,6 +350,17 @@ Do you agree?</source>
 Onaylıyor musunuz?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Ajan şunları kapatmak istiyor:
+{}
+
+Onaylıyor musunuz?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>ajanın istediğini {} adresine gönderir</translation>
@@ -579,6 +590,16 @@ Onaylıyor musunuz?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>Hafıza kaydedilemedi: {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>başka bir QGIS hafızayı yazıyor: yeniden deneyin</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>eski bir kilit kaldırılamıyor. Bu dosyayı silin, sonra yeniden deneyin: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
@@ -1014,6 +1035,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Geri al, oluşturduğu katmanları kaldırır; betiğin kodunun yaptıklarını geri almaz.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Geri Al bunu geri getirmez. Kaynakları ajan ayarlarında (Kaynaklar sekmesi) yeniden işaretleyin.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2026,6 +2052,61 @@ Bağlayıcının araçları projenizden yalnızca aracının kendilerine gönder
         <translation>Kaldırılmadı, kaydedilmemiş düzenlemeleri var: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>Düzenleniyor: {}. Düzenlemeleri kaydedin veya atın, sonra yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Olduğu gibi bırakıldı, o zamandan beri içine düzenlemeler kaydedildi: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Düzenlemeleri yeniden uygulanamaz: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Geri yüklenemedi, yerel kopyanın dosyası artık yok: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Geri yüklenemedi, okunan kopyanın yerini daha yeni bir yerel kopya aldı: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Filtresi olmadan gösteriliyor, kaynağı filtreyi reddetti: {}. Yeniden filtreleyin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Geri yüklenemedi, kaynak filtreyi reddetti: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Geri yüklenemedi, kaynak açılmadı: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Geri yüklenemedi: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>Yinele, ardından Geri al yeniden dener.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>Geri al, ardından Yinele yeniden dener.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2145,6 +2226,11 @@ Onaylıyor musunuz?</translation>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>Bu dosyalar değiştirilir: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Ajanın yazmadığı bir dosyanın değiştirilmesi her seferinde sorulur.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2621,6 +2707,51 @@ Onaylıyor musunuz?</translation>
         <translation>Panellerin planı gösteriliyor</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Durduruldu. Kaydettiğiniz skill duruyor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>İstek yarıda kaldı. Kaydettiğiniz skill duruyor. Hazır olduğunuzda aracıdan devam etmesini isteyin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>{limit} skill'iniz var, en fazla bu kadarı okunur: önce birini kaldırın.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Aracı henüz yanıt vermedi: önce isteğinizi yeniden gönderin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Aracı yukarıdaki sohbeti artık hatırlamıyor: önce ona bir şey sorun.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Bunun için aracı ayarlarının Araçlar sekmesinde kapatılmış bir araç gerekiyor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Konuşmadan bir skill yazılıyor</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Bu konuşmayı skill olarak kaydet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Önce ajana bir şey sorun: bu konuşma boş.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>{} paneli okunuyor</translation>
@@ -2724,6 +2855,11 @@ Onaylıyor musunuz?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Önceki {} adım kalır ve geri alınabilir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Ajan bu isteği unuttu: yalnızca yapılması kalanları isteyin.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3219,6 +3355,46 @@ Hepsini onaylıyor musunuz? Hayır derseniz hiçbiri çalışmaz.</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3372"/>
         <source>The conversation could not be archived. It has been kept open.</source>
         <translation>Konuşmanın arşivlenmesi mümkün değildi. Açık tutuldu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Geçmiş'ten silindi. Söylenenler, FilterMate yeniden başlayana kadar dosyasında kalabilir: başka bir QGIS onu kullanıyor ya da disk dolu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“Farklı kaydet” bunun bir kopyasını oluşturdu; kopya şurada kalır: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Bu sohbet başka bir QGIS'ten silindi. Yeni bir sohbet başlıyor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Söylenenler henüz Geçmiş'e kaydedilemedi: başka bir QGIS onu kullanıyor olabilir ya da disk dolu olabilir. Ayrı bir yerde tutuluyor ve mümkün olur olmaz oraya geçecek. Disk doluysa QGIS'i kapatmadan önce yer açın.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Sohbet geçmişine ulaşılamadı. Başka bir QGIS onu kullanıyor olabilir. Yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Bu geri alınamaz. Aracının projelerinizde değiştirdikleri kalır. İstekler, proje kapanana kadar “Bu proje” içinde, siz o listeyi boşaltana kadar da “Tüm projeler” içinde listelenir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>“{}” sohbeti bu bilgisayardan silinsin mi?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Bu bilgisayarda saklanan tüm sohbetler, tüm projeler için silinsin mi?</translation>
     </message>
     <message>
         <source>Custom skill; review and permissions still apply</source>
@@ -5055,6 +5231,11 @@ Auto kullanılsın mı?</translation>
         <translation>Konuşma, yenisini başlatana kadar her proje için bu bilgisayarda tutulur.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Son 200 sohbet bu bilgisayarda, QGIS profilinizde tutulur. Onları Geçmiş'te silebilirsiniz.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>İşaretlendiğinde haritanın veya bir grafiğin görüntüsü de gönderilebilir.</translation>
@@ -5930,6 +6111,16 @@ Auto kullanılsın mı?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Açık konuşma</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Tüm sohbetleri sil…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Bu sohbeti sil…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
@@ -8926,6 +9117,51 @@ Auto kullanılsın mı?</translation>
         <translation>Skill içe aktar…</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Kaydedildikten sonra /{name} ile çağırırsınız.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Bu gereklilik olmadan yine de bu sürüm için kaydet</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>FilterMate {version} veya üstünü istiyor, bu ise {running}: bu haliyle kaydedilemez.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Yazıldıktan sonra geri okunamadı.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Hiç talimat içermiyor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Skill kaydedildi: {title} (/{name}). Geri al onu silmez. Geri Al, projeyi değiştiren son isteği geri alır.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Ajan bunu konuşmanızdan yazdı. Tamamını okuyun ve istediğinizi değiştirin: Kaydet'e tıklayana kadar hiçbir şey kaydedilmez. Kaydedildiğinde sizin skill'inizdir ve yeniden sorulmadan kullanılır.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Ajan bu konuşmanın yöntemini yazar ve formu açar: okur, sonra kaydedersiniz. Bu, ajana bir istek gönderir. Birimlerinizden sayılır.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Bu konuşmayı skill olarak kaydet…</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
         <source>Turn off</source>
         <translation>Kapat</translation>
@@ -10090,9 +10326,24 @@ Auto kullanılsın mı?</translation>
         <translation>{0}: bu katmanın benzersiz bir anahtar alanı yok ve nesne kimlikleri filtresinde listelenemiyor (sanal katman için benzersiz bir kimlik sütunu, yani uid gerekir).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: bu katmanın öğeleri filtresinde listelenemiyor. “FID” alanı her öğenin numarasını gizliyor. Bu alanı yeniden adlandırın, sonra tekrar filtreleyin.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: bu katmanın öğeleri filtresinde listelenemiyor. Hiçbir alan onları birbirinden ayırmıyor. Her öğe için farklı bir değer içeren bir alan ekleyin (örneğin “id” adlı bir sayı), sonra tekrar filtreleyin.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} nesne seçili; bu, bir web hizmetine gönderilebilen {2} sınırını aşıyor. Seçimi daraltın veya bir öznitelik filtresi kullanın.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} nesne seçili; bu, bu dosya biçiminin filtresinin listeleyebileceği {2} sınırını aşıyor. Katmanı GeoPackage biçimine dönüştürün, sonra tekrar filtreleyin.</translation>
     </message>
 </context>
 <context>
@@ -16587,6 +16838,16 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <source>Exception: {0}</source>
         <translation>İstisna: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>FilterMate dışında kalan katmanlar: {0}. Yeniden denemek için F5 kullanın. Neden: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}' okunamadı: {1}. FilterMate, katmanları filtrelendiğinde onu yeniden okur.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17976,11 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <translation>Diğerleriyle birlikte filtrelenmedi, düzenleniyor: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Diğerleriyle birlikte filtrelenmedi, ajandan korunuyor: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Mekânsal liste</translation>
@@ -17825,6 +18091,11 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <translation>Bu panelin sonraki bir filtresiyle değiştirildi.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Seçim olarak okunmadı: filtre atlanıyor. regexp_match(&quot;name&quot;, '^A') gibi bir karşılaştırma yazın.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Seçim olarak okunmadı: filtre atlanıyor. starts_with(&quot;name&quot;, 'A') = true gibi bir karşılaştırma yazın.</translation>
@@ -17848,6 +18119,16 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate {} katmanını henüz okumadı: birazdan yeniden filtreleyin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Ajandan korunan katmanlar okunamadı. Kendiniz yapmak için Filtrele'ye tıklayın.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Ajan, ondan koruduğunuz katmanları filtreleyemez: {}. Kendiniz yapmak için Filtrele'ye tıklayın.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18506,6 +18787,11 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <location filename="../adapters/backends/ogr/expression_builder.py" line="702"/>
         <source>{0}: the key values of the selected features could not be read from the web service.</source>
         <translation>{0}: seçili nesnelerin anahtar değerleri web hizmetinden okunamadı.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: listelenecek öğelerden bazılarının anahtarı okunamadı. Katman olduğu gibi bırakıldı.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
@@ -25444,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>'{0}' seçimi hiçbir öğe tutmuyor: hiçbir şey filtrelenmedi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: seçilen {1} öğe okunamadı. Filtre bu öğeler olmadan oluşturuldu.</translation>
     </message>
 </context>
 <context>

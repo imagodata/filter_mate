@@ -206,10 +206,10 @@ class _Pass:
     made = []
 
     def __init__(self, module, *, project, launch, environment, on_done, order=None, rows_before=None, links=(),
-                 unlinked=(), said=""):
+                 unlinked=(), said="", protected=frozenset()):
         self.module, self.project, self.launch, self.environment = module, project, launch, environment
         self.on_done, self.order, self.rows_before = on_done, order, rows_before
-        self.links, self.unlinked, self.said = links, unlinked, said
+        self.links, self.unlinked, self.said, self.protected = links, unlinked, said, protected
         self.running, self.canceled, self.aborted, self.closed = False, False, False, False
         self.refuse, self.fail = False, None
         _Pass.made.append(self)
@@ -819,6 +819,9 @@ def test_moving_a_tab_releases_the_old_toolbox_scroll_area_before_qt_deletes_it(
 def test_empty_original_action_bar_can_be_rebuilt_after_lending_all_its_buttons(monkeypatch):
     monkeypatch.setattr(sys.modules["qgis.PyQt"], "QtWidgets", QtWidgets, raising=False)
     action_bar = importlib.import_module(PKG + ".ui.layout.action_bar_manager")
+    # The module binds QtWidgets when it is first imported: a file run before this one may have imported it with the
+    # stand-in of qgis.PyQt, whose QWidget takes no layout away (red in a run of several files, green alone).
+    monkeypatch.setattr(action_bar, "QtWidgets", QtWidgets)
     frame = QtWidgets.QFrame()
     layout = QtWidgets.QHBoxLayout(frame)
     assert not layout  # PyQt treats an existing layout with no items as false.

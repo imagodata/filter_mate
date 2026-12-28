@@ -30,6 +30,7 @@ import sqlite3
 import time
 import uuid
 from collections import OrderedDict
+from contextlib import contextmanager
 import re
 
 # Import logging configuration
@@ -155,8 +156,10 @@ except ImportError:
 
 try:
     from ...filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from ...filtermate_core.sql.spatialite.expression_builder import gpkg_geometry_column
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from filtermate_core.sql.spatialite.expression_builder import gpkg_geometry_column
 
 
 class LayersManagementEngineTask(QgsTask):
@@ -182,6 +185,12 @@ class LayersManagementEngineTask(QgsTask):
     resultingLayers = pyqtSignal(dict)
     savingLayerVariable = pyqtSignal(QgsVectorLayer, str, object, type)
     removingLayerVariable = pyqtSignal(QgsVectorLayer, str)
+
+    # What the user was told since the last add_layers that gave its results: the app starts a failed one again by
+    # itself, with the same messages (2026-12-28)
+    _told = set()
+    # The database of FilterMate was found held by another program during this task (see _safe_spatialite_connect)
+    _database_held = False
 
     def __init__(self, description, task_action, task_parameters):
         """
@@ -232,6 +241,9 @@ class LayersManagementEngineTask(QgsTask):
         # THREAD SAFETY: Store warnings for display in finished() on main thread
         # DO NOT call iface.messageBar() from run() - causes crash (access violation)
         self._deferred_warnings = []
+
+        # GeoPackages this task could not read (another program holds them), asked once and not for each layer
+        self._unread_geopackages = set()
 
         # JSON templates for layer properties
         # NOTE: has_combine_operator defaults to false - additive filter is auto-enabled
@@ -322,20 +334,29 @@ class LayersManagementEngineTask(QgsTask):
         """
         ensure_db_directory_exists(self.db_file_path)
 
+    @contextmanager
     def _safe_spatialite_connect(self):
         """
         Safely connect to Spatialite database, ensuring directory exists.
 
         Delegates to centralized safe_spatialite_connect() in task_utils.py.
+        A database found held is waited for 1 s from then on, no longer 60 s for each layer (2026-12-28).
 
-        Returns:
+        Yields:
             sqlite3.Connection: Database connection
 
         Raises:
             OSError: If directory cannot be created
             sqlite3.OperationalError: If database cannot be opened
         """
-        return safe_spatialite_connect(self.db_file_path)
+        try:
+            with safe_spatialite_connect(self.db_file_path, **({'timeout': 1.0} if self._database_held else {})) as conn:
+                if self._database_held:
+                    conn.execute('PRAGMA busy_timeout=1000')  # the connection sets 60 s, whatever its timeout is
+                yield conn
+        except sqlite3.OperationalError as e:
+            self._database_held = self._database_held or 'locked' in str(e)
+            raise
 
     def run(self):
         """
@@ -418,7 +439,8 @@ class LayersManagementEngineTask(QgsTask):
 
     @staticmethod
     def _new_layers_done():
-        return {'registered': [], 'known': [], 'other_type': [], 'dropped': [], 'removed': [], 'unknown': []}
+        return {'registered': [], 'known': [], 'other_type': [], 'dropped': [], 'refused': [], 'unsaved': [],
+                'removed': [], 'unknown': []}
 
     @staticmethod
     def _layer_label(layer):
@@ -446,7 +468,9 @@ class LayersManagementEngineTask(QgsTask):
             return text
         text = f"{len(done['registered'])} of {received} layer(s) registered"
         for key, why in (('known', 'already registered'), ('other_type', 'not a filterable type'),
-                         ('dropped', 'left out (no geometry, or its properties could not be built)')):
+                         ('dropped', 'left out (no geometry, or its properties could not be built)'),
+                         ('refused', 'left out by an error'),
+                         ('unsaved', 'known for this session only (the database of FilterMate could not take them)')):
             if done[key]:
                 text += f"; {why}: {named(key) if key != 'known' else len(done[key])}"
         return text
@@ -468,6 +492,7 @@ class LayersManagementEngineTask(QgsTask):
         filterable_types = get_filterable_layer_types() or (QgsVectorLayer,)
         total = len(self.layers)
         self._layers_done = done = self._new_layers_done()
+        errors = []
         for i, layer in enumerate(self.layers):
             if self.isCanceled():
                 return False
@@ -490,20 +515,22 @@ class LayersManagementEngineTask(QgsTask):
                                 done['registered'].append(label)
                             else:
                                 done['dropped'].append(label)
-                except RuntimeError:
-                    # The project can remove a C++ layer between any two reads, including
-                    # the last id_of() in add_project_layer. A genuine error on a live
-                    # layer must still reach run() and its normal error reporting.
-                    if not is_sip_deleted(layer):
-                        raise
+                except Exception as e:  # catch-all safety net: a layer costs itself, never the ones after it (2026-12-28)
                     if layer_id is not None:
                         self.project_layers.pop(layer_id, None)
                         self.changed_layer_ids[:] = [key for key in self.changed_layer_ids if key != layer_id]
                         self._deferred_layer_variables[:] = [entry for entry in self._deferred_layer_variables
                                                             if entry[0] != layer_id]
                         (getattr(self, 'settings_to_ask', None) or {}).pop(layer_id, None)
-                    done['dropped'].append(label)
-                    logger.info("Layer removed during registration, left out: %s", label)
+                    # The project can remove a C++ layer between any two reads, including
+                    # the last id_of() in add_project_layer: no error.
+                    if isinstance(e, RuntimeError) and is_sip_deleted(layer):
+                        done['dropped'].append(label)
+                        logger.info("Layer removed during registration, left out: %s", label)
+                    else:
+                        done['refused'].append(label)
+                        errors.append(e)
+                        logger.error("Layer left out: %s (%s)", label, e, exc_info=True)
                 # add_project_layer may return False for a non-spatial layer; the
                 # other layers still need registering unless QGIS canceled this task.
                 if self.isCanceled():
@@ -524,6 +551,17 @@ class LayersManagementEngineTask(QgsTask):
                     done['removed'].append(self._layer_label(layer))
                 else:
                     done['unknown'].append(self._layer_label(layer))
+
+        if errors:
+            # Nothing registered, by an error that may be over in a moment (a file another program holds): it is the
+            # error of the task, which the app starts again. Else the others have their results, and the user is told.
+            passing = [e for e in errors if isinstance(e, (sqlite3.Error, OSError, RuntimeError))]
+            if passing and not self.project_layers:
+                raise passing[0]
+            names = done['refused']
+            self._deferred_warnings.append(
+                self.tr("Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}").format(
+                    ', '.join(names[:5]) + (', ...' if len(names) > 5 else ''), errors[0]))
 
         # Sort layers once after all operations (performance optimization)
         self.project_layers = dict(OrderedDict(sorted(
@@ -686,9 +724,12 @@ class LayersManagementEngineTask(QgsTask):
         it back. The stored value is fixed here, once, in the layer variables
         (deferred to the main thread) and in the FilterMate database.
         """
+        stored = infos.get("layer_geometry_field")
         try:
             if provider_key_of(layer) == 'ogr':  # a GeoPackage written without its column (2026-12-17)
                 detected = self._provider_geometry_column(layer)
+                if not detected and stored == 'NULL':  # not read when the layer was registered (2026-12-28)
+                    detected = self._read_geopackage_column(layer)
             elif provider_key_of(layer) not in ('postgres', 'spatialite'):
                 return
             else:
@@ -696,8 +737,9 @@ class LayersManagementEngineTask(QgsTask):
                 detected = QgsDataSourceUri(source_of(layer)).geometryColumn()
         except (RuntimeError, AttributeError, TypeError):
             return
-        stored = infos.get("layer_geometry_field")
-        if not detected or not stored or stored in ('NULL', 'None') or stored == detected:
+        if not detected or not stored or stored == detected:
+            return
+        if stored in ('NULL', 'None') and provider_key_of(layer) != 'ogr':
             return
         logger.info(
             f"Geometry column of layer {name_of(layer)} corrected once: stored='{stored}', actual='{detected}'"
@@ -716,8 +758,28 @@ class LayersManagementEngineTask(QgsTask):
                 )
                 conn.commit()
                 cur.close()
-        except (OSError, RuntimeError) as e:
+        except (OSError, RuntimeError, sqlite3.Error) as e:
             logger.warning(f"Could not persist the geometry column of {name_of(layer)}: {e}")
+
+    def _read_geopackage_column(self, layer, table=''):
+        """The geometry column as the GeoPackage of the layer gives it, '' when it names none.
+
+        None when the file cannot be read (another program holds it, a table is missing): asked once in the task, and
+        the user told once. The column is then stored as 'NULL', never as a name nobody read (2026-12-28): it is
+        read again when the layer is filtered and when the project is opened.
+        """
+        path = source_of(layer).split('|')[0]
+        if path in self._unread_geopackages:
+            return None
+        try:
+            return gpkg_geometry_column(source_of(layer), table)
+        except (sqlite3.Error, OSError) as e:
+            self._unread_geopackages.add(path)
+            logger.warning(f"Could not read the geometry column of {name_of(layer)} in its GeoPackage: {e}")
+            self._deferred_warnings.append(self.tr(
+                "'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered."
+            ).format(os.path.basename(path), e))
+            return None
 
     def _persist_postgresql_facts(self, infos, layer):
         """Correct once what was stored for a PostgreSQL layer before 2026-12-21.
@@ -788,6 +850,23 @@ class LayersManagementEngineTask(QgsTask):
             del infos["geometry_field"]
             logger.info(f"Migrated geometry_field to layer_geometry_field for layer {id_of(layer)}")
 
+            # Update database with new key name
+            try:
+                with self._safe_spatialite_connect() as conn:
+                    cur = conn.cursor()
+                    cur.execute(
+                        """UPDATE fm_project_layers_properties
+                           SET meta_key = 'layer_geometry_field'
+                           WHERE fk_project = ? AND layer_id = ?
+                           AND meta_type = 'infos' AND meta_key = 'geometry_field'""",
+                        (str(self.project_uuid), id_of(layer))
+                    )
+                    conn.commit()
+                    cur.close()
+                logger.debug(f"Updated database for layer {id_of(layer)}")
+            except (OSError, RuntimeError, sqlite3.Error) as e:
+                logger.warning(f"Could not update database for migration: {e}")
+
         self._persist_verified_geometry_field(infos, layer)
         self._persist_postgresql_facts(infos, layer)
 
@@ -838,23 +917,6 @@ class LayersManagementEngineTask(QgsTask):
             if prop_name not in exploring:
                 exploring[prop_name] = fallback_field
                 logger.info(f"Added missing '{prop_name}' = '{fallback_field}' for layer {id_of(layer)}")
-
-            # Update database with new key name
-            try:
-                with self._safe_spatialite_connect() as conn:
-                    cur = conn.cursor()
-                    cur.execute(
-                        """UPDATE fm_project_layers_properties
-                           SET meta_key = 'layer_geometry_field'
-                           WHERE fk_project = ? AND layer_id = ?
-                           AND meta_type = 'infos' AND meta_key = 'geometry_field'""",
-                        (str(self.project_uuid), id_of(layer))
-                    )
-                    conn.commit()
-                    cur.close()
-                logger.debug(f"Updated database for layer {id_of(layer)}")
-            except (OSError, RuntimeError) as e:
-                logger.warning(f"Could not update database for migration: {e}")
 
         # Add layer_table_name if missing
         if "layer_table_name" not in infos:
@@ -991,44 +1053,13 @@ class LayersManagementEngineTask(QgsTask):
             # METHOD 1: Query GeoPackage metadata (for .gpkg files)
             if not detected_geom_field:
                 try:
-                    source = source_of(layer)
-                    source_path = source.split('|')[0] if '|' in source else source
-
-                    if source_path.lower().endswith('.gpkg'):
-                        import sqlite3
-                        import os
-
-                        if os.path.isfile(source_path):
-                            # Extract table name from source
-                            from qgis.core import QgsDataSourceUri
-                            uri_obj = QgsDataSourceUri(layer.dataProvider().dataSourceUri())
-                            table_name = uri_obj.table()
-
-                            if not table_name:
-                                # Fallback: extract from source string
-                                for part in source.split('|'):
-                                    if part.startswith('layername='):
-                                        table_name = part.split('=')[1]
-                                        break
-
-                            conn = sqlite3.connect(source_path)
-                            cursor = conn.cursor()
-                            if table_name:
-                                cursor.execute(
-                                    "SELECT column_name FROM gpkg_geometry_columns WHERE table_name = ?",
-                                    (table_name,)
-                                )
-                            else:
-                                # 2026-12-17: a file opened without "|layername=" is its first table. Left to the
-                                # default below, its spatial filter named a column it has not and kept nothing.
-                                cursor.execute("SELECT column_name FROM gpkg_geometry_columns ORDER BY rowid LIMIT 1")
-                            result = cursor.fetchone()
-                            if result and result[0]:
-                                detected_geom_field = result[0]
-                                logger.debug(f"Geometry column from gpkg_geometry_columns: '{detected_geom_field}'")
-                            conn.close()
-                except (OSError, RuntimeError, AttributeError) as e:
-                    logger.debug(f"Could not query GeoPackage metadata: {e}")
+                    from qgis.core import QgsDataSourceUri
+                    table_name = QgsDataSourceUri(layer.dataProvider().dataSourceUri()).table()
+                except (RuntimeError, AttributeError):
+                    table_name = ''
+                detected_geom_field = self._read_geopackage_column(layer, table_name)
+                if detected_geom_field is None:
+                    return source_schema, 'NULL'
 
             # Final assignment with fallback
             if detected_geom_field:
@@ -1223,8 +1254,10 @@ class LayersManagementEngineTask(QgsTask):
             logger.debug(f"add_project_layer: Skipping non-spatial layer '{layer_name}'")
             return False
 
-        # Try to load existing properties from database
-        layer_variables = self._load_existing_layer_properties(layer)
+        # Try to load existing properties from database. Without 'infos', the database could not take the layer when it
+        # was registered, and holds only what the panel wrote since (2026-12-28): a new layer, with these settings.
+        stored = self._load_existing_layer_properties(layer)
+        layer_variables = stored if stored.get("infos") else {}
 
         if layer_variables:
             self._apply_project_settings(layer, layer_variables,
@@ -1269,6 +1302,8 @@ class LayersManagementEngineTask(QgsTask):
                 logger.warning(f"PostgreSQL layer without PRIMARY KEY: {name_of(layer)}")
 
             layer_variables = self._build_new_layer_properties(layer, result)
+            for group in ("exploring", "filtering"):
+                layer_variables[group].update(stored.get(group, {}))
             self._set_layer_variables(layer, layer_variables)
             self._apply_project_settings(layer, layer_variables)
 
@@ -1488,14 +1523,17 @@ class LayersManagementEngineTask(QgsTask):
         is replaced only when:
 
         - its field no longer exists (the 'virtual_id' expression field, a
-          legacy pseudo 'fid');
+          legacy pseudo 'fid'), or is no field of the source (2026-12-28: a
+          virtual or joined field, which the subset does not read);
+        - it is the feature id (2026-12-28): a key proven since is taken;
         - on a local layer: its values are proven NOT unique or hold NULL
           (``key_field_is_unique`` is False). Unique values, or a layer too
           large to prove it, keep the stored key;
         - on a web service / remote file (never scanned): it is ``fid`` or a
           name that is not a key name (``population``).
 
-        Declared keys and PostgreSQL layers keep theirs.
+        Declared keys and PostgreSQL layers keep theirs, but for the key of a
+        view of a GeoPackage, which may repeat (2026-12-28).
         """
         infos = layer_variables.get("infos", {})
         stored = infos.get("primary_key_name")
@@ -1505,21 +1543,21 @@ class LayersManagementEngineTask(QgsTask):
             if provider_key_of(layer) == 'postgres':
                 return
             fields = layer.fields()
-            names = [field.name() for field in fields]
+            names = self._key_fields(layer)
             declared = [fields[index].name() for index in layer.primaryKeyAttributes()]
         except (RuntimeError, AttributeError, IndexError):
             return
         try:
             from ...filtermate_core.domain.source_capability import classify_layer
-            from ...filtermate_core.domain.stable_key import FEATURE_ID_KEY, looks_like_key_name
+            from ...filtermate_core.domain.stable_key import looks_like_key_name
         except ImportError:  # loaded outside the plugin package (unit tests)
             from filtermate_core.domain.source_capability import classify_layer
-            from filtermate_core.domain.stable_key import FEATURE_ID_KEY, looks_like_key_name
-        if stored in declared or stored == FEATURE_ID_KEY:
+            from filtermate_core.domain.stable_key import looks_like_key_name
+        if stored in declared and not self._declares_unproven_key(layer):
             return
         capability = classify_layer(layer)
         if stored not in names:
-            pass  # gone: chosen again
+            pass  # gone, or the feature id: chosen again
         elif capability.is_remote:
             if looks_like_key_name(stored) and stored.lower() != 'fid':
                 return
@@ -1542,6 +1580,24 @@ class LayersManagementEngineTask(QgsTask):
         except ImportError:
             return None
         return key_field_is_unique(layer, name)
+
+    @staticmethod
+    def _key_fields(layer):
+        """adapters.qgis.source_capability_probe.key_fields (every field without it)."""
+        try:
+            from ...adapters.qgis.source_capability_probe import key_fields
+        except ImportError:
+            return [field.name() for field in layer.fields()]
+        return key_fields(layer)
+
+    @staticmethod
+    def _declares_unproven_key(layer):
+        """adapters.qgis.source_capability_probe.declares_unproven_key (False without it)."""
+        try:
+            from ...adapters.qgis.source_capability_probe import declares_unproven_key
+        except ImportError:
+            return False
+        return declares_unproven_key(layer)
 
     @staticmethod
     def _stable_key_choice(layer):
@@ -1570,7 +1626,8 @@ class LayersManagementEngineTask(QgsTask):
         """
         Search for a primary key field in the layer.
 
-        1. Layer's declared primary key attributes (always trusted)
+        1. Layer's declared primary key attributes (trusted, but for a view of
+           a GeoPackage, 2026-12-28: proven as those of 3.)
         2. PostgreSQL without a declared key: unchanged (exact names, uuid
            patterns, numeric id patterns, then 'ctid')
         3. Other layers (2026-10-17): filtermate_core.domain.stable_key, shared with the
@@ -1579,7 +1636,7 @@ class LayersManagementEngineTask(QgsTask):
            only when its values are proven unique and never NULL (one read of
            the field, in this task); on a web service the known unique names
            are trusted. Otherwise the QGIS feature id, stored as '$id' (no
-           field of that name: OGR SQL ``fid``, QGIS expression ``$id``); on a
+           field of that name: OGR SQL ``FID``, QGIS expression ``$id``); on a
            web service or a virtual layer the OGR backend then refuses a
            key-list filter. Never "the first integer / the first field":
            ``"population" IN (...)`` kept every feature sharing a population
@@ -1593,11 +1650,11 @@ class LayersManagementEngineTask(QgsTask):
         """
         layer_provider = provider_key_of(layer)
 
-        # 1. The key the provider declares, always trusted: PostgreSQL enforces it, and uniqueValues() loads every value
+        # 1. The key the provider declares, trusted: PostgreSQL enforces it, and uniqueValues() loads every value
         # (a freeze on a large table) and is not made for a worker. The features are not counted (2026-12-21): nothing
         # depended on it, and the count of a PostgreSQL layer was a query made through the layer of the project.
         declared = layer.primaryKeyAttributes()
-        if len(declared) > 0:
+        if len(declared) > 0 and not self._declares_unproven_key(layer):
             if self.isCanceled():
                 return False
             field_id = declared[0]
@@ -1626,8 +1683,8 @@ class LayersManagementEngineTask(QgsTask):
         if choice.origin == NONE:
             logger.warning(
                 f"Layer '{name_of(layer)}' ({provider_key_of(layer)}): no unique key field "
-                "(declared key, id, gml_id, cleabs, objectid...). Filters by feature list "
-                "will be refused on this layer; attribute and spatial filters still work."
+                "(declared key, id, gml_id, cleabs, objectid...). Filters by feature list, the spatial "
+                "ones among them, will be refused on this layer; attribute filters still work."
             )
         else:
             logger.info(f"Layer '{name_of(layer)}': no proven unique key field, using the QGIS feature id")
@@ -1814,14 +1871,16 @@ class LayersManagementEngineTask(QgsTask):
 
         return sqlite_execute_with_retry(
             do_select,
-            operation_name=f"select properties for layer {layer_id}"
+            operation_name=f"select properties for layer {layer_id}",
+            **({'max_retries': 1} if self._database_held else {})
         )
 
     def insert_properties_to_spatialite(self, layer_id, layer_props):
         """
         Insert layer properties into Spatialite database.
 
-        Uses retry logic to handle database lock contention from concurrent access.
+        Uses retry logic to handle database lock contention from concurrent access. A database that cannot take
+        them costs their storage alone (2026-12-28): the layer stays known for this session.
 
         Args:
             layer_id (str): Layer ID
@@ -1862,10 +1921,15 @@ class LayersManagementEngineTask(QgsTask):
                         pass
                     raise
 
-        sqlite_execute_with_retry(
-            do_insert,
-            operation_name=f"insert properties for layer {layer_id}"
-        )
+        try:
+            sqlite_execute_with_retry(
+                do_insert,
+                operation_name=f"insert properties for layer {layer_id}",
+                **({'max_retries': 1} if self._database_held else {})
+            )
+        except sqlite3.Error as e:
+            self._layers_done['unsaved'].append(layer_props.get("infos", {}).get("layer_name", layer_id))
+            logger.warning(f"Layer {layer_id} not stored in the database of FilterMate, known for this session only: {e}")
 
     def can_cast(self, dest_type, source_value):
         """
@@ -2062,8 +2126,15 @@ class LayersManagementEngineTask(QgsTask):
 
         # THREAD SAFETY: Display deferred warnings on main thread
         # These warnings were collected during run() but couldn't be displayed there
+        # 2026-12-28: once while nothing is registered, when the app starts a failed add_layers again by itself
+        told = LayersManagementEngineTask._told
+        if self.project_layers:
+            told.clear()
         if self._deferred_warnings:
             for warning_msg in self._deferred_warnings:
+                if warning_msg in told:
+                    continue
+                told.add(warning_msg)
                 iface.messageBar().pushMessage(
                     "FilterMate",
                     warning_msg,
@@ -2071,6 +2142,8 @@ class LayersManagementEngineTask(QgsTask):
                     duration=10
                 )
             self._deferred_warnings.clear()
+        if self.task_action == 'add_layers' and self.exception is None:
+            told.clear()
 
         # The properties count this task found, into the app's configuration (main thread)
         layers_options = self._config_layers_options()
@@ -2115,10 +2188,12 @@ class LayersManagementEngineTask(QgsTask):
             # Error case: shown, and logged with its traceback. 2026-10-17: no longer raised:
             # an exception out of finished() reached QGIS's Python error handler (error
             # dialog), after the message above already told the user.
-            iface.messageBar().pushMessage(
-                message_category,
-                self.tr("Exception: {0}").format(self.exception),
-                Qgis.MessageLevel.Critical
-            )
+            if str(self.exception) not in told:
+                told.add(str(self.exception))
+                iface.messageBar().pushMessage(
+                    message_category,
+                    self.tr("Exception: {0}").format(self.exception),
+                    Qgis.MessageLevel.Critical
+                )
             logger.error(f"LayersManagementEngineTask {self.task_action} failed: {self.exception}",
                          exc_info=(type(self.exception), self.exception, self.exception.__traceback__))

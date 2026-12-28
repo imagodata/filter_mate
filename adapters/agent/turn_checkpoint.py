@@ -11,6 +11,7 @@ import logging
 import time
 import copy
 import dataclasses
+import json
 from typing import Any, Callable, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 from qgis.core import QgsProject
@@ -21,6 +22,8 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_state import CrossOperation, LayerSnapshot
     from filtermate_core.domain.layer_kind import LayerKind
+from ...core.agent.undo_report import (BARE, CHANGED, EDITING, FAILED, GONE, PROTECTED, REFUSED, UNOPENED, Told, held,
+                                       merged)
 from ..public_api.operations import _api_service, busy_reason, layer_kind
 from ..qgis.coverage_layers.snapshots import take_snapshot
 from .turn_effects import MODULE_TOOLS, EffectsRecorder, apply_effects, takes_away
@@ -31,7 +34,8 @@ HISTORY_KEY = "filtermate_agent_turn"
 MAX_LABEL = 4000
 _FILTERED_KINDS = (LayerKind.VECTOR, LayerKind.RASTER, LayerKind.POINT_CLOUD, LayerKind.VECTOR_TILE)
 # The effects whose fifth item names what a turn changed (a layer, a layout), as the list of turns shows it.
-_NAMED_EFFECTS = ("added", "removed", "style", "edits", "layout", "layout_item", "layout_state", "join", "form")
+_NAMED_EFFECTS = ("added", "removed", "style", "edits", "layout", "layout_item", "layout_state", "join", "form",
+                  "local_copy")
 _FILTER_ONLY = frozenset({'apply_filter', 'cross_filter', 'geometry_filter', 'point_cloud_filter',
                           'clear_filters', 'apply_favorite'})
 # The end of a turn waits that long at most for the passes its calls asked of the panels that apply by themselves
@@ -74,8 +78,12 @@ def _release_passes(start: bool = True) -> bool:
         return False
 
 
-def _merged(first: List[str], second: List[str]) -> List[str]:
-    return first + [name for name in second if name not in first]
+def _editing(layer, unsaved: bool = False) -> bool:
+    """Whether the user edits ``layer``; ``unsaved``: with edits that are not saved."""
+    try:
+        return bool(layer.isEditable() and (not unsaved or layer.isModified()))
+    except (AttributeError, RuntimeError):  # no such mode, or a layer going away
+        return False
 
 
 class TurnCheckpoint:
@@ -191,13 +199,14 @@ class TurnCheckpoint:
                 logger.debug("Agent undo: a step not recorded", exc_info=True)
         _tell_panels("begin_turn")
 
-    def end(self) -> None:
+    def end(self, tool: str = "") -> None:
         """Called once the change ``begin`` announced was made: what comes to the project from now until the next
-        change (a layer the user loads while the model thinks) is not the turn's."""
+        change (a layer the user loads while the model thinks) is not the turn's; nor, when ``tool`` says which one ran,
+        what came during it that it did not add."""
         for recorder in (self._effects, self._step_recorder):
             if recorder is not None:
                 try:
-                    recorder.after_call()
+                    recorder.after_call(tool)
                 except Exception:  # noqa: BLE001 - the turn is then compared whole, as before
                     logger.debug("Agent undo: the end of a step not recorded", exc_info=True)
 
@@ -206,7 +215,7 @@ class TurnCheckpoint:
             for recorder in (self._effects, self._step_recorder):
                 if recorder is not None:
                     recorder.cancel_failed_selection()
-        self.end()
+        self.end(getattr(call, 'name', ''))
 
     def _close_step(self) -> None:
         """The step under way ends (the next one begins, or the turn ends): what it did beside the filters."""
@@ -373,7 +382,7 @@ class TurnCheckpoint:
                 changes.append((before, after))
                 names.append(layer.name())
         self._place_passes(final)
-        effects = self._effects.finish()
+        effects = tuple(self._under(effect, self._before.get(effect[1])) for effect in self._effects.finish())
         calls: List[int] = []
         steps, step_effects = self._step_record(final, calls, frozenset(
             effect[4] for effect in effects if effect[0] == "settings" and len(effect) > 4))
@@ -398,6 +407,14 @@ class TurnCheckpoint:
                     and effect[4] not in names:
                 names.append(effect[4])
         return names
+
+    @staticmethod
+    def _under(effect: Tuple[Any, ...], before: Optional[Tuple[LayerSnapshot, LayerKind]]) -> Tuple[Any, ...]:
+        """A local_copy of the turn with the filter its layer had ``before`` the turn, not when it was called: one the turn
+        had set then, and took off after, came back on the service with its Undo (2026-12-28). Any other effect as it is."""
+        if effect[0] != "local_copy" or before is None:
+            return effect
+        return effect[:2] + (json.dumps({**json.loads(effect[2]), "filter": before[0].subset or ""}),) + effect[3:]
 
     def pending_edit_commits(self) -> Tuple[Tuple[str, int], ...]:
         """Layer IDs and edit-stack positions actually changed by the last recorded turn."""
@@ -455,48 +472,156 @@ class TurnCheckpoint:
 
     def _apply(self, operation: CrossOperation, use_before: bool, keep: FrozenSet[str] = frozenset(),
                going: FrozenSet[str] = frozenset()) -> Tuple[List[str], List[str], bool]:
-        """Put the layers of a turn in one of its states: ``(changed, left as they are, a layer refused)``.
+        """Put the layers of a turn in one of its states: ``(changed, left as they are and why, the turn waits)``.
 
-        A layer the user changed since is left alone and does not hold the history back. A layer that refused (being
-        edited) is seen by comparing the states afterwards: that can be tried again. A layer whose id is in ``keep``
-        (protected from the agent) is left as it is. A layer whose id is in ``going`` leaves the project next: its
-        filter is not touched, and cannot refuse.
+        A layer the user changed since is left alone and does not hold the history back. One being edited does: QGIS
+        changes neither its filter nor its source. It is looked for before anything moves, so that a turn that waits
+        is still whole (2026-12-28). A layer that refused for any other reason, seen by comparing the states afterwards,
+        is named and the history goes on (2026-12-27: a filter its source cannot take kept every turn before it out of
+        reach; Redo then Undo tries it again). A layer whose id is in ``keep`` (protected from the agent) is left as it
+        is. A layer whose id is in ``going`` leaves the project next: its filter is not touched, and cannot refuse.
         """
-        service = _api_service()
         project = QgsProject.instance()
-        changes = [pair for pair in operation.changes if pair[0].layer_id not in keep and pair[0].layer_id not in going]
-        pairs = reversed(changes) if use_before else changes
-        restored = set(service._restore(pairs, use_before=use_before, project=project))
-        names, left = [], list(service.last_skipped)
-        for before, _after in operation.changes:
-            if before.layer_id in keep:
-                layer = project.mapLayer(before.layer_id)
-                left.append(layer.name() if layer is not None else before.layer_id)
-        refused = False
-        for before, after in changes:
-            layer = project.mapLayer(before.layer_id)
-            if layer is None or before.layer_id not in restored:
+        copies, stands = self._copies(operation, use_before, going), {}
+        if copies:
+            from ..qgis.stream_copy import how_it_stands, read_again
+            stands = {layer_id: how_it_stands(*reads) for layer_id, reads in copies.items()}
+        names: List[str] = []
+        left: List[str] = []
+        waiting, pairs, was = {}, [], {}  # was: the state of each layer whose filter is put back, before
+        for layer_id in dict.fromkeys([pair[0].layer_id for pair in operation.changes] + list(copies)):
+            layer = project.mapLayer(layer_id)
+            if layer is not None and layer_id in keep - going:
+                left.append(Told(layer.name(), layer_id, PROTECTED))
+            elif stands.get(layer_id) == EDITING:
+                waiting[layer_id] = layer.name()
+        for before, after in operation.changes:
+            layer_id = before.layer_id
+            layer = project.mapLayer(layer_id)
+            if layer is None or layer_id in keep | going or stands.get(layer_id, "there") != "there":
+                continue  # (a source that moves takes its filter with it)
+            pairs.append((before, after))
+            now = was[layer_id] = self._snapshot(layer, LayerKind(before.kind))
+            wanted, expected = (before, after) if use_before else (after, before)
+            if now is not None and _editing(layer) and now.same_state(expected) and not now.same_state(wanted):
+                waiting[layer_id] = layer.name()
+        if waiting:
+            return [], [Told(name, layer_id, EDITING) for layer_id, name in waiting.items()], True
+        for layer_id, reads in copies.items():
+            if layer_id in keep:
                 continue
-            wanted = before if use_before else after
-            now = self._snapshot(layer, LayerKind(before.kind))
-            if now is not None and now.same_state(wanted):
-                names.append(layer.name())
+            name = reads[0].name()
+            try:
+                found = read_again(*reads)
+            except Exception:  # noqa: BLE001 - one layer must not stop the undo half way
+                logger.warning("Agent undo: the source of %s not put back", name, exc_info=True)
+                found = FAILED
+            if found in ("done", BARE):
+                self._tell_changed(layer_id)
+            if found == "done":
+                names.append(Told(name, layer_id))
+            elif found != "there":
+                left.append(Told(name, layer_id, found))
+        restored = set(_api_service()._restore(reversed(pairs) if use_before else pairs, use_before=use_before,
+                                               project=project))
+        for before, after in pairs:
+            wanted, expected = (before, after) if use_before else (after, before)
+            layer, asked = project.mapLayer(wanted.layer_id), wanted.layer_id in restored
+            if layer is None:
+                continue
+            now, found = self._snapshot(layer, LayerKind(wanted.kind)), was[wanted.layer_id]
+            # A database may be given a filter with its casts: another text, and the filter asked all the same
+            if now is not None and (now.same_state(wanted) or asked and wanted.kind == LayerKind.VECTOR.value
+                                    and found is not None and now.subset != found.subset):
+                if asked:
+                    names.append(Told(layer.name(), wanted.layer_id))
+                continue
+            if found is not None and not found.same_state(expected) and not found.same_state(wanted):
+                why = CHANGED
+            elif _editing(layer):  # since it was looked for
+                why = EDITING
+            elif now is not None and now.source != wanted.source:
+                why = self._why_unopened(wanted.source)
             else:
-                left.append(layer.name())
-                refused = True
-        return names, left, refused
+                why = REFUSED if asked and now is not None and now.subset != wanted.subset else FAILED
+            left.append(Told(layer.name(), wanted.layer_id, why))
+        return names, left, held(left)
+
+    @staticmethod
+    def _why_unopened(source: str) -> str:
+        from .data_store import exists, is_managed
+        return GONE if is_managed(source) and not exists(source) else UNOPENED
+
+    @staticmethod
+    def _tell_changed(layer_id: str) -> None:
+        """The button of the dock and the marks follow the source of a layer: whatever they raise, it has moved."""
+        try:
+            from ..public_api.stream_copy import tell_changed
+            tell_changed(layer_id)
+        except Exception:  # noqa: BLE001
+            logger.warning("Agent undo: the dock not told of the source of %s", layer_id, exc_info=True)
+
+    @staticmethod
+    def _copies(operation: CrossOperation, use_before: bool, going: FrozenSet[str]
+                ) -> Dict[str, Tuple[Any, Dict[str, Any], Dict[str, Any]]]:
+        """The layers whose source a local_copy of the turn moved: ``{id: (layer, what it reads next, what the turn left
+        it with)}``, as ``stream_copy.what_it_reads`` says it, its filter included."""
+        undo = use_before != getattr(operation, "effects_reversed", False)
+        project, copies = QgsProject.instance(), {}
+        for effect in getattr(operation, "effects", ()):
+            layer = project.mapLayer(effect[1]) if effect[0] == "local_copy" and effect[1] not in going else None
+            if layer is not None:
+                before, after = json.loads(effect[2]), json.loads(effect[3])
+                copies[effect[1]] = (layer, before, after) if undo else (layer, after, before)
+        return copies
+
+    @staticmethod
+    def _one_copy_each(effects: Tuple[Tuple[Any, ...], ...], targets: Dict[str, LayerSnapshot]
+                       ) -> Tuple[Tuple[Any, ...], ...]:
+        """``effects`` with one local_copy for each layer, from before the first to after the last, under the filters a
+        go-back moves: the one of ``targets`` (none: it stays) and the one of now. Those the steps kept are of moments in
+        between."""
+        copies: Dict[str, Tuple[Dict[str, Any], Dict[str, Any], str]] = {}
+        for effect in effects:
+            if effect[0] == "local_copy":
+                before, after = json.loads(effect[2]), json.loads(effect[3])
+                first, last, _name = copies.get(effect[1], (before, after, ""))
+                after["saved"] = min(after["saved"], last["saved"])  # edits saved between two of them leave the map too
+                copies[effect[1]] = first, after, effect[4]
+        kept = [effect for effect in effects if effect[0] != "local_copy"]
+        for layer_id, (first, last, name) in copies.items():
+            layer = QgsProject.instance().mapLayer(layer_id)
+            if layer is not None:
+                last["filter"] = layer.subsetString() or ""
+                first["filter"] = (targets[layer_id].subset or "") if layer_id in targets else last["filter"]
+            first["saved"] = last["saved"]
+            kept.append(("local_copy", layer_id, json.dumps(first), json.dumps(last), name))
+        return tuple(kept)
 
     @staticmethod
     def _effects_of(operation: CrossOperation, back: bool, keep: FrozenSet[str] = frozenset(),
                     presence: Optional[bool] = None, edits: Optional[bool] = None, coming: Optional[bool] = None,
-                    going: FrozenSet[str] = frozenset()):
+                    going: FrozenSet[str] = frozenset(), stay: FrozenSet[str] = frozenset()):
         """Apply the effects of ``operation`` towards its state before (``back``) or after; ``(done, left)``."""
         reversed_ = getattr(operation, "effects_reversed", False)
         # A layer whose filter the operation restores must leave the editing mode the turn put it in; one that goes
         # away next (``going``) keeps it, and its edits come back if a layer refuses its filter.
-        filtered = frozenset(before.layer_id for before, _after in operation.changes) - going
+        filtered = TurnCheckpoint._moving(operation.changes, getattr(operation, "effects", ())) - going
         return apply_effects(getattr(operation, "effects", ()), undo=back != reversed_, keep=keep, presence=presence,
-                             edits=edits, close=filtered, coming=coming)
+                             edits=edits, close=filtered, coming=coming, stay=stay)
+
+    @staticmethod
+    def _moving(changes, effects) -> FrozenSet[str]:
+        """The layers whose filter or whose source changes next: none can while it is edited."""
+        return frozenset([pair[0].layer_id for pair in changes]
+                         + [effect[1] for effect in effects if effect[0] == "local_copy"])
+
+    @staticmethod
+    def _staying(going: FrozenSet[str]) -> FrozenSet[str]:
+        """The layers of ``going`` that hold edits the user did not save: they stay, whole, as ``remove_layers`` leaves
+        them (removed, those edits would be lost for good: nothing brings an edit buffer back)."""
+        layers = map(QgsProject.instance().mapLayer, going)
+        return frozenset(layer.id() for layer in layers if layer is not None and _editing(layer, unsaved=True))
 
     @staticmethod
     def _going(operation: CrossOperation, back: bool, keep: FrozenSet[str] = frozenset()) -> FrozenSet[str]:
@@ -521,7 +646,7 @@ class TurnCheckpoint:
                 project.removeMapLayer(layer_id)
 
     def _move(self, operation: CrossOperation, back: bool, keep: FrozenSet[str] = frozenset()):
-        """``operation`` to its state before (``back``) or after: ``(changed, left as they are, a layer refused)``.
+        """``operation`` to its state before (``back``) or after: ``(changed, left as they are and why, it waits)``.
 
         The layers that come back first (a filter needs its layer), then the filters, then the layers that go away
         and the rest (a filter empties a selection). The edits of the turn go with the rest, except when they are
@@ -548,9 +673,11 @@ class TurnCheckpoint:
                 self._effects_of(operation, not back, keep, presence=False, edits=True)
             self._take_back(brought)
             return names, left, True
-        gone, not_gone = self._effects_of(operation, back, keep, presence=True, coming=False)
-        more, not_more = self._effects_of(operation, back, keep, presence=False, edits=False if undoing else None)
-        return _merged(names, done + gone + more), _merged(left, not_done + not_gone + not_more), False
+        stay = self._staying(going)
+        gone, not_gone = self._effects_of(operation, back, keep, presence=True, coming=False, stay=stay)
+        more, not_more = self._effects_of(operation, back, keep, presence=False, edits=False if undoing else None,
+                                          stay=stay)
+        return merged(names, done, gone, more), merged(left, not_done, not_gone, not_more), False
 
     def undo_to_step(self, step: int, description: str = "") -> Tuple[List[str], List[str]]:
         """The last turn as it was before its step ``step``: a new step of the history, undoable.
@@ -568,7 +695,14 @@ class TurnCheckpoint:
         # undone, they go to what the settings held before the step.
         settings = tuple((kind, layer_id, after, before) + tuple(rest) for kind, layer_id, before, after, *rest
                          in self._settings_back_to(getattr(stack[-1], "effects", ()), step))
-        effects = tuple(effect for done in step_effects[step:] for effect in done) + settings
+        effects, copied = [], set()
+        for effect in (effect for done in step_effects[step:] for effect in done):
+            if effect[0] == "local_copy":
+                copied.add(effect[1])
+            elif effect[0] == "selection" and effect[1] in copied:  # its ids are those of the copy, left next
+                effect = effect[:2] + ((),) + effect[3:]
+            effects.append(effect)
+        effects = tuple(effects) + settings
         targets: Dict[str, LayerSnapshot] = {}
         for _label, befores in steps[step:]:
             for before in befores:
@@ -609,6 +743,7 @@ class TurnCheckpoint:
         done, not_done = apply_effects(effects, undo=True, presence=True, coming=True)
         brought = self._brought(present)
         pairs += pairs_of({now.layer_id for now, _target in pairs})
+        effects = self._one_copy_each(effects, targets)
         # Its effects are those of the steps, undone: undoing this operation applies them again.
         operation = CrossOperation(HISTORY_KEY, tuple(pairs), description=description[:MAX_LABEL],
                                    effects=effects, effects_reversed=True, went_back_before=went_back_before)
@@ -617,15 +752,17 @@ class TurnCheckpoint:
         going = self._going(operation, back=False)
         # The edits before the filters: a layer being edited refuses a filter (see _move).
         edited, not_edited = apply_effects(effects, undo=True, presence=False, edits=True,
-                                           close=frozenset(now.layer_id for now, _target in pairs) - going)
+                                           close=self._moving(pairs, effects) - going)
         done, not_done = done + edited, not_done + not_edited
-        names, left, refused = self._apply(operation, use_before=False, going=going) if pairs else ([], [], False)
+        names, left, refused = (self._apply(operation, use_before=False, going=going) if self._moving(pairs, effects)
+                                else ([], [], False))
         if refused:  # a layer refused (being edited by the user): what moved goes back, it can be tried again
             apply_effects(effects, undo=False, presence=False, edits=True)
             self._take_back(brought)
             return names, left
-        gone, not_gone = apply_effects(effects, undo=True, presence=True, coming=False)
-        more, not_more = apply_effects(effects, undo=True, presence=False, edits=False)
+        stay = self._staying(going)
+        gone, not_gone = apply_effects(effects, undo=True, presence=True, coming=False, stay=stay)
+        more, not_more = apply_effects(effects, undo=True, presence=False, edits=False, stay=stay)
         # Its layers are those it set back (H7: Undo and Redo of the action bar freeze them, ``changed_layers``): a
         # layer left as it is (changed meanwhile) is none of them, nor put back when it is undone. A layer leaving the
         # project keeps its filter of then, for the day this operation is undone.
@@ -634,7 +771,7 @@ class TurnCheckpoint:
             operation = dataclasses.replace(operation, changes=set_back)
         if names or done or gone or more:
             history.push(operation)
-        return _merged(names, done + gone + more), _merged(left, not_done + not_gone + not_more)
+        return merged(names, done, gone, more), merged(left, not_done, not_gone, not_more)
 
     def _holds(self, project, target: LayerSnapshot) -> bool:
         """Whether the layer of ``target`` is in the project, in that state."""
@@ -646,7 +783,6 @@ class TurnCheckpoint:
     def _settings_back_to(effects, step: int):
         """The settings of the last turn changed at or after its recorded step ``step``, as effects going from what
         they hold now to what they held before that step (a step of the history of its own, undoable)."""
-        import json
         from .plugin_settings import current_values
         wanted: Dict[str, Any] = {}
         last: Dict[str, Any] = {}  # what the turn left each setting at
@@ -670,8 +806,8 @@ class TurnCheckpoint:
     def undo(self, keep: FrozenSet[str] = frozenset()) -> Tuple[List[str], List[str]]:
         """Undo the last turn: names of the layers restored, and of those left as they are.
 
-        When a layer refused, the turn stays where it was and can be tried again. The layers whose ids are in
-        ``keep`` (protected from the agent, when the agent undoes its turn) are left as they are.
+        When one is being edited (``undo_report.held``), the turn stays where it was and can be tried again. The layers
+        whose ids are in ``keep`` (protected from the agent, when the agent undoes its turn) are left as they are.
         """
         history = _api_service().history
         operation = history.undo(HISTORY_KEY)

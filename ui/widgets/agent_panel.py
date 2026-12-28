@@ -33,7 +33,7 @@ from qgis.PyQt.QtWidgets import (
     QTabBar, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from .agent_thread import DONE_COLOR, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
+from .agent_thread import DONE_COLOR, LONG_TEXT, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
 from .agent_units_gauge import UnitsGauge, cost_words
 from .agent_activity import AgentActivityIcon, phase_label
 from .agent_area_menu import AreaMenu
@@ -742,12 +742,15 @@ def leaving_texts() -> Tuple[str, ...]:
             "layouts."),
         _tr("Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send "
             "more: what a Python code you accepted prints or returns is sent, whatever it holds."),
-        _tr("The conversation is kept on this computer for each project, until you start a new one."))
+        _tr("The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the "
+            "History."))
 
 
 def ask_plain(parent, title: str, text: str, yes: bool = False) -> bool:
     """A yes / no question whose text is never read as rich text: it quotes what a model wrote. ``yes``: Yes is the
     default, for what changes nothing."""
+    if len(text) > LONG_TEXT:  # a box does not scroll: its buttons would go off the screen
+        return ask_code(parent, title, "", text)
     box = QMessageBox(parent)
     box.setWindowTitle(title)
     box.setTextFormat(Qt.TextFormat.PlainText)
@@ -776,6 +779,7 @@ def ask_code(parent, title: str, text: str, code: str) -> bool:
     label.setTextFormat(Qt.TextFormat.PlainText)
     label.setWordWrap(True)
     label.setText(text)
+    label.setVisible(bool(text))
     view = QPlainTextEdit(dialog)
     view.setReadOnly(True)
     view.setPlainText(code)
@@ -805,7 +809,10 @@ ANSWER_NO, ANSWER_ONCE, ANSWER_CONVERSATION = "no", "once", "conversation"
 
 def ask_with_conversation(parent, title: str, text: str, scope: str = "") -> str:
     """Like ``ask_plain``, with a third answer: yes, and do not ask again in this conversation. ``scope``: what that
-    answer covers, in a sentence (the card of the thread writes it under its buttons too)."""
+    answer covers, in a sentence (the card of the thread writes it under its buttons too). A long text has the first
+    two alone."""
+    if len(text) > LONG_TEXT:
+        return ANSWER_ONCE if ask_plain(parent, title, text) else ANSWER_NO
     box = QMessageBox(parent)
     box.setWindowTitle(title)
     box.setTextFormat(Qt.TextFormat.PlainText)
@@ -879,6 +886,8 @@ class AgentPanel(QFrame):
     resend_requested = pyqtSignal(str)
     history_clear_requested = pyqtSignal()  # the list of the tab "All projects" emptied
     conversation_open_requested = pyqtSignal(str)
+    conversation_delete_requested = pyqtSignal(str)
+    conversations_clear_requested = pyqtSignal()
     step_undo_requested = pyqtSignal(int)
     compare_requested = pyqtSignal(int, int)  # the rank of a turn applied, its step (-1: the whole turn)
     card_compare_requested = pyqtSignal(object)  # the compare_key of a card of the thread (the controller set it)
@@ -1458,6 +1467,14 @@ class AgentPanel(QFrame):
         self.open_conversation_button = footer_button("pushButton_agent_open_conversation", _tr('Open conversation'))
         self.open_conversation_button.setEnabled(False)
         self.open_conversation_button.clicked.connect(self._open_selected_conversation)
+        self.delete_conversation_button = footer_button("pushButton_agent_delete_conversation",
+                                                        _tr("Delete this conversation…"))
+        self.delete_conversation_button.setEnabled(False)
+        self.delete_conversation_button.clicked.connect(self._delete_selected_conversation)
+        self.clear_conversations_button = footer_button("pushButton_agent_clear_conversations",
+                                                        _tr("Delete all conversations…"))
+        self.clear_conversations_button.setEnabled(False)
+        self.clear_conversations_button.clicked.connect(self.conversations_clear_requested)
         self.clear_global_button = footer_button(
             "pushButton_agent_history_clear", _tr("Empty the list"),
             _tr("Forget the requests of every project kept on this computer; the turns of the open project stay"))
@@ -1475,8 +1492,9 @@ class AgentPanel(QFrame):
         # The buttons wanted by the tab and the selection, in this order, two or three to a row (``_arrange_footer``).
         self._footer_order = (self.history_undo_button, self.history_redo_button, self.resend_button,
                               self.save_recipe_button, self.compare_button, self.step_button,
-                              self.clear_global_button, self.open_conversation_button, self.recipe_run_button,
-                              self.recipe_live_button, self.recipe_remove_button)
+                              self.clear_global_button, self.open_conversation_button,
+                              self.delete_conversation_button, self.clear_conversations_button,
+                              self.recipe_run_button, self.recipe_live_button, self.recipe_remove_button)
         self._footer_wanted = set()
         footer = QWidget(page)
         footer.setObjectName("widget_agent_history_footer")
@@ -1567,7 +1585,7 @@ class AgentPanel(QFrame):
 
     def _on_history_tab(self, index: int) -> None:
         """What the tab offers: this project its undo and redo, the line selected its actions; all projects Send again
-        and Empty the list; the conversations Open; the recipes Run, Run live and Remove."""
+        and Empty the list; the conversations Open and Delete; the recipes Run, Run live and Remove."""
         self.history_pages.setCurrentIndex(index)
         self.history_count.set_full_text((self._project_count_text, self._global_count_text,
                                           self._conversation_count_text, self._recipe_count_text)[index])
@@ -1600,6 +1618,11 @@ class AgentPanel(QFrame):
         items = self.conversation_list.selectedItems()
         if items and not self._working:
             self.conversation_open_requested.emit(str(items[0].data(_CONVERSATION_ROLE)))
+
+    def _delete_selected_conversation(self) -> None:
+        items = self.conversation_list.selectedItems()
+        if items and not self._working:
+            self.conversation_delete_requested.emit(str(items[0].data(_CONVERSATION_ROLE)))
 
     def set_global_history(self, entries, project_path: str = "") -> None:
         """``entries``: the requests of every project (core/agent/request_log.py), oldest first; those of the open
@@ -1733,6 +1756,8 @@ class AgentPanel(QFrame):
         self.open_conversation_button.set_full_text(_tr('Open conversation') if not items or
                                                     items[0].data(_CONVERSATION_ROLE + 1) else _tr('Read conversation'))
         self.open_conversation_button.setAccessibleName(self.open_conversation_button._full)
+        self.delete_conversation_button.setEnabled(conversation and bool(items) and not self._working)
+        self.clear_conversations_button.setEnabled(self.conversation_list.count() > 0 and not self._working)
         step = items[0].data(_STEP_ROLE) if items else None
         typed_here = bool(items) and step is None and bool(items[0].data(_TURN_ROLE))
         self.resend_button.setEnabled(typed_here and not self._working)
@@ -1756,7 +1781,8 @@ class AgentPanel(QFrame):
             | ({self.compare_button} if self._can_compare else set())
             | ({self.step_button} if step is not None else set()),
             HISTORY_ALL: {self.resend_button, self.clear_global_button},
-            HISTORY_CONVERSATIONS: {self.open_conversation_button},
+            HISTORY_CONVERSATIONS: {self.open_conversation_button, self.delete_conversation_button,
+                                    self.clear_conversations_button},
             HISTORY_RECIPES: {self.recipe_run_button, self.recipe_live_button, self.recipe_remove_button},
         }[tab]
         self._fit_footer()
@@ -2305,7 +2331,8 @@ class AgentPanel(QFrame):
                           ("resend_button", "refresh"), ("step_button", "undo"), ("compare_button", "compare"),
                           ("clear_global_button", "trash"), ("save_recipe_button", "save"),
                           ("recipe_run_button", "play"), ("recipe_live_button", "refresh"),
-                          ("recipe_remove_button", "trash"), ("open_conversation_button", "history")):
+                          ("recipe_remove_button", "trash"), ("open_conversation_button", "history"),
+                          ("delete_conversation_button", "trash"), ("clear_conversations_button", "trash")):
             target = getattr(self, name, None)
             icon = render_icon(key, dark)
             if target is not None and icon is not None:
