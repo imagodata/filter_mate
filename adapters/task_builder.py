@@ -935,11 +935,13 @@ class TaskParameterBuilder:
             # 2026-11-12: the shared test (words outside quotes). The former list held
             # ' LIKE ' but not ' ILIKE ': a custom selection "nom" ILIKE 'x' never
             # filtered the source layer.
+            # 2026-12-27: the rule EXPLORING reads the choice with, for a function
+            # that tests alone (regexp_match(...), intersects(...)).
             try:
-                from ..filtermate_core.filter.sql_quotes import has_comparison_operator
+                from ..filtermate_core.domain.expression_kind import is_filter_expression
             except ImportError:  # loaded outside the plugin package (unit tests)
-                from filtermate_core.filter.sql_quotes import has_comparison_operator
-            if not has_comparison_operator(expression):
+                from filtermate_core.domain.expression_kind import is_filter_expression
+            if not is_filter_expression(expression):
                 # Expression has no comparison operators - it's a simple field name
                 logger.info(
                     f"FilterMate: Custom selection with simple field '{expression}' (no operators) - "

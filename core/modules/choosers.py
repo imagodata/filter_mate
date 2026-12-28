@@ -9,6 +9,10 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, List, NamedTuple, Optional
 
+try:
+    from ...filtermate_core.filter.expression_combiner import closable
+except ImportError:  # standalone evaluation imports core/ as its root, unit tests the repository root
+    from filtermate_core.filter.expression_combiner import closable
 from . import periods
 from .errors import WidgetError
 from .map_choice import MAX_KEYS, condition_map_choice
@@ -175,7 +179,7 @@ def choose_several(row: Dict[str, Any], keys: Any, name: str = "") -> Dict[str, 
 def condition_one(row: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> str:
     """The feature (or the value) chosen, or those, or the expression; "" for none."""
     if row.get("kind") == PICK and mode_of(row) == CUSTOM:
-        return f"({row['expression']})" if filters_by_expression(row) else ""
+        return f"({closable(row['expression'])})" if filters_by_expression(row) else ""
     return condition_map_choice(dict(row, field=row["key"]), quote_field, quote_value)
 
 
