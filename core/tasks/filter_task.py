@@ -43,6 +43,7 @@ from qgis.PyQt.QtCore import pyqtSignal
 
 # Import logging configuration (migrated to infrastructure.logging)
 from ...infrastructure.logging import setup_logger
+from ...infrastructure.logging.redaction import mask_sensitive_text
 from ...infrastructure.utils.thread_utils import main_thread_only
 from ...config.config import ENV_VARS
 
@@ -2039,7 +2040,8 @@ class FilterEngineTask(QgsTask):
             # Afficher AUSSI dans la console QGIS
             from qgis.core import QgsMessageLog, Qgis as QgisLevel
             QgsMessageLog.logMessage(
-                f"FilterMate ERROR: {type(e).__name__}: {str(e)}",
+                # 2026-12-28: the error of a provider quotes its connection (password, key of an address)
+                f"FilterMate ERROR: {type(e).__name__}: {mask_sensitive_text(str(e))}",
                 "FilterMate", QgisLevel.Critical
             )
             raise  # Re-raise pour que finished() puisse le capturer

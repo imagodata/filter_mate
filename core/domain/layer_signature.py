@@ -36,6 +36,17 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 logger = logging.getLogger(__name__)
 
 
+def _holds_a_connection(source: str) -> bool:
+    """Whether an OGR source is a connection string (``MySQL:db,password=...``, ``PG:...``) or an address: it may hold a
+    user, a password or a key, and the signature goes into favorites, which are exported and shared."""
+    head = source.split('|', 1)[0]
+    prefix, colon, _rest = head.partition(':')
+    if colon and len(prefix) > 1 and prefix.isalnum() and not head.startswith('/'):  # not a Windows drive
+        return True
+    tail = head.replace('\\', '/').rsplit('/', 1)[-1]
+    return '://' in head or any(mark in tail for mark in ('=', '?', '&', '@', ';'))
+
+
 class LayerSignature:
     """Stateless ``QgsMapLayer`` → signature compute. The only place that
     parses provider-specific URI conventions; both forward (layer →
@@ -43,13 +54,16 @@ class LayerSignature:
     """
 
     @staticmethod
-    def compute(layer: Any) -> str:
+    def compute(layer: Any, legacy: bool = False) -> str:
         """Return the portable signature for ``layer``.
 
         Never raises. Falls back to ``"<provider>::<layer.name()>"`` (or
         ``"unknown::?"`` as last resort) when URI parsing fails — the
         caller can still use the value as a dict key, it just won't
         resolve across projects.
+
+        ``legacy``: the signature as written before 2026-12-28, which for an OGR connection string held the string;
+        read only, so that a favorite saved then still finds its layer.
         """
         try:
             provider = provider_key_of(layer) if hasattr(layer, 'providerType') else ''
@@ -76,7 +90,7 @@ class LayerSignature:
                     layername = tail.split('|', 1)[0]
                     return f"ogr::{layername}"
                 base = os.path.basename(src.split('|', 1)[0])
-                if base:
+                if base and (legacy or not _holds_a_connection(src)):
                     stem, _ = os.path.splitext(base)
                     return f"ogr::{stem}"
         except Exception:  # nosec B110 - fall back to generic provider::name signature below
@@ -130,17 +144,21 @@ class LayerSignatureIndex:
         except (RuntimeError, AttributeError):
             return
 
+        older = []
         for lid, layer in layers.items():
             try:
                 signature = LayerSignature.compute(layer)
                 self._id_to_signature[lid] = signature
                 self._signature_to_id.setdefault(signature, lid)
+                older.append((LayerSignature.compute(layer, legacy=True), lid))
                 try:
                     self._name_to_signature.setdefault(layer.name(), signature)
                 except (RuntimeError, AttributeError):
                     pass
             except (RuntimeError, AttributeError):
                 continue
+        for signature, lid in older:  # after the signatures of today: they win
+            self._signature_to_id.setdefault(signature, lid)
 
     def resolve(self, signature: Optional[str]) -> Optional[str]:
         """Return the layer id matching ``signature`` in this project, or
