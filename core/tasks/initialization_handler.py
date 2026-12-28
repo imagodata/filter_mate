@@ -42,6 +42,15 @@ from ..geometry.crs_utils import (
 )
 
 
+def _worker_layer(layer):
+    """infrastructure.utils.layer_facts.worker_layer: a memory layer is not read in the project by the worker."""
+    try:
+        from ...infrastructure.utils.layer_facts import worker_layer
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        return layer
+    return worker_layer(layer)
+
+
 class InitializationHandler:
     """Handles task initialization and parameter extraction.
 
@@ -103,24 +112,16 @@ class InitializationHandler:
             logger.error(error_msg)
             return result
 
-        # Try to find the layer by ID first (more reliable than name)
+        # By ID alone: mapLayersByName() asks every layer of the project its name, in this worker (2026-12-28)
         layer_id = infos["layer_id"]
         layer_obj = project.mapLayer(layer_id)
-
-        # Fallback: try by name if available
-        if layer_obj is None and infos.get("layer_name"):
-            layers = [
-                layer for layer in project.mapLayersByName(infos["layer_name"])
-                if layer.id() == layer_id
-            ]
-            if layers:
-                layer_obj = layers[0]
-
         if layer_obj is None:
             error_msg = f"Layer with id '{layer_id}' not found in project"
             result['exception'] = KeyError(error_msg)
             logger.error(error_msg)
             return result
+
+        layer_obj = _worker_layer(layer_obj)
 
         # Auto-fill missing required keys from the QGIS layer object
         if "layer_name" not in infos or infos["layer_name"] is None:

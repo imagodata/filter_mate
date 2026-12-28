@@ -6,6 +6,7 @@ schema did not list, on the title of a panel given for its id, and had to guess 
 made. The real tools, loaded as in test_layout_edit_guards; the rows of a layer are stand-ins.
 """
 import importlib
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -1547,3 +1548,23 @@ def test_the_third_layer_counted_in_a_panel_is_said_once(dock, monkeypatch, told
             for layer in ("communes", "communes", "roads", "rivers", "trees")]
     assert [bool(words) for words in said] == [False, False, False, True, False]
     assert "counts 3 layers" in said[3] and "remove_widget" in said[3]
+
+
+@pytest.mark.parametrize("origin, noted", [(1, False), (2, True), (4, True)])
+def test_a_chart_of_a_joined_or_virtual_field_says_its_clicks_do_not_filter(dock, monkeypatch, origin, noted):  # noqa: F811
+    """A list of such a field filters; the choice of its chart is left a selection (``rows.pick_field_refusal``)."""
+    kinds = modules_tools.kinds
+    fields = SimpleNamespace(lookupField=lambda name: 0, fieldOrigin=lambda index: origin)
+    monkeypatch.setattr(modules_tools.store, "layer_of", lambda row, project=None: SimpleNamespace(
+        fields=lambda: fields))
+
+    def create_row(modules, module_id, **arguments):
+        tab = next(tab for tab in modules if tab["id"] == module_id)
+        return kinds.get(arguments["kind"]).make(dict(
+            id=model.new_row_id(tab), kind=arguments["kind"], layer_id="L", layer_name=arguments["layer"],
+            field=arguments["field"], title=""), numeric=False)
+
+    monkeypatch.setattr(modules_tools.rows, "create_row", create_row)
+    answer = run(dock, "create_widget", module="m1", kind="chart", layer="Roads", field="owner")
+
+    assert ("Filter leaves them out" in answer.get("note", "")) is noted

@@ -25,7 +25,14 @@ a deleted layer is told (``is_deleted``).
 import threading
 import weakref
 from contextlib import contextmanager
-from typing import Any, Callable, Dict, Iterable, Iterator, List, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Dict, FrozenSet, Iterable, Iterator, List, NamedTuple, Optional, Tuple
+
+
+class Reading:
+    """What the worker of a task reads in place of ``layer``, that only the thread it lives in may read; it answers as
+    the layer does (infrastructure/utils/layer_reading.py)."""
+
+    layer: Any = None
 
 
 class LayerFacts(NamedTuple):
@@ -35,22 +42,24 @@ class LayerFacts(NamedTuple):
     source: Any
     layer_id: Any
     name: Any
-    unfiltered: Any = None  # a copy without its subset, when only the thread it lives in may hand its features over
+    reading: Optional[Reading] = None
 
 
 class LayerFactsSnapshot:
     """The facts of the layers of one task. The task keeps it, and releases it when it ends."""
 
     def __init__(self, layers: Iterable[Any], is_deleted: Optional[Callable[[Any], bool]] = None,
-                 unfiltered_of: Optional[Callable[[Any], Any]] = None):
+                 read: Optional[Callable[[Any], Any]] = None, not_for_workers: Optional[FrozenSet[str]] = None):
         """Read ``layers`` now (call it on the thread they live in).
 
         Args:
             layers: Layers to read; what is not a layer, or is deleted, is left out.
             is_deleted: Tells a layer deleted since (``sip.isdeleted`` in QGIS); None: never.
-            unfiltered_of: Gives ``LayerFacts.unfiltered`` of a layer; None: no layer has one.
+            read: Gives ``LayerFacts.reading`` of a layer; None: no layer has one.
+            not_for_workers: The ids and the names of the layers whose features only the thread they live in may read.
         """
         self._is_deleted = is_deleted
+        self.not_for_workers = not_for_workers
         # The layer is kept with its facts: the id() of a living object is never given to another one
         self._entries: Dict[int, Tuple[Any, LayerFacts]] = {}
         for layer in layers:
@@ -60,8 +69,8 @@ class LayerFactsSnapshot:
                 facts = LayerFacts(layer.providerType(), layer.source(), layer.id(), layer.name())
             except (AttributeError, RuntimeError):
                 continue
-            if unfiltered_of is not None:
-                facts = facts._replace(unfiltered=unfiltered_of(layer))
+            if read is not None:
+                facts = facts._replace(reading=read(layer))
             self._entries[id(layer)] = (layer, facts)
 
     def __len__(self) -> int:
@@ -81,15 +90,18 @@ class LayerFactsSnapshot:
         return entry[1]
 
     @contextmanager
-    def read_first(self) -> Iterator[None]:
+    def read_first(self, is_canceled: Optional[Callable[[], bool]] = None) -> Iterator[None]:
         """In the worker of the task, while it runs: these facts are read before those of the other living tasks.
 
-        2026-12-28: a layer registered during a filter has a later snapshot, without ``unfiltered``; and a copy held by
-        another task could be deleted by it while this one reads it.
+        2026-12-28: a layer registered during a filter has a later snapshot, without ``reading``.
+
+        Args:
+            is_canceled: That of the task, for what waits in this thread (:func:`task_is_canceled`).
         """
         _OWN.snapshot = self
         try:
-            yield
+            with canceled_with(is_canceled):
+                yield
         finally:
             _OWN.snapshot = None
 
@@ -103,27 +115,33 @@ class LayerFactsSnapshot:
 _LOCK = threading.Lock()
 # The snapshots of the living tasks, the latest last. Weak: a task that never ran keeps nothing here.
 _SNAPSHOTS: List[Any] = []
-_OWN = threading.local()  # .snapshot: that of the task this thread runs (LayerFactsSnapshot.read_first)
+_OWN = threading.local()  # .snapshot, .is_canceled: those of the task this thread runs (read_first, canceled_with)
 
 
 def capture(layers: Iterable[Any], is_deleted: Optional[Callable[[Any], bool]] = None,
-            unfiltered_of: Optional[Callable[[Any], Any]] = None) -> LayerFactsSnapshot:
+            read: Optional[Callable[[Any], Any]] = None,
+            not_for_workers: Optional[FrozenSet[str]] = None) -> LayerFactsSnapshot:
     """Read ``layers`` for a task being created, on the thread they live in.
 
     Returns:
         The snapshot: the task keeps it (the facts are forgotten with it) and
         calls :meth:`LayerFactsSnapshot.release` when it ends.
     """
-    snapshot = LayerFactsSnapshot(layers, is_deleted, unfiltered_of)
+    snapshot = LayerFactsSnapshot(layers, is_deleted, read, not_for_workers)
     with _LOCK:
         _SNAPSHOTS[:] = [ref for ref in _SNAPSHOTS if ref() is not None]
         _SNAPSHOTS.append(weakref.ref(snapshot))
     return snapshot
 
 
+def in_a_worker() -> bool:
+    """Whether this is another thread than the main one, where the layers of the project live."""
+    return threading.get_ident() != threading.main_thread().ident
+
+
 def _facts_read(layer: Any) -> Iterator[LayerFacts]:
     """What the living tasks read of ``layer``: that of this thread first, then the latest reading."""
-    if threading.get_ident() == threading.main_thread().ident:
+    if not in_a_worker():
         return
     own = getattr(_OWN, "snapshot", None)
     with _LOCK:
@@ -140,9 +158,36 @@ def facts_of(layer: Any) -> Optional[LayerFacts]:
     return next(_facts_read(layer), None)
 
 
-def unfiltered_of(layer: Any) -> Any:
-    """``LayerFacts.unfiltered`` of ``layer`` for a worker; None when no living task has it, and on the main thread."""
-    return next((facts.unfiltered for facts in _facts_read(layer) if facts.unfiltered is not None), None)
+def reading_of(layer: Any) -> Optional[Reading]:
+    """``LayerFacts.reading`` of ``layer`` for a worker; None when no living task has it, and on the main thread."""
+    return next((facts.reading for facts in _facts_read(layer) if facts.reading is not None), None)
+
+
+def project_layer(layer: Any) -> Any:
+    """The layer that ``layer`` stands for when it is a :class:`Reading`, else ``layer``: for finished()."""
+    return layer.layer if isinstance(layer, Reading) else layer
+
+
+def not_for_workers() -> Optional[FrozenSet[str]]:
+    """The ids and the names of the layers whose features this thread may not read; None when no task said them."""
+    snapshot = getattr(_OWN, "snapshot", None)
+    return None if snapshot is None else snapshot.not_for_workers
+
+
+@contextmanager
+def canceled_with(is_canceled: Optional[Callable[[], bool]]) -> Iterator[None]:
+    """In the worker of a task, while it runs: what waits in this thread gives up when ``is_canceled()`` says so."""
+    _OWN.is_canceled = is_canceled
+    try:
+        yield
+    finally:
+        _OWN.is_canceled = None
+
+
+def task_is_canceled() -> bool:
+    """Whether the task this thread runs was canceled (:func:`canceled_with`)."""
+    is_canceled = getattr(_OWN, "is_canceled", None)
+    return is_canceled is not None and bool(is_canceled())
 
 
 def provider_key_of(layer: Any) -> Any:

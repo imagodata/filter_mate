@@ -55,6 +55,24 @@ def _with_source_context(request, layer, task_parameters):
     return with_layer_context(request, layer, task_parameters.get(SOURCE_CONTEXT_KEY))
 
 
+def _own_reading(layer):
+    """adapters.backends.source_refusal.own_reading: what a worker reads the features of ``layer`` from."""
+    try:
+        from ...adapters.backends.source_refusal import own_reading
+    except ImportError:  # imported from the repository root (tests)
+        from adapters.backends.source_refusal import own_reading
+    return own_reading(layer)
+
+
+def _read_features(layer, request):
+    """adapters.backends.source_refusal.read_features, for a request with a filter expression."""
+    try:
+        from ...adapters.backends.source_refusal import read_features
+    except ImportError:  # imported from the repository root (tests)
+        from adapters.backends.source_refusal import read_features
+    return read_features(layer, request)
+
+
 def record_task_view(task_parameters, mv_ref) -> None:
     """Record a materialized view as created by the running filter task (``_parent_task``).
 
@@ -475,14 +493,14 @@ class ExpressionBuilder:
                 # Reconstruct features from FIDs
                 from qgis.core import QgsFeatureRequest
                 request = QgsFeatureRequest().setFilterFids(feature_fids)
-                task_features = list(self.source_layer.getFeatures(request))
+                task_features = list(_own_reading(self.source_layer).getFeatures(request))
                 logger.debug(f"         Reconstructed {len(task_features)} features from FIDs")
 
         # ATTEMPT 3: source_layer.selectedFeatures() (direct from layer)
         if not task_features or len(task_features) == 0:
             if self.source_layer and self.source_layer.selectedFeatureCount() > 0:
                 logger.debug("      📋 ATTEMPT 3: source_layer.selectedFeatures()")
-                task_features = self.source_layer.selectedFeatures()
+                task_features = _own_reading(self.source_layer).selectedFeatures()
                 logger.debug(f"         Selected {len(task_features)} features from layer")
 
         # Log final result
@@ -1095,7 +1113,7 @@ class ExpressionBuilder:
 
             if self.source_layer:
                 request = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry)
-                filtered_features = list(self.source_layer.getFeatures(request))
+                filtered_features = list(_own_reading(self.source_layer).getFeatures(request))
 
                 if filtered_features:
                     fid_filter = self._generate_fid_filter(filtered_features, backend_name='postgresql')
@@ -1214,7 +1232,7 @@ class ExpressionBuilder:
             request.setLimit(limit)
         expression = self._selection_qgis_expression()
         if not expression:
-            return list(self.source_layer.getFeatures(request))
+            return list(_own_reading(self.source_layer).getFeatures(request))
         from qgis.core import QgsExpression
         parsed = QgsExpression(expression)
         if parsed.hasParserError():
@@ -1226,7 +1244,7 @@ class ExpressionBuilder:
         if self.task_parameters.get('source_selection_reads_whole_layer') and layer.subsetString():
             layer = self._unfiltered_source() or layer
         try:
-            return list(layer.getFeatures(request))
+            return list(_read_features(layer, request))
         except Exception as e:
             logger.error(f"   ❌ The source selection failed: {e}")
             raise _source_selection_refusal(name_of(self.source_layer), unreadable=True) from e

@@ -277,10 +277,11 @@ def validate_spatialite_features(
 
 
 def _own_reading(layer):
-    """source_refusal.own_reading of a memory layer; any other is read as it is."""
-    if provider_key_of(layer) != 'memory':
+    """What the features of ``layer`` are read from (source_refusal.own_reading)."""
+    try:
+        from ..source_refusal import own_reading
+    except ImportError:  # loaded outside the plugin package (unit tests)
         return layer
-    from ..source_refusal import own_reading
     return own_reading(layer)
 
 
@@ -386,7 +387,7 @@ def recover_spatialite_features_from_fids(
             return []
         from qgis.core import QgsFeatureRequest
         request = QgsFeatureRequest().setFilterFids(feature_fids)
-        recovered = list(layer.getFeatures(request))
+        recovered = list(_own_reading(layer).getFeatures(request))
         if recovered:
             logger.debug(f"[Spatialite]   ✓ Recovered {len(recovered)} features using FIDs")
         return recovered
@@ -479,7 +480,7 @@ def resolve_spatialite_features(
             selected_fids = list(source_layer.selectedFeatureIds())
             if selected_fids:
                 request = QgsFeatureRequest().setFilterFids(selected_fids)
-                features = list(source_layer.getFeatures(request))
+                features = list(_own_reading(source_layer).getFeatures(request))
         except Exception as e:
             logger.error(f"[Spatialite] Failed to get selected features: {e}")
 
@@ -540,7 +541,7 @@ def _features_matching(layer, expression: str, source_layer=None, task_parameter
         task_parameters: The task's, holding the source context read on the main thread.
     """
     from qgis.core import QgsExpression
-    from ..source_refusal import SOURCE_CONTEXT_KEY, selection_request, source_selection_refusal
+    from ..source_refusal import SOURCE_CONTEXT_KEY, read_features, selection_request, source_selection_refusal
     expr = QgsExpression(expression)
     if expr.hasParserError():
         logger.error(f"[Spatialite] Source expression does not parse: {expr.parserErrorString()}")
@@ -548,8 +549,7 @@ def _features_matching(layer, expression: str, source_layer=None, task_parameter
     try:
         # the layer's variables: the QGIS text of a native subset may read @variables
         request = selection_request(expr, source_layer or layer, (task_parameters or {}).get(SOURCE_CONTEXT_KEY))
-        read = _own_reading(layer)
-        features = list(read.getFeatures(request))
+        features = list(read_features(layer, request))
     except Exception as e:
         logger.error(f"[Spatialite] Source expression failed: {e}")
         raise source_selection_refusal(name_of(layer), unreadable=True) from e
@@ -972,10 +972,10 @@ except ImportError:  # imported from the repository root (tests)
 
 try:
     from ....filtermate_core.domain.cross_filter import quote_identifier
-    from ....filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from ....filtermate_core.domain.layer_facts import id_of, name_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.cross_filter import quote_identifier
-    from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from filtermate_core.domain.layer_facts import id_of, name_of, source_of
 
 
 def build_spatialite_query(

@@ -64,6 +64,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_state import LayerSnapshot
     from filtermate_core.filter.pk_formatter import is_null_value
     from filtermate_core.domain.layer_kind import LayerKind
+from ..main_thread_reads import worker_source
 from . import cache
 from .gdal_warp import gdal_warp, polygonal_wkt
 from .geometry_tools import (
@@ -358,7 +359,7 @@ class VectorTargetJob(TargetJob):
             # features the previous subset hides, they are tested too.
             self._source = self._unfiltered_source(layer)
         else:
-            self._source = QgsVectorLayerFeatureSource(layer)
+            self._source = worker_source(QgsVectorLayerFeatureSource(layer), layer)
         # 2026-12-07: whether a rectangle filter of the provider compares boxes (BBOX reads the others by bounds).
         self._reads_by_box = reads_rectangles_by_box(layer.providerType())
         self._is_polygon = _is_polygon_layer(layer)
@@ -454,7 +455,7 @@ class VectorTargetJob(TargetJob):
             return None
         unfiltered.setSubsetString('')
         self._unfiltered = unfiltered
-        return QgsVectorLayerFeatureSource(unfiltered)
+        return worker_source(QgsVectorLayerFeatureSource(unfiltered), unfiltered)
 
     @staticmethod
     def _remote_snapshot(layer: QgsVectorLayer, whole_layer: bool):

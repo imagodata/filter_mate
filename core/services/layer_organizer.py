@@ -7,7 +7,7 @@ EPIC-1 Phase 14.3: Extracted from FilterTask._organize_layers_to_filter()
 This service organizes layers to be filtered by provider type, handling:
 - Provider type detection and validation
 - PostgreSQL availability fallback to OGR
-- Layer resolution by name and ID
+- Layer resolution by ID
 - SIP deletion detection
 - Grouping layers by provider type
 
@@ -21,10 +21,10 @@ from typing import Dict, List, Any, Optional, Tuple, Callable
 from dataclasses import dataclass, field
 
 try:
-    from ...filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from ...filtermate_core.domain.layer_facts import name_of, provider_key_of, source_of
     from ...filtermate_core.sql.spatialite.expression_builder import gpkg_geometry_column
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from filtermate_core.domain.layer_facts import name_of, provider_key_of, source_of
     from filtermate_core.sql.spatialite.expression_builder import gpkg_geometry_column
 
 logger = logging.getLogger('FilterMate.Core.Services.LayerOrganizer')
@@ -67,6 +67,15 @@ class LayerOrganizationContext:
     detect_provider_fn: Optional[Callable] = None
     is_valid_layer_fn: Optional[Callable] = None
     is_sip_deleted_fn: Optional[Callable] = None
+
+
+def _worker_layer(layer: Any) -> Any:
+    """infrastructure.utils.layer_facts.worker_layer: a memory layer is not read in the project by the worker."""
+    try:
+        from ...infrastructure.utils.layer_facts import worker_layer
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        return layer
+    return worker_layer(layer)
 
 
 # =============================================================================
@@ -301,7 +310,7 @@ class LayerOrganizer:
 
         # PRIORITY 3: Detect provider from actual layer
         if context.detect_provider_fn and context.is_valid_layer_fn:
-            layer_by_id = context.project.mapLayer(layer_id)
+            layer_by_id = _worker_layer(context.project.mapLayer(layer_id))
             if layer_by_id and context.is_valid_layer_fn(layer_by_id):
                 detected_provider = context.detect_provider_fn(layer_by_id)
                 if detected_provider != provider_type and detected_provider != 'unknown':
@@ -322,29 +331,14 @@ class LayerOrganizer:
         context: LayerOrganizationContext,
         result: OrganizedLayers
     ) -> Optional[Any]:
-        """Resolve layer from project by name or ID."""
+        """Resolve layer from project by ID.
+
+        2026-12-28: no more by name first, then by ID among those found: mapLayersByName() asks every layer of the
+        project its name, in this worker.
+        """
 
         is_valid = context.is_valid_layer_fn or (lambda x: True)
-        is_sip_deleted = context.is_sip_deleted_fn or (lambda x: False)
-
-        # Try to find by name first
-        layers_by_name = context.project.mapLayersByName(layer_name)
-        logger.debug(f"    Found {len(layers_by_name)} layers by name '{layer_name}'")
-
-        for layer in layers_by_name:
-            if is_sip_deleted(layer):
-                logger.debug("    Skipping sip-deleted layer")
-                continue
-            if id_of(layer) == layer_id:
-                if is_valid(layer):
-                    return layer
-                else:
-                    logger.warning(f"    Layer '{layer_name}' found but is_valid_layer=False!")
-                    self._log_qgis(f"⚠️ Layer invalid: {layer_name}", "Warning")
-
-        # Fallback: try by ID only
-        logger.debug("    Layer not found by name, trying by ID...")
-        layer_by_id = context.project.mapLayer(layer_id)
+        layer_by_id = _worker_layer(context.project.mapLayer(layer_id))
 
         if layer_by_id:
             if is_valid(layer_by_id):

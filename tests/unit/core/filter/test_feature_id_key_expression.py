@@ -267,3 +267,16 @@ def test_memory_text_key_is_a_qgis_expression_literal():
     executor = _executor("memory", "Point?crs=EPSG:2154", "memory", ["nom"], primary_key="nom")
     expression = build(executor, [_Feature(1, {"nom": "b\\c"})], is_numeric=False)
     assert expression == '"nom" IN (' + "'b" + "\\" * 2 + "c')"
+
+
+@pytest.mark.parametrize("provider", ["memory", "delimitedtext", "virtual", "ogr"])
+@pytest.mark.parametrize("field, listed", [("computed", True), ("nom", False)])
+def test_a_subset_that_cannot_read_a_virtual_field_has_its_features_listed(provider, field, listed):
+    """2026-12-28: a layer in memory reads its subset on its own fields: a virtual or joined one emptied it."""
+    executor = _executor(provider, "/data/communes", "ogr", ["nom", "computed"])
+    fields = _Fields(["nom", "computed"], computed=("computed",))
+    executor.layer.fields = lambda: fields
+
+    written, _is_field = executor.process_qgis_expression(f'"{field}" = 1')
+
+    assert (written is None) is listed

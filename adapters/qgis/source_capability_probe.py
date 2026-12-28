@@ -318,7 +318,8 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
             request.setLimit(most + 1)
         seen = set()
         verdict: Optional[bool] = True
-        for count, feature in enumerate((layer if whole_layer is None else whole_layer).getFeatures(request), start=1):
+        read = _own_reading(layer) if whole_layer is None else whole_layer
+        for count, feature in enumerate(read.getFeatures(request), start=1):
             if most is not None and count > most:
                 verdict = None
                 break
@@ -355,6 +356,15 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
         _UNIQUE_CACHE.clear()
     _UNIQUE_CACHE[cache_key] = verdict
     return verdict
+
+
+def _own_reading(layer: Any) -> Any:
+    """source_refusal.own_reading: what a worker reads the features of ``layer`` from."""
+    try:
+        from ..backends.source_refusal import own_reading
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        return layer
+    return own_reading(layer)
 
 
 def _without_subset(layer: Any) -> Any:

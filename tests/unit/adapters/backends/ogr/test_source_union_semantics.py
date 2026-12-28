@@ -14,6 +14,7 @@ import importlib.util
 import json
 import re
 import sys
+import threading
 import types
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -1461,7 +1462,12 @@ def test_a_memory_target_is_not_read_where_it_is_edited(qgis, monkeypatch, subse
     layer.provider = shown.provider = "memory"
     monkeypatch.setitem(sys.modules, f"{ROOT}.adapters.backends.source_refusal", types.SimpleNamespace(
         own_reading=lambda given: shown if given is layer else given))
-    found, _ = _apply(qgis, "ST_Intersects", roads=layer, old_subset=old_subset, operator=operator)
+    done = []
+    worker = threading.Thread(target=lambda: done.append(
+        _apply(qgis, "ST_Intersects", roads=layer, old_subset=old_subset, operator=operator)))
+    worker.start()
+    worker.join()
+    (found, _), = done
     assert found == expected and layer.requests == [] and len(shown.requests) == 1
 
 

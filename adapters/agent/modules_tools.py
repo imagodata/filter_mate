@@ -13,12 +13,16 @@ from ...core.modules import choosers
 from ...core.modules.spatial import MAX_EXPRESSION, MODES, SETTING_KEYS, fits as setting_fits, is_display_expression
 from ..modules import rows, runner, store, twins_store
 from ..public_api.panel_options import row_lines, tab_order
+from ..qgis.source_capability_probe import reads_beyond_source
 from . import dashboard_page
 
 logger = logging.getLogger("FilterMate.agent")
 EDITING_REFUSAL = ("The user is rearranging the panels of FilterMate: the custom tabs cannot change until they finish "
                    "editing the layout. Nothing was changed; try again later.")
 NEWER_FORMAT = "This project uses a newer custom tab format."
+# A chart of a joined or virtual field: it is made, and filters nothing (``rows.pick_field_refusal``)
+CHART_BEYOND = ("{field} is a joined or virtual field: a click on this chart selects features, Filter leaves them "
+                "out. A list, a range or a period of the same field does filter.")
 # Where create_widget without module put the widget, for the model to tell the user: the panel open, the one the
 # widgets of this request went to, or a new one.
 WIDGET_PLACE = {"open": "Added to the custom panel open, {title} ({id}).",
@@ -694,6 +698,17 @@ class ModuleTools:
         return bool(field) and same, same and shown
 
     @staticmethod
+    def _chart_beyond(modules, widget_id):
+        """``CHART_BEYOND`` for a chart of a joined or virtual field, else ""."""
+        row = model.find_row(modules, widget_id)[1]
+        if row.get("kind") != "chart" or not row.get("field"):
+            return ""
+        layer = store.layer_of(row)
+        if layer is None or not reads_beyond_source(layer, [row["field"]]):
+            return ""
+        return CHART_BEYOND.format(field=row["field"])
+
+    @staticmethod
     def _suits(row, beside):
         """``(flaw, fit)`` of a widget just made or remade in the panel of the rows ``beside`` it: its field is worth
         none (``widget_note``), or another widget shows it better (``widget_fit``); each "" when there is nothing to
@@ -1043,6 +1058,10 @@ class ModuleTools:
             said.append(UNDER_AGAIN.format(**answer["module"]))
         if said:
             answer["note"] = " ".join(said)
+        if made is not None and name in ("create_widget", "set_widget"):
+            beyond = self._chart_beyond(modules, made)
+            if beyond:
+                answer["note"] = " ".join(filter(None, (answer.get("note"), beyond)))
         if place:
             self.turn["panel"] = module_id  # the next widgets of the request without a panel go there too
             if new_panel:
