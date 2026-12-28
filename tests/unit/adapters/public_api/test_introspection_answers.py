@@ -477,50 +477,74 @@ def test_virtual_and_joined_fields_are_marked_and_no_other(monkeypatch):
     assert [field.get("origin") for field in fields] == [None, "joined", "virtual", None]
 
 
-# --- the links of a layer (28/12/2026): its relations as before, then those the project says without one
+# --- the links of a layer (28/12/2026): its relations, then those the project says without one, and which are followed
 
 
 @pytest.fixture
 def linked(monkeypatch):
-    """Plots of a town (a relation of the project), named by a street in their form, joined to their owners."""
+    """Plots of a town (a relation of the project) and of a county (a key of the database), named by a street in their
+    form, joined to their owners."""
     from collections import namedtuple
     Link = namedtuple("Link", "parent parent_field child child_field")
     layers = {name: types.SimpleNamespace(id=lambda name=name: name, name=name.title)
-              for name in ("towns", "plots", "streets", "owners")}
-    relation = types.SimpleNamespace(name=lambda: "of_town", fieldPairs=lambda: {"town": "code"},
+              for name in ("towns", "plots", "streets", "owners", "counties")}
+    pairs, remote = {"town": "code"}, set()
+    relation = types.SimpleNamespace(name=lambda: "of_town", fieldPairs=lambda: pairs,
                                      referencedLayer=lambda: layers["towns"], referencingLayer=lambda: layers["plots"])
     manager = types.SimpleNamespace(
         referencingRelations=lambda layer: [relation] if layer is layers["plots"] else [],
         referencedRelations=lambda layer: [relation] if layer is layers["towns"] else [])
     project = types.SimpleNamespace(relationManager=lambda: manager, mapLayer=layers.get)
     monkeypatch.setattr(sys.modules["qgis.core"], "QgsProject", types.SimpleNamespace(instance=lambda: project))
-    said = {Link("towns", "code", "plots", "town"): "relation", Link("streets", "id", "plots", "street"): "form",
-            Link("plots", "owner", "owners", "id"): "join"}
+    monkeypatch.setattr(introspection, "_is_web_service", lambda layer: layer.id() in remote)
+    said = {Link("towns", "code", "plots", "town"): "relation", Link("counties", "id", "plots", "county"): "database",
+            Link("streets", "id", "plots", "street"): "form", Link("plots", "owner", "owners", "id"): "join"}
     package = types.ModuleType(_PKG + ".adapters.modules")
-    package.links = types.SimpleNamespace(RELATION="relation", around=lambda layer, _project: {
+    package.links = types.SimpleNamespace(RELATION="relation", FOLLOWED=("relation", "database"), around=lambda layer, _p: {
         link: origin for link, origin in said.items() if layer.id() in (link.parent, link.child)})
     monkeypatch.setitem(sys.modules, _PKG + ".adapters.modules", package)
-    return types.SimpleNamespace(layers=layers, said=said, links=package.links, Link=Link)
+    return types.SimpleNamespace(layers=layers, said=said, links=package.links, Link=Link, pairs=pairs, remote=remote)
 
 
 OF_TOWN = {"name": "of_town", "role": "child", "layer": "Towns", "fields": [{"field": "town", "other_field": "code"}]}
 
 
-def test_a_layer_says_its_relations_as_before_then_its_other_links_and_what_says_them(linked):
+def _said(role, layer, field, other, origin, followed):
+    return {"role": role, "layer": layer, "fields": [{"field": field, "other_field": other}], "origin": origin,
+            "followed": followed}
+
+
+def test_a_layer_says_its_relations_then_its_other_links_what_says_them_and_which_the_panels_follow(linked):
     assert introspection._relations(linked.layers["plots"]) == [
-        OF_TOWN,  # once, and not a key more
-        {"role": "child", "layer": "Streets", "fields": [{"field": "street", "other_field": "id"}], "origin": "form"},
-        {"role": "parent", "layer": "Owners", "fields": [{"field": "owner", "other_field": "id"}], "origin": "join"}]
-    assert introspection._relations(linked.layers["owners"]) == [
-        {"role": "child", "layer": "Plots", "fields": [{"field": "id", "other_field": "owner"}], "origin": "join"}]
+        {**OF_TOWN, "followed": True},  # once
+        _said("child", "Counties", "county", "id", "database", True),
+        _said("child", "Streets", "street", "id", "form", False),
+        _said("parent", "Owners", "owner", "id", "join", False)]
+    assert introspection._relations(linked.layers["owners"]) == [_said("child", "Plots", "id", "owner", "join", False)]
     assert introspection._relations(linked.layers["towns"]) == [
-        {"name": "of_town", "role": "parent", "layer": "Plots", "fields": [{"field": "code", "other_field": "town"}]}]
+        {"name": "of_town", "role": "parent", "layer": "Plots", "fields": [{"field": "code", "other_field": "town"}],
+         "followed": True}]
+
+
+def test_a_relation_no_panel_follows_says_so(linked):
+    """Of two fields, or made for a polymorphic one, it is none of the links read; and a widget takes no web service."""
+    linked.pairs["dep"] = "dep"
+    assert introspection._relations(linked.layers["plots"])[0]["followed"] is False
+    del linked.pairs["dep"]
+    linked.remote.add("towns")
+    rows = introspection._relations(linked.layers["plots"])
+    assert [row["followed"] for row in rows] == [False, True, False, False]
+    linked.remote.add("plots")
+    assert not any(row["followed"] for row in introspection._relations(linked.layers["plots"]))
+    linked.remote.clear()
+    del linked.said[linked.Link("towns", "code", "plots", "town")]
+    assert introspection._relations(linked.layers["plots"])[0] == {**OF_TOWN, "followed": False}
 
 
 def test_the_links_of_a_layer_are_twenty_at_most_its_relations_first(linked):
     linked.said.update({linked.Link("streets", f"f{number}", "plots", "street"): "form" for number in range(40)})
     rows = introspection._relations(linked.layers["plots"])
-    assert len(rows) == introspection.MAX_RELATIONS == 20 and rows[0] == OF_TOWN
+    assert len(rows) == introspection.MAX_RELATIONS == 20 and rows[0] == {**OF_TOWN, "followed": True}
 
 
 def test_links_that_cannot_be_read_leave_the_relations_as_before(linked, monkeypatch):

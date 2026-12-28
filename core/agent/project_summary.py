@@ -27,7 +27,11 @@ CUSTOM_ORDER_HEADER = ("Layers in the order of the layer tree (the user set anot
                        "Order panel: the tree does not say what covers what):")
 MAX_ORDER_NAMES = 15  # layers named when the order changed
 MAX_STYLE_CHARS = 70  # of the style of one layer: its renderer, a colour, its labels
-LINKS_HEADER = "Links between the layers, followed by the panels (parent.field ← child.field, what says it):"
+LINKS_HEADER = ("Links between the layers (parent.field ← child.field, what says it). The panels follow a relation or a "
+                "database key, but none with a web service")
+# Said after it when a form or a join is all that says one of them (adapters/modules/links.py ``told``)
+LIKELY = ("; a form or a join only says a likely link, its values not checked here: the + button of the dock and the map "
+          "of the relations offer it when they match, and the panels follow it once the user adds it")
 MAX_LINKS = 12
 # Token diet, lot 3: a request after the first sends what changed only, or this line.
 UNCHANGED = "Project unchanged since the last request."
@@ -105,7 +109,8 @@ def _link_lines(state: Mapping[str, Any]) -> List[str]:
              for parent, field, child, key, origin in links[:MAX_LINKS]]
     if len(links) > MAX_LINKS:
         lines.append(f"- and {len(links) - MAX_LINKS} more links")
-    return [LINKS_HEADER, *lines] if lines else []
+    likely = any(origin in ("form", "join") for *_ends, origin in links[:MAX_LINKS])
+    return [LINKS_HEADER + (LIKELY if likely else "") + ":", *lines] if lines else []
 
 
 def _layer_line(row: Mapping[str, Any], project_crs: str) -> str:
@@ -138,7 +143,7 @@ def project_state(layers: Iterable[Mapping[str, Any]], selections: Iterable[Mapp
 
     ``previous``: the state before. A reading of the fields of the active layer that failed once (no field at all)
     keeps the fields of ``previous`` when the active layer is the same: the model was told them already. So do the
-    links between the layers when they were not read (None)."""
+    links between the layers when they were not read (None), but for those of a layer that went."""
     view = view or {}
     layers = list(layers)
     rows: Dict[str, Dict[str, Any]] = {}
@@ -159,7 +164,7 @@ def project_state(layers: Iterable[Mapping[str, Any]], selections: Iterable[Mapp
         state["active_field_names"] = previous.get("active_field_names", frozenset())
     links = view.get("links", ())
     if links is None:
-        state["links"] = (previous or {}).get("links", ())
+        state["links"] = tuple(link for link in (previous or {}).get("links", ()) if link[0] in rows and link[2] in rows)
     else:  # by the ids of the layers: a new name is a change of the layer, not of its links
         state["links"] = tuple((link["parent"], link["parent_field"], link["child"], link["child_field"],
                                 link["origin"]) for link in links)
@@ -357,7 +362,8 @@ def project_update(layers: Iterable[Mapping[str, Any]], selections: Iterable[Map
             current = current[:MAX_LAYERS] + [f"- and {len(current) - MAX_LAYERS} more changed layers (read the layers)"]
         if state["drawn"] != before.get("drawn", ""):
             current.append(state["drawn"] or "Objects drawn in the dock: none")
-        if set(state["links"]) != set(before.get("links", ())):
+        # Those it names: one more or one less past them would send the same lines again
+        if set(state["links"][:MAX_LINKS]) != set(before.get("links", ())[:MAX_LINKS]):
             current.extend(_link_lines(state) or ["Links between the layers: none"])
     if not changes and not current:
         return UNCHANGED

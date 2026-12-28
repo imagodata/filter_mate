@@ -4,7 +4,7 @@ import json
 import pytest
 
 from core.agent.project_summary import (
-    CHANGES_HEADER, CUSTOM_ORDER_HEADER, HEADER, LAYERS_HEADER, LINKS_HEADER, MAX_LAYERS, MAX_LINKS, NOW_HEADER, UNCHANGED,
+    CHANGES_HEADER, CUSTOM_ORDER_HEADER, HEADER, LAYERS_HEADER, LIKELY, LINKS_HEADER, MAX_LAYERS, MAX_LINKS, NOW_HEADER, UNCHANGED,
     project_changes, project_state, project_summary, project_update)
 from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
@@ -352,17 +352,27 @@ OF_TOWN, OF_OWNER = ("t", "code", "p", "town", "form"), ("t", "id", "p", "owner"
 def test_the_links_between_the_layers_come_after_them_by_their_names():
     """28/12/2026: the agent knew the layers, not what links them, before a call of describe_layer for each."""
     lines = project_summary(TOWNS, view=_linked(OF_TOWN, OF_OWNER)).splitlines()
-    assert lines == [HEADER, LAYERS_HEADER, "- Plots (layer)", "- Towns (layer)", LINKS_HEADER,
+    assert lines == [HEADER, LAYERS_HEADER, "- Plots (layer)", "- Towns (layer)", LINKS_HEADER + LIKELY + ":",
                      "- Towns.code ← Plots.town (form)", "- Towns.id ← Plots.owner (relation)", "Selected: nothing"]
     # Not a character more without a link, or when they were not read
     assert project_summary(TOWNS, view={"links": []}) == project_summary(TOWNS, view={"links": None}) == project_summary(
         TOWNS)
 
 
+@pytest.mark.parametrize("origin, likely", [("relation", False), ("database", False), ("form", True), ("join", True)])
+def test_what_the_panels_do_not_follow_is_said_with_a_form_or_a_join_only(origin, likely):
+    """Review of 28/12/2026, n° 13: « followed by the panels » was said of every link."""
+    text = project_summary(TOWNS, view=_linked((*OF_OWNER[:4], origin)))
+    assert LINKS_HEADER + (LIKELY if likely else "") + ":\n" in text
+    assert "follow a relation or a database key" in LINKS_HEADER and "web service" in LINKS_HEADER
+    assert "values not checked" in LIKELY and "once the user adds it" in LIKELY
+
+
 def test_the_links_are_twelve_at_most_and_their_names_are_cut():
-    many = [("t", f"key{number}" + "x" * 200, "p", "town", "form") for number in range(MAX_LINKS + 3)]
+    many = [("t", f"key{number}" + "x" * 200, "p", "town", "relation") for number in range(MAX_LINKS + 2)]
+    many.append(("t", "id", "p", "owner", "form"))  # not listed: what it is worth is not said
     lines = project_summary([TOWNS[0], dict(TOWNS[1], name="T" * 300)], view=_linked(*many)).splitlines()
-    first = lines.index(LINKS_HEADER) + 1
+    first = lines.index(LINKS_HEADER + ":") + 1
     assert MAX_LINKS == 12 and lines[first + MAX_LINKS] == "- and 3 more links"
     assert all(line.startswith("- TTT") and len(line) < 160 for line in lines[first:first + MAX_LINKS])
 
@@ -372,12 +382,23 @@ def test_the_links_are_sent_again_only_when_they_change():
     assert project_update(TOWNS, [], _linked(OF_TOWN, OF_OWNER), before=seen) == UNCHANGED
     assert project_update(TOWNS, [], _linked(OF_OWNER, OF_TOWN), before=seen) == UNCHANGED
     assert project_update(TOWNS, [], _linked(OF_TOWN), before=seen).splitlines() == [
-        CHANGES_HEADER, NOW_HEADER, LINKS_HEADER, "- Towns.code ← Plots.town (form)"]
+        CHANGES_HEADER, NOW_HEADER, LINKS_HEADER + LIKELY + ":", "- Towns.code ← Plots.town (form)"]
     assert project_update(TOWNS, [], _linked(), before=seen).splitlines()[-1] == "Links between the layers: none"
     renamed = [TOWNS[0], dict(TOWNS[1], name="Communes")]  # the line of the layer says it
     assert LINKS_HEADER not in project_update(renamed, [], _linked(OF_TOWN, OF_OWNER), before=seen)
     first = project_state(TOWNS, [], _linked())
     assert "- Towns.id ← Plots.owner (relation)" in project_update(TOWNS, [], _linked(OF_OWNER), before=first)
+    added = (*OF_TOWN[:4], "relation")  # the user added the one its form says: the panels follow it now
+    assert project_update(TOWNS, [], _linked(added, OF_OWNER), before=seen).splitlines()[2:4] == [
+        LINKS_HEADER + ":", "- Towns.code ← Plots.town (relation)"]
+
+
+def test_a_link_past_the_twelve_listed_sends_none_of_them_again():
+    """Review of 28/12/2026, n° 13: the thirteenth went, and the same twelve lines were sent."""
+    many = [("t", f"key{number}", "p", "town", "relation") for number in range(20)]
+    seen = project_state(TOWNS, [], _linked(*many))
+    assert project_update(TOWNS, [], _linked(*many[:19]), before=seen) == UNCHANGED
+    assert project_update(TOWNS, [], _linked(*many[1:]), before=seen).count("← Plots.town (relation)") == MAX_LINKS
 
 
 def test_links_not_read_once_are_those_told_before():
@@ -385,6 +406,9 @@ def test_links_not_read_once_are_those_told_before():
     assert project_update(TOWNS, [], {"links": None}, before=seen) == UNCHANGED
     kept = project_state(TOWNS, [], {"links": None}, previous=seen)  # the answer ended on such a reading
     assert project_update(TOWNS, [], _linked(OF_TOWN), before=kept) == UNCHANGED
+    # But for those of a layer that went: its line would have been its id
+    text = project_summary(TOWNS[:1], view={"links": None}, before=seen)
+    assert "←" not in text and "Links between" not in text
 
 
 def test_the_units_of_a_project_in_feet_are_said_and_so_is_a_change_of_them():

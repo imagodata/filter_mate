@@ -4588,13 +4588,14 @@ class AgentChatController(QObject):
 
     @staticmethod
     def _layer_links(rows) -> Optional[list]:
-        """The links between the layers of ``rows`` (those the state lists), with what says each, as the panels follow
-        them (adapters/modules/links.py): no value of a layer is read. None when they cannot be read."""
+        """The links between the layers of ``rows`` (those the state lists), with what says each: those the panels follow
+        and those only a form or a join says (adapters/modules/links.py ``told``). No value of a layer is read, no
+        database asked. None when they cannot be read."""
         try:
             from ...adapters.modules import links
             project = QgsProject.instance()
             layers = [project.mapLayer(row["layer_id"]) for row in rows if row["layer_kind"] == LayerKind.VECTOR.value]
-            found = links.origins([layer for layer in layers if layer is not None], project)
+            found = links.told([layer for layer in layers if layer is not None], project)
             return [dict(link._asdict(), origin=origin) for link, origin in found.items()]
         except Exception:
             logger.debug("Agent: links between the layers not read", exc_info=True)

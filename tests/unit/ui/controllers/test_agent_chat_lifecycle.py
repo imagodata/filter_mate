@@ -1450,7 +1450,8 @@ def test_the_summary_does_not_count_a_web_service(ctrl_module, controller, monke
 
 
 def test_the_state_of_a_request_holds_the_links_between_the_layers_it_lists(ctrl_module, controller, monkeypatch):
-    """28/12/2026: read as the panels follow them, between the vector layers the state names, and no others."""
+    """28/12/2026: those followed and those only said (``told``, which asks no database), between the vector layers the
+    state names, and no others."""
     from collections import namedtuple
     Link = namedtuple("Link", "parent parent_field child child_field")
     rows = [{"layer_id": f"l{number}", "name": f"L{number}", "layer_kind": "raster" if number == 1 else "vector"}
@@ -1458,7 +1459,7 @@ def test_the_state_of_a_request_holds_the_links_between_the_layers_it_lists(ctrl
     FakeQgsProject.project.layers = {row["layer_id"]: row["layer_id"] for row in rows if row["layer_id"] != "l2"}
     asked = []
     _module(monkeypatch, ".adapters.modules")
-    _module(monkeypatch, ".adapters.modules.links", origins=lambda layers, project: asked.append(layers) or {
+    _module(monkeypatch, ".adapters.modules.links", told=lambda layers, project: asked.append(layers) or {
         Link("l0", "code", "l3", "town"): "form"})
     monkeypatch.setattr(controller, "_layer_rows", lambda: rows)
     monkeypatch.setattr(ctrl_module, "asdict", lambda _view: {"selections": []})
@@ -1469,7 +1470,7 @@ def test_the_state_of_a_request_holds_the_links_between_the_layers_it_lists(ctrl
 
     def failing(_layers, _project):
         raise RuntimeError("wrapped C/C++ object of type QgsVectorLayer has been deleted")
-    _module(monkeypatch, ".adapters.modules.links", origins=failing)
+    _module(monkeypatch, ".adapters.modules.links", told=failing)
     assert controller._read_project()[2]["links"] is None  # the request goes without them
 
 

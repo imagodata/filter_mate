@@ -360,43 +360,47 @@ def _joins(layer) -> List[Dict[str, Any]]:
 
 def _relations(layer) -> List[Dict[str, Any]]:
     """The relations of the project this layer takes part in, as the child (it holds the key) or the parent; then its
-    other links the panels follow, with the ``origin`` that says each (``adapters/modules/links.py``)."""
+    other links, with the ``origin`` that says each (``adapters/modules/links.py`` ``told``): a foreign key of its
+    ``database``, the ``form`` of a field, a ``join``. ``followed``: whether the panels follow it by themselves; one a
+    form or a join says is only offered to the user."""
     from qgis.core import QgsProject
-    manager = _safe(QgsProject.instance().relationManager)
+    project = QgsProject.instance()
+    manager = _safe(project.relationManager)
     if manager is None:
         return []
+    try:
+        from ..modules import links
+        told = links.around(layer, project)
+    except Exception:  # nosec B110 - links not read leave the relations as they are
+        told = None
+
+    def row(role, other, pairs, **said):
+        return {**said, 'role': role, 'layer': other.name() if other is not None else '',
+                'fields': [{'field': child if role == 'child' else parent,
+                            'other_field': parent if role == 'child' else child} for child, parent in pairs.items()]}
+
+    def followed(other):
+        return not _is_web_service(layer) and not _is_web_service(other)  # a widget takes no web service
     relations: List[Dict[str, Any]] = []
     for role, getter, other_layer in (('child', manager.referencingRelations, 'referencedLayer'),
                                       ('parent', manager.referencedRelations, 'referencingLayer')):
         for relation in _safe(lambda: getter(layer), []) or []:
             pairs = _safe(relation.fieldPairs, {}) or {}  # {field of the child: field of the parent}
             other = _safe(getattr(relation, other_layer))
-            relations.append({
-                'name': _safe(relation.name, '') or '', 'role': role, 'layer': other.name() if other is not None else '',
-                'fields': [{'field': child if role == 'child' else parent,
-                            'other_field': parent if role == 'child' else child} for child, parent in pairs.items()]})
-    return (relations + _other_links(layer))[:MAX_RELATIONS]
-
-
-def _other_links(layer) -> List[Dict[str, Any]]:
-    """The links of ``layer`` no relation of the project declares, as ``_relations`` gives them: a foreign key of its
-    ``database``, the ``form`` of a field, a ``join``. [] when they cannot be read."""
-    from qgis.core import QgsProject
-    try:
-        from ..modules import links
-        project = QgsProject.instance()
-        rows = []
-        for link, origin in links.around(layer, project).items():
-            if origin == links.RELATION:
-                continue
-            role, other, field, other_field = (
-                ('child', link.parent, link.child_field, link.parent_field) if link.child == layer.id()
-                else ('parent', link.child, link.parent_field, link.child_field))
-            rows.append({'role': role, 'layer': project.mapLayer(other).name(),
-                         'fields': [{'field': field, 'other_field': other_field}], 'origin': origin})
-        return rows
-    except Exception:  # nosec B110 - a link not read leaves the relations as they are
-        return []
+            relations.append(row(role, other, pairs, name=_safe(relation.name, '') or ''))
+            if told is not None and other is not None:
+                # ``told`` has no relation of several fields, nor a polymorphic one: no panel follows them
+                ends = [(other.id(), parent, layer.id(), child) if role == 'child' else (
+                    layer.id(), parent, other.id(), child) for child, parent in pairs.items()]
+                relations[-1]['followed'] = (len(ends) == 1 and told.get(ends[0]) == links.RELATION
+                                             and followed(other))
+    for link, origin in (told or {}).items():
+        if origin != links.RELATION:
+            role, other = ('child', link.parent) if link.child == layer.id() else ('parent', link.child)
+            other = project.mapLayer(other)
+            relations.append({**row(role, other, {link.child_field: link.parent_field}), 'origin': origin,
+                              'followed': origin in links.FOLLOWED and followed(other)})
+    return relations[:MAX_RELATIONS]
 
 
 # OGR files whose filter is run by SQLite rather than by the OGR SQL engine.
