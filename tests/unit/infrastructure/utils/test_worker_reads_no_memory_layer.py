@@ -86,22 +86,25 @@ class Feature:
 
 
 class Layer(Noted):
-    """A layer of the project: ``hidden`` are the ids its subset hides, ``unsaved`` what its edits add."""
+    """A layer of the project: ``hidden`` are the ids its subset hides, ``unsaved`` what its edits add. The query of a
+    virtual layer, or the subset, reads the layer named ``looks_into``."""
 
     def __init__(self, project, layer_id, provider="memory", pop=(10, 20, 30), hidden=(), unsaved=(), selected=(),
-                 calculated=None, joined=None, indexed=False):
+                 calculated=None, joined=None, indexed=False, looks_into=None):
         self.stored = [Feature(number, id=number, pop=value) for number, value in enumerate(pop, start=1)]
         self.unsaved = [Feature(number, id=None, pop=40) for number in unsaved]
         self.hidden, self.selected = set(hidden), set(selected)
-        self.calculated, self.joined = calculated or {}, joined
+        self.calculated, self.joined, self.looks_into = calculated or {}, joined, looks_into
         fields = Fields([Field("id", PROVIDER), Field("pop", PROVIDER)])
         fields += [Field("of_the_join", JOIN)] if joined is not None else []
         fields += [Field(name, EXPRESSION) for name in self.calculated]
         subset = '"id" NOT IN ({})'.format(", ".join(map(str, sorted(hidden)))) if hidden else ""
+        if looks_into and provider == "memory":
+            subset, self.hidden = f"\"pop\" > aggregate('{looks_into}')", {0}  # no feature has this id
         self.data = Noted(f"provider of {layer_id}", project.calls, {
             "dataSourceUri": "Point?crs=EPSG:2154", "storageType": "Memory storage", "hasSpatialIndex": 2 if indexed else 1,
             "fields": Fields(fields[:2]), "blockSignals": False, "setSubsetString": self._show,
-            "handlePostCloneOperations": lambda _source: None})
+            "handlePostCloneOperations": lambda _source: None, "featureSource": lambda: Source(self), "featureCount": len(pop)})
         super().__init__(layer_id, project.calls, {
             "id": layer_id, "name": layer_id, "providerType": provider, "source": f"Point?crs=EPSG:2154&uid={layer_id}",
             "isValid": True, "crs": "EPSG:2154", "isSpatial": True, "geometryType": 0, "wkbType": 1, "isEditable": bool(unsaved),
@@ -113,7 +116,8 @@ class Layer(Noted):
             "featureCount": lambda: len(self.shown()), "selectedFeatureCount": len(self.selected),
             "selectedFeatureIds": sorted(self.selected), "getFeatures": self._features,
             "selectedFeatures": lambda: [feature for feature in self.shown() if feature.id() in self.selected],
-            "exportNamedStyle": lambda document: document.append("the style"), "metadata": "the metadata"})
+            "exportNamedStyle": lambda document: document.append("the style"), "metadata": "the metadata",
+            "isModified": bool(unsaved)})
         project.layers.append(self)
 
     def thread(self):
@@ -159,11 +163,13 @@ class Source:
 
     def __init__(self, layer):
         layer.note("a source of features")
-        self.features, self.calculated = layer.shown(), layer.calculated
+        self.features, self.calculated, self.looks_into = layer.shown(), layer.calculated, layer.looks_into
         self.joined = Source(layer.joined) if layer.joined is not None else None
         self.evaluated = False
 
     def getFeatures(self, request=None):  # noqa: N802 - QGIS name
+        if self.looks_into:
+            PROJECT.named(self.looks_into).note("read by QGIS for a query or a subset")
         wanted = request.columns if request is not None else None
         calculated = {name: Expression(text) for name, text in self.calculated.items() if wanted is None or name in wanted}
         if calculated:
@@ -280,6 +286,15 @@ class Request:
     def expressionContext(self):  # noqa: N802 - QGIS name
         return Context()
 
+    def setFeedback(self, _feedback):  # noqa: N802 - QGIS name
+        pass
+
+    setTimeout = setExpressionContext = setFeedback  # noqa: N815 - QGIS names
+
+    def setFilterExpression(self, text):  # noqa: N802 - QGIS name
+        self.expression = Expression(text)
+        return self
+
 
 class NewLayer:
     """``QgsVectorLayer(...)``: a layer that lives in the thread that makes it."""
@@ -289,11 +304,24 @@ class NewLayer:
     def __init__(self, source, name, provider, *_options):
         self.made = (source, name, provider)
         self.on_main, self.features, self.style, self._metadata, self._crs = on_main(), [], None, None, None
-        self._fields = Fields()
+        self._fields, self.not_saved = Fields(), None
 
     def dataProvider(self):  # noqa: N802 - QGIS name
-        return types.SimpleNamespace(fields=lambda: self._fields, addAttributes=self._fields.extend,
-                                     addFeatures=self.features.extend, handlePostCloneOperations=self._handed_over)
+        return types.SimpleNamespace(
+            fields=lambda: self._fields, addAttributes=self._fields.extend, addFeatures=self._saved,
+            featureCount=lambda: len(self.features), lastError=lambda: "String of length 8 exceeds maximum field length (4)",
+            handlePostCloneOperations=self._handed_over)
+
+    def _saved(self, features):  # those before the first value its field refuses, as the memory provider does
+        refused = [index for index, feature in enumerate(features) if feature["pop"] == "too long"]
+        self.features.extend(features[:refused[0]] if refused else features)
+        return not refused, features
+
+    def startEditing(self):  # noqa: N802 - QGIS name
+        self.not_saved = []
+
+    def addFeatures(self, features):  # noqa: N802 - QGIS name
+        self.not_saved.extend(features)
 
     def _handed_over(self, provider):  # by the provider of the project, which is asked for its features
         provider.note("asked for its features")
@@ -322,6 +350,24 @@ class NewLayer:
         self._metadata = metadata
 
 
+class Task:
+    """QgsTask."""
+
+    Flag = types.SimpleNamespace(CanCancel=1)
+    canceled = False
+
+    def __init__(self, *_arguments):
+        pass
+
+    def isCanceled(self):  # noqa: N802 - QGIS name
+        return self.canceled
+
+    def setProgress(self, _progress):  # noqa: N802 - QGIS name
+        pass
+
+    setDependentLayers = setProgress  # noqa: N815 - QGIS name
+
+
 def _module(name, **content):
     module = types.ModuleType(name)
     module.__dict__.update(content)
@@ -336,16 +382,17 @@ def plugin(monkeypatch):
     core = _module(
         "qgis.core", QgsProject=types.SimpleNamespace(instance=lambda: PROJECT), QgsVectorLayer=NewLayer,
         QgsVectorLayerFeatureSource=Source, QgsVectorLayerSelectedFeatureSource=SelectedSource, QgsExpression=Expression,
-        QgsExpressionContext=Context, QgsFeatureRequest=Request, QgsTask=type("QgsTask", (), {}), QgsFeedback=object,
+        QgsExpressionContext=Context, QgsFeatureRequest=Request, QgsTask=Task, QgsFeedback=object, QgsApplication=None, QgsFeature=Feature,
         QgsWkbTypes=types.SimpleNamespace(displayString=lambda _wkb: "Point"), QgsField=Field,
         QgsExpressionContextUtils=types.SimpleNamespace(globalProjectLayerScopes=lambda layer: layer.id()))
     qtcore = _module("qgis.PyQt.QtCore", QThread=types.SimpleNamespace(
         currentThread=lambda: "main thread" if on_main() else "worker"), QVariant=types.SimpleNamespace(String=10),
-        QCoreApplication=types.SimpleNamespace(translate=lambda _context, text: text))
+        QCoreApplication=types.SimpleNamespace(translate=lambda _context, text: text), QObject=object,
+        pyqtSignal=lambda *_types: types.SimpleNamespace(emit=lambda *_values: None))
     for module in (core, qtcore, _module("qgis.PyQt.QtXml", QDomDocument=lambda _name: [])):
         monkeypatch.setitem(sys.modules, module.__name__, module)
     for path in ("", "infrastructure", "infrastructure/utils", "adapters", "adapters/backends", "adapters/qgis", "core",
-                 "core/services", "core/export"):
+                 "core/services", "core/export", "core/tasks"):
         package = _module(".".join([_PKG] + path.split("/")) if path else _PKG)
         package.__path__ = [str(ROOT / path)]
         monkeypatch.setitem(sys.modules, package.__name__, package)
@@ -574,6 +621,148 @@ def test_an_export_writes_a_layer_of_its_own(plugin):
         [1, 3], ["the style"], "the metadata", "EPSG:2154")
     assert layer.dataProvider().fields().names() == ["id", "pop"]
     assert PROJECT.calls == [("shops", "exportNamedStyle", True), ("shops", "metadata", True)] and task is not None
+
+
+def test_a_value_its_field_refuses_loses_no_feature(plugin):
+    """An edit not saved: QGIS adds the features before it, and stops there without a word."""
+    shops = Layer(PROJECT, "shops", unsaved=[-1])
+    shops.stored[1].values["pop"] = "too long"
+    task = plugin.facts.capture_layer_facts(read=["shops"])
+    layer = in_worker(plugin, lambda: plugin.refusal.own_layer(shops))
+    assert (_ids(layer.features), _ids(layer.not_saved)) == ([1], [2, 3, -1])  # read all the same, as they were
+    with pytest.raises(ValueError, match=r"shops: String of length 8 exceeds maximum field length \(4\)"):
+        in_worker(plugin, lambda: plugin.facts.layer_to_export(shops))
+    exporter = importlib.import_module(f"{_PKG}.core.export.layer_exporter")
+    result = in_worker(plugin, lambda: exporter.LayerExporter(PROJECT).export_single_layer(
+        "shops", "/nowhere/shops.geojson", None, "GeoJSON", None, False))
+    assert (result.success, result.error_message) == (False, "shops: String of length 8 exceeds maximum field length (4)")
+    assert task is not None
+
+
+def test_the_style_of_an_export_is_written_by_the_layer_of_the_project(plugin):
+    """It holds the relations of the project, that a layer made for the export has not."""
+    shops, zones = Layer(PROJECT, "shops"), Layer(PROJECT, "zones", provider="ogr")
+    exporter = importlib.import_module(f"{_PKG}.core.export.layer_exporter")
+    task = plugin.facts.capture_layer_facts(read=["shops", "zones"])
+    given = []
+
+    def write(layers):
+        given.append((layers, on_main()))
+        return True
+
+    def work(*names):
+        return exporter.write_styles(write, [exporter.find_export_layer(
+            PROJECT, {"layer_id": name, "layer_name": name}, None) for name in names])
+    assert in_worker(plugin, lambda: work("shops", "zones")) is in_worker(plugin, lambda: work("zones")) is True
+    assert given == [([shops, zones], True), ([zones], False)]  # that of a file alone is written by the worker, as before
+    assert exporter.write_styles(write, [shops]) and given[-1] == ([shops], True) and task is not None
+
+
+def test_an_export_without_the_main_thread_has_its_data_and_no_style(plugin, monkeypatch):
+    shops = Layer(PROJECT, "shops")
+    exporter = importlib.import_module(f"{_PKG}.core.export.layer_exporter")
+    task = plugin.facts.capture_layer_facts(read=["shops"])
+    monkeypatch.setattr(plugin.facts, "MAIN_THREAD_SECONDS", 2, raising=False)
+    assert in_worker(plugin, lambda: exporter.write_styles(
+        pytest.fail, [plugin.refusal.own_reading(shops)]), served=False) is False and task is not None
+
+
+# --- the tasks that read one layer: the dock, a custom selection, a cross filter, the registration ------------------------
+
+LOOKING = {"the query of a virtual layer": "virtual", "the subset of a memory layer": "memory"}
+
+
+def _run(plugin, task, canceled=False):
+    """``task.run()`` in a worker."""
+    task.canceled = canceled
+    PROJECT.calls.clear()
+    return in_worker(plugin, task.run)
+
+
+def _read_for(plugin, name, features):
+    """The features, and that ``name`` was read for them on the main thread alone."""
+    assert ("towns", "read by QGIS for a query or a subset", True) in PROJECT.calls
+    assert PROJECT.calls_of_the_worker() == []
+    return _ids(features)
+
+
+@pytest.mark.parametrize("provider", LOOKING.values(), ids=LOOKING)
+def test_a_read_of_the_dock_looks_into_a_memory_layer_on_the_main_thread(plugin, provider):
+    """The reads of the dock, the zoom on the filtered layers and the numbers beside the layers to filter."""
+    Layer(PROJECT, "towns")
+    shown = Layer(PROJECT, "shown", provider=provider, looks_into="towns")
+    reads = importlib.import_module(f"{_PKG}.adapters.qgis.async_query")
+    task = reads.SnapshotQueryTask("read", shown, lambda read: list(read.features(Request())), None)
+    assert _run(plugin, task) is True and _read_for(plugin, "towns", task.result) == [1, 2, 3]
+    source = reads._worker_source(shown)
+    other = reads.SnapshotQueryTask("read", Layer(PROJECT, "plain"), lambda read: list(read.features(Request(), source)), None)
+    assert _run(plugin, other) is True and _read_for(plugin, "towns", other.result) == [1, 2, 3]
+
+
+@pytest.mark.parametrize("provider", ["memory", "ogr", "virtual"])
+def test_a_layer_that_looks_into_none_is_read_by_the_worker(plugin, provider):
+    """Its own features were taken with the source: the main thread has nothing to do."""
+    if provider != "virtual":
+        Layer(PROJECT, "towns")
+    shown = Layer(PROJECT, "shown", provider=provider, hidden=[2])  # without a memory layer, a virtual one reads files
+    reads = importlib.import_module(f"{_PKG}.adapters.qgis.async_query")
+    task = reads.SnapshotQueryTask("read", shown, lambda read: list(read.features(Request())), None)
+    assert _run(plugin, task) is True and _ids(task.result) == [1, 3] and PROJECT.calls == []
+
+
+@pytest.mark.parametrize("provider", LOOKING.values(), ids=LOOKING)
+def test_a_custom_selection_looks_into_a_memory_layer_on_the_main_thread(plugin, provider, monkeypatch):
+    Layer(PROJECT, "towns")
+    shown = Layer(PROJECT, "shown", provider=provider, looks_into="towns")
+    logging = _module(f"{_PKG}.infrastructure.logging", get_logger=lambda _name: types.SimpleNamespace(
+        info=print, debug=print, warning=print, error=print))
+    monkeypatch.setitem(sys.modules, logging.__name__, logging)
+    monkeypatch.setattr(importlib.import_module(f"{_PKG}.adapters.qgis.async_query"), "worker_expression_context",
+                        lambda _layer, _text: Context())
+    module = importlib.import_module(f"{_PKG}.core.tasks.expression_evaluation_task")
+    task = module.ExpressionEvaluationTask("selection", shown, '"pop" > 15')
+    assert _run(plugin, task) is True and _read_for(plugin, "towns", task.result_features) == [2, 3]
+
+
+def test_a_read_that_is_canceled_does_not_wait_for_the_main_thread(plugin):
+    Layer(PROJECT, "towns")
+    reads = importlib.import_module(f"{_PKG}.adapters.qgis.async_query")
+    source = reads._worker_source(Layer(PROJECT, "shown", looks_into="towns"))
+
+    def compute(task):
+        task.canceled = True  # as it reads
+        return list(source.getFeatures(Request()))
+    task = reads.SnapshotQueryTask("read", Layer(PROJECT, "plain"), compute, None)
+    assert _run(plugin, task) is False and isinstance(task.error, TimeoutError) and PROJECT.calls == []
+
+
+def test_what_an_iterator_left_early_holds_goes_back_to_the_main_thread(plugin, monkeypatch):
+    """A limit reached: the iterator of QGIS is let go where it was made."""
+    Layer(PROJECT, "towns")
+    reads = importlib.import_module(f"{_PKG}.adapters.qgis.main_thread_reads")
+    monkeypatch.setattr(reads, "BATCH", 1)
+    closed = []
+    monkeypatch.setattr(reads._Iteration, "close", lambda _iteration: closed.append(on_main()), raising=False)
+    source = reads.worker_source(Source(Layer(PROJECT, "shown", looks_into="towns")), PROJECT.named("shown"))
+
+    def work():
+        features = source.getFeatures(Request())
+        found = next(features).id()
+        features.close()
+        return found
+    assert in_worker(plugin, work) == 1 and closed == [True]
+
+
+@pytest.mark.parametrize("provider", LOOKING.values(), ids=LOOKING)
+def test_the_registration_does_without_the_values_of_a_layer_that_looks_into_another(plugin, provider):
+    """They are asked for when a task that reads them does it on the main thread."""
+    Layer(PROJECT, "towns")
+    reading = plugin.reading.capture_layer_readings([Layer(PROJECT, "shown", provider=provider, looks_into="towns")])["shown"]
+    plain = plugin.reading.capture_layer_readings([Layer(PROJECT, "plain", hidden=[2])])["plain"]
+    PROJECT.calls.clear()
+    with pytest.raises(RuntimeError, match="Layer shown has no feature source"):
+        in_worker(plugin, lambda: _ids(reading.getFeatures(Request())))
+    assert in_worker(plugin, lambda: _ids(plain.getFeatures(Request()))) == [1, 3] and PROJECT.calls == []
 
 
 def test_the_layers_of_a_task_come_in_as_what_stands_for_them(plugin):

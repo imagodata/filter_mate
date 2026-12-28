@@ -202,8 +202,10 @@ class ExpressionEvaluationTask(QgsTask):
             try:
                 provider = self.layer.dataProvider()
                 if provider:
-                    from ...adapters.qgis.main_thread_reads import worker_source
-                    self._feature_source = worker_source(provider.featureSource(), self.layer)
+                    self._feature_source = provider.featureSource()
+                    if self.layer.providerType() in ('virtual', 'memory'):  # its query or its subset may look into another
+                        from ...adapters.qgis.main_thread_reads import worker_source
+                        self._feature_source = worker_source(self._feature_source, self.layer)
                     self._total_count = provider.featureCount()
                     self._fields = self.layer.fields()
                     self._prepare_context(provider)

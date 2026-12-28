@@ -47,13 +47,13 @@ def _on_main_thread(function, *args):
     return on_main_thread(function, *args)
 
 
-def _worker_layer(layer, to_write=False):
-    """In the worker of an export, what stands for a layer it may not read in the project (infrastructure.utils.layer_facts):
-    worker_layer to ask it something, layer_to_export for QGIS to write it."""
+def _worker_layer(layer):
+    """In the worker of an export, what stands for a layer it may not read in the project
+    (infrastructure.utils.layer_facts.worker_layer)."""
     if not in_a_worker():
         return layer
-    from ...infrastructure.utils.layer_facts import layer_to_export, worker_layer
-    return layer_to_export(layer) if to_write else worker_layer(layer)
+    from ...infrastructure.utils.layer_facts import worker_layer
+    return worker_layer(layer)
 
 
 class ExportHandler:
@@ -649,7 +649,7 @@ class ExportHandler:
 
             exported_count = 0
             failed_layers = []
-            from ..export.layer_exporter import get_extension_for_format
+            from ..export.layer_exporter import get_extension_for_format, write_styles
             from ..export.batch_exporter import (
                 _disambiguate_basename, sanitize_filename,
             )
@@ -706,7 +706,6 @@ class ExportHandler:
                 # - Other formats: write a sidecar file (QML/SLD/LYRX) — the
                 #   format itself can't carry embedded styles.
                 if save_styles:
-                    layer = _worker_layer(layer, to_write=True)
                     if datatype.upper() == 'GPKG':
                         try:
                             from ..export.gpkg_layer_tree_writer import (
@@ -715,15 +714,16 @@ class ExportHandler:
                             # Single-layer streaming: each output_path is a
                             # standalone .gpkg, so the layer's table_name in
                             # that file is the (sanitized) layer name.
-                            write_layer_styles_to_gpkg(
-                                output_path, [(layer, safe)]
-                            )
+                            write_styles(lambda layers: write_layer_styles_to_gpkg(
+                                output_path, [(layers[0], safe)]
+                            ), [layer])
                         except Exception as e:
                             logger.warning(
                                 f"Style embedding failed for {output_path}: {e}"
                             )
                     elif style_format:
-                        self.save_layer_style(layer, output_path, style_format, datatype)
+                        write_styles(lambda layers: self.save_layer_style(
+                            layers[0], output_path, style_format, datatype), [layer])
 
                 if is_canceled():
                     logger.info("Export cancelled by user")

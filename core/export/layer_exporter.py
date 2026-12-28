@@ -200,6 +200,23 @@ def _worker_layer(layer, to_write=False):
     return layer_to_export(layer) if to_write else worker_layer(layer)
 
 
+def write_styles(write, layers):
+    """``write(layers)``: the styles of layers just exported, as find_export_layer gave them; that of a memory layer is
+    written by the layer of the project, on the main thread (infrastructure.utils.layer_facts.with_project_layers).
+
+    Returns:
+        What ``write`` returns; False too when the layer is gone, or the main thread did not answer: the data is there.
+    """
+    if not in_a_worker():
+        return write(layers)
+    from ...infrastructure.utils.layer_facts import with_project_layers
+    try:
+        return with_project_layers(write, layers)
+    except (RuntimeError, TimeoutError) as e:
+        logger.warning(f"Style not exported: {e}")
+        return False
+
+
 def find_export_layer(project, layer_item, by_name: Callable[[str], Any]):
     """The project layer of a layer to export; in a worker what stands for a memory layer (layer_to_export writes it).
 
@@ -615,7 +632,11 @@ class LayerExporter:
         refusal = self._refuse_project_source(output_path)
         if refusal is not None:
             return refusal
-        layer = _worker_layer(layer, to_write=True)
+        shown = layer
+        try:
+            layer = _worker_layer(shown, to_write=True)
+        except (ValueError, TimeoutError) as e:
+            return ExportResult(success=False, error_message=str(e))
 
         # Determine CRS
         current_projection = projection if projection else layer.sourceCrs()
@@ -688,7 +709,7 @@ class LayerExporter:
             # Save style if requested
             if save_styles and style_format:
                 from .style_exporter import save_layer_style
-                save_layer_style(layer, output_path, style_format, datatype)
+                write_styles(lambda layers: save_layer_style(layers[0], output_path, style_format, datatype), [shown])
 
             return ExportResult(
                 success=True,
@@ -751,7 +772,11 @@ class LayerExporter:
         refusal = self._refuse_project_source(output_path)
         if refusal is not None:
             return refusal
-        layer_objects = [_worker_layer(layer, to_write=True) for layer in layer_objects]
+        shown = layer_objects
+        try:
+            layer_objects = [_worker_layer(layer, to_write=True) for layer in shown]
+        except (ValueError, TimeoutError) as e:
+            return ExportResult(success=False, error_message=str(e))
 
         # If user picked a target CRS that differs from any layer's source
         # CRS, ``qgis:package`` would silently keep the source CRS. Fall back
@@ -767,7 +792,7 @@ class LayerExporter:
 
         if needs_reprojection:
             return self._export_to_gpkg_reproject(
-                layer_objects, output_path, target_crs, save_styles=save_styles
+                layer_objects, output_path, target_crs, save_styles=save_styles, styles_of=shown
             )
 
         alg_parameters = {
@@ -818,6 +843,7 @@ class LayerExporter:
         output_path: str,
         target_crs: QgsCoordinateReferenceSystem,
         save_styles: bool = False,
+        styles_of: Optional[List[Any]] = None,
     ) -> ExportResult:
         """Multi-layer GPKG export with per-layer reprojection.
 
@@ -830,7 +856,8 @@ class LayerExporter:
         QML styles into the GPKG's ``layer_styles`` table via the helper
         in ``gpkg_layer_tree_writer`` — mirroring what
         ``processing.run('qgis:package', SAVE_STYLES=True)`` would have done
-        on the non-reprojection branch. (Audit H1 fix.)
+        on the non-reprojection branch. (Audit H1 fix.) ``styles_of``: the
+        layers they are those of, when ``layer_objects`` stand for others.
         """
         logger.info(
             f"GPKG reprojection export: {len(layer_objects)} layer(s) "
@@ -915,8 +942,9 @@ class LayerExporter:
         if save_styles:
             try:
                 from .gpkg_layer_tree_writer import write_layer_styles_to_gpkg
-                pairs = list(zip(layer_objects, table_names))
-                ok = write_layer_styles_to_gpkg(output_path, pairs)
+                ok = write_styles(
+                    lambda layers: write_layer_styles_to_gpkg(output_path, list(zip(layers, table_names))),
+                    styles_of or layer_objects)
                 if not ok:
                     logger.warning(
                         f"Layer styles embedding returned False for {output_path} — "

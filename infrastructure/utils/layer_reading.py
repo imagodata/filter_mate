@@ -78,9 +78,12 @@ class LayerReading:
 
     def _open_features(self, layer: Any, provider: Any) -> None:
         """The source the worker reads features from, and the fields it must not ask it for."""
-        from ...adapters.qgis.main_thread_reads import looks_into
-        if self._provider_key == 'virtual' or self._provider_key == 'memory' and looks_into(self._subset, None):
-            return  # its query, or its subset, reads the layers of the project themselves, in the thread that asks
+        if self._provider_key == 'virtual':
+            return  # its query reads the layers of the project themselves, in the thread that asks
+        if self._provider_key == 'memory' and self._subset:
+            from ...adapters.qgis.main_thread_reads import looks_into
+            if looks_into(self._subset, None):
+                return  # so does its subset
         if layer.vectorJoins():
             # QgsVectorLayerFeatureSource would read every joined table here to fill their caches: the features of the
             # provider alone, without the joined and the virtual fields
@@ -277,6 +280,9 @@ class FeatureReading(LayerReading, Reading):
 
         Args:
             styled: With the style and the metadata of the layer, read on the main thread now: to export it.
+
+        Raises:
+            ValueError: ``styled``, and a value not saved yet is one its field refuses.
         """
         from qgis.core import QgsField, QgsVectorLayer, QgsWkbTypes
         from qgis.PyQt.QtCore import QVariant
@@ -293,7 +299,14 @@ class FeatureReading(LayerReading, Reading):
             if layer.dataProvider().fields().count() < number:  # a type memory layers do not have: as text
                 layer.dataProvider().addAttributes([QgsField(field.name(), QVariant.String, 'string')])
         layer.updateFields()
-        layer.dataProvider().addFeatures(features)
+        provider = layer.dataProvider()
+        if not provider.addFeatures(features)[0]:
+            # QGIS stops at the first value not saved yet that its field refuses (a text too long): with this one, all
+            # the features after it were missing, without a word.
+            if styled:  # QGIS does not write it in a file either, and says so
+                raise ValueError(f"{self._name}: {provider.lastError()}")
+            layer.startEditing()
+            layer.addFeatures(features[provider.featureCount():])  # not saved here either: QGIS reads them all the same
         layer.updateExtents()
         if styled:
             from .layer_facts import on_main_thread

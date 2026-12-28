@@ -348,6 +348,19 @@ class TestMemoryLayer:
                                         ('setSubsetString', 'ids:4'), ('blockSignals', False)]
 
 
+@pytest.mark.parametrize("provider", ["ogr", "memory"])
+@pytest.mark.parametrize("operator", [None, "AND", "OR"])
+def test_what_the_worker_reads_goes_through_worker_source(engine, monkeypatch, provider, operator):
+    """2026-12-28: the query or the subset of a target may look into a memory layer: main_thread_reads.worker_source says
+    where the source is read, that of the target, or of the copy opened without its subset."""
+    given = []
+    monkeypatch.setattr(engine, "worker_source", lambda source, layer: given.append(layer) or source)
+    layer = _zones(provider=provider, subset="ids:4")
+    job = engine.VectorTargetJob(layer, operator)
+    alone = provider == "memory" and operator != "AND"  # its source is taken without the subset, that looks nowhere then
+    assert [one is layer for one in given] == ([] if alone else [operator == "AND"]) and job._source is not None
+
+
 # Buildings: one in east_a, one in west_a, one in no zone.
 BUILDINGS = [(710, 410, 720, 420), (110, 410, 120, 420), (300, 300, 310, 310)]
 

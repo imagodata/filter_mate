@@ -151,6 +151,20 @@ def layer_to_export(layer: Any) -> Any:
     return read.to_layer(styled=True) if isinstance(read, layer_facts.Reading) else read
 
 
+def with_project_layers(function: Callable, layers: Iterable[Any]) -> Any:
+    """``function(layers)``: writes the styles of layers that are exported. When one of them stands for a memory layer in
+    a worker, on the main thread and with the layers of the project: a style holds the relations of the project, that
+    no other layer knows, and QGIS reads the layer itself to write it.
+
+    Raises:
+        TimeoutError: on_main_thread.
+    """
+    layers = list(layers)
+    if not any(isinstance(layer, layer_facts.Reading) for layer in layers):
+        return function(layers)
+    return on_main_thread(function, [layer_facts.project_layer(layer) for layer in layers])
+
+
 def release_layer_facts(snapshot: Optional[layer_facts.LayerFactsSnapshot]) -> None:
     """Main thread, when the task ends: its layers answer for themselves again."""
     if snapshot is not None:

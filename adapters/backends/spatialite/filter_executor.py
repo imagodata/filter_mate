@@ -278,7 +278,10 @@ def validate_spatialite_features(
 
 def _own_reading(layer):
     """What the features of ``layer`` are read from (source_refusal.own_reading)."""
-    from ..source_refusal import own_reading
+    try:
+        from ..source_refusal import own_reading
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        return layer
     return own_reading(layer)
 
 

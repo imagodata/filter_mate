@@ -35,9 +35,13 @@ def _task_flags():
     return flags
 
 
-def _worker_source(source, layer):
-    """main_thread_reads.worker_source, that reads this module."""
-    from .main_thread_reads import worker_source
+def _worker_source(layer):
+    """The source a worker reads the features of ``layer`` from; for a layer whose query or subset may look into a memory
+    layer of the project, main_thread_reads.worker_source."""
+    source = QgsVectorLayerFeatureSource(layer)
+    if layer.providerType() not in ('virtual', 'memory'):
+        return source
+    from .main_thread_reads import worker_source  # it reads this module
     return worker_source(source, layer)
 
 
@@ -53,7 +57,7 @@ class SnapshotQueryTask(QgsTask):
         self._fields = layer.fields()
         # Only a request that evaluates one of them is refused (see features()).
         self._unsafe_virtual_fields = unsafe_virtual_fields(layer)
-        self.source = _worker_source(QgsVectorLayerFeatureSource(layer), layer)
+        self.source = _worker_source(layer)
         self.feedback = QgsFeedback()
         self.compute = compute
         self.deliver = deliver
@@ -389,7 +393,7 @@ def queue_union_zoom(layers, canvas, expected_token=None, grow_by=0):
                 fixed.append(QgsCoordinateTransform(layer.crs(), target_crs, context).transformBoundingBox(extent))
     snapshots = []
     for layer in vectors:
-        snapshots.append((_worker_source(QgsVectorLayerFeatureSource(layer), layer),
+        snapshots.append((_worker_source(layer),
                           QgsCoordinateTransform(layer.crs(), target_crs, context),
                           (layer.id(), layer.source(), layer.subsetString())))
     request = QgsFeatureRequest().setNoAttributes()
