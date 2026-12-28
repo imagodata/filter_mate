@@ -1040,6 +1040,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 Une source distante est lue sur son serveur par QGIS, et le contenu de la couche peut être envoyé à FilterMate Cloud. Acceptez-vous ?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>S'il ne peut pas répondre, la même demande va à : {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="719"/>
         <source>The agent wants to remove these layers from the project (their files stay, their styles and filters here are lost):
 {}
@@ -14048,6 +14053,16 @@ Que voulez-vous faire ?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>Historique du projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>Agent seulement</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>N'afficher que ce que l'agent a fait, sous la demande qui l'a causé.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
