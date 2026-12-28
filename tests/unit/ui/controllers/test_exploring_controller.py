@@ -21,6 +21,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from ...module_sandbox import ModuleSandbox
+
 
 # ---------------------------------------------------------------------------
 # Mock setup
@@ -186,6 +188,9 @@ def _ensure_exploring_mocks():
         sb_mod.SignalBlocker = MagicMock
 
 
+# The stand-ins below are this file's only: see tests/unit/module_sandbox.py.
+_SANDBOX = ModuleSandbox()
+_SANDBOX.open()
 _ensure_exploring_mocks()
 
 # Load exploring_controller
@@ -201,6 +206,8 @@ sys.modules[_ec_mod_name] = _ec_mod
 _ec_spec.loader.exec_module(_ec_mod)
 
 ExploringController = _ec_mod.ExploringController
+_SANDBOX.close()
+_stand_ins_during_tests = _SANDBOX.fixture()
 
 
 # ===========================================================================
