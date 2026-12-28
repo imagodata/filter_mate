@@ -80,6 +80,7 @@ def test_the_question_of_discard_defaults_to_cancel(layout_editor):
 def test_one_discard_ends_a_session_whose_layout_cannot_be_saved(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
     shown = shown_retries(monkeypatch)
+    editor._write()  # a project with a layout of its own: without one, Discard has nothing to write
     assert editor.begin_panel("filtering")
     names = move_first_row_down(editor)
     monkeypatch.setattr(project, "writeEntry", lambda *_: False)
@@ -229,9 +230,8 @@ def test_what_another_tab_changes_is_no_change_of_the_session(layout_editor):
     renamed = [dict(module, title="Renamed meanwhile") for module in ctrl.modules()]
     ctrl.save(renamed)
     assert not editor.changed()
-    before = dict(entries)
     assert editor.abandon(confirm=True) and not editor.editing and not asked
-    assert ctrl.modules()[0]["title"] == "Renamed meanwhile" and entries == before
+    assert ctrl.modules()[0]["title"] == "Renamed meanwhile" and not entries  # no layout of its own, as before
 
 
 def test_one_discard_ends_the_session_even_when_nothing_could_be_put_back(layout_editor, monkeypatch):

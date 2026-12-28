@@ -78,9 +78,8 @@ def fitting(order: Sequence[str], widths: Mapping[str, int], room: int, more: in
     return [name for name in names if name in chosen]
 
 
-def parse_order(value: Any, known: Iterable[str]) -> List[str]:
-    """The order kept in the settings, for the sections ``known``: those it names first, as it names them, then
-    the others in their usual order. Names it does not know, and repeats, are left out."""
+def named_order(value: Any, known: Iterable[str]) -> List[str]:
+    """The sections ``known`` that the order kept in the settings names, as it names them, once each."""
     usual = list(known)
     if isinstance(value, str):
         names = [name.strip().lower() for name in value.split(",")]
@@ -92,6 +91,14 @@ def parse_order(value: Any, known: Iterable[str]) -> List[str]:
     for name in names:
         if name in usual and name not in ordered:
             ordered.append(name)
+    return ordered
+
+
+def parse_order(value: Any, known: Iterable[str]) -> List[str]:
+    """The order kept in the settings, for the sections ``known``: those it names first, as it names them, then
+    the others in their usual order. Names it does not know, and repeats, are left out."""
+    usual = list(known)
+    ordered = named_order(value, usual)
     return ordered + [name for name in usual if name not in ordered]
 
 

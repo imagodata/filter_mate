@@ -108,7 +108,7 @@ def setup(monkeypatch, registered):
     main.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, dock)
     panels = section_panels.SectionPanels(dock, main)
     remembered = []
-    monkeypatch.setattr(panels, "_remember", lambda: remembered.append(panels.windowed()))
+    monkeypatch.setattr(panels, "_remember", lambda *_before: remembered.append(panels.windowed()))
     main.show()
     _flush()
     yield panels, dock, main, remembered

@@ -161,7 +161,7 @@ class ModulesController(QObject):
         self._project = QgsProject.instance()
         from .module_editors import ModuleEditors
         self._inline = ModuleEditors(self)
-        self._project.cleared.connect(self.reload)
+        self._project.cleared.connect(self._cleared)
         self._project.readProject.connect(self.reload)
         for name in ("layersAdded", "layersRemoved"):
             signal = getattr(self._project, name, None)
@@ -762,7 +762,12 @@ class ModulesController(QObject):
         tab.hide()
         tab.retire()
 
-    def reload(self, *_args):
+    def _cleared(self, *_args):
+        self.reload(cleared=True)
+
+    def reload(self, *_args, cleared=False):
+        """The panels of the project as it is now. ``cleared``: QGIS emptied it, and reads the one it opens next, if
+        any."""
         if self._closed:
             return
         editor = getattr(self._dock, "_fm_layout_editor", None)
@@ -809,7 +814,7 @@ class ModulesController(QObject):
             self._needs_select = True
             self._action_timer.start()
             if editor is not None:
-                editor.project_reloaded()
+                editor.project_reloaded(cleared)
         self._say_splits(self.modules())  # nothing was proposed while the project was read
         for module_id in list(self._tabs):
             # No pass of this session explains the sources of the project read: worked out from what it holds
@@ -3521,9 +3526,9 @@ class ModulesController(QObject):
         self._close_menus()
         for module_id in list(self._tabs):
             self._remove(module_id)
-        for name in ("cleared", "readProject"):
+        for name, slot in (("cleared", self._cleared), ("readProject", self.reload)):
             try:
-                getattr(self._project, name).disconnect(self.reload)
+                getattr(self._project, name).disconnect(slot)
             except (RuntimeError, TypeError):
                 pass
         for name in ("layersAdded", "layersRemoved"):

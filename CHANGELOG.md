@@ -619,6 +619,11 @@ All notable changes to FilterMate will be documented in this file.
   screen of 1 000 pixels): AGENT is then a tab of the panel of FILTERING, EXPORTING and CONFIGURATION, and has its own
   panel where the height allows, or where QGIS keeps it on another side of the map. « Take every section out of
   FilterMate » does the same.
+- The sections in a panel of their own stay there from one project to the next, as in 5.1.4: since a project keeps the
+  layout of its panels, they went back into FilterMate with every project that had none (a new one, one saved before).
+  The order the tabs of the sections were dragged into is kept from one project to the next again too. A project that
+  has its own layout still shows that one. The other projects follow a section moved there, not its custom panels, and
+  Undo and Discard take that back too.
 - The guided setup asks three cards, the sections, the data and the layout, then shows the changes; « More settings »,
   on the third, asks the others (colours, language, buttons of EXPLORING, filtering, exporting). They were six in a row.
 - The tabs of panels made around one layer no longer show the same icon (three pins for « Lieux », « Note » and
