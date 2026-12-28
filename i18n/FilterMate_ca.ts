@@ -1095,6 +1095,33 @@ L'executem?</translation>
         <translation>Les sol·licituds més antigues d'aquesta conversa ara es resumeixen en unes poques línies, per mantenir-la curta.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>L'adreça d'aquesta capa porta a {}, un lloc d'on no prové cap de les vostres fonts ni capes:
+{}
+
+La petició va a aquest lloc. El contingut de la capa es pot enviar a FilterMate Cloud. L'agent pregunta una vegada per cada lloc. Hi esteu d'acord?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>L'última petició ha costat {}. Unitats restants: {}. La següent en pot consumir una gran part.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>L'agent vol afegir una capa des de {}, un lloc d'on no prové cap de les vostres fonts ni capes:
+{}
+
+S'envia l'adreça sencera a aquest lloc, i pot contenir dades del projecte. El contingut de la capa es pot enviar a FilterMate Cloud. L'agent pregunta una vegada per cada lloc. Hi esteu d'acord?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Nota desada per a aquest projecte</translation>
@@ -4227,6 +4254,15 @@ Vols utilitzar Auto?</translation>
         <translation>Mode Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto ho fa tot sense preguntar: llegeix el web, escriu exportacions, retira capes i suprimeix elements. Encara pregunta abans d'executar codi, canviar la configuració de FilterMate, utilitzar connectors, enviar una adreça a un lloc que no coneix i substituir un fitxer que no ha escrit.
+
+Vols utilitzar Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Torna a l'historial</translation>
@@ -5702,6 +5738,11 @@ Vols utilitzar Auto?</translation>
         <translation>ho fa, amb les dades de les vostres fonts; pregunta abans de fitxers, retirades, eliminacions i altres adreces</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>ho fa tot; pregunta abans del codi, la configuració, els connectors, els llocs nous i els vostres fitxers</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5781,11 @@ Vols utilitzar Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>mostra cada canvi abans d'aplicar-lo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Què pot fer l'agent: Respon llegeix sense canviar res. Proposa mostra cada canvi abans d'aplicar-lo. Actua canvia el projecte i porta les dades de les fonts que heu activat; pregunta abans d'escriure fitxers, treure capes, suprimir entitats, anar a qualsevol altra adreça, i abans del codi, els paràmetres i els connectors. Auto només pregunta abans del codi, els paràmetres de FilterMate, els connectors, una adreça per a un lloc nou i la substitució d'un fitxer vostre.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>

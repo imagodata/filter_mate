@@ -1095,6 +1095,33 @@ Futtatja?</translation>
         <translation>A beszélgetés legrégebbi kérései most néhány sorban össze vannak foglalva, hogy rövid maradjon.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Ennek a rétegnek a címe ide vezet: {}. Erről a webhelyről egyetlen forrása és rétege sem származik:
+{}
+
+A kérés erre a webhelyre megy. A réteg tartalma elküldhető a FilterMate Cloudba. Az ügynök webhelyenként egyszer kérdez. Beleegyezik?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Az utolsó kérés ára: {}. Megmaradt egységek: {}. A következő ezek nagy részét elviheti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Az ügynök réteget szeretne hozzáadni innen: {}. Erről a webhelyről egyetlen forrása és rétege sem származik:
+{}
+
+A teljes cím elküldésre kerül erre a webhelyre, és tartalmazhatja a projekt adatait. A réteg tartalma elküldhető a FilterMate Cloudba. Az ügynök webhelyenként egyszer kérdez. Beleegyezik?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>A projekthez megőrzött jegyzet</translation>
@@ -4227,6 +4254,15 @@ Használja az Autót?</translation>
         <translation>Auto mód</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Az Auto mindent megkérdezés nélkül elvégez: olvas a webről, exportokat ír, rétegeket távolít el és elemeket töröl. Kód futtatása, a FilterMate beállításainak módosítása, összekötők használata, cím ismeretlen webhelyre küldése és nem általa írt fájl lecserélése előtt még mindig rákérdez.
+
+Használja az Autót?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Vissza az előzményekhez</translation>
@@ -5702,6 +5738,11 @@ Használja az Autót?</translation>
         <translation>elvégzi, a forrásai adataival; kérdez fájlok, eltávolítások, törlések és más címek előtt</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>mindent elvégez; kód, beállítások, összekötők, új webhelyek és az Ön fájljai előtt kérdez</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5781,11 @@ Használja az Autót?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>minden módosítást bemutat az alkalmazása előtt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Mit tehet az ügynök: a Válasz olvas és semmit sem módosít. A Javaslat minden módosítást bemutat az alkalmazása előtt. A Cselekvés módosítja a projektet, és behozza az Ön által engedélyezett források adatait; kérdez fájlok írása, rétegek eltávolítása, elemek törlése, bármely más cím, kód, beállítások és összekötők előtt. Az Auto csak kód, a FilterMate beállításai, összekötők, új webhelyre küldött cím és az Ön valamely fájljának lecserélése előtt kérdez.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>

@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>የዚህ ውይይት በጣም የቆዩ ጥያቄዎች አሁን በጥቂት መስመሮች ተጠቃለዋል፣ አጭር ለማድረግ።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>የዚህ ንብርብር አድራሻ ወደ {} ይመራል፤ ይህ ድረ-ገጽ ከምንጮችዎ ወይም ከንብርብሮችዎ አንዱም የመጣበት አይደለም፦
+{}
+
+ጥያቄው ወደዚያ ድረ-ገጽ ይሄዳል። ንብርብሩ የያዘው ወደ FilterMate Cloud ሊላክ ይችላል። ወኪሉ ለእያንዳንዱ ድረ-ገጽ አንድ ጊዜ ይጠይቃል። ይስማማሉ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>የመጨረሻው ጥያቄ {} ፈጅቷል። የቀሩ አሃዶች፦ {}። ቀጣዩ ከእነሱ ትልቅ ክፍል ሊወስድ ይችላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>ወኪሉ ከ{} ንብርብር ማከል ይፈልጋል፤ ይህ ድረ-ገጽ ከምንጮችዎ ወይም ከንብርብሮችዎ አንዱም የመጣበት አይደለም፦
+{}
+
+አድራሻው በሙሉ ወደዚያ ድረ-ገጽ ይላካል፣ የፕሮጀክትዎን ውሂብ ሊይዝ ይችላል። ንብርብሩ የያዘው ወደ FilterMate Cloud ሊላክ ይችላል። ወኪሉ ለእያንዳንዱ ድረ-ገጽ አንድ ጊዜ ይጠይቃል። ይስማማሉ?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>ለዚህ ፕሮጀክት የተያዘ ማስታወሻ</translation>
@@ -4227,6 +4254,15 @@ Auto ይጠቀም?</translation>
         <translation>Auto ሁነታ</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto ሳይጠይቅ ሁሉንም ያደርጋል: ድሩን ያነባል፣ ወደ ውጭ የሚላኩትን ይጽፋል፣ ንብርብሮችን ያስወግዳል እና ባህሪያትን ይሰርዛል። ኮድ ከማስኬዱ፣ የFilterMate ቅንብሮችን ከመለወጡ፣ ማገናኛዎችን ከመጠቀሙ፣ ወደማያውቀው ድረ-ገጽ አድራሻ ከመላኩ እና ያልጻፈውን ፋይል ከመተካቱ በፊት አሁንም ይጠይቃል።
+
+Auto ይጠቀም?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>ወደ ታሪክ ተመለስ</translation>
@@ -5702,6 +5738,11 @@ Auto ይጠቀም?</translation>
         <translation>በምንጮችዎ ውሂብ ያከናውነዋል፤ ከፋይሎች፣ ከማስወገድ፣ ከመሰረዝ እና ከሌሎች አድራሻዎች በፊት ይጠይቃል</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>ሁሉንም ያደርጋል፤ ከኮድ፣ ቅንብሮች፣ ማገናኛዎች፣ አዲስ ድረ-ገጾች እና ፋይሎችዎ በፊት ይጠይቃል</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>ራስ-ሰር</translation>
@@ -5740,6 +5781,11 @@ Auto ይጠቀም?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>እያንዳንዱን ለውጥ ከመተግበሩ በፊት ያሳያል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>ወኪሉ ሊያደርገው የሚችለው፦ «መልስ» ያነባል እንጂ ምንም አይቀይርም። «ሀሳብ አቅርብ» እያንዳንዱን ለውጥ ከመተግበሩ በፊት ያሳያል። «ተግብር» ፕሮጀክቱን ይቀይራል፣ ያነቋቸውን ምንጮች ውሂብም ያመጣል፤ ፋይል ከመጻፍ፣ ንብርብር ከማስወገድ፣ ባህሪያትን ከመሰረዝ፣ ወደ ማንኛውም ሌላ አድራሻ ከመሄድ፣ እንዲሁም ከኮድ፣ ከቅንብሮች እና ከአገናኞች በፊት ይጠይቃል። Auto የሚጠይቀው ከኮድ፣ ከFilterMate ቅንብሮች፣ ከማገናኛዎች፣ ወደ አዲስ ድረ-ገጽ አድራሻ ከመላኩ እና ፋይልዎን ከመተካቱ በፊት ብቻ ነው።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>

@@ -1095,6 +1095,33 @@ Pentru ce: {}
         <translation>Cele mai vechi cereri din această conversație sunt acum rezumate în câteva rânduri, pentru a o păstra scurtă.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Adresa acestui strat duce la {}, un site de pe care nu provine niciuna dintre sursele sau straturile dvs.:
+{}
+
+Cererea merge la acel site. Conținutul stratului poate fi trimis la FilterMate Cloud. Agentul întreabă o singură dată pentru fiecare site. Sunteți de acord?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Ultima cerere a costat {}. Unități rămase: {}. Următoarea poate consuma o mare parte din ele.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Agentul vrea să adauge un strat de pe {}, un site de pe care nu provine niciuna dintre sursele sau straturile dvs.:
+{}
+
+Întreaga adresă este trimisă acelui site și poate conține date din proiectul dvs. Conținutul stratului poate fi trimis la FilterMate Cloud. Agentul întreabă o singură dată pentru fiecare site. Sunteți de acord?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Notă păstrată pentru acest proiect</translation>
@@ -4227,6 +4254,15 @@ Utilizați Auto?</translation>
         <translation>Modul Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto face totul fără să întrebe: citește de pe web, scrie exporturi, elimină straturi și șterge entități. Tot întreabă înainte de a rula cod, de a schimba setările FilterMate, de a folosi conectori, de a trimite o adresă unui site necunoscut și de a înlocui un fișier pe care nu l-a scris.
+
+Utilizați Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Înapoi la istoric</translation>
@@ -5702,6 +5738,11 @@ Utilizați Auto?</translation>
         <translation>o face, cu datele surselor dvs.; întreabă înainte de fișiere, eliminări, ștergeri și alte adrese</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>face totul; întreabă înainte de cod, setări, conectori, site-uri noi și fișierele dvs.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5781,11 @@ Utilizați Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>arată fiecare modificare înainte de aplicare</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Ce poate face agentul: Răspunde citește fără să schimbe nimic. Propune arată fiecare modificare înainte de aplicare. Acționează modifică proiectul și aduce datele surselor pe care le-ați activat; întreabă înainte de fișiere scrise, straturi eliminate, entități șterse, orice altă adresă, cod, setări și conectori. Auto întreabă doar înainte de cod, setările FilterMate, conectori, o adresă pentru un site nou și înlocuirea unui fișier al dvs.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>

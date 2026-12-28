@@ -1095,6 +1095,33 @@ Executar?</translation>
         <translation>Os pedidos mais antigos desta conversa estão agora resumidos em poucas linhas, para a manter curta.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>O endereço desta camada leva a {}, um site de onde não vem nenhuma das suas fontes ou camadas:
+{}
+
+O pedido vai para esse site. O conteúdo da camada pode ser enviado para o FilterMate Cloud. O agente pergunta uma vez por site. Concorda?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>O último pedido custou {}. Unidades restantes: {}. O próximo pode gastar grande parte delas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>O agente quer adicionar uma camada de {}, um site de onde não vem nenhuma das suas fontes ou camadas:
+{}
+
+O endereço completo é enviado para esse site e pode conter dados do seu projeto. O conteúdo da camada pode ser enviado para o FilterMate Cloud. O agente pergunta uma vez por site. Concorda?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Nota guardada para este projeto</translation>
@@ -4227,6 +4254,15 @@ Usar o Auto?</translation>
         <translation>Modo Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>O Auto faz tudo sem perguntar: lê a web, escreve exportações, remove camadas e elimina elementos. Continua a perguntar antes de executar código, alterar as definições do FilterMate, usar conectores, enviar um endereço para um site que não conhece e substituir um ficheiro que não escreveu.
+
+Usar o Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Voltar ao histórico</translation>
@@ -5702,6 +5738,11 @@ Usar o Auto?</translation>
         <translation>fá-lo, com os dados das suas fontes; pergunta antes de ficheiros, remoções, eliminações e outros endereços</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>faz tudo; pergunta antes do código, das definições, dos conectores, de sites novos e dos seus ficheiros</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5781,11 @@ Usar o Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>mostra cada alteração antes de a aplicar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>O que o agente pode fazer: Responder lê sem alterar nada. Propor mostra cada alteração antes de a aplicar. Agir altera o projeto e traz os dados das fontes que ativou; pergunta antes de escrever ficheiros, remover camadas, eliminar elementos, aceder a qualquer outro endereço, e antes do código, das definições e dos conectores. Auto só pergunta antes do código, das definições do FilterMate, dos conectores, de um endereço para um site novo e da substituição de um ficheiro seu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>

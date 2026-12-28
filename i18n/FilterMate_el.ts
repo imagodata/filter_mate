@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>Τα παλαιότερα αιτήματα αυτής της συζήτησης συνοψίζονται πλέον σε λίγες γραμμές, ώστε να μένει σύντομη.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Η διεύθυνση αυτού του επιπέδου οδηγεί στο {}, έναν ιστότοπο από τον οποίο δεν προέρχεται καμία πηγή ή επίπεδό σας:
+{}
+
+Το αίτημα πηγαίνει σε αυτόν τον ιστότοπο. Το περιεχόμενο του επιπέδου μπορεί να σταλεί στο FilterMate Cloud. Ο πράκτορας ρωτά μία φορά για κάθε ιστότοπο. Συμφωνείτε;</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Το τελευταίο αίτημα κόστισε {}. Μονάδες που απομένουν: {}. Το επόμενο μπορεί να καταναλώσει μεγάλο μέρος τους.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Ο πράκτορας θέλει να προσθέσει ένα επίπεδο από το {}, έναν ιστότοπο από τον οποίο δεν προέρχεται καμία πηγή ή επίπεδό σας:
+{}
+
+Ολόκληρη η διεύθυνση αποστέλλεται σε αυτόν τον ιστότοπο και μπορεί να περιέχει δεδομένα του έργου σας. Το περιεχόμενο του επιπέδου μπορεί να σταλεί στο FilterMate Cloud. Ο πράκτορας ρωτά μία φορά για κάθε ιστότοπο. Συμφωνείτε;</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Σημείωση που κρατήθηκε για αυτό το έργο</translation>
@@ -4227,6 +4254,15 @@ Use Auto?</source>
         <translation>Λειτουργία Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Το Auto τα κάνει όλα χωρίς να ρωτά: διαβάζει από τον ιστό, γράφει εξαγωγές, αφαιρεί επίπεδα και διαγράφει οντότητες. Ρωτά ακόμη πριν εκτελέσει κώδικα, αλλάξει τις ρυθμίσεις του FilterMate, χρησιμοποιήσει συνδέσμους, στείλει διεύθυνση σε άγνωστο ιστότοπο και αντικαταστήσει αρχείο που δεν έγραψε το ίδιο.
+
+Χρήση του Auto;</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Επιστροφή στο ιστορικό</translation>
@@ -5702,6 +5738,11 @@ Use Auto?</source>
         <translation>το κάνει, με τα δεδομένα των πηγών σας· ρωτά πριν από αρχεία, αφαιρέσεις, διαγραφές και άλλες διευθύνσεις</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>τα κάνει όλα· ρωτά πριν από κώδικα, ρυθμίσεις, συνδέτες, νέους ιστοτόπους και τα αρχεία σας</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Αυτόματο</translation>
@@ -5740,6 +5781,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>δείχνει κάθε αλλαγή πριν εφαρμοστεί</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Τι μπορεί να κάνει ο πράκτορας: η Απάντηση διαβάζει χωρίς αλλαγές. Η Πρόταση δείχνει κάθε αλλαγή πριν εφαρμοστεί. Η Ενέργεια αλλάζει το έργο και φέρνει τα δεδομένα των πηγών που ενεργοποιήσατε· ρωτά πριν από εγγραφή αρχείων, αφαίρεση επιπέδων, διαγραφή οντοτήτων, οποιαδήποτε άλλη διεύθυνση, κώδικα, ρυθμίσεις και συνδέτες. Το Auto ρωτά μόνο πριν από κώδικα, τις ρυθμίσεις του FilterMate, συνδέτες, διεύθυνση προς νέο ιστότοπο και αντικατάσταση δικού σας αρχείου.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
