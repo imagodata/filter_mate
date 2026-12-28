@@ -555,13 +555,13 @@ All notable changes to FilterMate will be documented in this file.
   times for each of them.
 - **PostgreSQL: FilterMate can clean up behind itself, off by default**: the views and the tables of buffers that a
   filter makes in a database stay there, session after session. With
-  `APP.OPTIONS.POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE` turned on in the Configuration (AGENT tells you where and
-  never turns it on itself), those of the session are dropped when you quit QGIS or turn FilterMate off. What a layer of the open project, a project saved
-  during the session with its filter or a favorite reads is kept; nothing more is dropped while you work, so Undo after
-  Unfilter still gives the filter back. It can break what FilterMate does not see: a filtered layer saved as a `.qlr`
-  file or pasted into another QGIS, a favorite exported to a file then deleted, or another QGIS on the same profile
-  applying its favorite. A server that no longer answers holds QGIS a few seconds at most. Turned off, nothing is
-  dropped and no connection is opened, as before.
+  `APP.OPTIONS.POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE` turned on in the Configuration (AGENT tells you where and never
+  turns it on itself), those of the session are dropped when you quit QGIS or turn FilterMate off. What a layer of the
+  open project, a project saved during the session with its filter or a favorite reads is kept; nothing more is
+  dropped while you work, so Undo after Unfilter still gives the filter back. It can break what FilterMate does not
+  see: a filtered layer saved as a `.qlr` file or pasted into another QGIS, a favorite exported to a file then
+  deleted, or another QGIS on the same profile applying its favorite. A server that no longer answers holds QGIS a few
+  seconds at most. Turned off, nothing is dropped and no connection is opened, as before.
 - QGIS closed, or FilterMate turned off, within a second and a half of a filter no longer writes « Error reconnecting
   combobox » in the log of FilterMate.
 - A filtered PostgreSQL layer with estimated metadata that is long to read has its exact number back once its filter is
