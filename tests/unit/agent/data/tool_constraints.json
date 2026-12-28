@@ -5354,6 +5354,9 @@
    "auto": {
     "type": "boolean"
    },
+   "dashboard": {
+    "type": "object"
+   },
    "duo": {
     "maxLength": 24,
     "type": "string"
@@ -5449,6 +5452,9 @@
      "groups"
     ],
     "type": "string"
+   },
+   "margin": {
+    "type": "object"
    },
    "module_id": {
     "maxLength": 20,

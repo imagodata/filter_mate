@@ -3,7 +3,7 @@ name: panel-studio
 title: Design panels and dashboards together
 description: plan a dashboard with the user, refine it
 metadata:
-  version: 8
+  version: 9
   plugin_min: 5.2.0
   tools: ask_user, show_plan, propose_panels, local_copy, describe_layer, field_values, layer_statistics, create_module, set_module, remove_module, create_widget, set_widget, remove_widget, split_module
   requires: ask_user
@@ -105,7 +105,9 @@ Adjust in place, never by removing and making again (a choice made in a widget w
   lines of the results, the fields of a card;
 - a panel: set_module for its title, its icon, its layout (groups: each widget in a titled card; rows: one under the
   other), its place, the panel it opens with (duo), its rank among the tabs and zoom (the map follows what its last
-  spatial filter chooses, as it is chosen and after Filter; a duo follows while either of its panels says so);
+  spatial filter chooses, as it is chosen and after Filter; a duo follows while either of its panels says so), the
+  buttons of its margin, and dashboard: the panel on the dashboard page, the place and the size of its tiles, the map
+  among them, the page kept under a name (panel-design says how);
   split_module only when the user asks to split it; remove_widget and remove_module only for what the user no longer
   wants.
 
@@ -114,9 +116,6 @@ Each change is undone with the turn: say so once.
 ## What the user sets themselves
 
 Say how, never claim you did it:
-- the dashboard page: a panel goes there from its menu (Placement, then Dashboard), from the + button or from
-  the card of propose_panels with the form Dashboard; on the page, "Edit the page" moves and sizes its tiles
-  and shows the map among them;
 - colours: charts and lists take those of the layer's symbology; restyle the layer to change them;
 - two panels side by side in QGIS: a right-click on the tab of one, then open it in its own panel.
 
@@ -125,5 +124,4 @@ Say how, never claim you did it:
 - Never interview for a precise order, nor ask more than three questions before a plan.
 - Never build in the turn that showed the plan when the user asked to design together.
 - Never stack widgets to look complete: a dashboard nobody reads to the end answers nothing.
-- Never promise what no tool does (a colour per widget, a size of tile, a panel you built put on the dashboard
-  page): say who sets it and where.
+- Never promise what no tool does (a colour per widget): say who sets it and where.

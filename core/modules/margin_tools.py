@@ -91,6 +91,34 @@ def toggled(choice: Optional[Mapping[str, bool]], name: str, on: bool) -> Dict[s
     return clean(result, strict=True)
 
 
+# What the agent is told of the buttons it asked (set_module, ``margin``). No brace: the tool formats its notes
+NO_BUTTON = "The layers of this panel give its margin no button {names}: kept for the day they do."
+LAST_BUTTON = "One button of the margin always shows, it is where its menu opens: {names} stays."
+NO_MARGIN = ("This panel shows no margin now (a panel below, on its own, has none): kept for the day it does.")
+
+
+def asked(value: Any) -> Dict[str, bool]:
+    """The buttons the agent shows or hides, ``{name: shown}``; none of them: as for every panel of its layers.
+
+    Raises:
+        MarginError: A name that is no button, or what is not true or false; the names there are.
+    """
+    names = tuple(dict.fromkeys(name for of_kind in OF_KIND.values() for name in of_kind))
+    if not isinstance(value, Mapping) or any(name not in names or not isinstance(on, bool)
+                                             for name, on in value.items()):
+        raise MarginError(f"margin says of each button true (shown) or false, of {', '.join(names)}; {{}} for those "
+                          f"of every panel of its layers.")
+    return dict(value)
+
+
+def unmet(wanted: Mapping[str, bool], available: Sequence[str], visible: Sequence[str]) -> str:
+    """What the margin shows otherwise than ``wanted``, in words; "" when it shows it."""
+    absent = [name for name, on in wanted.items() if on and name not in available]
+    last = [name for name, on in wanted.items() if not on and name in visible]
+    return " ".join(words.format(names=", ".join(names)) for words, names in (
+        (NO_BUTTON, absent), (LAST_BUTTON, last)) if names)
+
+
 _SEPARATORS = ",;|\n\r\t"
 _QUOTES = "\"'[](){}`"
 

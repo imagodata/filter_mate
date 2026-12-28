@@ -811,16 +811,30 @@ class PanelActions(QObject):
         if module is None:
             return
         try:
-            # One choice for the duo, kept with both panels: each has it once they part, and none keeps an older
-            # one that would come back once this one is as that of its kinds of layers
-            choice = margin_tools.toggled(self._own(module_id, modules), name, on) if name else {}
-            for other in panels._duos.duo(module_id, modules):
-                if other != module_id:
-                    modules = model.changed_module(modules, other, margin=choice)
-            panels.save(model.changed_module(modules, module_id, margin=choice))
+            panels.save(self.with_buttons(modules, module_id, {name: on} if name else {}))
         except (model.ModuleError, margin_tools.MarginError, RuntimeError) as exc:
             panels.tab(module_id).set_status(str(exc), True)
         self.refresh()
+
+    def with_buttons(self, modules: List[Any], module_id: str, changes: dict) -> List[Any]:
+        """``modules`` with the buttons ``changes`` shows or hides in the margin of this panel (the menu of the margin,
+        set_module of the agent); none: its choice is forgotten.
+
+        One choice for the duo, kept with both panels: each has it once they part, and none keeps an older one that
+        would come back once this one is as that of its kinds of layers."""
+        choice = self._own(module_id, modules) if changes else {}
+        for name, on in changes.items():
+            choice = margin_tools.toggled(choice, name, on)
+        for other in {*self._panels._duos.duo(module_id, modules), module_id}:
+            modules = model.changed_module(modules, other, margin=choice)
+        return modules
+
+    def buttons(self, module_id: str) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
+        """``(the buttons the layers of the duo give its margin, those it shows)``; none where it has no margin."""
+        if self.holder(module_id) is None:
+            return (), ()
+        available, kinds = self._available(module_id)
+        return available, margin_tools.shown(available, kinds, self._own(module_id), self._kind_choices())
 
     def _show_kind(self, kind: str, name: str, on: bool) -> None:
         """A button of the margin shown or hidden for every panel of a kind of layer. Only what is hidden is kept: a

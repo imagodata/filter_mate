@@ -102,6 +102,43 @@ def test_set_module_links_a_panel_as_the_tool_does(bench):
         handlers["set_module"]({"module_id": "Zones", "duo": "m9"})
 
 
+def test_set_module_takes_the_dashboard_page_and_the_margin_as_the_tool_does(bench):
+    project = bench.SimulatedProject(panel_setup())
+    handlers = project.handlers()
+    call = {"module_id": "m1", "dashboard": {"on": True, "map": True, "tiles": {"m1": {"wide": 6}}}, "margin": {"zoom": False}}
+    assert handlers["set_module"](call)["dashboard"] == {"panels": ["m1"], "map": True, "tiles": {"m1": {"wide": 6}}}
+    assert project.custom_panels.modules[0]["margin"] == {"zoom": False}
+    assert handlers["set_module"]({"module_id": "m1", "dashboard": {"on": False}})["dashboard"]["panels"] == []
+    for wrong in ({"dashboard": {"size": 3}}, {"dashboard": {"tiles": {"m9": {"wide": 6}}}}, {"margin": {"lasso": True}},
+                  {"dashboard": {"use": "Meeting"}, "title": "Lost"}, {"dashboard": {"forget": "Meeting"}}):
+        with pytest.raises(bench.ToolFailure):
+            handlers["set_module"](dict(wrong, module_id="m1"))
+    assert project.custom_panels.modules[0]["title"] == "Zones"  # refused before anything changes
+
+
+def test_set_module_keeps_the_page_under_a_name_and_the_margin_with_both_panels_of_a_duo(bench):
+    """Review of 27/12/2026: the stand-in took a page nobody kept, passed ``save`` over and hid the button of one panel."""
+    setup = panel_setup()
+    setup["modules"][0]["duo"] = "m2"
+    setup["modules"].append({"id": "m2", "title": "Choose", "place": "top", "rows": []})
+    project = bench.SimulatedProject(setup)
+    handlers = project.handlers()
+
+    def page(**asked):
+        return handlers["set_module"]({"module_id": "m1", "dashboard": asked})["dashboard"]
+
+    assert page(on=True, save="Meeting")["saved"] == ["Meeting"]
+    assert page(on=False)["panels"] == [] and page(use="meeting")["panels"] == ["m1"]
+    assert page(rename={"Meeting": "Committee"})["saved"] == ["Committee"]
+    assert handlers["describe_module"]({"module_id": "m1"})["dashboard"] == {"saved": ["Committee"]}
+    assert "saved" not in page(forget="Committee") and page(show="relations")["show"] == "relations"
+    handlers["set_module"]({"module_id": "m1", "margin": {"zoom": False}})
+    handlers["set_module"]({"module_id": "m2", "margin": {"flash": False}})
+    assert [panel["margin"] for panel in project.custom_panels.modules] == [{"zoom": False, "flash": False}] * 2
+    handlers["set_module"]({"module_id": "m1", "margin": {}})
+    assert not any(panel.get("margin") for panel in project.custom_panels.modules)
+
+
 def test_partial_panel_assertions_still_require_the_exact_rows_and_order(bench):
     project = bench.SimulatedProject(panel_setup())
     handlers = project.handlers()

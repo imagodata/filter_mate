@@ -118,3 +118,20 @@ def test_the_text_of_a_choice_reads_back_as_the_choice_and_each_kind_has_its_set
         hidden = {name: False for name in tools.OF_KIND[kind][::2]}
         assert tools.choice_of_text(kind, tools.text_of_choice(kind, hidden)) == hidden
         assert tools.SETTING_PATHS[kind] == f"APP.DOCKWIDGET.MARGIN_TOOLS.{kind}_margin_hidden"
+
+
+# --- set by the agent (set_module, ``margin``) ----------------------------------------------------------------------
+
+def test_the_agent_names_the_buttons_it_shows_and_hides():
+    assert tools.asked({"zoom": False, "cut": True}) == {"zoom": False, "cut": True} and tools.asked({}) == {}
+    for wrong in ({"zoom": "no"}, {"lasso": True}, ["zoom"], None, "zoom", {3: True}):
+        with pytest.raises(tools.MarginError, match="zoom, pick, flash, follow, zone, layer"):
+            tools.asked(wrong)
+
+
+def test_what_the_margin_shows_otherwise_than_asked_is_said():
+    assert tools.unmet({"zoom": False, "pick": True}, FEATURES, ("pick", "flash")) == ""
+    said = tools.unmet({"cut": True, "zoom": False}, FEATURES, ("zoom",))
+    assert said == f"{tools.NO_BUTTON.format(names='cut')} {tools.LAST_BUTTON.format(names='zoom')}"
+    assert tools.unmet({"cut": False}, FEATURES, FEATURES) == ""  # hidden where it is not: as asked
+    assert "{" not in said + tools.NO_MARGIN
