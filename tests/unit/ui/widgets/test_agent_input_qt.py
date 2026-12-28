@@ -412,6 +412,20 @@ def test_at_writes_the_title_and_the_id_of_a_panel_or_of_a_widget():
     panel.close()
 
 
+def test_at_writes_a_panel_as_the_dock_names_it_and_a_widget_by_its_id():
+    """The controller gives the word of the dock for a panel (``panel_written``): the tools of a panel come with it."""
+    panel = _panel()
+    panel.panel_source = _custom_panels
+    panel.input.panel_written = lambda title, panel_id: "Panneau « {} » ({})".format(title, panel_id)
+    _at(panel, "coupe @bat")
+    _choose(panel, "Bâti (m1)")
+    assert panel.input.text() == "coupe Panneau « Bâti » (m1) "
+    _at(panel, "@eta")
+    _choose(panel, "Étages — Réseau d'eau (m2.w1)")
+    assert panel.input.text() == "“Étages” (m2.w1) "
+    panel.close()
+
+
 def test_the_panels_are_read_when_the_list_opens_not_at_each_letter():
     panel = _panel()
     read = []

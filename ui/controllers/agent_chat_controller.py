@@ -504,6 +504,7 @@ class AgentChatController(QObject):
         self.panel.thread.layer_references = self._linked_layers
         self.panel.mention_source = self._layers_in_tree_order
         self.panel.panel_source = self._panels_of_the_project
+        self.panel.input.panel_written = self._panel_written
         self.panel.input.skill_rows = self._skill_command_rows
         self.panel.input.skill_family = agent_skill_names.family
         self.panel.input.skill_titled = lambda chosen: not isinstance(chosen, str) or bool(agent_skill_names.title(chosen))
@@ -598,6 +599,13 @@ class AgentChatController(QObject):
         except (ImportError, AttributeError, RuntimeError):
             canvas = None
         return read_facts(active=self._active_layer(), canvas=canvas)
+
+    @staticmethod
+    def _panel_written(title, panel_id):
+        """A panel chosen after "@", named as the menu of the panel names it (ModulesController.ask_agent): the tools of
+        a panel come with the request by that name (core/agent/preoffer.py, ``panel_named``)."""
+        from ...core.modules import agent_ask
+        return agent_ask.written(QCoreApplication.translate("Modules", "Panel “{title}” ({id}): "), title, panel_id)
 
     @staticmethod
     def _panels_of_the_project():

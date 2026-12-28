@@ -5,8 +5,8 @@ All notable changes to FilterMate will be documented in this file.
 ## [Unreleased]
 
 - **"@" names a panel or a widget too**: after the layers, the list offers the custom panels of the project and their
-  widgets, found by their titles, and writes the title and the id the agent knows them by. Only the menu of a panel or
-  of a widget could name one.
+  widgets, found by their titles, and writes the title and the id the agent knows them by; the tools that change a
+  panel or a widget named this way come with the request. Only the menu of a panel or of a widget could name one.
 - **The terms can be read before agreeing**: on a profile that never signed in, the box « I agree » had no link to the
   terms it names. A link under it now asks the service where they are, when you click it and not before, and says when
   the service names none or could not be reached.

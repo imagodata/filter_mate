@@ -387,6 +387,7 @@ class AgentInput(QPlainTextEdit):
         # (id, name, qualifier) of the layers, for "@" rows that tell homonyms apart; the panel sets it.
         self.layer_rows: Callable[[], Sequence[tuple]] = lambda: ()
         self.panels: Callable[[], Sequence] = lambda: ()  # the custom panels of the project; the panel sets it
+        self.panel_written: Optional[Callable[[str, str], str]] = None  # (title, id) of a panel as a request names it
         self._panel_rows: Tuple[int, list] = (-1, [])  # (place of the "@" they were read for, mentions.panel_rows)
         self.skill_rows: Callable[[], Sequence[tuple]] = lambda: ()
         self.skill_family: Callable[[str], str] = lambda name: ""  # the heading a skill is listed under after a lone "/"
@@ -646,7 +647,7 @@ class AgentInput(QPlainTextEdit):
         place = cursor.position() - len(typed)
         if not typed or self._panel_rows[0] != place:
             try:
-                self._panel_rows = (place, panel_rows(self.panels()))
+                self._panel_rows = (place, panel_rows(self.panels(), self.panel_written))
             except Exception:  # a project closing: the layers are offered all the same
                 self._panel_rows = (-1, [])
         return called_for(typed, self._panel_rows[1])

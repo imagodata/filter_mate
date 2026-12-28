@@ -692,10 +692,11 @@ for, and the skill `modules` is joined only when the words call for no other (`p
 
 In the request, `@` offers the layers of the project, then its custom panels, then their widgets (28/12/2026), found by
 their titles whatever the case and the accents (`core/agent/mentions.py`: `panel_rows`, `called_for`), and read from
-the project once when the list opens. A panel is listed as « Sites (m1) », a widget as « Usages — Sites (m1.w3) »; the
-one chosen writes `“Usages” (m1.w3)`, with no word before it: the agent knows it by its id. A widget is then named for
-the pre-offer by that id (`widget_named`); a panel written this way is not (`panel_named` asks for the word the menu
-writes), and its tools come with the words of the request.
+the project once when the list opens. A panel is listed as « Sites (m1) », a widget as « Usages — Sites (m1.w3) ». A
+widget chosen writes `“Usages” (m1.w3)`, with no word before it: its id names it for the pre-offer (`widget_named`).
+A panel chosen writes what its menu writes, without the colon (`Panel “Sites” (m1)`, in the language of the dock:
+`agent_ask.written`, `AgentChatController._panel_written`), so that `panel_named` reads it and the tools of a panel
+come with the request.
 
 What the user chooses to filter other layers is a `pick` above FILTERING, by default (26/12/2026): the card Choose of
 EXPLORING (One · Several · Expression), with FILTERING and its list of the layers to filter under it. The agent says
