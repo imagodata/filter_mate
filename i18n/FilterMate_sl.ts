@@ -350,6 +350,17 @@ Do you agree?</source>
 Se strinjate?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Agent želi izklopiti naslednje:
+{}
+
+Se strinjate?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>pošlje to, kar agent zahteva, na {}</translation>
@@ -1014,6 +1025,11 @@ Ga namestim v orodjarno Processing?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Razveljavitev odstrani plasti, ki jih je ustvaril, ne pa tega, kar je naredila koda skripta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Razveljavi tega ne povrne. Znova označite vire v nastavitvah agenta (zavihek Viri).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Se strinjate?</translation>
         <translation>Te datoteke bodo zamenjane: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Za zamenjavo datoteke, ki je agent ni zapisal, se vpraša vsakič.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>Datoteka zip ničesar ne zamenja: če že obstaja, se imenu doda številka.</translation>
@@ -2724,6 +2745,11 @@ Se strinjate?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Prejšnjih {} korakov ostane in jih je mogoče razveljaviti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Agent je to zahtevo pozabil: prosite le za tisto, kar je še treba narediti.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17725,6 +17751,11 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <translation>Niso filtrirani skupaj z drugimi, ker se urejajo: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Niso filtrirani skupaj z drugimi, ker so zaščiteni pred agentom: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Prostorski seznam</translation>
@@ -17863,6 +17894,16 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate še ni prebral sloja {}: čez trenutek filtrirajte znova.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Slojev, zaščitenih pred agentom, ni bilo mogoče prebrati. Kliknite Filtriraj, da to storite sami.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Agent ne more filtrirati slojev, ki ste jih zaščitili pred njim: {}. Kliknite Filtriraj, da to storite sami.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

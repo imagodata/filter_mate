@@ -350,6 +350,17 @@ Do you agree?</source>
 Er du enig?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Agenten vil slå følgende fra:
+{}
+
+Er du enig?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>sender det, agenten beder om, til {}</translation>
@@ -1014,6 +1025,11 @@ Skal det installeres i værktøjskassen Processing?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Fortryd fjerner de lag, den har lavet, ikke det, scriptets kode har gjort.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Fortryd bringer det ikke tilbage. Sæt hak ved kilderne igen i agentens indstillinger (fanen Kilder).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Accepterer du?</translation>
         <translation>Disse filer erstattes: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Der spørges hver gang, før en fil, som agenten ikke har skrevet, erstattes.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>Zip-filen erstatter intet: et tal føjes til navnet, hvis det findes.</translation>
@@ -2724,6 +2745,11 @@ Er du enig?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>De {} foregående trin bliver, og kan fortrydes.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Agenten har glemt denne anmodning: bed kun om det, der mangler at blive gjort.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17725,6 +17751,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <translation>Ikke filtreret sammen med de andre, da de redigeres: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Ikke filtreret sammen med de andre, da de er beskyttet mod agenten: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Rumlig liste</translation>
@@ -17863,6 +17894,16 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate har ikke læst laget {} endnu: filtrer igen om et øjeblik.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>De lag, der er beskyttet mod agenten, kunne ikke læses. Klik på Filtrér for at gøre det selv.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Agenten kan ikke filtrere de lag, du har beskyttet mod den: {}. Klik på Filtrér for at gøre det selv.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

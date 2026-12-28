@@ -350,6 +350,17 @@ Do you agree?</source>
 ይስማማሉ?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>ወኪሉ እነዚህን ማጥፋት ይፈልጋል፦
+{}
+
+ይስማማሉ?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>ወኪሉ የሚጠይቀውን ወደ {} ይልካል</translation>
@@ -1014,6 +1025,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ ቀልብስ የፈጠራቸውን ንብርብሮች ያስወግዳል፣ የስክሪፕቱ ኮድ ያደረገውን አይደለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ «ቀልብስ» ይህን አይመልሰውም። ምንጮቹን በወኪሉ ቅንብሮች (የምንጮች ትር) ውስጥ እንደገና ምልክት ያድርጉባቸው።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Do you agree?</source>
         <translation>እነዚህ ፋይሎች ይተካሉ፦ {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>ወኪሉ ያልጻፈውን ፋይል መተካት በእያንዳንዱ ጊዜ ይጠየቃል።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>ዚፑ ምንም አይተካም፦ ስሙ ካለ ቁጥር ይጨመርበታል።</translation>
@@ -2724,6 +2745,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>ከዚህ በፊት ያሉት {} ደረጃዎች ይቀራሉ፣ መቀልበስም ይቻላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>ወኪሉ ይህን ጥያቄ ረስቶታል፦ የቀረውን ብቻ ይጠይቁ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17725,6 +17751,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>በመስተካከል ላይ ስለሆኑ ከሌሎቹ ጋር አልተጣሩም፦ {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>ከወኪሉ ስለተጠበቁ ከሌሎቹ ጋር አልተጣሩም፦ {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>የቦታ ዝርዝር</translation>
@@ -17863,6 +17894,16 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate ንብርብሩን {} ገና አላነበበም፦ ትንሽ ቆይተው እንደገና ያጣሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>ከወኪሉ የተጠበቁትን ንብርብሮች ማንበብ አልተቻለም። ራስዎ ለማድረግ «አጣራ» ላይ ጠቅ ያድርጉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>ወኪሉ ከእሱ የጠበቋቸውን ንብርብሮች ማጣራት አይችልም፦ {}። ራስዎ ለማድረግ «አጣራ» ላይ ጠቅ ያድርጉ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

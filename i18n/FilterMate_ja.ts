@@ -350,6 +350,17 @@ Do you agree?</source>
 よろしいですか？</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>エージェントが次をオフにしようとしています：
+{}
+
+よろしいですか？</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>エージェントが求める内容を {} に送信します</translation>
@@ -1014,6 +1025,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ 「元に戻す」で削除されるのは作成されたレイヤーで、スクリプトのコードが行った操作は元に戻りません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ 「元に戻す」では元に戻りません。エージェントの設定（「ソース」タブ）でソースをもう一度オンにしてください。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Do you agree?</source>
         <translation>次のファイルは置き換えられます：{}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>エージェントが書き込んでいないファイルの置き換えは、毎回確認されます。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>zip は何も置き換えません：同名のものがある場合は名前に番号が追加されます。</translation>
@@ -2724,6 +2745,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>それ以前の {} ステップは残り、元に戻せます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>エージェントはこの依頼を忘れました。残っている作業だけを依頼してください。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17725,6 +17751,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>編集中のため、他のレイヤと一緒にはフィルタされませんでした：{names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>エージェントから保護されているため、他のレイヤと一緒にはフィルタされませんでした：{names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>空間リスト</translation>
@@ -17863,6 +17894,16 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate はまだレイヤ {} を読み込んでいません。しばらくしてからもう一度フィルターしてください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>エージェントから保護されたレイヤを読み取れませんでした。ご自身で行うには「フィルタ」をクリックしてください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>エージェントは、エージェントから保護したレイヤをフィルターできません：{}。ご自身で行うには「フィルタ」をクリックしてください。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

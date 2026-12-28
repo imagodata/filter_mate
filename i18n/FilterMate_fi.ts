@@ -350,6 +350,17 @@ Do you agree?</source>
 Oletteko samaa mieltä?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Agentti haluaa poistaa nämä käytöstä:
+{}
+
+Oletteko samaa mieltä?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>lähettää sen, mitä agentti pyytää, osoitteeseen {}</translation>
@@ -1014,6 +1025,11 @@ Asennetaanko se Processing-työkalupakkiin?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Kumoa poistaa sen luomat tasot, mutta ei sitä, mitä skriptin koodi teki.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Kumoa ei palauta tätä. Valitse lähteet uudelleen agentin asetuksissa (Lähteet-välilehti).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Hyväksytkö?</translation>
         <translation>Nämä tiedostot korvataan: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Sellaisen tiedoston korvaamisesta, jota agentti ei ole kirjoittanut, kysytään joka kerta.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>Zip ei korvaa mitään: nimeen lisätään numero, jos se on jo olemassa.</translation>
@@ -2724,6 +2745,11 @@ Hyväksytkö?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Aiemmat {} vaihetta säilyvät, ja ne voi kumota.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Agentti on unohtanut tämän pyynnön: pyydä vain sitä, mitä on vielä tekemättä.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17725,6 +17751,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <translation>Ei suodatettu muiden kanssa, koska muokattavana: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Ei suodatettu muiden kanssa, koska suojattu agentilta: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Sijaintiluettelo</translation>
@@ -17863,6 +17894,16 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate ei ole vielä lukenut tasoa {}: suodata uudelleen hetken kuluttua.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Agentilta suojattuja tasoja ei voitu lukea. Napsauta Suodata, niin teet sen itse.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Agentti ei voi suodattaa tasoja, jotka olet suojannut siltä: {}. Napsauta Suodata, niin teet sen itse.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

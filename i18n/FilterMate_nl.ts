@@ -350,6 +350,17 @@ Do you agree?</source>
 Gaat u akkoord?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>De agent wil dit uitschakelen:
+{}
+
+Gaat u akkoord?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>stuurt wat de agent vraagt naar {}</translation>
@@ -1014,6 +1025,11 @@ Installeren in de Processing-toolbox?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Ongedaan maken verwijdert de lagen die het heeft gemaakt, niet wat de code van het script deed.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Ongedaan maken zet dit niet terug. Vink de bronnen opnieuw aan in de instellingen van de agent (tabblad Bronnen).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Gaat u akkoord?</translation>
         <translation>Deze bestanden worden vervangen: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Het vervangen van een bestand dat de agent niet heeft geschreven, wordt elke keer gevraagd.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>De zip vervangt niets: als de naam al bestaat, wordt er een nummer aan toegevoegd.</translation>
@@ -2724,6 +2745,11 @@ Gaat u akkoord?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>De {} stappen ervoor blijven, en kunnen ongedaan worden gemaakt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>De agent is dit verzoek vergeten: vraag alleen wat er nog te doen is.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17725,6 +17751,11 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <translation>Niet gefilterd met de andere omdat ze worden bewerkt: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Niet gefilterd met de andere omdat ze tegen de agent zijn beschermd: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Ruimtelijke lijst</translation>
@@ -17863,6 +17894,16 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate heeft de laag {} nog niet gelezen: filter zo meteen opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>De lagen die tegen de agent zijn beschermd, konden niet worden gelezen. Klik op Filteren om het zelf te doen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>De agent kan de lagen die u ertegen hebt beschermd niet filteren: {}. Klik op Filteren om het zelf te doen.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

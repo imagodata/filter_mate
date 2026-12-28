@@ -350,6 +350,17 @@ Do you agree?</source>
 क्या आप सहमत हैं?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>एजेंट इन्हें बंद करना चाहता है:
+{}
+
+क्या आप सहमत हैं?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>एजेंट जो माँगता है उसे {} को भेजता है</translation>
@@ -1014,6 +1025,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ पूर्ववत करने पर वे परतें हट जाती हैं जो उसने बनाई थीं, वह नहीं जो स्क्रिप्ट के कोड ने किया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ «पूर्ववत करें» इसे वापस नहीं लाता। एजेंट की सेटिंग्स (स्रोत टैब) में स्रोतों पर फिर से टिक करें।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Do you agree?</source>
         <translation>ये फ़ाइलें बदल दी जाएँगी: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>जो फ़ाइल एजेंट ने नहीं लिखी, उसे बदलने से पहले हर बार पूछा जाता है।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>ज़िप कुछ भी नहीं बदलती: नाम पहले से मौजूद हो तो उसमें एक संख्या जोड़ दी जाती है।</translation>
@@ -2724,6 +2745,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>पहले के {} चरण बने रहते हैं, और उन्हें पूर्ववत किया जा सकता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>एजेंट यह अनुरोध भूल चुका है: केवल वही माँगें जो करना बाकी है।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17725,6 +17751,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>दूसरों के साथ फ़िल्टर नहीं किया गया, क्योंकि संपादन में हैं: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>दूसरों के साथ फ़िल्टर नहीं किया गया, क्योंकि एजेंट से सुरक्षित हैं: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>स्थानिक सूची</translation>
@@ -17863,6 +17894,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate ने परत {} को अभी तक नहीं पढ़ा है: थोड़ी देर में फिर से फ़िल्टर करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>एजेंट से सुरक्षित परतें पढ़ी नहीं जा सकीं। इसे स्वयं करने के लिए «फ़िल्टर» पर क्लिक करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>एजेंट उन परतों को फ़िल्टर नहीं कर सकता जिन्हें आपने उससे सुरक्षित किया है: {}। इसे स्वयं करने के लिए «फ़िल्टर» पर क्लिक करें।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

@@ -4,6 +4,26 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **A layer protected from AGENT is protected through the panels too**: AGENT could filter it by making, changing,
+  splitting or removing a widget of a panel that filters directly, « Keep nearby » among them. Such a call is now refused
+  in every mode, and the panel never filters a protected layer for AGENT at the end of its turn: AGENT is told, and no
+  longer announces a filter that is not there. What you do yourself on the panel filters as before.
+- The data of a layer protected from AGENT are protected too: AGENT could edit them through another layer opened on the
+  same file or table. It can still filter that other layer.
+- AGENT asks each time before an export of layers replaces a file it did not write itself in the conversation, in Auto
+  and whatever you allowed for the exports. It replaced any file of the same name without a word. The card names every
+  file replaced, style files included.
+- AGENT asks before it turns one of its sources off, except in Auto, and the card says that Undo does not take it back:
+  you tick the source again in the agent settings (Sources tab). It said « Undoable », and Undo left the source off.
+- When AGENT asks for several things at once, each one is written to its end: a long expression was cut at 300 characters
+  and approved without being seen whole. A very long one scrolls in the card. The question also says when an edit is for
+  the selected features only, and every setting of a style, of labels or of a layout.
+- A request the service refuses for what it holds no longer comes back in the line when some of its steps are already
+  done: sent again, it did them twice. AGENT says which steps stay, and to ask only for what is left.
+- « Build » on the card of a plan can no longer make the panels a second time after AGENT made them with their first
+  widget. A widget added to a panel you already had leaves the plan on its card.
+- Typing « / » after a web service was added no longer keeps AGENT from offering a local copy of it for the rest of the
+  conversation.
 - When FilterMate Cloud says that no subscription is for sale and gives no trial, it is said before you create an account,
   not after: what the account opens all the same (the recipes and the Processing algorithms of FilterMate) and that the
   agent does not come with it, then whether to go on. « Connect FilterMate » says first that an account you have signs in

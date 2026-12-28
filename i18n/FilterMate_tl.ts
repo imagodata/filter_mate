@@ -350,6 +350,17 @@ Do you agree?</source>
 Sumasang-ayon po ba kayo?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Nais ng ahente na i-off ang mga ito:
+{}
+
+Sumasang-ayon po ba kayo?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>ipinapadala ang hinihingi ng ahente sa {}</translation>
@@ -1014,6 +1025,11 @@ I-install ito sa toolbox ng Processing?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Inaalis ng I-undo ang mga layer na ginawa nito, hindi ang ginawa ng code ng script.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Hindi ito ibinabalik ng I-undo. Lagyan muli ng tsek ang mga source sa mga setting ng ahente (tab na Mga source).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Sumasang-ayon ka ba?</translation>
         <translation>Papalitan ang mga file na ito: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Itinatanong sa bawat pagkakataon ang pagpapalit ng file na hindi isinulat ng ahente.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>Walang pinapalitan ang zip: dinadagdagan ng numero ang pangalan nito kung mayroon na.</translation>
@@ -2724,6 +2745,11 @@ Sumasang-ayon ka ba?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Mananatili ang {} hakbang bago nito, at maaaring i-undo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Nakalimutan na ng agent ang kahilingang ito: hilingin lang ang natitirang gagawin.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17725,6 +17751,11 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <translation>Hindi na-filter kasama ng iba, dahil ine-edit: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Hindi na-filter kasama ng iba, dahil protektado mula sa ahente: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Listahang pang-espasyo</translation>
@@ -17863,6 +17894,16 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>Hindi pa nababasa ng FilterMate ang layer na {}: mag-filter muli maya-maya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Hindi nabasa ang mga layer na protektado mula sa ahente. I-click ang I-filter para ikaw mismo ang gumawa nito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Hindi maaaring i-filter ng agent ang mga layer na pinrotektahan mo mula rito: {}. I-click ang I-filter para ikaw mismo ang gumawa nito.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

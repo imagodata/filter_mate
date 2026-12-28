@@ -350,6 +350,17 @@ Do you agree?</source>
 คุณเห็นด้วยหรือไม่</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>เอเจนต์ต้องการปิดใช้สิ่งเหล่านี้:
+{}
+
+คุณเห็นด้วยหรือไม่</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>ส่งสิ่งที่เอเจนต์ร้องขอไปยัง {}</translation>
@@ -1014,6 +1025,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ เลิกทำจะลบเลเยอร์ที่สร้างขึ้น แต่ไม่ได้ย้อนสิ่งที่โค้ดของสคริปต์ทำ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ “เลิกทำ” จะไม่นำสิ่งนี้กลับมา ทำเครื่องหมายแหล่งข้อมูลอีกครั้งในการตั้งค่าเอเจนต์ (แท็บแหล่งข้อมูล)</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Do you agree?</source>
         <translation>ไฟล์เหล่านี้จะถูกแทนที่: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>การแทนที่ไฟล์ที่เอเจนต์ไม่ได้เขียนจะถามทุกครั้ง</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>ไฟล์ zip จะไม่แทนที่ไฟล์ใด: หากมีชื่อนี้อยู่แล้ว จะเพิ่มตัวเลขต่อท้ายชื่อ</translation>
@@ -2724,6 +2745,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>{} ขั้นตอนก่อนหน้ายังคงอยู่ และเลิกทำได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>เอเจนต์ลืมคำขอนี้ไปแล้ว: ขอเฉพาะสิ่งที่ยังเหลือให้ทำ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17725,6 +17751,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ไม่ได้กรองพร้อมชั้นอื่น เพราะกำลังแก้ไข: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>ไม่ได้กรองพร้อมชั้นอื่น เพราะป้องกันไว้จากเอเจนต์: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>รายการเชิงพื้นที่</translation>
@@ -17863,6 +17894,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate ยังไม่ได้อ่านเลเยอร์ {}: กรองอีกครั้งในอีกสักครู่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>อ่านเลเยอร์ที่ป้องกันไว้จากเอเจนต์ไม่ได้ คลิก “กรอง” เพื่อกรองด้วยตนเอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>เอเจนต์กรองเลเยอร์ที่คุณป้องกันไว้จากเอเจนต์ไม่ได้: {} คลิก “กรอง” เพื่อกรองด้วยตนเอง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

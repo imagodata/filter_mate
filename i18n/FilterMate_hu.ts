@@ -350,6 +350,17 @@ Do you agree?</source>
 Egyetért?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Az ügynök ki akarja kapcsolni ezeket:
+{}
+
+Egyetért?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>elküldi a(z) {} címre, amit az ügynök kér</translation>
@@ -1014,6 +1025,11 @@ Telepíti a Processing eszköztárba?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ A visszavonás eltávolítja az általa létrehozott rétegeket, de azt nem, amit a szkript kódja tett.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ A Visszavonás ezt nem állítja vissza. Jelölje be újra a forrásokat az ügynök beállításaiban (Források lap).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Elfogadja?</translation>
         <translation>Ezek a fájlok lecserélődnek: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Olyan fájl cseréjére, amelyet nem az ügynök írt, minden alkalommal rákérdez.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>A zip nem cserél le semmit: ha a név már létezik, egy szám kerül hozzá.</translation>
@@ -2724,6 +2745,11 @@ Egyetért?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Az előző {} lépés megmarad, és visszavonható.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Az ügynök elfelejtette ezt a kérést: csak azt kérje, ami még hátravan.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17725,6 +17751,11 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <translation>Nem szűrve a többivel együtt, mert szerkesztés alatt áll: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Nem szűrve a többivel együtt, mert védett az ügynök elől: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Térbeli lista</translation>
@@ -17863,6 +17894,16 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>A FilterMate még nem olvasta be a(z) {} réteget: szűrjön újra egy pillanat múlva.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Az ügynök elől védett rétegeket nem sikerült beolvasni. Kattintson a Szűrés gombra, ha Ön szeretné elvégezni.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Az ügynök nem szűrheti az előle védett rétegeket: {}. Kattintson a Szűrés gombra, ha Ön szeretné elvégezni.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

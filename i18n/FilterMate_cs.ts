@@ -350,6 +350,17 @@ Do you agree?</source>
 Souhlasíte?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Agent chce vypnout tyto položky:
+{}
+
+Souhlasíte?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>odešle na {} to, oč agent požádá</translation>
@@ -1014,6 +1025,11 @@ Nainstalovat ho do sady nástrojů Processing?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Vrácení odstraní vrstvy, které vytvořil, ale ne to, co udělal kód skriptu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Příkaz Zpět to nevrátí. Zaškrtněte zdroje znovu v nastavení agenta (karta Zdroje).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Souhlasíte?</translation>
         <translation>Tyto soubory budou nahrazeny: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Na nahrazení souboru, který agent nezapsal, se ptá pokaždé.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>Soubor zip nic nenahrazuje: pokud už existuje, přidá se k jeho názvu číslo.</translation>
@@ -2724,6 +2745,11 @@ Souhlasíte?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Předchozích {} kroků zůstává a lze je vrátit zpět.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Agent tento požadavek zapomněl: požádejte jen o to, co ještě zbývá udělat.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17718,6 +17744,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Nefiltrováno spolu s ostatními, protože se upravuje: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Nefiltrováno spolu s ostatními, protože je chráněno před agentem: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Prostorový seznam</translation>
@@ -17856,6 +17887,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate vrstvu {} ještě nenačetl: zkuste filtrovat znovu za chvíli.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Vrstvy chráněné před agentem se nepodařilo přečíst. Klikněte na Filtrovat a udělejte to sami.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Agent nemůže filtrovat vrstvy, které jste před ním chránili: {}. Klikněte na Filtrovat a udělejte to sami.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

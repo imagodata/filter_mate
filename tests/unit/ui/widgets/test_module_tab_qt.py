@@ -206,10 +206,10 @@ class _Pass:
     made = []
 
     def __init__(self, module, *, project, launch, environment, on_done, order=None, rows_before=None, links=(),
-                 unlinked=(), said=""):
+                 unlinked=(), said="", protected=frozenset()):
         self.module, self.project, self.launch, self.environment = module, project, launch, environment
         self.on_done, self.order, self.rows_before = on_done, order, rows_before
-        self.links, self.unlinked, self.said = links, unlinked, said
+        self.links, self.unlinked, self.said, self.protected = links, unlinked, said, protected
         self.running, self.canceled, self.aborted, self.closed = False, False, False, False
         self.refuse, self.fail = False, None
         _Pass.made.append(self)

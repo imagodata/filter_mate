@@ -6,8 +6,9 @@ from core.agent.chat_engine import ChatEngine
 from core.agent.messages import STOP_TOOL_USE, ToolCallPart
 from core.agent.permissions import SETTINGS_TOOLS as SETTINGS_WRITES
 from core.agent.permissions import (
-    ADVISOR, ADVISOR_REFUSAL, AGENT_OWN, ASK, AUTONOMOUS, BUFFER, CAREFUL, DEFAULT_LEVEL, LEVELS, LOCAL, OUTSIDE, PROJECT, READ,
+    ADVISOR, ADVISOR_REFUSAL, AGENT_OWN, ANSWER_CONVERSATION, ASK, AUTONOMOUS, BUFFER, CAREFUL, DEFAULT_LEVEL, LEVELS, LOCAL, OUTSIDE, PROJECT, READ,
     MAX_ASKED_TOGETHER, REFUSE, RUN, STANDARD, VIEW, PermissionPolicy, asked_alone, level_or_default, risk_of,
+    standing_key,
 )
 from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
@@ -155,6 +156,41 @@ class TestAllowedForTheConversation:
         policy.grant("delete_features", {"layer": "roads", "expression": "id = 1"})
         assert policy.verdict(delete, {"layer": "roads", "expression": "id = 2"}) == RUN
         assert policy.verdict(delete, {"layer": "parcels", "expression": "true"}) == ASK
+
+    def test_an_export_over_a_file_the_agent_did_not_write_is_asked_each_time(self):
+        """27/12/2026: Auto replaced a file of the user of the same name, without a question; 28/12: so did a yes given
+        before for the exports, and the rule « Always allow »."""
+        export, asked = tools_by_name()["export_layers"], []
+        policy = PermissionPolicy(AUTONOMOUS)
+        policy.set_posture("auto")
+        assert policy.verdict(export, {"layers": ["Parcels"]}) == RUN  # a host that cannot tell: as before
+        policy.replaces_file = lambda arguments: asked.append(arguments) or arguments.get("subfolder") != "mine"
+        assert policy.verdict(export, {"layers": ["Parcels"]}) == ASK
+        assert policy.verdict(export, {"layers": ["Parcels"], "subfolder": "mine"}) == RUN
+        assert policy.verdict(tools_by_name()["remove_layers"], {"layers": ["Parcels"]}) == RUN and len(asked) == 2
+        over, mine = {"layers": ["Parcels"]}, {"layers": ["Parcels"], "subfolder": "mine"}
+        assert policy.answers_offered(export, over) == () and not policy.grantable(export, over)  # Yes and No alone
+        assert ANSWER_CONVERSATION in policy.answers_offered(export, mine)
+        for level, posture in ((AUTONOMOUS, "auto"), (STANDARD, "act")):
+            policy.set_level(level)
+            policy.set_posture(posture)
+            policy.grant("export_layers")  # this conversation
+            policy.allow_rest("export_layers", mine)
+            policy.standing = frozenset({standing_key("export_layers", mine)})  # never ask again
+            for rules in ({}, {"export_layers": "allow"}):
+                policy.rules = rules
+                assert policy.verdict(export, mine) == RUN and policy.verdict(export, over) == ASK, (level, rules)
+        policy.rules, policy.standing = {}, frozenset()
+        policy.set_level(AUTONOMOUS)
+        policy.set_posture("auto")
+
+        def unreadable(arguments):
+            raise OSError("the folder went away")
+        policy.forget()
+        policy.replaces_file = unreadable
+        assert policy.verdict(export, {"layers": ["Parcels"]}) == ASK  # what cannot be told is asked
+        policy.set_level(ADVISOR)
+        assert policy.verdict(export, {"layers": ["Parcels"]}) == REFUSE
 
     def test_code_is_never_allowed_for_a_conversation(self):
         policy = PermissionPolicy(AUTONOMOUS)
@@ -368,6 +404,179 @@ class TestProtectedLayers:
         transport.emit(turn(STOP_TOOL_USE, ToolCallPart("c1", "apply_filter", {"layer_name": "cadastre"})))
         assert seen == [] and not [entry for entry in listener.log if entry[0] == "confirm"]
         assert "'cadastre'" in session.messages[-1].parts[0].content
+
+
+PANEL_CALLS = [
+    ("create_widget", {"kind": "spatial", "layer": "zones", "targets": ["routes", "cadastre_id"]}),
+    ("set_widget", {"widget_id": "m1.w1", "kind": "spatial", "layer": "zones", "targets": ["cadastre"],
+                    "options": {"mode": "custom_selection", "expression": '"id" = 1'}}),
+    ("create_widget", {"kind": "pick", "layer": "cadastre", "field": "commune",
+                       "options": {"mode": "custom_selection", "expression": '"commune" = 1'}}),
+    ("create_widget", {"kind": "spatial", "layer": "cadastre", "targets": ["routes"],
+                       "options": {"mode": "custom_selection", "expression": '"id" = 1'}}),
+]
+
+
+class TestProtectedThroughPanels:
+    """2026-12-27: the tools of the custom panels named no layer to the policy, and a panel that filters directly
+    filtered a protected one at the end of the turn."""
+
+    @pytest.mark.parametrize("level", LEVELS)
+    @pytest.mark.parametrize("name, arguments", PANEL_CALLS)
+    def test_a_widget_that_filters_a_protected_layer_is_refused_at_every_level(self, level, name, arguments):
+        from core.agent.permissions import PROTECTED
+        executor = ToolExecutor(chat_tools(), {})
+        policy = PermissionPolicy(level, granted=(name,), protector=Protector("cadastre"))
+        call = ToolCallPart("c", name, arguments)
+        assert executor.verdict(call, policy) == PROTECTED
+        assert "the user protected 'cadastre' from the agent" in ToolExecutor.refused(call, policy).content
+
+    @pytest.mark.parametrize("name, arguments", [
+        ("create_widget", {"kind": "stat", "layer": "cadastre"}),  # it reads
+        ("create_widget", {"kind": "range", "layer": "cadastre", "field": "area"}),  # the user chooses in it
+        ("create_widget", {"kind": "spatial", "layer": "cadastre", "targets": ["routes"]}),
+        ("create_widget", {"kind": "spatial", "layer": "cadastre", "targets": ["routes"], "options": {
+            "mode": "custom_selection", "expression": '"id" = 1', "filter_source": False}}),  # its source is only read
+        ("set_widget", {"widget_id": "m1.w1", "title": "Cadastre"}),
+        ("create_module", {"title": "Cadastre"}), ("set_module", {"module_id": "m1", "title": "Cadastre"})])
+    def test_a_widget_that_reads_a_protected_layer_stays_allowed(self, name, arguments):
+        policy = PermissionPolicy(STANDARD, protector=Protector("cadastre"))
+        assert ToolExecutor(chat_tools(), {}).verdict(ToolCallPart("c", name, arguments), policy) == RUN
+
+    @pytest.mark.parametrize("name, arguments", [
+        ("set_widget", {"widget_id": "m1.w1", "kind": "range", "layer": "routes", "field": "n"}),
+        ("remove_widget", {"widget_id": "m1.w1"}), ("split_module", {"module_id": "m1"}),
+        ("remove_module", {"module_id": "m1"}), ("create_module", {"title": "x", "auto": True}),
+        ("set_module", {"module_id": "m1", "auto": True})])
+    def test_a_call_after_which_the_panels_filter_a_protected_layer_is_refused(self, name, arguments):
+        from core.agent.permissions import PROTECTED, PROTECTION_UNREADABLE
+        asked = []
+
+        class WithPanels(Protector):
+            def panel_layers(self, tool, given):
+                asked.append((tool, given))
+                return ["routes_id", "cadastre_id"]
+
+        class Unreadable(Protector):
+            def panel_layers(self, tool, given):
+                raise RuntimeError("the project is closing")
+
+        executor, call = ToolExecutor(chat_tools(), {}), ToolCallPart("c", name, arguments)
+        assert executor.verdict(call, PermissionPolicy(AUTONOMOUS, protector=WithPanels("cadastre"))) == PROTECTED
+        assert asked[0] == (name, arguments)
+        assert executor.verdict(call, PermissionPolicy(AUTONOMOUS, protector=WithPanels("other"))) == RUN
+        assert PermissionPolicy(AUTONOMOUS, protector=Unreadable("cadastre")).protection_refusal(
+            name, arguments) == PROTECTION_UNREADABLE
+
+    @pytest.mark.parametrize("name, arguments, refused", [
+        ("create_widget", {"kind": "spatial", "layer": "cadastre", "targets": ["routes"],
+                           "options": {"expression": '"name"'}}, False),  # it only names the features of its list
+        ("create_widget", {"kind": "spatial", "layer": "cadastre", "targets": ["routes"],
+                           "options": {"mode": "multiple_selection", "expression": '"name"'}}, False),
+        ("create_widget", {"kind": "spatial", "layer": "cadastre", "targets": ["routes"],
+                           "options": {"mode": "custom_selection", "expression": '"n" > 3'}}, True),
+        ("create_widget", {"kind": "spatial", "layer": "cadastre", "targets": ["routes"], "options": {
+            "mode": "custom_selection", "expression": '"n" > 3', "filter_source": False}}, False),
+        ("create_widget", {"kind": "pick", "layer": "cadastre",
+                           "options": {"mode": "custom_selection", "expression": '"n" > 3'}}, True)])
+    def test_an_expression_that_only_names_the_features_of_a_protected_layer_is_no_change_of_it(self, name, arguments,
+                                                                                               refused):
+        """28/12/2026: a spatial filter that reads a protected layer was refused for the label of its list."""
+        policy = PermissionPolicy(AUTONOMOUS, protector=Protector("cadastre"))
+        assert bool(policy.protection_refusal(name, arguments)) is refused
+
+    @pytest.mark.parametrize("name", ["update_features", "delete_features", "add_features", "add_field"])
+    def test_the_data_of_a_protected_layer_is_not_written_through_another_layer_on_its_source(self, name):
+        """28/12/2026: opened a second time, a protected layer was edited through the other one. Filtered or styled,
+        that one changes nothing of it."""
+        class OpenedTwice(Protector):
+            def same_data(self, references):
+                return ["cadastre_id"] if "cadastre again" in references else []
+
+        policy = PermissionPolicy(AUTONOMOUS, protector=OpenedTwice("cadastre"))
+        assert "'cadastre'" in policy.protection_refusal(name, {"layer": "cadastre again"})
+        assert policy.protection_refusal(name, {"layer": "routes"}) == ""
+        for other in ({"layer_name": "cadastre again"}, {"layer": "cadastre again"}):
+            tool = "apply_filter" if "layer_name" in other else "set_layer_style"
+            assert policy.protection_refusal(tool, other) == ""
+
+    def test_a_filter_exported_in_a_zip_is_refused_before_its_question(self):
+        policy = PermissionPolicy(AUTONOMOUS, protector=Protector("cadastre"))
+        assert "'cadastre'" in policy.protection_refusal("filter_and_export_zip", {
+            "layer_name": "cadastre", "expression": '"a" = 1'})
+
+
+LAYER_WORDS = frozenset({"layer", "raster", "cloud", "target", "source", "table", "reference"})
+
+
+def _layer_arguments(schema):
+    """The names of the arguments of a tool that may name a layer of the project, by their name or their description,
+    wherever they are: in an object, in a list of objects, among several forms (``anyOf``)."""
+    for name, found in (schema.get("properties") or {}).items():
+        if LAYER_WORDS & {word.rstrip("s") for word in name.split("_")} or "id or name" in found.get("description", ""):
+            yield name
+        yield from _layer_arguments(found)
+    for key in ("items", "additionalProperties"):
+        if isinstance(schema.get(key), dict):
+            yield from _layer_arguments(schema[key])
+    for key in ("anyOf", "oneOf", "allOf"):
+        for form in schema.get(key) or ():
+            yield from _layer_arguments(form)
+
+
+class TestEveryToolSaysWhatItChanges:
+    """The catalogue itself is walked: a tool added to it without saying which layers it changes fails here, before a
+    protected layer is changed through it."""
+
+    @staticmethod
+    def writing_tools():
+        return {tool.name: tool for tool in (*load_catalog(), *chat_tools()) if not tool.read_only}
+
+    def test_a_tool_that_writes_names_the_layers_it_changes_or_says_it_changes_none(self):
+        from core.agent.permissions import CHANGED_LAYERS, IN_PROJECT, LEFT_AS_IS
+        tools = self.writing_tools()
+        assert len(tools) > 70 and "set_widget" in tools and "apply_filter" in tools
+        for name in tools:
+            changes = name in CHANGED_LAYERS or name in IN_PROJECT
+            assert changes != (name in LEFT_AS_IS), f"{name}: say which layers it changes (core/agent/permissions.py)"
+        assert not {*CHANGED_LAYERS, *IN_PROJECT, *LEFT_AS_IS} - set(tools), "a tool that is no longer in the catalogue"
+
+    # Read by a tool that changes another layer it names, and said where: the source of a cross filter (changed_layers),
+    # the table of a join, the layer a widget reads, the points a spatial widget tests its targets by, the lookup of a
+    # form
+    READ_BESIDE = {"cross_filter": {"source_layer", "centroid_targets"}, "join_layers": {"join_layer"},
+                   "create_widget": {"layer", "centroid_targets"}, "set_widget": {"layer", "centroid_targets"}}
+    # Named as a layer would be, and none of the project: a file, a table or a service to add, what is kept of a raster
+    # or of a point cloud, a choice (filter_source: read by changed_layers), a format
+    NO_LAYER = {"add_layer": {"source"}, "add_database_table": {"table"}, "add_elevation": {"target_crs"},
+                "cross_filter": {"filter_source", "raster_selection", "point_cloud_criteria"},
+                "join_layers": {"target_field"}, "relations": {"name"}, "set_exploring": {"raster", "point_cloud"},
+                "export_layers": {"raster_format", "point_cloud_format"},
+                "turn_off_agent_options": {"sources"}, "turn_on_agent_options": {"sources"}}
+
+    def test_every_layer_a_tool_names_is_said_changed_or_left_as_it_is(self):
+        from core.agent.permissions import CHANGED_LAYERS, LEFT_AS_IS
+        seen = 0
+        for name, tool in self.writing_tools().items():
+            said = {*CHANGED_LAYERS.get(name, ()), *LEFT_AS_IS.get(name, ()), *self.READ_BESIDE.get(name, ()),
+                    *self.NO_LAYER.get(name, ())}
+            for argument in _layer_arguments(tool.input_schema):
+                seen += 1
+                assert argument in said, f"{name}.{argument}: changed or left as it is? (core/agent/permissions.py)"
+        assert seen > 60
+
+    @pytest.mark.parametrize("properties, named", [
+        ({"layer": {"type": "string"}}, ["layer"]),
+        ({"layers": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}, ["layers"]),
+        ({"changes": {"type": "array", "items": {"type": "object", "properties": {"source_table": {}}}}},
+         ["source_table"]),
+        ({"options": {"anyOf": [{"type": "object", "properties": {"references": {"type": "array"}}}, {"type": "null"}]}},
+         ["references"]),
+        ({"options": {"type": "object", "properties": {"on": {"description": "Its id or name"}}}}, ["on"]),
+        ({"title": {"type": "string"}, "color": {"type": "string"}}, [])])
+    def test_a_tool_added_without_a_word_is_found(self, properties, named):
+        added = ToolSpec("recolor", "x", {"type": "object", "properties": properties})
+        assert list(_layer_arguments(added.input_schema)) == named
 
 
 class TestProtectedFavorites:

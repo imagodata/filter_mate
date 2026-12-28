@@ -350,6 +350,17 @@ Do you agree?</source>
 Συμφωνείτε;</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Ο πράκτορας θέλει να απενεργοποιήσει τα εξής:
+{}
+
+Συμφωνείτε;</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>στέλνει στο {} ό,τι ζητά ο πράκτορας</translation>
@@ -1014,6 +1025,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Η αναίρεση αφαιρεί τα επίπεδα που δημιούργησε, όχι όσα έκανε ο κώδικας του σεναρίου.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Η «Αναίρεση» δεν το επαναφέρει. Επιλέξτε ξανά τις πηγές στις ρυθμίσεις του πράκτορα (καρτέλα «Πηγές»).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Do you agree?</source>
         <translation>Αυτά τα αρχεία αντικαθίστανται: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Η αντικατάσταση αρχείου που δεν έγραψε ο πράκτορας ζητείται κάθε φορά.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>Το zip δεν αντικαθιστά τίποτα: αν το όνομα υπάρχει, προστίθεται ένας αριθμός.</translation>
@@ -2724,6 +2745,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Τα {} προηγούμενα βήματα παραμένουν και μπορούν να αναιρεθούν.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Ο πράκτορας έχει ξεχάσει αυτό το αίτημα: ζητήστε μόνο ό,τι απομένει να γίνει.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17725,6 +17751,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Δεν φιλτραρίστηκαν μαζί με τα άλλα, επειδή βρίσκονται σε επεξεργασία: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Δεν φιλτραρίστηκαν μαζί με τα άλλα, επειδή προστατεύονται από τον πράκτορα: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Χωρική λίστα</translation>
@@ -17863,6 +17894,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>Το FilterMate δεν έχει διαβάσει ακόμη το επίπεδο {}: φιλτράρετε ξανά σε λίγο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Δεν ήταν δυνατή η ανάγνωση των επιπέδων που προστατεύονται από τον πράκτορα. Κάντε κλικ στο «Φιλτράρισμα» για να το κάνετε εσείς.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Ο πράκτορας δεν μπορεί να φιλτράρει τα επίπεδα που έχετε προστατέψει από αυτόν: {}. Κάντε κλικ στο «Φιλτράρισμα» για να το κάνετε εσείς.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

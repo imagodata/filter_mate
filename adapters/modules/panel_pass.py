@@ -6,7 +6,7 @@ panel, and puts every layer back when a step fails.
 """
 import logging
 from types import MappingProxyType
-from typing import Callable, Mapping, Optional, Sequence
+from typing import Callable, Collection, Mapping, Optional, Sequence
 
 from ...core.agent.widgets import conjuncts, recomposed
 from ...core.modules import choosers, kinds, model
@@ -36,11 +36,13 @@ CHANGED = "Changed since, left as is."
 # Why a layer linked to those of the choices does not follow them
 TOO_MANY_KEYS = "Too many linked features to write in its filter."
 LINKED_EDITED = "It is being edited."
+LINKED_PROTECTED = "It is protected from the agent."
 # The errors of a pass, translated where they are shown (ModulesController._words).
 CANCELED = "Canceled."
 LAYERS_CHANGED = "The project layers changed during filtering."
 EDITING = "Save or discard the edits of these layers before filtering: {}"
 NOT_READY = "FilterMate has not read the layer {} yet: filter again in a moment."
+PROTECTED = "The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself."
 # A provider kept the filter a layer had: the reasons follow, translated where they are shown (ModulesController).
 REFUSED = "The filter was refused: "
 # Why a choice cannot filter, in the words the panel and FILTERING already say it with.
@@ -128,16 +130,20 @@ class PanelPass:
             conditions of its widgets: applied after them, and taken back with them.
         unlinked: ``{name: TOO_MANY_KEYS or LINKED_EDITED}`` of the linked layers left as they are.
         said: What it filters by, for the history (``runner.record_pass``).
+        protected: The ids of the layers protected from the agent, for a pass one of its calls asked; none for the
+            user's own. One the panel filters refuses the whole pass before anything is written; one that would only
+            follow the choices of another layer (``links``) is left as it is, the others are filtered.
     """
 
     def __init__(self, module: dict, *, project, launch: Callable, environment: Callable[[], Mapping],
                  on_done: Callable, order: Optional[Sequence[str]] = None, rows_before: Optional[Sequence] = None,
                  links: Sequence[FieldStep] = (), unlinked: Mapping[str, str] = MappingProxyType({}),
-                 said: str = ""):
+                 said: str = "", protected: Collection[str] = frozenset()):
         self._module, self._project, self._launch = module, project, launch
         self._environment, self._on_done, self._order = environment, on_done, order
         self._rows_before = rows_before
         self._links, self._unlinked, self._told = tuple(links), dict(unlinked), said
+        self._protected = protected
         self.stages = {}  # row id -> the subset its source had just before its step
         self.replaced = {}  # row id -> the names of the layers where a later spatial filter replaced its filter
         self._holders = {}  # layer id -> the rows whose filter the layer holds from this pass so far, in order
@@ -171,7 +177,14 @@ class PanelPass:
                              and row.get("on", True) and choosers.filters_by_expression(row)}
         self._steps = steps(prepared, agent_widgets.quote_field, agent_widgets.quote_value, order=self._order,
                             quote_value_for_layer=lambda key: agent_widgets.value_quoter(project.mapLayer(key)))
-        self._steps += tuple(step for step in self._links if project.mapLayer(step.layer_id) is not None)
+        for step in self._links:
+            layer = project.mapLayer(step.layer_id)
+            if layer is None:
+                continue
+            if step.layer_id in self._protected and step.layer_id not in module.get("applied", {}):
+                self._unlinked[layer.name()] = LINKED_PROTECTED
+            else:
+                self._steps += (step,)
         report.skipped.update(self._unlinked)
         touched = []
         for step in self._steps:
@@ -183,7 +196,12 @@ class PanelPass:
         self._layers = {key: project.mapLayer(key) for key in dict.fromkeys(touched)
                         if project.mapLayer(key) is not None}
         editing = [layer.name() for layer in self._layers.values() if layer.isEditable()]
-        if editing:
+        protected = [layer.name() for key, layer in self._layers.items()
+                     if key in self._protected and self._filters(key)]
+        if protected:
+            report.reason = (PROTECTED, ", ".join(protected))
+            report.error = PROTECTED.format(report.reason[1])
+        elif editing:
             report.reason = (EDITING, ", ".join(editing))
             report.error = EDITING.format(report.reason[1])
         elif any(isinstance(step, SpatialStep) and classify_layer(self._layers[step.row["layer_id"]]).is_remote_service
@@ -203,6 +221,14 @@ class PanelPass:
             return True
         self._next()
         return True
+
+    def _filters(self, key):
+        """Whether the pass writes the filter of the layer ``key``: a source its spatial filter leaves as it is
+        (``filter_source`` off) is only read."""
+        return key in self._module.get("applied", {}) or any(
+            key == step.layer_id if isinstance(step, FieldStep)
+            else key in [target["layer_id"] for target in step.row["targets"]]
+            or key == step.row["layer_id"] and step.row.get("filter_source", True) for step in self._steps)
 
     def cancel(self) -> None:
         """Stop the pass and put every layer back: at once between steps, once its native task is over during one."""
