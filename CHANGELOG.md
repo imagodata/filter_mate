@@ -13,6 +13,8 @@ All notable changes to FilterMate will be documented in this file.
 - **The agent knows what links your layers**: each request says the links between the layers it lists, twelve at most,
   with the fields and what says each (a relation, the database, a form or a join), and says them again only when they
   change. The description of a layer gives the links no relation declares too. Names only: no value is read.
+- **A layer is named as your forms name it**: when the form of another layer lists the features of a layer by a field,
+  the panels « + » offers and the agent choose them by that field, before the one QGIS shows them with.
 - **A widget moved in a layout session moves in its panel too**: Move up, Move down or a drag changed only what was
   shown. Two spatial filters swapped gave another result at the next Filter while the panel said nothing, and the
   agent or an export read the order of before. Once the session is done, the project keeps the order shown; the panel

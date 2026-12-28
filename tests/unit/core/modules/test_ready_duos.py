@@ -307,6 +307,20 @@ def test_a_name_several_features_share_is_still_what_they_are_known_by():
     assert "name" not in ready.fits(shown) and ready.fits(shown, ready.Hints(label="voie"))["name"] == "voie"
 
 
+def test_the_field_a_form_lists_the_features_by_names_them_before_the_one_qgis_shows():
+    """28/12/2026: « Value relation » says which text names a feature of the other table; QGIS guesses it."""
+    towns = L("c", "Communes", p.POLYGON, 400, BOX, fields=(
+        F("name_of_the_mayor", p.TEXT, distinct=400), F("libelle", p.TEXT, distinct=390), F("canton", p.TEXT, distinct=30)))
+    shown = ready.Hints(label="name_of_the_mayor")
+    assert ready.fits(towns, shown)["name"] == "name_of_the_mayor"
+    assert ready.fits(towns, ready.Hints(label="name_of_the_mayor", form="libelle"))["name"] == "libelle"
+    # One a few features share, a number, a field that is gone: as without it
+    for form in ("canton", "id", "parti"):
+        assert ready.fits(towns, ready.Hints(label="name_of_the_mayor", form=form)) == ready.fits(towns, shown)
+    streets = L("r", "Rues", p.LINE, 1000, BOX, fields=(F("voie", p.TEXT, distinct=300), F("tenant", p.TEXT, distinct=310)))
+    assert ready.fits(streets, ready.Hints(label="voie", form="tenant"))["name"] == "tenant"
+
+
 def test_no_more_than_the_best_fields_of_each_and_nothing_of_a_layer_not_read():
     many = L("m", "Mesures", p.POINT, 900, BOX, fields=tuple(
         F(f"n{rank}", p.REAL, distinct=100 + rank, minimum=0, maximum=9) for rank in range(7)))

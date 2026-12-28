@@ -16,8 +16,8 @@ What it holds, for each:
   says it again only once it changed.
 
 Then what is no proof of a link, on real layers (several keys in a field, one table for several lists, an expression, an
-alias, a virtual field, a date, the labels moved by hand); a foreign key of a GeoPackage; and the time
-``links.between`` takes on 30 layers of 40 fields.
+alias, a virtual field, a date, the labels moved by hand); a foreign key of a GeoPackage; the field a form names the
+features of a layer by; and the time ``links.between`` takes on 30 layers of 40 fields.
 """
 import faulthandler
 import json
@@ -274,6 +274,32 @@ def of_the_database():
     project.removeMapLayers([types.id(), visits.id()])
 
 
+def named():
+    """The field a form lists the features of a layer by names them, before the one QGIS guesses."""
+    from filter_mate.adapters.modules import links, ready_duos
+    from filter_mate.adapters.public_api.introspection import describe_layer
+    project = QgsProject.instance()
+    towns = stored("communes", "Communes", ("id:integer", "name_maire:string(20)", "libelle:string(20)"), [
+        dict(id=key, name_maire=f"Maire {key}", libelle=f"Commune {key}") for key in range(1, 31)], "Polygon")
+    plots = stored("parcelles", "Parcelles", ("id:integer", "commune:integer", "nature:string(10)"), [
+        dict(id=key, commune=1 + key % 30, nature=("pré", "bois", "vigne")[key % 3], at=(650000 + key, 6860000))
+        for key in range(1, 121)], "Point")
+    project.addMapLayers([towns, plots])
+    links.forget()
+
+    def names():
+        offers = ready_duos.offers(project, plots.id(), modules=[])
+        return (towns.displayField(), describe_layer(towns.id())["widget_fields"]["name"],
+                {widget["field"] for offer in offers for duo in offer.duos for widget in duo.above
+                 if widget["kind"] == "pick" and widget["layer"] == towns.id()})
+    before = names()
+    check("without a form, a layer is named by the field QGIS shows", before[:2] == ("name_maire", "name_maire"), before)
+    shows(plots, "commune", towns, "id", "libelle")
+    after = names()
+    check("with one, by the field the form lists its features by", after == ("name_maire", "libelle", {"libelle"}), after)
+    project.removeMapLayers([towns.id(), plots.id()])
+
+
 def speed():
     """``links.between`` on 30 layers of 40 fields, a form in each of 29, 10 fields with a form of another kind."""
     from filter_mate.adapters.modules import links
@@ -502,6 +528,7 @@ def main():
     settle(900)
     no_proof()
     of_the_database()
+    named()
     speed()
     check("no unexpected exception", not ERRORS, ERRORS[-1][-700:] if ERRORS else "")
 

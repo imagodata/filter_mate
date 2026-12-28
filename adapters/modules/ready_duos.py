@@ -44,11 +44,12 @@ def _style_field(layer: Any) -> str:
     return layer.fields().at(index).name() if index >= 0 else ""
 
 
-def _hints(layer: Any) -> ready_duos.Hints:
+def _hints(layer: Any, form: str = "") -> ready_duos.Hints:
+    """``form``: the field the forms of the other layers name its features by (``links.labels``)."""
     try:
-        return ready_duos.Hints(_style_field(layer), layer.displayField() or "")
+        return ready_duos.Hints(_style_field(layer), layer.displayField() or "", form)
     except (AttributeError, RuntimeError):
-        return ready_duos.Hints()
+        return ready_duos.Hints(form=form)
 
 
 # What describe_layer says with the fields of a filtered layer (``layer_told``): they are those the filter left
@@ -70,7 +71,7 @@ def layer_told(layer: Any, project: Any = None, **reading: Any) -> Tuple[Dict[st
     read, whole = _read_layer(layer, project, **reading)  # ``reading``: its budget and its clock, for the tests
     if read is None:
         return {}, {}
-    fits = ready_duos.fits(read, _hints(layer)) if whole else {}
+    fits = ready_duos.fits(read, _hints(layer, links.labels(project).get(read.layer_id, ""))) if whole else {}
     if fits and read.filtered:
         fits["read"] = OF_THE_FILTERED
     flaws = profile.flaws(read)  # the fields to avoid come from the same reading
@@ -290,7 +291,8 @@ def offers(project: Any = None, current: str = "", limit: int = ready_duos.MOST_
     """
     project = QgsProject.instance() if project is None else project
     read, layers, keys, known, sure = _guessing(project, clock)
-    return ready_duos.offers(read, known, {layer.id(): _hints(layer) for layer in layers}, keys,
+    labels = links.labels(project)
+    return ready_duos.offers(read, known, {layer.id(): _hints(layer, labels.get(layer.id(), "")) for layer in layers}, keys,
                              read_modules(project) if modules is None else modules, current, limit, guesses=sure)
 
 

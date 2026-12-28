@@ -6,6 +6,7 @@ A link only guessed from the names of two fields is never followed by itself: it
 """
 from __future__ import annotations
 
+from collections import Counter
 import logging
 from typing import Any, Callable, Dict, FrozenSet, Iterable, Iterator, List, Mapping, NamedTuple, Optional, Tuple
 
@@ -97,6 +98,19 @@ def _forms(layer: QgsVectorLayer) -> Iterator[_Form]:
                 for name in ("Layer", "Key", "Value", "AllowMulti", "FilterExpression")]
         layer_id, key, value, several, among = ("" if text == "NULL" else text for text in said)
         yield _Form(field.name(), layer_id, key, value, several.casefold() not in ("", "0", "false"), among)
+
+
+def labels(project: Optional[QgsProject] = None) -> Dict[str, str]:
+    """``{layer: the field the forms of ``project`` name its features by}`` (their ``Value``), the one most of them
+    choose; none for a form that shows the key itself, which names nothing."""
+    project = QgsProject.instance() if project is None else project
+    said: Dict[str, Counter] = {}
+    for layer in project.mapLayers().values():
+        if isinstance(layer, QgsVectorLayer):
+            for form in _forms(layer):
+                if form.value not in ("", form.key):
+                    said.setdefault(form.layer_id, Counter())[form.value] += 1
+    return {layer_id: min(counts, key=lambda name: (-counts[name], name)) for layer_id, counts in said.items()}
 
 
 def _followed(layer: QgsVectorLayer, name: str) -> int:

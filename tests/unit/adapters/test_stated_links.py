@@ -284,3 +284,24 @@ def test_the_links_around_a_layer_are_its_own_with_every_layer_that_can_be_read(
     monkeypatch.setattr(links, "MOST_ASKED", 2)
     assert links.around(world.streets, world.project) == {by_street: links.JOIN}
     assert world.asked == [["streets", "towns"]]
+
+
+# --- the field the forms name the features of a layer by
+
+
+def test_the_forms_of_the_other_layers_say_what_names_the_features_of_one(world):
+    assert links.labels(world.project) == {}
+    world.plots.shows("town", world.towns, Value="label")
+    assert links.labels(world.project) == {"towns": "label"}
+    world.streets.shows("town", world.towns)  # one form each: the first by its name, whatever the order of the layers
+    world.project.layers = dict(reversed(list(world.project.layers.items())))
+    assert links.labels(world.project) == {"towns": "label"}
+    world.plots.shows("owner", world.towns, AllowMulti=True)  # no link, but a name all the same: most of them
+    assert links.labels(world.project) == {"towns": "name"}
+
+
+def test_a_form_that_shows_the_key_names_nothing(world):
+    world.plots.shows("town", world.towns, Value="code")
+    world.streets.shows("town", world.towns, Value=None)
+    world.project.layers["raster"] = object()
+    assert links.labels(world.project) == {}

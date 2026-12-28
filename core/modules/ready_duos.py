@@ -91,10 +91,17 @@ Words = Callable[[str], str]
 
 @dataclass(frozen=True)
 class Hints:
-    """What the project itself says of a layer: the field its style is drawn by, the one its features are named by."""
+    """What the project itself says of a layer: the field its style is drawn by, the one its features are named by (a
+    guess of QGIS when no one set it), the one the forms of the other layers name them by."""
 
     style: str = ""
     label: str = ""
+    form: str = ""
+
+    @property
+    def names(self) -> Tuple[str, str]:
+        """The fields its features may be named by, the surest first: a form lists them by its own, to choose one."""
+        return self.form, self.label
 
 
 @dataclass(frozen=True)
@@ -239,7 +246,7 @@ class _Layer:
     def _label(self, read: profile.LayerProfile) -> Optional[profile.FieldProfile]:
         """The field its features are named by: the one the project shows them with, else an almost unique text."""
         texts = [item for item in read.fields if item.kind == profile.TEXT and profile._readable(item)]
-        shown = next((item for item in texts if item.name == self.hints.label and (
+        shown = next((item for name in self.hints.names for item in texts if item.name == name and (
             item.distinct is None or item.capped or 2 * item.distinct > self.count)), None)
         named = next((item for item in texts if item.distinct is None and any(
             hint in item.name.casefold() for hint in profile.NAME_HINTS)), None)
@@ -315,7 +322,7 @@ def _known_by(layer: _Layer) -> str:
     # « type_economie » were taken for names)
     texts = [item for item in layer.fields if item.kind == profile.TEXT and profile._readable(item)
              and item not in layer.kinds]
-    found = next((item for item in texts if item.name == layer.hints.label), None) or next(
+    found = next((item for name in layer.hints.names for item in texts if item.name == name), None) or next(
         (item for item in texts if any(hint in item.name.casefold() for hint in profile.NAME_HINTS)), None)
     return found.name if found is not None else ""
 
