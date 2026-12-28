@@ -16,6 +16,7 @@ from typing import Any, Callable, Collection, Dict, FrozenSet, Hashable, Iterabl
 
 from qgis.core import (
     QgsExpression, QgsExpressionContext, QgsExpressionContextUtils, QgsFeatureRequest, QgsVectorLayer,
+    QgsVectorLayerFeatureSource,
 )
 
 from ...core.agent.widgets import conjuncts, recomposed
@@ -28,6 +29,7 @@ from ...core.modules.selection_summary import selected_counts
 from ...core.agent.widgets import category_bars, histogram_bars, label_bars, read_range
 from ..agent import agent_widgets
 from ..qgis.whole_layer import keeps_ids
+from .long_reads import LongReads, Unread, Waits, apart, geopackage, is_long, long_file, read_in, to_read
 
 logger = logging.getLogger("FilterMate.Modules")
 
@@ -40,13 +42,14 @@ MOST_LINKED = 3  # the features linked to the one a card shows, told one by one
 class Table:
     """The values of a layer, by feature: those of the filter ``base``, the features the panels filtered out too."""
 
-    __slots__ = ("base", "stamp", "ids", "columns", "notes")
+    __slots__ = ("base", "stamp", "ids", "columns", "notes", "late")
 
     def __init__(self, base: str, stamp: Hashable) -> None:
         self.base, self.stamp = base, stamp
         self.ids: Optional[FrozenSet[int]] = None
         self.columns: Dict[Column, Dict[int, Any]] = {}
         self.notes: Dict[Hashable, Any] = {}  # what was worked out on the whole table: the bars of a chart
+        self.late = False  # whether a task read it
 
 
 @lru_cache(maxsize=128)
@@ -91,7 +94,8 @@ def _stored(layer, column: Column) -> bool:
 
 
 def _context(layer, fields) -> QgsExpressionContext:
-    context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+    """With the project and ``layer`` in its scopes; None for ``layer``: the values of its fields alone, in a task."""
+    context = QgsExpressionContext([] if layer is None else QgsExpressionContextUtils.globalProjectLayerScopes(layer))
     context.setFields(fields)
     return context
 
@@ -104,9 +108,23 @@ def _readable(layer, column: Column) -> bool:
     return QgsExpression(text).prepare(_context(layer, layer.fields()))
 
 
-def _read(layer, columns: Sequence[Column], most: int, asked=None) -> Optional[Dict[Column, Dict[int, Any]]]:
+Values = Dict[Column, Dict[int, Any]]
+
+
+def _read(layer, columns: Sequence[Column], most: int, asked=None) -> Optional[Values]:
     """The values of ``columns`` in one pass over ``layer``; without a column, its features alone (under None).
     ``asked``: the layer of the project ``layer`` is a copy of: expressions are about that one (@layer, aggregates)."""
+    planned = _planned(layer, columns, most, layer if asked is None else asked)
+    if planned is None:
+        return None
+    request, gather = planned
+    return gather(layer.getFeatures(request))
+
+
+def _planned(layer, columns: Sequence[Column], most: int, asked
+             ) -> Optional[Tuple[QgsFeatureRequest, Callable[[Iterable[Any]], Optional[Values]]]]:
+    """What ``_read`` asks of ``layer``, and what makes the values of the features it gives; None when it has not what
+    ``columns`` read. ``asked``: as for ``_context``."""
     fields = layer.fields()
     request = QgsFeatureRequest().setLimit(most + 1)
     readers: List[Tuple[Optional[Column], Callable]] = []
@@ -121,7 +139,7 @@ def _read(layer, columns: Sequence[Column], most: int, asked=None) -> Optional[D
             readers.append((column, lambda feature, index=index: feature.attribute(index)))
             continue
         if context is None:
-            context = _context(layer if asked is None else asked, fields)
+            context = _context(asked, fields)
         expression = QgsExpression(text)
         if not expression.prepare(context):
             return None
@@ -134,51 +152,66 @@ def _read(layer, columns: Sequence[Column], most: int, asked=None) -> Optional[D
         request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
     if not every:
         request.setSubsetOfAttributes(sorted(attributes))
-    found: Dict[Any, Dict[int, Any]] = {column: {} for column, _read_one in readers} or {None: {}}
-    count = 0
-    for feature in layer.getFeatures(request):
-        count += 1
-        if count > most:
-            return None
-        key = feature.id()
-        if context is not None:
-            context.setFeature(feature)
-        if not readers:
-            found[None][key] = None
-        for column, read_one in readers:
-            found[column][key] = agent_widgets._plain(read_one(feature))
-    return found
+
+    def gather(features: Iterable[Any]) -> Optional[Values]:
+        found: Dict[Any, Dict[int, Any]] = {column: {} for column, _read_one in readers} or {None: {}}
+        count = 0
+        for feature in features:
+            count += 1
+            if count > most:
+                return None
+            key = feature.id()
+            if context is not None:
+                context.setFeature(feature)
+            if not readers:
+                found[None][key] = None
+            for column, read_one in readers:
+                found[column][key] = agent_widgets._plain(read_one(feature))
+        return found
+    return request, gather
 
 
 class Tables:
     """The layers read, kept from one click to the next while their data, and what filters them besides the panels
-    that read them, stay."""
+    that read them, stay.
 
-    def __init__(self) -> None:
+    Args:
+        reads: What reads the long ones in a task, while ``in_tasks`` is set (``PanelFacets.in_tasks``); else all of
+            them are read at once.
+    """
+
+    def __init__(self, reads: Optional[LongReads] = None) -> None:
+        self.reads, self.in_tasks = reads, False
         self._kept: "OrderedDict[Tuple[str, Tuple[str, ...]], Table]" = OrderedDict()
+        self._turn: set = set()  # those a task read, asked for since ``turn``: never let go for another one
         self._shown: Dict[str, Tuple[Hashable, FrozenSet[int]]] = {}
         self._fresh: set = set()  # the (table, column) that change without a word, read since ``turn``
         self._refused: Dict[Hashable, Hashable] = {}  # {what was not read: the state it was in}
+        self._late: Dict[Hashable, bool] = {}  # what is long and waits for its turn: neither copied nor counted meanwhile
 
     def turn(self) -> None:
         """Another refresh: the values of an expression or of a join are read again."""
         self._fresh.clear()
+        self._turn.clear()
 
     def forget(self) -> None:
         self._kept.clear()
         self._shown.clear()
         self._fresh.clear()
         self._refused.clear()
+        self._late.clear()
 
-    def table(self, layer, parts: Tuple[str, ...], columns: Iterable[Column], stamp: Hashable) -> Optional[Table]:
+    def table(self, layer, parts: Tuple[str, ...], columns: Iterable[Column], stamp: Hashable,
+              most: Optional[int] = None) -> Optional[Table]:
         """``layer`` without the conditions ``parts``, with the values of ``columns``; None when it is not read: a web
-        service, too many features, or features hidden by the panels that cannot be read under the ids the layer
-        gives them. ``columns``: those it has (``_readable``)."""
+        service, more than ``most`` features, or features hidden by the panels that cannot be read under the ids the
+        layer gives them. ``Waits`` while a task reads it. ``columns``: those it has (``_readable``)."""
         from ..public_api.introspection import MAX_STAT_FEATURES, _refuse_web_service
         text = agent_widgets.filter_of(layer)
         base = _without(text, parts) if parts else text
         key = (layer.id(), cut(base))
-        state = (stamp, text, layer.isEditable())
+        most = MAX_STAT_FEATURES if most is None else min(most, MAX_STAT_FEATURES)
+        state = (stamp, text, layer.isEditable(), most)
         if self._refused.get(key) == state:
             return None
         table = self._kept.get(key)
@@ -193,60 +226,134 @@ class Tables:
                 _refuse_web_service(layer)
             except ValueError:
                 return None
-            table = self._filled(layer, base, text, missing, stamp, table, MAX_STAT_FEATURES)
-            if table is None:
-                while len(self._refused) >= MOST_TABLES:
-                    self._refused.pop(next(iter(self._refused)))
-                self._refused[key] = state
+            try:
+                found = self._values(layer, base, text, missing, stamp, most)
+            except Unread:  # ``reads`` says when it is tried again; Filter reads it all the same
                 return None
+            if found is None:
+                self._noted(self._refused, key, state)
+                return None
+            read, ids, late = found
+            if table is not None and table.ids != ids:
+                # Its features changed without a signal: what was read before is not theirs
+                del self._kept[key]
+                table = None
+                if any(column not in read for column in columns):
+                    return self.table(layer, parts, columns, stamp, most)
+            if table is None:
+                table = Table(base, stamp)
+                table.ids = ids
+            table.late |= late
+            table.columns.update((column, values) for column, values in read.items() if column is not None)
+            if any(column is not None for column in read):
+                table.notes.clear()
             self._kept[key] = table
             self._fresh.update((key, column) for column in missing)
+            for old in [old for old in self._kept if old != key and old not in self._turn]:
+                if len(self._kept) <= MOST_TABLES:
+                    break
+                del self._kept[old]
+        if table.late:
+            self._turn.add(key)
         self._kept.move_to_end(key)
-        while len(self._kept) > MOST_TABLES:
-            self._kept.popitem(last=False)
         return table
 
-    def _filled(self, layer, base, text, missing, stamp, table, most) -> Optional[Table]:
+    @staticmethod
+    def _noted(notes: Dict[Hashable, Any], key: Hashable, value: Any) -> None:
+        """``value`` for ``key``, the last of the ``MOST_TABLES`` that ``notes`` holds."""
+        notes.pop(key, None)
+        while len(notes) >= MOST_TABLES:
+            notes.pop(next(iter(notes)))
+        notes[key] = value
+
+    def _values(self, layer, base, text, missing, stamp, most) -> Optional[Tuple[Values, FrozenSet[int], bool]]:
+        """The values of the columns ``missing`` of ``layer`` filtered by ``base``, its features, and whether a task read
+        them: when it is long (``Waits``, ``in_tasks``) and they only change with it. Else they are read now."""
         from ..qgis.feature_count import features_to_read
-        source = layer
-        if base != text:
-            source = _copy_of(layer, base) if not layer.isEditable() and keeps_ids(layer) else None
+        reads = self.reads if self.in_tasks else None
+        asked = (layer.id(), base, text, stamp, tuple(missing), most)
+        given = reads.taken(asked) if reads is not None else None
+        if given is not None:
+            found = given[0]
+        else:
+            copied = base != text
+            if copied and (layer.isEditable() or not keeps_ids(layer)):
+                return None
+            in_task = reads is not None and all(_stored(layer, column) for column in missing)
+            if in_task and copied and long_file(layer) is not None:  # QGIS reads it whole to open it: the task does
+                planned = _planned(layer, missing, most, None)
+                return None if planned is None else reads.read(asked, layer, _in_task(planned, layer, base=base))
+            if in_task and reads.busy and asked in self._late:
+                raise Waits
+            source = _copy_of(layer, base) if copied else layer
             if source is None:
                 return None
-        count = features_to_read(source)
-        if isinstance(count, int) and count > most:
+            count = to_read(source) if in_task else features_to_read(source)
+            if isinstance(count, int) and count > most:
+                return None
+            if is_long(count):
+                if in_task:
+                    self._noted(self._late, asked, True)
+                    planned = _planned(source, missing, most, None)
+                    return None if planned is None else reads.read(
+                        asked, layer, _in_task(planned, layer, source if copied else None), source)
+                if self.reads is not None and reads is None:
+                    self.reads.forget()  # wanted now: a task would read it a second time, and slow this one down
+            read = _read(source, missing, most, layer)
+            found = None if read is None else (read, frozenset(next(iter(read.values()))), None)
+        if found is None:
             return None
-        read = _read(source, missing, most, layer)
-        if read is None:
-            return None
-        ids = frozenset(next(iter(read.values())))
-        if source is not layer and not self.shown(layer, stamp) <= ids:
+        read, ids, shown = found
+        if base == text or shown is not None:
+            self._shows(layer, stamp, ids if base == text else shown)
+        if base != text and not self.shown(layer, stamp) <= ids:
             logger.debug("The copy of %s does not name its features as it does", layer.name())
             return None
-        if table is None or table.ids != ids:
-            if table is not None and any(column not in read for column in table.columns):
-                # Its features changed without a signal: what was read before is not theirs
-                read = _read(source, list(dict.fromkeys([*table.columns, *missing])), most, layer)
-                if read is None:
-                    return None
-                ids = frozenset(next(iter(read.values())))
-            table = Table(base, stamp)
-            table.ids = ids
-        table.columns.update((column, values) for column, values in read.items() if column is not None)
-        if any(column is not None for column in read):
-            table.notes.clear()
-        return table
+        return read, ids, given is not None
+
+    def _shows(self, layer, stamp: Hashable, ids: FrozenSet[int]) -> None:
+        self._shown.pop(layer.id(), None)
+        while len(self._shown) >= MOST_TABLES:
+            self._shown.pop(next(iter(self._shown)))
+        self._shown[layer.id()] = ((layer.subsetString() or "", stamp), ids)
 
     def shown(self, layer, stamp: Hashable) -> FrozenSet[int]:
         """The features ``layer`` shows now, with its filter."""
-        key = (layer.subsetString() or "", stamp)
         held = self._shown.get(layer.id())
-        if held is None or held[0] != key:
-            self._shown.pop(layer.id(), None)
-            while len(self._shown) >= MOST_TABLES:
-                self._shown.pop(next(iter(self._shown)))
-            held = self._shown[layer.id()] = (key, frozenset(layer.allFeatureIds()))
-        return held[1]
+        if held is None or held[0] != (layer.subsetString() or "", stamp):
+            self._shows(layer, stamp, frozenset(layer.allFeatureIds()))
+        return self._shown[layer.id()][1]
+
+
+def _in_task(planned, layer, copy=None, base: Optional[str] = None
+             ) -> Callable[[Any], Optional[Tuple[Values, FrozenSet[int], Optional[FrozenSet[int]]]]]:
+    """What a task runs to read ``layer`` as it was ``planned`` (``LongReads``): the values, the features they are of, and
+    those it shows when they are read elsewhere: on a ``copy`` of it, or on one the task opens, filtered by ``base``."""
+    request, gather = planned
+    source = None if copy is None else QgsVectorLayerFeatureSource(copy)
+    shown_in, file = geopackage(layer), None if base is None else apart(layer)
+    read_from = shown_in if copy is None else geopackage(copy)
+
+    def compute(task):
+        opened, there = None, source
+        try:
+            if file is not None:
+                from ..backends.source_refusal import unfiltered_copy
+                opened = unfiltered_copy(file)
+                if opened is None or base and not opened.setSubsetString(base):
+                    raise Unread
+                there = QgsVectorLayerFeatureSource(opened)
+            read = read_in(task, request, gather, read_from, there)
+            if read is None:
+                return None
+            ids = frozenset(next(iter(read.values())))
+            if there is None:
+                return read, ids, None
+        finally:
+            opened = there = None  # let go in the thread that opened it, whatever an error keeps of this call
+        bare = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes()
+        return read, ids, read_in(task, bare, lambda features: frozenset(feature.id() for feature in features), shown_in)
+    return compute
 
 
 def _copy_of(layer, base: str) -> Optional[QgsVectorLayer]:
@@ -621,7 +728,7 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
          tables: Tables, stamp_of: Callable[[str], Hashable], written: Callable[[dict], bool],
          refused: Callable[[dict, Optional[dict]], bool], beside: Sequence[Panel] = ()) -> Optional[Reading]:
     """What the choices of ``panels`` leave; None when a layer of theirs is filtered by what they intersect: only
-    QGIS can say what another place would leave.
+    QGIS can say what another place would leave. ``Waits`` while a task reads one of their layers (``Tables``).
 
     Args:
         panels: One panel, or two that work together.
@@ -711,7 +818,7 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
                           for part in cut(condition))
             try:
                 table = tables.table(layer, parts, [column for column in wanted[key] if _readable(layer, column)],
-                                     stamp_of(key))
+                                     stamp_of(key), max(MOST_TOGETHER - together, 0) if together else None)
             except (AttributeError, RuntimeError, TypeError, ValueError):
                 logger.debug("The values of a layer were not read", exc_info=True)
                 table = None

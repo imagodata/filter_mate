@@ -156,9 +156,10 @@ def _cheap_count(layer) -> Optional[int]:
     return count if isinstance(count, int) and count >= 0 else None
 
 
-def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=None) -> Optional[float]:
+def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=None, ahead=None) -> Optional[float]:
     """The number of a stat widget on its layer as filtered now; None when it cannot be computed. A count PostgreSQL
-    only estimates, and a ratio of one, keep the mark ``estimated`` (feature_count.py): the panel says « ≈ »."""
+    only estimates, and a ratio of one, keep the mark ``estimated`` (feature_count.py): the panel says « ≈ ».
+    ``ahead``: as for ``_field_values``."""
     layer = widget_layer(widget)
     if layer is None:
         return None
@@ -173,15 +174,19 @@ def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=No
         estimated = isinstance(count, Estimate) or isinstance(others, Estimate)
         return EstimatedRatio(count / others) if estimated and count else count / others  # none kept: 0, exact
     if widget.get("aggregate") == SHARE:
-        values = _field_values(widget, selected_only, extent=extent)
+        values = _field_values(widget, selected_only, extent=extent, ahead=ahead)
         return None if values is None else float(sum(value in widget["among"] for value in values))
     if widget.get("aggregate") == "count" and not selected_only and extent is None:
         return _cheap_count(layer)
     from ..public_api.introspection import layer_statistics
     key = {"min": "minimum", "max": "maximum"}.get(widget["aggregate"], widget["aggregate"])
-    if widget["aggregate"] != "count" and widget.get("data_expression"):
+    if widget["aggregate"] != "count" and (widget.get("data_expression") or ahead is not None):
         from ..public_api.introspection import _Series
-        values = _field_values(widget, selected_only, extent=extent)
+        if not widget.get("data_expression"):
+            index = layer.fields().lookupField(widget["field"])
+            if index < 0 or not layer.fields().at(index).isNumeric():
+                return None  # texts, dates: no figure, as ``layer_statistics`` says below
+        values = _field_values(widget, selected_only, extent=extent, ahead=ahead)
         if values is None:
             return None
         series = _Series(numeric=True)
@@ -212,10 +217,12 @@ def _typed(value: Any) -> Any:
 
 
 def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent=None, labels=False,
-                  typed=False) -> Optional[List[Any]]:
+                  typed=False, ahead=None) -> Optional[List[Any]]:
     """Values in the filtered layer, optionally paired with their labels. Return None if the read is unavailable.
 
-    ``typed``: dates and times as Qt objects (``_typed``), not their ISO text."""
+    ``typed``: dates and times as Qt objects (``_typed``), not their ISO text.
+    ``ahead``: ``ahead(request, gather)``, which has a task read a long layer and gives what ``gather`` made of its
+    features (``WidgetsDriver._ahead``), for a widget that reads nothing but the fields of its layer. None: read here."""
     from qgis.core import QgsFeatureRequest
     from ..public_api.introspection import MAX_STAT_FEATURES, _refuse_web_service
     from ..qgis.feature_count import features_to_read
@@ -232,7 +239,9 @@ def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent
         _refuse_web_service(layer)
     except ValueError:
         return None
-    count = -1 if extent is not None else (layer.selectedFeatureCount() if selected_only else features_to_read(layer))
+    # Counted already by who has a task read it
+    count = -1 if extent is not None or ahead is not None else (
+        layer.selectedFeatureCount() if selected_only else features_to_read(layer))
     if not isinstance(count, int) or count > MAX_STAT_FEATURES:
         return None
     # A count the provider does not know (-1, or -2 before counting) is read up to the limit, and refused beyond.
@@ -240,7 +249,8 @@ def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent
     data = label = context = None
     if data_text or label_text:
         from qgis.core import QgsExpressionContext, QgsExpressionContextUtils
-        context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+        context = QgsExpressionContext(
+            QgsExpressionContextUtils.globalProjectLayerScopes(layer) if ahead is None else [])
         context.setFields(fields)
         if data_text:
             data = QgsExpression(data_text)
@@ -262,23 +272,26 @@ def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent
         filter_selected(request, layer)
     if extent is not None:
         request.setFilterRect(extent).setFlags(request.flags() | QgsFeatureRequest.Flag.ExactIntersect)
-    values = []
     convert = _typed if typed else _plain
-    for feature in layer.getFeatures(request):
-        if context is not None:
-            context.setFeature(feature)
-        value = convert(data.evaluate(context) if data is not None else feature.attribute(index))
-        if labels:
-            values.append((value, _plain(label.evaluate(context)) if label is not None else None))
-        else:
-            values.append(value)
-    return None if len(values) > MAX_STAT_FEATURES else values
+
+    def gather(features):
+        values = []
+        for feature in features:
+            if context is not None:
+                context.setFeature(feature)
+            value = convert(data.evaluate(context) if data is not None else feature.attribute(index))
+            if labels:
+                values.append((value, _plain(label.evaluate(context)) if label is not None else None))
+            else:
+                values.append(value)
+        return None if len(values) > MAX_STAT_FEATURES else values
+    return gather(layer.getFeatures(request)) if ahead is None else ahead(request, gather)
 
 
-def chart_bars(widget: Dict[str, Any], *, extent=None) -> Optional[List[Dict[str, Any]]]:
+def chart_bars(widget: Dict[str, Any], *, extent=None, ahead=None) -> Optional[List[Dict[str, Any]]]:
     """The bars of a chart widget on its layer as filtered now; None when they cannot be read (see _field_values)."""
     labeled = bool(widget.get("label_expression"))
-    options = {"extent": extent} if extent is not None else {}
+    options = _reading_options(extent, ahead)
     if labeled:
         options["labels"] = True
     reading = _field_values(widget, **options)
@@ -374,7 +387,12 @@ def _date_statistics(values: List[Any]) -> Dict[str, Any]:
     return {key: _finite(value) for key, value in found.items()}
 
 
-def summary_statistics(widget: Dict[str, Any], selected_only: bool = False, *, extent=None) -> Optional[Dict[str, Any]]:
+def _reading_options(extent, ahead) -> Dict[str, Any]:
+    return {name: value for name, value in (("extent", extent), ("ahead", ahead)) if value is not None}
+
+
+def summary_statistics(widget: Dict[str, Any], selected_only: bool = False, *, extent=None,
+                       ahead=None) -> Optional[Dict[str, Any]]:
     """Every statistic of the field or expression of a summary widget on its layer as filtered now, over its
     selection or inside ``extent``, computed by QGIS as its Statistical Summary panel does (the classes of QGIS on the
     values ``_field_values`` reads: the same limits, the same refusals).
@@ -400,8 +418,7 @@ def summary_statistics(widget: Dict[str, Any], selected_only: bool = False, *, e
     capability = capability_for_layer(layer)
     if capability is not None and capability.is_remote_service:
         return unread(_tr("The statistics of a web service layer are not read: use a local copy of it."))
-    options = {"extent": extent} if extent is not None else {}
-    values = _field_values(widget, selected_only, typed=True, **options)
+    values = _field_values(widget, selected_only, typed=True, **_reading_options(extent, ahead))
     if values is None:
         if expression and summary_expressions_problem(layer, expression):
             return unread(_tr("The widget expression is invalid."))
@@ -432,10 +449,10 @@ def canvas_extent(layer, canvas):
         return None
 
 
-def range_reading(widget: Dict[str, Any]) -> Optional[RangeReading]:
+def range_reading(widget: Dict[str, Any], *, ahead=None) -> Optional[RangeReading]:
     """The field of a range widget on its layer as filtered now (read_range); None when it cannot be read (see
     _field_values)."""
-    values = _field_values(widget)
+    values = _field_values(widget, **_reading_options(None, ahead))
     return None if values is None else read_range(values, widget["minimum"], widget["maximum"])
 
 

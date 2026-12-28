@@ -210,13 +210,19 @@ def _watcher(on_change):
     return _WATCHER_CLASS(on_change)
 
 
-def submit_query(owner, attribute, layer, description, compute, deliver, loading=None, dependencies=None):
+def submit_query(owner, attribute, layer, description, compute, deliver, loading=None, dependencies=None,
+                 quiet=False):
     """Submit a guarded read, bound to the owner and layer lifetimes.
 
     `loading` receives False on success, error or cancellation, but an older
     generation can never clear the loading state of a newer request.
+    `dependencies`: the layers whose change gives the read up, `layer` by
+    default. None at all: what it reads is no state of `layer` (the total of its
+    file, without its filter), which may change or go before the end.
+    `quiet`: a failure is not told to the user, who was told of it already.
     """
     from qgis.core import QgsApplication
+    from .source_capability_probe import is_remote_layer
     slot = getattr(owner, attribute, None)
     if slot is None:
         slot = QuerySlot()
@@ -225,12 +231,13 @@ def submit_query(owner, attribute, layer, description, compute, deliver, loading
         if destroyed is not None:
             destroyed.connect(slot.cancel)
     fingerprint = (layer.id(), layer.source(), layer.subsetString())
+    title, remote = layer.name(), is_remote_layer(layer)  # for a failure: the layer may be gone by then
 
     def complete(result):
         if not slot.accepts(generation):
             return
         try:
-            if fingerprint != (layer.id(), layer.source(), layer.subsetString()):
+            if dependent_layers and fingerprint != (layer.id(), layer.source(), layer.subsetString()):
                 return
             deliver(result)
         except RuntimeError:
@@ -276,15 +283,17 @@ def submit_query(owner, attribute, layer, description, compute, deliver, loading
             slot.loading = None
             if loading is not None:
                 loading(False)
-            if task.error is not None:
+            if task.error is not None and not quiet:
                 from qgis.PyQt.QtCore import QCoreApplication
                 from ...infrastructure.feedback import show_warning
                 if isinstance(task.error, UnsafeVirtualFieldError):
                     message = refusal_message(VIRTUAL_FIELD)
                 elif isinstance(task.error, UnsafeExpressionError):
                     message = refusal_message(UNSAFE)
-                else:
+                elif remote:
                     message = QCoreApplication.translate('FilterMate', 'The service could not be read. Please retry.')
+                else:
+                    message = title  # a file, a database: no service, and « Read failed » says the rest
                 show_warning(message, QCoreApplication.translate('FilterMate', 'Read failed'))
 
     # Settled from finished(), which the task manager calls on the main thread for a completed or a terminated

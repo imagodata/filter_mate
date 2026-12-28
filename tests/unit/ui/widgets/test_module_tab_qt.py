@@ -279,6 +279,19 @@ def test_filter_returns_at_once_and_the_panel_is_busy_until_done(passes):
     assert ctrl.action_states()["filter"] is True
 
 
+@pytest.mark.parametrize("command, taken, starts, read", [
+    ("filter", False, True, ["select_now", "follow_now"]), ("filter", False, False, ["select_now", "follow_now"]),
+    ("filter", True, True, []), ("undo", False, True, []), ("export", False, True, [])])
+def test_filter_of_filtering_takes_what_was_just_chosen_in_a_panel(passes, monkeypatch, command, taken, starts, read):
+    """2026-12-28: a bar clicked while its layer is read selects once it is: Filter clicked meanwhile left without it.
+    ``starts``: whether FILTERING still shows the layer it showed at the click (``ChoiceFollower.follow_now``)."""
+    ctrl, asked = passes.ctrl, []
+    monkeypatch.setattr(controller_module, "take_module_action", lambda dock, given: taken)
+    monkeypatch.setattr(ctrl._driver, "select_now", lambda: asked.append("select_now"), raising=False)
+    monkeypatch.setattr(ctrl._follower, "follow_now", lambda: asked.append("follow_now") or starts, raising=False)
+    assert ctrl.take_action(command) is (taken or not starts) and asked == read
+
+
 def test_a_second_filter_while_busy_does_nothing(passes):
     ctrl = passes.ctrl
     ctrl.run("m1", "filter", confirmed=True)

@@ -79,7 +79,8 @@ _IN_LIST_RE = re.compile(r"\bIN\s*\((?!\s*SELECT\b)", re.IGNORECASE)
 # The shape of a key list subset (same as filter_orchestrator._KEY_LIST_SUBSET_RE, any
 # parenthesis depth in front: a combined one starts with "(("): its key decides.
 _KEY_LIST_START_RE = re.compile(
-    r"""^\s*(?:NOT\s*\(\s*)?(?:\(\s*)*(["']?)(?P<name>\$?[A-Za-z_]\w*)\1\s+IN\s*\(""", re.IGNORECASE)
+    r"""^\s*(?:NOT\s*\(\s*)?(?:\(\s*)*(["']?)(?P<name>\$?[A-Za-z_]\w*)\1(?:\s+COLLATE\s+BINARY)?\s+IN\s*\(""",
+    re.IGNORECASE)
 
 
 def listed_key_count(subset: Optional[str]) -> int:

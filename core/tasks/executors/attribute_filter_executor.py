@@ -42,6 +42,9 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 
 logger = logging.getLogger('FilterMate.Tasks.AttributeFilterExecutor')
 
+# Rows times keys a layer in memory compares at each read: 1.1 to 2.5 s of them (``_compared_list_refusal``)
+MOST_COMPARISONS = 100_000_000
+
 
 def translate(context: str, text: str) -> str:
     """``QCoreApplication.translate``; the source text without Qt (or a mocked one)."""
@@ -291,6 +294,12 @@ class AttributeFilterExecutor:
             )
             return None, None
 
+        refusal = self._compared_list_refusal(expression)
+        if refusal:
+            # Raised as a server's: before the ID-list fallback, which would list the same keys
+            from ....filtermate_core.filter.server_dialect import ServerFilterError
+            raise ServerFilterError(refusal)
+
         # Add leading space and check for field equality
         expression = " " + expression
         is_field_expression = QgsExpression().isFieldEqualityExpression(expression)
@@ -431,6 +440,36 @@ class AttributeFilterExecutor:
                 "Narrow the selection or use an attribute filter."
             ).format(name, f"{key_count:,}", f"{limit:,}")
         return None
+
+    def _compared_list_refusal(self, expression: str) -> Optional[str]:
+        """Why a layer QGIS compares with each key cannot list those of ``expression`` (None when it can), 2026-12-28.
+
+        The bound of the targets (PLAIN_KEY_LIST_MAX). OGR refuses a longer list itself, as « SQL Expression Parsing
+        Error: memory exhausted ». A layer in memory or a text file takes any list, but each read compares every row with
+        every key: 30,000 rows ticked froze QGIS 12 to 16 s a read. The rows of a small one are compared soon enough.
+        """
+        try:
+            from ....adapters.backends.ogr.expression_builder import OGRExpressionBuilder, PLAIN_KEY_LIST_MAX
+            from ....adapters.backends.source_refusal import unfiltered_copy
+            from ....adapters.qgis.native_filter_translation import listed_values
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            return None
+        listed = listed_values(expression, PLAIN_KEY_LIST_MAX + 1)
+        if listed is None or not OGRExpressionBuilder._rescans_key_lists(self.layer):
+            return None
+        most, count = PLAIN_KEY_LIST_MAX, len(listed[1])
+        if provider_key_of(self.layer) != 'ogr':
+            # « Replace » compares the rows the filter of now hides too
+            whole = unfiltered_copy(self.layer) if self.layer.subsetString() else self.layer
+            if whole is not None:
+                most = max(most, MOST_COMPARISONS // max(whole.featureCount(), 1))
+        if count <= most:
+            return None
+        return translate(
+            "AttributeFilterExecutor",
+            "{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. "
+            "Narrow the selection, use an attribute filter, or save the layer to a GeoPackage."
+        ).format(name_of(self.layer), f"{count:,}", f"{most:,}")
 
     def combine_with_old_subset(self, expression: str) -> str:
         """

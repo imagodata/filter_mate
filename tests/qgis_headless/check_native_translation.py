@@ -35,7 +35,7 @@ except (ImportError, ValueError, OSError):  # Windows, or a hard limit that cann
 
 from osgeo import ogr, osr  # noqa: E402
 from qgis.core import (  # noqa: E402
-    QgsApplication, QgsExpression, QgsExpressionContext, QgsExpressionContextUtils, QgsFeatureRequest,
+    QgsApplication, QgsExpression, QgsExpressionContext, QgsExpressionContextUtils, QgsFeature, QgsFeatureRequest,
     QgsProviderRegistry, QgsVectorLayer,
 )
 
@@ -463,6 +463,39 @@ def long_key_lists(work):
     expected = list(range(2, 50001, 2))
     report('PASS' if written and 'json_each' in (processed or '') and got == expected else 'FAIL',
            'foules long keys', f"subset={str(processed)[:120]!r} kept={len(got or [])} of 25000")
+    # 2026-12-28: the rows ticked in EXPLORING are such a list from the start. It stayed plain: GDAL parsed it again at
+    # each read, and QGIS was held 75 s by 30,000 of them.
+    every, ticked = set(range(1, 50001)), set(range(1, 50001, 2))
+    for column, listed in (('id', ', '.join(map(str, sorted(ticked)))),
+                           ('nom', ', '.join(f"'P{number}'" for number in sorted(ticked)))):
+        for old, operator, kept in ((None, None, ticked), (None, 'AND NOT', every - ticked),
+                                    ('"id" <= 100', 'AND', {n for n in ticked if n <= 100}),
+                                    ('"id" <= 100', 'OR', ticked | set(range(1, 101))),
+                                    ('"id" <= 100', 'AND NOT', set(range(2, 101, 2)))):
+            written, subset, got = run_executor(layer, 'spatialite', f'"{column}" IN ({listed})', old, operator)
+            report('PASS' if written and 'json_each' in (subset or '') and got == sorted(kept) else 'FAIL',
+                   f"foules long list of {column}, {operator}: {old}", f"subset={str(subset)[:120]!r} "
+                                                                       f"kept={len(got or [])} of {len(kept)}")
+
+
+def refused_lists():
+    """2026-12-28: a layer in memory compares every row with every key, at each read: 30,000 of them held QGIS 12 s
+    a read. It says that they are too many; not for a small layer, nor for the 5,000 keys a target may list."""
+    from filter_mate.core.tasks.executors.attribute_filter_executor import AttributeFilterExecutor
+    for rows, listed, refused in ((30000, 5000, False), (30000, 5001, True), (8000, 7999, False)):
+        layer = QgsVectorLayer('NoGeometry?field=id:integer', f'crowd of {rows}', 'memory')
+        features = [QgsFeature(layer.fields(), number) for number in range(1, rows + 1)]
+        for number, feature in enumerate(features, 1):
+            feature.setAttributes([number])
+        layer.dataProvider().addFeatures(features)
+        executor = AttributeFilterExecutor(layer=layer, provider_type='ogr', primary_key='id')
+        said = ''
+        try:
+            processed, _ = executor.process_qgis_expression(f'"id" IN ({", ".join(map(str, range(1, listed + 1)))})')
+        except ValueError as exc:
+            processed, said = None, str(exc)
+        report('PASS' if bool(said) is refused is (processed is None) else 'FAIL',
+               f'memory, {listed} keys of {rows} rows', f'said={said!r} subset={str(processed)[:60]!r}')
 
 
 def selected_path(label, layer, provider_type):
@@ -943,6 +976,7 @@ def main():
             report('FAIL', f"{label} raised {type(exc).__name__}: {exc}")
     try:
         long_key_lists(work)
+        refused_lists()
     except Exception as exc:
         traceback.print_exc()
         report('FAIL', f"long keys raised {type(exc).__name__}: {exc}")

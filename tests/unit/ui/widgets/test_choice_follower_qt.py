@@ -148,6 +148,41 @@ def test_the_layer_of_a_choice_becomes_the_active_one_and_exploring_holds_what_i
     assert scene.dock._fm_native.sync.call_count == 2
 
 
+def test_filter_clicked_right_after_a_choice_starts_from_it(scene):
+    """2026-12-28: not a moment later, when the choice was handed over: Filter had started from the one before."""
+    scene.dock.current_layer = scene.dock.active = scene.layers["L"]
+    assert scene.follower.follow_now() and scene.dock.said() == [], "nothing is on its way"
+    scene.layers["L"].selected = [3]
+    scene.follower.chosen("module_m1", "L")
+    assert scene.follower.follow_now()
+    assert scene.dock.said() == [("exploring", "L", [3], "single_selection")] and not scene.follower._timer.isActive()
+
+
+def test_filter_does_not_start_from_a_layer_filtering_did_not_show(scene):
+    """FILTERING takes the layer of the choice, with its own layers to filter: the user sees them first."""
+    scene.layers["L"].selected = [3]
+    scene.follower.chosen("module_m1", "L")
+    assert not scene.follower.follow_now() and scene.dock.current_layer is scene.layers["L"]
+    assert scene.follower.follow_now(), "shown now: the next click filters"
+
+
+def test_filter_does_not_start_from_the_choice_of_before_while_the_last_one_waits(scene):
+    scene.dock.current_layer = scene.dock.active = scene.layers["L"]
+    scene.panels._auto = {"m9": None}  # a panel that filters by itself is about to
+    scene.layers["L"].selected = [3]
+    scene.follower.chosen("module_m1", "L")
+    assert not scene.follower.follow_now() and not scene.follower.follow_now() and scene.dock.said() == []
+    scene.panels._auto = {}
+    assert scene.follower.follow_now() and scene.dock.said() == [("exploring", "L", [3], "single_selection")]
+    # The layer a panel only asked for is no choice: Filter does not wait for it
+    scene.panels._auto = {"m9": None}
+    scene.follower._stands_above = lambda host: True
+    scene.follower.leads("module_m1", "V")
+    scene.follower._timer.stop()
+    scene.follower._follow()
+    assert scene.follower._again.isActive() and scene.follower.follow_now()
+
+
 def test_a_choice_taken_back_empties_exploring_and_only_then(scene):
     assert scene.choose("L")[-1] == ("layer", "L"), "nothing chosen here before: EXPLORING keeps what it shows"
     scene.choose("L", 3)

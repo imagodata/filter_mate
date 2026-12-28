@@ -174,7 +174,7 @@ def test_rows_beyond_the_list_are_fetched_by_feature_id_without_a_key_field():
     widget = next(node for node in tree.body if isinstance(node, ast.ClassDef)
                   and node.name == 'QgsCheckableComboBoxFeaturesListPickerWidget')
     wanted = {'_fetch_rows_by_identifier', '_row_from_feature', '_identifier_field_of_layer',
-              '_build_identifier_lookup_request', '_to_number'}
+              '_build_identifier_lookup_request', '_to_number', '_features_of'}
     nodes = [node for node in widget.body if isinstance(node, ast.FunctionDef) and node.name in wanted]
     for node in nodes:
         node.decorator_list = []
@@ -201,7 +201,7 @@ def test_rows_beyond_the_list_are_fetched_by_feature_id_without_a_key_field():
     exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), namespace)
     namespace['QgsCheckableComboBoxFeaturesListPickerWidget'] = SimpleNamespace(_to_number=namespace['_to_number'])
     picker = SimpleNamespace(layer=SimpleNamespace(fields=lambda: SimpleNamespace(indexOf=lambda name: -1)),
-                             _read_layer=lambda: None)
+                             _read_layer=lambda: None, _features_of=namespace['_features_of'])
     for name in ('_identifier_field_of_layer', '_fetch_rows_by_identifier'):
         setattr(picker, name, namespace[name].__get__(picker))
     picker._build_identifier_lookup_request = namespace['_build_identifier_lookup_request']

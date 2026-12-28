@@ -44,7 +44,7 @@ def module(monkeypatch):
     monkeypatch.setattr(core, 'QgsTask', Task)
     monkeypatch.setattr(core, 'QgsFeedback', MagicMock(side_effect=lambda: MagicMock()))
     monkeypatch.setattr(core, 'QgsVectorLayerFeatureSource', MagicMock(side_effect=lambda layer: MagicMock()))
-    spec = importlib.util.spec_from_file_location('async_query_test', PATH)
+    spec = importlib.util.spec_from_file_location('filter_mate.adapters.qgis.async_query', PATH)
     loaded = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(loaded)
     loaded.WATCHERS = []
@@ -56,6 +56,9 @@ def module(monkeypatch):
             loaded.WATCHERS.append(self)
 
     monkeypatch.setattr(loaded, '_watcher', Watcher)
+    probe = types.ModuleType('probe')
+    probe.is_remote_layer = lambda _layer: True
+    monkeypatch.setitem(sys.modules, 'filter_mate.adapters.qgis.source_capability_probe', probe)
     return loaded
 
 
@@ -764,3 +767,41 @@ def test_an_unknown_variable_is_null_in_the_worker_as_on_the_main_thread(module,
     _expression(monkeypatch, module, variables={'inconnue'})
     context = module.worker_expression_context(MagicMock(), '"pop" > @inconnue')
     assert context.scopes[0].variables == {'inconnue': None}
+
+
+@pytest.mark.parametrize('remote, said', [(True, 'The service could not be read. Please retry.'), (False, 'trees')])
+def test_a_file_that_was_not_read_is_named_and_is_no_service(module, monkeypatch, remote, said):
+    """2026-12-28: the panels read their long layers here, local or not."""
+    import sys
+    import types
+    qtcore, feedback, probe = (types.ModuleType(name) for name in ('qgis.PyQt.QtCore', 'feedback', 'probe'))
+    qtcore.QCoreApplication = MagicMock()
+    qtcore.QCoreApplication.translate.side_effect = lambda context, text: text
+    feedback.show_warning, probe.is_remote_layer = MagicMock(), MagicMock(return_value=remote)
+    monkeypatch.setitem(sys.modules, 'qgis.PyQt.QtCore', qtcore)
+    monkeypatch.setattr(module, '__package__', 'filter_mate.adapters.qgis', raising=False)
+    monkeypatch.setitem(sys.modules, 'filter_mate.infrastructure.feedback', feedback)
+    monkeypatch.setitem(sys.modules, 'filter_mate.adapters.qgis.source_capability_probe', probe)
+    owner, layer = _owner_layer()
+    layer.name.return_value = 'trees'
+    failing = MagicMock(side_effect=TimeoutError('late'))
+    task = module.submit_query(owner, 'query', layer, 'read', failing, MagicMock(), dependencies=())
+    # Nothing gives this reading up when the layer goes, and the memory of a layer that is gone is not to be read
+    layer.name.side_effect = probe.is_remote_layer.side_effect = RuntimeError('deleted')
+    task.finished(task.run())
+    feedback.show_warning.assert_called_once_with(said, 'Read failed')
+    layer.name.side_effect = probe.is_remote_layer.side_effect = None
+    task = module.submit_query(owner, 'query', layer, 'read', failing, MagicMock(), quiet=True)
+    task.finished(task.run())
+    feedback.show_warning.assert_called_once()  # told already
+
+
+def test_a_read_of_no_state_of_its_layer_goes_on_when_the_layer_changes(module):
+    """The total of a file, whatever filters the layer meanwhile."""
+    owner, layer = _owner_layer()
+    delivered = MagicMock()
+    task = module.submit_query(owner, 'query', layer, 'read', lambda _: 300, delivered, dependencies=())
+    layer.subsetString.return_value = '"kind" = 2'
+    layer.subsetStringChanged.connect.assert_not_called()
+    task.finished(task.run())
+    delivered.assert_called_once_with(300)
