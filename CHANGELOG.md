@@ -65,6 +65,29 @@ All notable changes to FilterMate will be documented in this file.
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,
   no longer twice a second for ever.
+- A layer that cannot be read when a project opens costs itself only: the layers after it are known to FilterMate, and the
+  message bar names the one left out, which F5 tries again. A GeoPackage another program holds keeps its layers: FilterMate
+  says so, and reads the file again when they are filtered. While the database of FilterMate itself is held, the layers
+  are known for the session, without a minute of waiting for each. A project already known no longer asks that database
+  three times for each of its layers when it opens.
+- FilterMate starts under Python 3.8 (QGIS 3.22 on some systems), where it stopped with « takes at most 1 argument »
+  on a keyword of Python 3.9; the panels of a project open there too.
+- A filter that ends with a comment (`"type" = 2 -- main roads`) can be combined with another: the comment hid the
+  parenthesis that closes it, and the source refused the filter.
+- A field alone named `importance`, `origine`, `color` or `code_insee` is no longer taken for a filter because its name
+  holds IN, OR or AND, nor is a function because its own does (`min`, `to_int`, `format_date`), in EXPLORING as in the
+  panels. `regexp_match("name", '^A')`, `touches(…)`, `is_empty(…)` and `"id" IN(1,2)` without a space are filters, as
+  `intersects(…)` was. When such a function keeps no feature of the source, FilterMate says that nothing is selected.
+- The example a panel gives of an expression that selects is one QGIS reads, `regexp_match("name", '^A')`: it proposed
+  `starts_with`, a function QGIS does not have.
+- A value that ends with a backslash (`'C:\'`) no longer changes the value after it in the filter: the two spaces of
+  `'Saint  Jean'` became one, and the filter kept nothing.
+- A setting of a project that holds two quotes in a row (`coalesce("name", '')`) comes back as it was saved.
+- The help button of a profile made with 5.1.4 or earlier opens www.filtermate.cloud, no longer the former site. An address
+  of your own is kept, also when it does not end with `index.html`.
+- Unfilter or Reset started by a script, with no layer to filter ticked, clears the active layer only, and the log says
+  so. It cleared every filtered layer of the project, your own filters included. The message names the layer whose filter
+  is removed, no longer « All filters cleared » while other layers keep theirs.
 - **AGENT chooses the widgets of a panel from what a field holds**: a pie for a few values, bars for more, a histogram for
   a number, a list to search for names; what you choose with comes first, its figures right under it. When a widget it
   just made is not the one that shows its field best, FilterMate tells it, and it corrects it unless you named that

@@ -1,4 +1,5 @@
 """The spatial filter row of a panel is bounded project data, independent of Qt and QGIS."""
+import ast
 import importlib.util
 import pathlib
 
@@ -152,6 +153,16 @@ def test_display_expressions_are_those_that_select_nothing():
         assert spatial.is_display_expression(expression), expression
     for expression in ('"name" = \'a\'', '"n" > 3', '"n" IN (1, 2)', '"a" IS NULL'):
         assert not spatial.is_display_expression(expression), expression
+
+
+@pytest.mark.parametrize("module", ["spatial_row", "pick_control"])
+def test_the_example_given_of_a_selection_is_one_qgis_reads(module):
+    """The panels proposed starts_with("name", 'A') = true, a function QGIS does not have (2026-12-28)."""
+    path = pathlib.Path(__file__).resolve().parents[4] / "ui" / "widgets" / f"{module}.py"
+    (said,) = [node.value for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+               if isinstance(node, ast.Constant) and str(node.value).startswith("Not read as a selection")]
+    example = said.split("such as ")[1].rstrip(".")
+    assert example == "regexp_match(\"name\", '^A')" and not spatial.is_display_expression(example)
 
 
 def test_the_summary_shares_keys_only_with_permission():

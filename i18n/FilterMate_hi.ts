@@ -16587,6 +16587,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Exception: {0}</source>
         <translation>अपवाद: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>FilterMate से बाहर छूटी परतें: {0}। फिर से प्रयास करने के लिए F5 का उपयोग करें। कारण: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}' नहीं पढ़ा जा सका: {1}। जब इसकी परतें फ़िल्टर की जाती हैं, तो FilterMate इसे फिर से पढ़ता है।</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17823,6 +17833,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="919"/>
         <source>Replaced by a later filter of this panel.</source>
         <translation>इस पैनल के बाद वाले फ़िल्टर ने इसे बदल दिया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>चयन के रूप में नहीं पढ़ा गया: फ़िल्टर छोड़ दिया गया है। एक तुलना लिखें, जैसे regexp_match(&quot;name&quot;, '^A')।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>

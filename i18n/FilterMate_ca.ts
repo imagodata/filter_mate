@@ -16587,6 +16587,16 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <source>Exception: {0}</source>
         <translation>Excepció: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Capes deixades fora de FilterMate: {0}. Utilitzeu F5 per tornar-ho a provar. Causa: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>No s'ha pogut llegir «{0}»: {1}. FilterMate el torna a llegir quan se'n filtren les capes.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17823,6 +17833,11 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <location filename="../ui/controllers/modules_controller.py" line="919"/>
         <source>Replaced by a later filter of this panel.</source>
         <translation>Substituït per un filtre posterior d'aquest plafó.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>No es llegeix com a selecció: s'omet el filtre. Escriviu una comparació, com ara regexp_match(&quot;name&quot;, '^A').</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>

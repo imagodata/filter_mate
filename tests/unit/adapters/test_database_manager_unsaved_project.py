@@ -10,6 +10,7 @@ project now keeps only the id it was given in this session (its project variable
 
 ``database_manager`` runs against a real sqlite file, loaded as in test_purge_stale_projects.
 """
+import json
 import sqlite3
 
 import pytest
@@ -107,6 +108,20 @@ def test_a_saved_project_is_still_found_by_its_file(db, monkeypatch):
     dbm = _load_database_manager()
     _add_project(db.cursor(), "saved-row", "travel.qgz", "/work", days_old=0)
     assert bind(dbm, monkeypatch, db, Project("/work/travel.qgz")) == "saved-row"
+
+
+def test_the_settings_of_a_project_come_back_as_they_were_written(db, monkeypatch):
+    """2026-12-27: two quotes in a row, the empty text of an expression, were read back as one."""
+    dbm = _load_database_manager()
+    monkeypatch.setattr(dbm, "QgsExpressionContextUtils", Variables)
+    settings = {"OPTIONS": {"label": "coalesce(\"name\", '') || 'l''eau'", "folder": "/data/l'eau"}}
+    project = Project("/work/travel.qgz")
+    for config in ({}, {}):  # written for a project not known yet, then read
+        manager = dbm.DatabaseManager.__new__(dbm.DatabaseManager)
+        manager._project, manager._project_uuid = project, None
+        manager._load_or_create_project(db.cursor(), dict(settings), config)
+    assert config["CURRENT_PROJECT"] == settings
+    assert db.execute("SELECT project_settings FROM fm_projects").fetchall() == [(json.dumps(settings),)]
 
 
 def test_an_old_unsaved_row_with_favorites_is_kept(db):

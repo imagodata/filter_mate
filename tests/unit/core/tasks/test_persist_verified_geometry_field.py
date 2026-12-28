@@ -8,6 +8,7 @@ task by LayerOrganizer. The method is extracted from layer_management_task.py
 with ast so the task module (heavy QGIS/relative imports) is never imported.
 """
 import ast
+import sqlite3
 import sys
 import types
 from pathlib import Path
@@ -28,7 +29,7 @@ def _extract(name):
                 node.decorator_list = []
                 ns = {"logger": MagicMock(), "provider_key_of": layer_facts.provider_key_of,
                       "source_of": layer_facts.source_of, "id_of": layer_facts.id_of,
-                      "name_of": layer_facts.name_of}
+                      "name_of": layer_facts.name_of, "sqlite3": sqlite3}
                 exec(compile(ast.Module(body=[node], type_ignores=[]), str(_TASK), "exec"), ns)
                 return ns[name]
     raise AssertionError(f"{name} not found")

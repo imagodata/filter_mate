@@ -16587,6 +16587,16 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <source>Exception: {0}</source>
         <translation>例外: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>FilterMate に含まれなかったレイヤー：{0}。F5 でもう一度お試しください。原因：{1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}' を読み取れませんでした：{1}。FilterMate は、そのレイヤーをフィルタするときにもう一度読み取ります。</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17823,6 +17833,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../ui/controllers/modules_controller.py" line="919"/>
         <source>Replaced by a later filter of this panel.</source>
         <translation>このパネルの後のフィルターにより置き換えられました。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>選択として読み取られません。フィルターはスキップされます。regexp_match(&quot;name&quot;, '^A') のような比較を記述してください。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>

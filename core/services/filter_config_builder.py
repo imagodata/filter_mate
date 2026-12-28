@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import logging
 import re
+import sqlite3
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence
 
@@ -44,8 +45,10 @@ from ...infrastructure.utils.validation_utils import is_layer_source_available
 
 try:
     from ...filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from ...filtermate_core.sql.spatialite.expression_builder import gpkg_geometry_column
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from filtermate_core.sql.spatialite.expression_builder import gpkg_geometry_column
 
 
 # ===========================================================================
@@ -227,6 +230,13 @@ class FilterParameterBuilder:
                                 "Could not detect geometry column from PostgreSQL "
                                 f"catalog, using '{infos['layer_geometry_field']}'"
                             )
+                    elif stored_geom_field in ('NULL', 'None'):
+                        # A GeoPackage another program held when the layer was registered is read now (2026-12-28)
+                        try:
+                            infos["layer_geometry_field"] = gpkg_geometry_column(source_of(context.source_layer)) or 'geom'
+                        except (sqlite3.Error, OSError) as e:
+                            infos["layer_geometry_field"] = 'geom'
+                            _param_logger.warning(f"Geometry column still not read: {e}")
                     else:
                         infos["layer_geometry_field"] = stored_geom_field or 'geometry'
                 _param_logger.info(
