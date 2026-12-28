@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- After an update from a version before 5.2, the dialog of what is new opens the page that tells what changed, in
+  English or French, rather than the user guide.
 - A layer removed from the project while FilterMate reads the layers just added costs only itself. QGIS stopped the whole
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,

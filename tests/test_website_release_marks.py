@@ -33,7 +33,6 @@ def test_the_check_counts_each_mark_and_only_marks(tmp_path):
 def test_a_draft_page_is_kept_from_search_engines_and_from_the_sitemap():
     sitemap = _page("sitemap.xml") if (WEBSITE / "sitemap.xml").exists() else ""
     drafts = {page for page, mark, _ in check.pending() if mark == "data-draft"}
-    assert drafts, "this test holds the drafts while there are some; drop it with the last one"
     for name in drafts:
         source = _page(name)
         assert '<meta name="robots" content="noindex">' in source, name
