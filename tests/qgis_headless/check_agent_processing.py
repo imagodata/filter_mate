@@ -1163,7 +1163,8 @@ def catalogue_fallback_check():
                                _add_layer_kind=lambda _: agent_card_texts.ENABLED_SOURCE,
                                _catalogue_sources=({'tram-reference': 'datagouv', 'service-copy': 'ign_wfs'}, ''),
                                _elevation_label=lambda _: 'Elevation', _population_label=lambda _: 'Population',
-                               _osm_tags=lambda _: 'Buildings', _osm_label=lambda _: 'OpenStreetMap')
+                               _osm_tags=lambda _: 'Buildings', _osm_label=lambda _: 'OpenStreetMap',
+                               _osm_other_labels=lambda _: [])  # no other server ticked (the card names them: #308)
     reviewer._source_confirmation_text = MethodType(AgentChatController._source_confirmation_text, reviewer)
     kind, base = resolve_platform('ign_wfs')
     source_metadata.remember('ign_wfs', base, kind, [{
