@@ -15,10 +15,14 @@ Date: January 2026
 """
 from typing import List, Optional, Any, Callable
 from dataclasses import dataclass
+import functools
 import logging
+import threading
+import time
 
 try:
-    from qgis.core import QgsApplication, QgsTask
+    from qgis.core import QgsApplication, QgsProject, QgsTask
+    from qgis.PyQt.QtCore import QObject
     try:
         import sip
     except ImportError:
@@ -40,6 +44,85 @@ _PLUGIN_PACKAGE = __name__.split('.')[0]
 # taskCompleted only, and its cancel() dropped PostgreSQL views on the main thread.
 # A canceled filter task now ends its protection however it ends, and its cancel()
 # only raises the flag (the worker cleans up).
+
+# 2026-12-28: the longest the main thread waits for the canceled tasks to leave the layers QGIS is about to
+# delete. A worker inside a long query of its database is not waited for further: its layers are kept for it.
+WORKERS_LEAVE_SECONDS = 3.0
+
+
+def calls_project_layers(cls):
+    """Class decorator of a task whose run() calls layers of the project.
+
+    2026-12-28: a project cleared during a filter deleted, on the main thread, the layer the worker was calling, and
+    QGIS died; asking whether a layer is deleted before calling it leaves the same window. run() now holds a lock the
+    main thread waits for once the task is canceled (safe_cancel_all_tasks), and the layers removed from the project
+    before the end of the task live until finished() (keep_layers_of_running_tasks).
+    """
+    run, finished = cls.run, cls.finished
+
+    @functools.wraps(run)
+    def run_with_lock(self):
+        with _run_lock(self):
+            # canceled between its start and here: the main thread took the lock first, and waits no more
+            return False if self.isCanceled() else run(self)
+
+    @functools.wraps(finished)
+    def finished_after_release(self, result):
+        _delete_kept_layers(self)  # what follows finds them deleted, as after any removal
+        finished(self, result)
+
+    cls.run, cls.finished = run_with_lock, finished_after_release
+    cls.calls_project_layers = True
+    return cls
+
+
+def _run_lock(task: Any) -> Any:
+    """The lock ``task`` holds while its run() goes on (setdefault: the same one for both threads)."""
+    return task.__dict__.setdefault('_run_lock', threading.Lock())
+
+
+def _delete_kept_layers(task: Any) -> None:
+    """Delete the layers kept for ``task`` alone (main thread, its run() is over)."""
+    for keeper, users in task.__dict__.pop('_kept_layers', []):
+        users.discard(id(task))
+        if users:
+            continue
+        project = QgsProject.instance()
+        for layer in keeper.children():  # one taken back meanwhile (takeMapLayer) is no longer a child
+            if project.mapLayer(layer.id()) is layer:
+                # Its removal is not over: QGIS cancels the tasks of the layer from the same signal, and cancel()
+                # calls finished() at once when run() has just ended. Given back, QGIS deletes it itself.
+                layer.setParent(project.layerStore())
+            else:
+                sip.delete(layer)
+
+
+def _unfinished_layer_tasks() -> List[Any]:
+    """The tasks calling layers of the project that are queued or running."""
+    over = (QgsTask.TaskStatus.Complete, QgsTask.TaskStatus.Terminated)
+    return [task for task in QgsApplication.taskManager().tasks()
+            if getattr(task, 'calls_project_layers', False) and task.status() not in over]
+
+
+def _wait_for_workers(tasks: List[Any]) -> None:
+    """Wait until the run() of every canceled task is left, WORKERS_LEAVE_SECONDS at most for all of them.
+
+    A task that outlasted the wait is not waited for again: QGIS announces a cleared project twice.
+    Not QgsTask.waitForFinished: it waits for ever for a task never started and calls finished() from here. Nor
+    status(): a task whose run() is over still says Running until the event loop goes round.
+    """
+    started = time.monotonic()
+    tasks = [task for task in tasks if not getattr(task, '_outlasted_the_wait', False)]
+    for task in tasks:
+        lock = _run_lock(task)
+        if lock.acquire(timeout=max(0.0, started + WORKERS_LEAVE_SECONDS - time.monotonic())):
+            lock.release()
+        else:
+            task._outlasted_the_wait = True
+            logger.warning(f"'{task.description()}' still runs {WORKERS_LEAVE_SECONDS:g} s after its cancellation: "
+                           "its layers are kept until it ends")
+    if tasks:
+        logger.info(f"{len(tasks)} canceled task(s) waited for: {(time.monotonic() - started) * 1000:.0f} ms")
 
 
 def is_filtermate_task(task: Any) -> bool:
@@ -88,7 +171,7 @@ class TaskManagementService:
         self._processing_queue = False
         self._pending_add_layers_tasks = 0
 
-    def safe_cancel_all_tasks(self, keep_exports: bool = False) -> None:
+    def safe_cancel_all_tasks(self, keep_exports: bool = False, wait: bool = False) -> None:
         """
         Safely cancel all FilterMate tasks in the task manager.
 
@@ -99,6 +182,8 @@ class TaskManagementService:
 
         Args:
             keep_exports: Leave a running export alone (F5, force_reload_layers).
+            wait: Wait until the canceled tasks have left the layers of the project (QGIS is about to
+                delete them), WORKERS_LEAVE_SECONDS at most.
         """
         try:
             task_manager = QgsApplication.taskManager()
@@ -115,8 +200,42 @@ class TaskManagementService:
                 except RuntimeError as e:  # task deleted meanwhile: the others are still canceled
                     logger.debug(f"Task not canceled: {e}")
 
+            if wait:
+                _wait_for_workers(_unfinished_layer_tasks())
+
         except Exception as e:
             logger.warning(f"Could not cancel tasks: {e}")
+
+    def keep_layers_of_running_tasks(self, layer_ids: List[str]) -> None:
+        """QGIS is about to delete these layers: they leave the project now, and are deleted once no task calls them.
+
+        Called from layersWillBeRemoved: the store deletes only the layers it is still the parent of. The tasks of a
+        removed source, which QGIS cancels right after this signal, are canceled and waited for here; one that only
+        filters a removed layer goes on with its other targets (2026-10-17) and finds this one deleted in finished().
+
+        Args:
+            layer_ids: The ids of the layers about to be removed
+        """
+        try:
+            leaving = [task for task in _unfinished_layer_tasks() if not task.isCanceled()
+                       and any(layer.id() in layer_ids for layer in task.dependentLayers())]
+            for task in leaving:
+                task.cancel()
+            _wait_for_workers(leaving)
+
+            tasks = _unfinished_layer_tasks()  # without the queued ones, over as soon as they are canceled
+            if not tasks:
+                return
+            keeper = QObject()
+            kept = (keeper, {id(task) for task in tasks})
+            for task in tasks:
+                task.__dict__.setdefault('_kept_layers', []).append(kept)
+            project = QgsProject.instance()
+            for layer in [project.mapLayer(layer_id) for layer_id in layer_ids]:
+                if layer is not None and layer.parent() is project.layerStore():  # not a layer lent to the project
+                    layer.setParent(keeper)
+        except Exception as e:  # catch-all safety net: a slot of QGIS, the removal goes on
+            logger.warning(f"Could not keep the removed layers for the running tasks: {e}")
 
     def cancel_layer_tasks(
         self,

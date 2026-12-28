@@ -51,6 +51,7 @@ from ...config.config import ENV_VARS
 # EPIC-1 Phase E12: Import extracted orchestration modules (relative import in core/)
 from ..filter.filter_orchestrator import FilterOrchestrator
 from ..filter.expression_builder import ExpressionBuilder
+from ..services.task_management_service import calls_project_layers
 
 # EPIC-1 Phase E5: Import source filter builder functions (relative import in core/)
 
@@ -241,6 +242,7 @@ def task_scoped_parameters(value, _key=None):
     return value
 
 
+@calls_project_layers
 class FilterEngineTask(QgsTask):
     """Main QgsTask for filtering and unfiltering vector data.
 

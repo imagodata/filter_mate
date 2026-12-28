@@ -226,15 +226,12 @@ class SourceLayerFilterExecutor:
         # Keep existing subset - don't modify source layer filter
         expression = context.param_source_old_subset if context.param_source_old_subset else ""
 
-        # Log detailed information about source layer state
-        current_subset = context.source_layer.subsetString()
-        feature_count = context.source_layer.featureCount()
-
-        if current_subset:
-            logger.info(f"  ✓ Source layer has active subset: '{current_subset[:80]}...'")
-            logger.info(f"  ✓ {feature_count} filtered features will be used for geometric intersection")
+        # Log the state of the source layer, as the task read it (2026-12-28: the worker calls no layer for a log)
+        if expression:
+            logger.info(f"  ✓ Source layer has active subset: '{expression[:80]}...'")
+            logger.info("  ✓ Its filtered features will be used for geometric intersection")
         else:
-            logger.info(f"  ✓ Source layer has NO subset - all {feature_count} features will be used")
+            logger.info("  ✓ Source layer has NO subset - all features will be used")
 
         logger.info("=" * 60)
 
@@ -275,15 +272,12 @@ class SourceLayerFilterExecutor:
         # Keep existing subset - don't modify source layer filter
         expression = context.param_source_old_subset if context.param_source_old_subset else ""
 
-        # Log detailed information about source layer state
-        current_subset = context.source_layer.subsetString()
-        feature_count = context.source_layer.featureCount()
-
-        if current_subset:
-            logger.info(f"  ✓ Source layer has active subset: '{current_subset[:80]}...'")
-            logger.info(f"  ✓ {feature_count} filtered features will be used for geometric intersection")
+        # Log the state of the source layer, as the task read it (2026-12-28: the worker calls no layer for a log)
+        if expression:
+            logger.info(f"  ✓ Source layer has active subset: '{expression[:80]}...'")
+            logger.info("  ✓ Its filtered features will be used for geometric intersection")
         else:
-            logger.info(f"  ℹ Source layer has NO subset - all {feature_count} features will be used")
+            logger.info("  ℹ Source layer has NO subset - all features will be used")
 
         logger.info("=" * 60)
 

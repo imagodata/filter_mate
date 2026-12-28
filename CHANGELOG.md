@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **Closing a project while a filter runs no longer crashes QGIS**: the filter still read a layer QGIS had just removed.
+  The filter is now stopped first, and QGIS waits for it, three seconds at most. A layer removed from the project during
+  a filter no longer does it either: the filter stops when it is its source, and goes on with the other targets otherwise.
 - **The last units of a period can be used**: when what is left does not cover a request, the panel no longer says that
   the units are used up. It says how many this request needs and how many are left, takes the images and the long
   results out of the conversation, and offers to send the request again: a lighter one asks for fewer. A new
