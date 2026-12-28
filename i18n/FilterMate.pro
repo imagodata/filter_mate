@@ -23,6 +23,7 @@ SOURCES = \
     ../adapters/public_api/processing_proposals.py \
     ../adapters/qgis/async_query.py \
     ../adapters/qgis/python_dependencies.py \
+    ../adapters/qgis/result_notes.py \
     ../adapters/qgis/coverage_layers/favorites_bridge.py \
     ../adapters/qgis/coverage_layers/hag_task.py \
     ../adapters/qgis/coverage_layers/pdal_cli.py \
@@ -42,6 +43,7 @@ SOURCES = \
     ../adapters/qgis/stream_copy.py \
     ../adapters/qgis/server_filter_translation.py \
     ../adapters/qgis/server_subset_job.py \
+    ../adapters/qgis/source_capability_probe.py \
     ../adapters/qgis/subset_failure_reason.py \
     ../core/services/app_initializer.py \
     ../core/services/cross_filter_service.py \
@@ -84,6 +86,7 @@ SOURCES = \
     ../core/export/layer_exporter.py \
     ../adapters/agent/settings.py \
     ../adapters/agent/account_gate.py \
+    ../adapters/agent/memory_store.py \
     ../adapters/qgis/coverage_layers/point_cloud_footprint.py \
     ../adapters/qgis/point_cloud_classes.py \
     ../ui/controllers/action_tips.py \
@@ -161,12 +164,14 @@ SOURCES = \
     ../ui/controllers/panel_twins.py \
     ../ui/widgets/twin_note.py \
     ../ui/styles/mockup_design.py \
+    ../ui/widgets/address_row.py \
     ../ui/widgets/agent_panel.py \
     ../ui/widgets/agent_processing.py \
     ../adapters/agent/cloud_account.py \
     ../adapters/modules/dashboard.py \
     ../adapters/modules/cloud_rows.py \
     ../adapters/modules/cloud_cuts.py \
+    ../adapters/modules/long_reads.py \
     ../adapters/modules/raster_object.py \
     ../adapters/modules/raster_rows.py \
     ../ui/dialogs/cloud_library.py \

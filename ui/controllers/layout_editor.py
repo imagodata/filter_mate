@@ -22,7 +22,7 @@ except ImportError:  # Qt 5: QAction is in QtWidgets
 
 from ...adapters.modules import layout_store
 from ...core.modules import model as module_model
-from ...core.modules import kinds, panel_layout, row_shape
+from ...core.modules import kinds, panel_layout, row_shape, window_grid
 from ...core.modules.model import section_key as model_section_key
 from ...infrastructure.wording import EDIT_KEYS, REDO_KEYS, UNDO_KEYS, with_keys
 from ..layout.exploring_layout import BESIDE_THE_CHOICE, GROUPS, ExploringDrag, alt_alone as _alt_alone, arrange_groups
@@ -411,11 +411,6 @@ class LayoutEditor(QObject):
         self._lines = {}
         self._watched = set()
         self._context_bars = {}
-        sections = dock._fm_sections
-        self._default_rails = {
-            zone: [key for key in rail.sections() if REGISTRY.get(key) is not None and not REGISTRY.get(key).custom]
-            for zone, rail in (("top", sections.top_rail), ("bottom", sections.bottom_rail))
-        }
         self._native_hosts, self._native_rows = native_hosts(dock)
         self.hosts, self.rows = {}, {}
         self.history = panel_layout.History()
@@ -424,6 +419,9 @@ class LayoutEditor(QObject):
         self._project_changing = False
         self._updating_modules = False
         self._baseline = None
+        self._profile = None  # what the profile keeps of the sections, as the last step of the session left it
+        self._follows = None  # the layout as the session began, in a project that has none of its own
+        self._profile_due = False  # the project was cleared: a new one has its sections where the profile has them
         self._to_forget = set()  # panels deleted in the session: their history goes when it ends (M10)
         self._clean_at_start = False  # the project was saved when the session began (M7)
         self._marked_elsewhere = False  # something other than the panels marked it modified since
@@ -438,6 +436,10 @@ class LayoutEditor(QObject):
         self._sync_timer = QTimer(self)
         self._sync_timer.setSingleShot(True)
         self._sync_timer.timeout.connect(self.sync)
+        self._profile_timer = QTimer(self)  # a project cleared by a script: nothing says it is a new one
+        self._profile_timer.setSingleShot(True)
+        self._profile_timer.setInterval(1000)
+        self._profile_timer.timeout.connect(self._follow_profile)
         self._scroll_timer = QTimer(self)
         self._scroll_timer.setInterval(60)
         self._scroll_timer.timeout.connect(self._autoscroll)
@@ -460,6 +462,12 @@ class LayoutEditor(QObject):
         self._early_project_connected = early_signal is not None
         if self._early_project_connected:
             early_signal.connect(self._project_clearing)
+        # A new project, once QGIS says so: it clears the project before it reads another one too, and runs its events
+        # between the two.
+        from qgis.utils import iface
+        self._new_project_signal = getattr(iface, "newProjectCreated", None)
+        if self._new_project_signal is not None:
+            self._new_project_signal.connect(self._follow_profile)
         # A layout that could not be saved is written again before the project is: it leaves with the file.
         self._write_signal = getattr(self.project, "writeProject", None)
         if self._write_signal is not None:
@@ -787,9 +795,16 @@ class LayoutEditor(QObject):
             state["rails"][zone] = list(rail.sections()) + [key for key in existing if REGISTRY.get(key) is None]
         panels = getattr(self.dock, "_fm_panels", None)
         if panels is not None:
-            state["panels"] = [list(group) for group in panels.groups()]
+            state["panels"] = self._panels_apart(state["panels"])
             self._capture_window(state, panels)
         return state
+
+    def _panels_apart(self, kept):
+        """The panels of QGIS as the project keeps them: as they are, and the sections ``kept`` as apart that are
+        turned off, which are apart again the day they are turned on."""
+        panels = self.dock._fm_panels
+        apart = getattr(panels, "apart", None)
+        return [list(group) for group in (apart(kept) if callable(apart) else panels.groups())]
 
     def tab_order(self):
         """``{"top" or "bottom": the sections of that rail in their order}``, those of FilterMate and the panels. It is
@@ -872,11 +887,20 @@ class LayoutEditor(QObject):
             return self.ROWS_LEFT
         return self.ROWS_BACK if self._set_line(host, line) and self.positions()[host] != shown else self.ROWS_LEFT
 
-    def on_page(self, host):
-        """Whether ``host`` is shown on the page of tiles of the panels window, which arranges its tiles itself: a
-        widget placed in its panel may not stand there where it was asked."""
-        board = self._page_board()
-        return board is not None and host in getattr(board.window, "members", ())
+    def page_rank(self, row_id):
+        """The rank of a widget among those of its panel as the page of the panels window is read, from 0: the page
+        arranges its tiles itself, a widget placed in its panel may not stand there where it was asked. None when it
+        shows no tile of it."""
+        board, row = self._page_board(), self.rows.get(row_id)
+        if board is None or row is None:
+            return None
+        names = {name for name, other in self.rows.items() if other.owner == row.owner}
+        read = [name for name in window_grid.reading(board.cells()) if name in names]
+        return read.index(row_id) if row_id in read else None
+
+    def unsaved(self):
+        """Whether the project did not take the layout as it is now (``_write``): what was moved is so on screen only."""
+        return bool(self._save_error) and not self.closed
 
     def _page_board(self):
         """The page of the panels window while it shows its tiles; None otherwise."""
@@ -920,7 +944,34 @@ class LayoutEditor(QObject):
         snapshot = {"layout": copy.deepcopy(self._state), "modules": copy.deepcopy(self._last_modules)}
         if self._page is not None:  # the session of the page of the panels window: its page too
             snapshot["page"] = copy.deepcopy(self._page)
+        snapshot["profile"] = self._profile
         return snapshot
+
+    def _profile_now(self):
+        """What the profile keeps for the projects without a layout of their own: the sections apart, the order of the
+        tabs."""
+        from ..layout.dock_chrome import saved_orders
+        kept = getattr(getattr(self.dock, "_fm_panels", None), "kept_apart", None)
+        return {"panels": kept() if callable(kept) else (), "rails": saved_orders(),
+                # The tools of the rail the session ticked by right-click, ``{(kind, name): shown}``
+                "tools": dict((self._profile or {}).get("tools", {}))}
+
+    def _profile_back(self, snapshot):
+        """Undo and Discard give the profile back what it kept before the moves they take back, not the layout of this
+        project; Redo, what the move had written there."""
+        kept, now = snapshot.get("profile"), self._profile
+        if kept is None or kept == now:
+            return
+        from ..layout.dock_chrome import save_order
+        self._profile = kept
+        if kept["panels"] != now["panels"]:
+            self.dock._fm_panels.keep_apart(kept["panels"])
+        for stack, order in kept["rails"].items():
+            if order != now["rails"][stack]:
+                save_order(stack, order)
+        for (kind, name), shown in kept.get("tools", {}).items():
+            if now.get("tools", {}).get((kind, name)) != shown:
+                self._keep_tool(kind, name, shown)
 
     def _snapshot_now(self):
         """The same, with the page as it is now: between two steps its columns follow the width of the window."""
@@ -933,9 +984,11 @@ class LayoutEditor(QObject):
         page_state = getattr(getattr(self._page_window, "board", None), "page_state", None)
         return page_state() if self._window and callable(page_state) else None
 
-    def _record(self, state):
+    def _record(self, state, profile=None):
         before = self._snapshot()
         self._state = panel_layout.clean(state)
+        if profile is not None:  # a section moved: what the profile keeps since (``_profile_now``)
+            self._profile = profile
         self._last_modules = self._modules_data()
         self._page = self._page_now()  # what the change did to the page (a tile kept by a widget gone elsewhere)
         if self.editing and self._section_drag_before is None:
@@ -965,19 +1018,64 @@ class LayoutEditor(QObject):
                 # A panel came into the panels window, or left it: the session of its page edits the panels it held,
                 # and ends as by Done, saying what is kept
                 self.finish(say=True)
-            captured = self.capture()
+            captured, profile = self.capture(), self._profile_now()
             if self.editing and self.editing_host is not None:
-                self._state = captured
+                tidying = self._only_tidying(captured)
+                self._state, self._profile = captured, profile
                 snapshots = [self._baseline] + self.history.undo_stack + self.history.redo_stack
                 for snapshot in snapshots:
                     if snapshot is not None:
                         for key in ("rails", "panels", "window"):
                             if key in captured:
                                 snapshot["layout"][key] = copy.deepcopy(captured[key])
-                self._write()
+                        self._snapshot_profile(snapshot, profile)
+                if not tidying:
+                    self._write()
+            elif self._only_tidying(captured):
+                self._state, self._profile = panel_layout.clean(captured), profile
             else:
-                self._record(captured)
+                self._record(captured, profile)
         self._set_rails_editing()
+
+    def _only_tidying(self, captured):
+        """Sections and tabs of FilterMate moved in a project that has no layout of its own: the profile keeps all of
+        it and the project shows what the profile keeps, so nothing is written in it, nor asked to be saved. A session
+        of every panel is a layout wanted in the project: it is written."""
+        if self._version == 1 or (self.editing and self.editing_host is None):
+            return False
+        kept = getattr(getattr(self.dock, "_fm_panels", None), "kept_apart", None)
+        if not callable(kept):
+            return False
+        after = panel_layout.clean(captured)
+        if set(map(tuple, after["panels"])) != set(map(tuple, kept())):
+            return False  # apart here otherwise than the profile says: a custom panel, which it never holds
+        from ..layout.dock_chrome import kept_order
+        for zone, rail in after["rails"].items():
+            known = [key for key in REGISTRY.keys(stack=zone) if key in self.dock._fm_sections._pages]
+            if self._rail_order(rail, known) != self._rail_order(kept_order(zone), known):
+                return False  # the tab of a custom panel dragged: an order of this project alone
+        before = panel_layout.clean(self._state)
+        for layout in (before, after):
+            del layout["panels"], layout["rails"]
+        return before == after
+
+    @staticmethod
+    def _snapshot_profile(snapshot, profile):
+        """``profile`` in a step of the session, which keeps its own tools of the rail."""
+        tools = (snapshot.get("profile") or {}).get("tools", {})
+        snapshot["profile"] = dict(profile, tools=tools)
+
+    def sections_merged(self):
+        """Every section was put back in the dock. None had to move when the one kept apart is turned off: the project
+        forgets it all the same, as the profile does. None at all was apart here: only the profile changed, no step of a
+        session, and Discard gives it back."""
+        if self._panels_apart(self._state["panels"]) != self._state["panels"]:
+            self.sections_changed()
+        elif self.editing:
+            self._profile = self._profile_now()
+            if self.editing_host is not None:  # what the sections do meanwhile is not of the session of one panel
+                for snapshot in [self._baseline] + self.history.undo_stack + self.history.redo_stack:
+                    self._snapshot_profile(snapshot, self._profile)
 
     def section_drag_started(self):
         if not self.closed:
@@ -1025,7 +1123,7 @@ class LayoutEditor(QObject):
         if panels is not None:
             # Changing a tab's stack attaches its page before moving it. Save
             # that resulting membership along with the updated module/rails.
-            state["panels"] = [list(group) for group in panels.groups()]
+            state["panels"] = self._panels_apart(state["panels"])
             self._capture_window(state, panels)  # a panel deleted there left it
         # What is kept of a panel goes with it. A panel made takes nothing of one that had its id: an Undo of the agent
         # reads the project again, and leaves there the places of what it removes, which its Redo finds
@@ -1063,6 +1161,10 @@ class LayoutEditor(QObject):
             else:
                 self._record(state)
         self._apply()
+        keep = getattr(panels, "keep_one_in_dock", None)
+        if callable(keep) and keep():  # the panel deleted was the last one of the dock
+            self._state = self.capture()
+            self._write()
 
     def _shown_in(self, row_id, module_id):
         """The panel a row of ``module_id`` is shown in, by the layout as it stood before the change.
@@ -1218,6 +1320,7 @@ class LayoutEditor(QObject):
         if self._tool_dialog is not None:
             self._tool_dialog.close()
         self._generation += 1
+        self._profile_due = False  # the project that comes says where its sections are
         self._stop_drag()
         self._drop_steps()  # a height still waiting belongs to the project that leaves
         self._sync_timer.stop()
@@ -1242,22 +1345,30 @@ class LayoutEditor(QObject):
         self.restoring = True
         try:
             if panels is not None:
-                panels.attach_all(remember=False)
+                # The custom panels go with their project. The sections of FilterMate stay where they are until the one
+                # that comes says otherwise (``project_reloaded``), as they did before a project had a layout.
+                for key in panels.detached():
+                    if REGISTRY.get(key).custom:
+                        panels.attach(key, remember=False)
         finally:
             self.restoring = False
 
-    def project_reloaded(self):
+    def project_reloaded(self, cleared=False):
+        """The layout of the project that came. ``cleared``: QGIS emptied the last one, and maybe reads another one next
+        (``cleared``, then ``readProject``): the sections of FilterMate wait for it where they are."""
         if self.closed:
             return
         self._project_changing = False
         self._collect()
         self._state, self._version = layout_store.read(self.project)
-        if not self._version:
+        own = self._version == 1  # a newer format is not read: the project shows what the profile keeps
+        if not own:
+            from ..layout.dock_chrome import kept_order
             # The rails still belong to the previous project when the new one has no tabs.
-            # Start from the session's original native order, followed by this project's modules.
+            # Start from the native order the profile keeps, followed by this project's modules.
             for zone in ("top", "bottom"):
                 available = [key for key in REGISTRY.keys(stack=zone) if key in self.dock._fm_sections._pages]
-                self._state["rails"][zone] = self._rail_order(self._default_rails[zone], available)
+                self._state["rails"][zone] = self._rail_order(kept_order(zone), available)
         self._last_modules = self._modules_data()
         self.history = panel_layout.History()
         self._baseline = None
@@ -1267,8 +1378,27 @@ class LayoutEditor(QObject):
         forget_window = getattr(getattr(self.dock, "_fm_panels", None), "forget_window", None)
         if callable(forget_window):
             forget_window()  # where the panels window of the project that left stood is not this one's
-        self._apply(panels=True)
+        if not own:
+            self._state["panels"] = self._kept_panels(move=not cleared)
+        self._apply(panels=own)
         self._end_session("project")
+        if cleared and not own:
+            self._profile_due = True
+            self._profile_timer.start()
+
+    def _follow_profile(self):
+        """The project cleared is a new one: its sections go where the profile has them. Under its name already, one that
+        is long to read is being read: ``readProject`` comes next, and the dock is only not left empty meanwhile."""
+        if not self._profile_due or self.closed or self._project_changing:
+            return
+        if self.project.fileName():
+            keep = getattr(getattr(self.dock, "_fm_panels", None), "keep_one_in_dock", None)
+            if callable(keep):
+                keep()
+            return
+        self._profile_due = False
+        self._state["panels"] = self._kept_panels()
+        self._set_rails_editing()
 
     def sync(self):
         """The rows placed again. False when this is not the moment: they are not."""
@@ -1279,6 +1409,12 @@ class LayoutEditor(QObject):
         self._collect()
         self._apply()
         return True
+
+    def native_order(self, stack):
+        """The sections of FilterMate of a rail in the order of the layout: before the drag of a chip that
+        ``sections_changed`` is about to take note of."""
+        known = [key for key in REGISTRY.keys(stack=stack, custom=False) if key in self.dock._fm_sections._pages]
+        return self._rail_order(self._state["rails"][stack], known)
 
     @staticmethod
     def _rail_order(saved, available):
@@ -1399,32 +1535,49 @@ class LayoutEditor(QObject):
         panels = getattr(self.dock, "_fm_panels", None)
         if panels is None:
             return
-        wanted = self._state["panels"]
-        present = [tuple(group) for group in wanted if group]
-        if panels.groups() != tuple(present):
-            # The panels window stays as it is meanwhile: emptied and filled again, it would close and open.
-            docked = getattr(panels, "attach_docked", None)
-            (docked if callable(docked) else panels.attach_all)(remember=False)
-            for group in wanted:
-                first = None
-                for key in group:
-                    if key not in self.dock._fm_sections._pages:
-                        continue
-                    if first is None:
-                        if panels.detach(key, remember=False):
-                            first = panels.panel(key)
-                    elif panels.can_take(key, first):
-                        panels.move(key, first, remember=False)
+        window = self._state.get("window")
+        show_only = getattr(panels, "show_only", None)
+        if callable(show_only):
+            show_only(self._state["panels"], (window or {}).get("members", ()))
         restore_window = getattr(panels, "restore_window", None)
         if callable(restore_window):
-            restore_window(self._state.get("window"))
+            restore_window(window)
+
+    def _kept_panels(self, move=True):
+        """The sections apart in a project without a layout of its own (every new one, those of 5.1.4): those the
+        profile keeps, as at the start. What this project is given for itself later (a tool of the rail, a row moved)
+        is written with them. ``move``: they go there now, else they stay as they are."""
+        panels = getattr(self.dock, "_fm_panels", None)
+        restore = getattr(panels, "restore_kept", None)
+        if not callable(restore):
+            return []
+        if move:
+            self.restoring = True
+            try:
+                restore()
+            finally:
+                self.restoring = False
+        return self._panels_apart(panels.kept_apart())
+
+    def own_panels(self):
+        """The sections apart of a project that has a layout of its own; None for one that shows those of the profile."""
+        return self._state["panels"] if self._version == 1 else None
 
     def restore_panels(self):
+        """The start, or AGENT installed: the sections apart of the project, those of the profile when it has no
+        layout of its own."""
         if self.closed:
             return
         self.restoring = True
         try:
-            self._restore_panels()
+            if self._version == 1:
+                self._restore_panels()
+            else:
+                panels = self.dock._fm_panels
+                panels.restore()
+                if not self.editing:  # a session took note of the layout when it began
+                    self._state["panels"] = self._panels_apart(panels.kept_apart())
+                    self._state = self.capture()
             self._set_rails_editing()
         finally:
             self.restoring = False
@@ -1493,11 +1646,15 @@ class LayoutEditor(QObject):
             return True
         if not self._may_edit():
             return False
+        self._follow_profile()  # a project cleared just now
         modules = getattr(self.dock, "_fm_modules", None)
         if modules is not None:
             modules._flush_tabs()
         self._state = self.capture()
+        self._follows = None if self._version else panel_layout.clean(self._state)
         self._last_modules = self._modules_data()
+        self._profile = None  # the tools ticked in the session before are not of this one
+        self._profile = self._profile_now()
         self._baseline = self._snapshot()
         self._start = self._entries()
         self._clean_at_start = self._project_clean()
@@ -2586,14 +2743,23 @@ class LayoutEditor(QObject):
             # Once the widgets are back: a tile is put back where the step found it, under the name it had then
             self._quietly(lambda: restore_page(snapshot["page"]))
             self._page = self._page_now()
-        panels = getattr(self.dock, "_fm_panels", None)
-        remember = getattr(panels, "remember_groups", None)
-        if callable(remember):
-            self._quietly(remember)  # the panels apart put back are those of the next start too (M6)
+        self._quietly(lambda: self._profile_back(snapshot))  # the next start shows the sections as before too (M6)
         if self._tool_dialog is not None:
             self._fill_tools()
-        self._write()
+        if not self._forget_layout(snapshot):
+            self._write()
         self._buttons()
+
+    def _forget_layout(self, snapshot):
+        """Undo and Discard back at the start of the session of a project that had no layout of its own: it has none
+        again, and its sections follow the profile as before. False when ``snapshot`` is another one, or holds what was
+        done meanwhile beside the session."""
+        if self._follows is None or panel_layout.clean(snapshot["layout"]) != self._follows:
+            return False
+        layout_store.remove(self.project)
+        self._version, self._save_error = 0, ""
+        self._drop_save_message()
+        return True
 
     def changed(self, but=""):
         """Whether the session moved, added or removed anything Discard would put back. ``but``: a panel of the
@@ -2712,8 +2878,10 @@ class LayoutEditor(QObject):
                 show_warning(tr("The custom panels could not be put back as they were."))
             if self._save_error:
                 self._say_not_saved()
-        elif self._save_error and not self._write():
+        elif not self._forget_layout(self._baseline) and self._save_error and not self._write():
             self._say_not_saved()
+        # A section moved, then moved back by hand: nothing to put back in the layout, but the profile holds both moves
+        self._quietly(lambda: self._profile_back(self._baseline))
         modules = getattr(self.dock, "_fm_modules", None)
         if modules is not None:
             modules._inline.discard_pending()
@@ -3399,11 +3567,53 @@ class LayoutEditor(QObject):
             spreader.reset()
         return True
 
-    def set_exploring_tools(self, kind, hidden, order=None, *, shortcuts=None):
+    def choose_exploring_tool(self, kind, name, shown):
+        """A tool of the rail ticked or unticked by the right-click of the rail, a choice of the person: kept in the
+        configuration, which every project without a choice of its own follows (as in 5.1.4), and in the project too
+        when it has a layout. What the configuration cannot say (« More », Reset, a command pinned to the rail) is of
+        the project alone. False when it could not be applied."""
+        from ...core.domain import exploring_tools as choice
+        hidden = set(self.exploring_layout_hidden(kind))
+        hidden.discard(name) if shown else hidden.add(name)
+        if name not in choice.tools_of(kind) or name in choice.LOCKED | choice.IN_MORE:
+            return self.change_exploring_tools(kind, hidden)
+        was = name not in choice.hidden_in_config(getattr(self.dock, "CONFIG_DATA", None), kind)
+        if self.is_editing("exploring"):  # a step of the session: Undo and Discard give the configuration back
+            for snapshot in [self._baseline] + self.history.undo_stack + self.history.redo_stack:
+                if snapshot is not None and snapshot.get("profile") is not None:
+                    snapshot["profile"].setdefault("tools", {}).setdefault((kind, name), was)
+            self._profile.setdefault("tools", {}).setdefault((kind, name), was)
+            profile = dict(self._profile, tools={**self._profile["tools"], (kind, name): shown})
+            return self.set_exploring_layout_tools(kind, hidden, profile=profile) and self._keep_tool(kind, name, shown)
+        if self._version == 1 or self.exploring_hidden(kind) is not None:
+            if not self.change_exploring_tools(kind, hidden):
+                return False
+            return self._keep_tool(kind, name, shown)
+        if not self._keep_tool(kind, name, shown):
+            return False
+        self._apply_tools()
+        return True
+
+    def _keep_tool(self, kind, name, shown):
+        """``name`` of the rail of ``kind`` shown or hidden in the configuration; the others stay as they are there."""
+        from ...core.domain import exploring_tools as choice
+        apply_settings = getattr(getattr(self.dock, "_config_model_manager", None), "apply_settings", None)
+        if apply_settings is None:
+            return False
+        hidden = set(choice.hidden_in_config(getattr(self.dock, "CONFIG_DATA", None), kind))
+        hidden.discard(name) if shown else hidden.add(name)
+        try:
+            apply_settings({choice.SETTING_PATHS[kind]: choice.format_hidden(kind, hidden)})
+        except RuntimeError as exc:
+            logger.warning("Tools of the rail not kept: %s", exc)
+            return False
+        return True
+
+    def set_exploring_tools(self, kind, hidden, order=None, *, shortcuts=None, profile=None):
         from .exploring_tool_choice import LAYOUT_BUTTONS
         if not self.is_editing("exploring") or kind not in LAYOUT_BUTTONS or self._busy():
             return False
-        self._record(self._tools_state(kind, hidden, order, shortcuts))
+        self._record(self._tools_state(kind, hidden, order, shortcuts), profile)
         self._apply_tools()
         return True
 
@@ -3457,11 +3667,12 @@ class LayoutEditor(QObject):
         if spreader is not None:
             spreader.reset()
 
-    def set_exploring_layout_tools(self, kind, hidden, order=None):
+    def set_exploring_layout_tools(self, kind, hidden, order=None, *, profile=None):
         """The rail of ``kind`` with ``hidden`` off it: the whole list, the commands of More tools included
         (one it leaves out is pinned to the rail)."""
         from .exploring_tool_choice import SHORTCUTS
-        return self.set_exploring_tools(kind, hidden, order, shortcuts=SHORTCUTS[kind].keys() - set(hidden))
+        return self.set_exploring_tools(kind, hidden, order, shortcuts=SHORTCUTS[kind].keys() - set(hidden),
+                                        profile=profile)
 
     def exploring_rank(self, names, usual):
         if not self._state.get("exploring"):
@@ -3959,11 +4170,18 @@ class LayoutEditor(QObject):
             except (RuntimeError, TypeError):
                 pass
             self._write_signal = None
+        if self._new_project_signal is not None:
+            try:
+                self._new_project_signal.disconnect(self._follow_profile)
+            except (RuntimeError, TypeError):
+                pass
+            self._new_project_signal = None
         self._quietly(lambda: self._watch_dirty(False))
         self._quietly(lambda: self._forget_deleted("project"))  # the plugin goes: nothing brings them back
         self._generation += 1
         self._stop_drag()
         self._sync_timer.stop()
+        self._profile_timer.stop()
         self._follow_timer.stop()
         self._busy_timer.stop()
         self._drop_save_message()  # its Retry could no longer write anything

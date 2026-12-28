@@ -3,7 +3,7 @@ name: panel-design
 title: Arrange or split your custom panels
 description: Lay out or split custom panels
 metadata:
-  version: 4
+  version: 5
   plugin_min: 5.2.0
   tools: split_module, set_module, set_widget, ask_user
   trust: builtin
@@ -31,7 +31,7 @@ By what a choice in it does:
   where it is, above FILTERING; more, propose a duo (a split, see below): what is chosen above (three widgets at
   most), what narrows and counts below (four at most). One is place top, the other place bottom with duo set to the
   id of the first; same title. A panel that reads well stays where it is;
-- figures and charts to read beside the map, not to choose with: the dashboard page, which the user puts it on.
+- figures and charts to read beside the map, not to choose with: the dashboard page (below).
 
 ## One panel, one question
 
@@ -56,7 +56,27 @@ By what a choice in it does:
   40 is one step): only a histogram, columns, a pie or a range with its histogram; the results take options.lines
   (3 to 50, 5 by default).
 - The note of the answer says what is kept and shows nothing where the widget stands: change the layout or say it.
+- options.icon, a word of the icons of a panel, "" for its own: only the button of a spatial filter shows it.
 - set_module also sets the title, the icon, the rank among the tabs and zoom (the map follows the last spatial filter).
+  margin shows (true) or hides (false) the buttons beside an upper panel or a duo: zoom, pick, flash, follow, zone,
+  layer, and for a raster or a point cloud drop, object, alike, cut; {} is as every panel of its layers.
+
+## The dashboard page
+
+A window of its own that shows the widgets of its panels as tiles. set_module sets it with dashboard, an object:
+- on true sends the panel there, false back to the dock. The panel it opens with stays: send it too;
+- tiles {"m1.w2": {"column": 0, "row": 2, "wide": 6, "high": 12}}: only what changes, for a widget, for the head of a
+  panel (m1) or for the map. The page is 12 columns wide (0 to 11), a row is 24 pixels high; a chart reads well at 6
+  by 12, a figure at 3 by 4;
+- map true puts the map of the project among the tiles, false takes it out;
+- save keeps the page in the project under a name (24 characters, 12 pages at most), use shows that page again, forget
+  drops it, rename is {"old name": "new name"}; the names kept come with the custom tabs of the project;
+- show "relations" opens the other tab of that window, "dashboard" the page again. The answer reads it: links the panels
+  follow, guessed ones they do not, follows: the layers that follow the choice of a widget. Nothing is changed there.
+
+The page arranges its tiles itself, none on another and none with room above it: leave it so unless the user says where
+or how large. The answer gives them as they stand, [column, row, wide, high]; when the note says one is not where it was
+asked, say where it is.
 
 ## Panels that work together
 

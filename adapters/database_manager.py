@@ -324,6 +324,8 @@ class DatabaseManager:
     # Database schema version for migrations
     SCHEMA_VERSION = "1.6"
 
+    forgotten: Tuple[str, ...] = ()  # the files written over whose settings went with them, not said yet
+
     def __init__(self, config_directory: str, project: QgsProject):
         """
         Initialize the database manager.
@@ -652,6 +654,8 @@ class DatabaseManager:
         finally:
             conn.close()
         self._bound_file, self.backed_up = saved, backed_up
+        if written_over and backed_up is None:
+            self.forgotten += (saved.name,)
         if not copied:
             return "named"
         self._project_uuid = copied
@@ -678,7 +682,7 @@ class DatabaseManager:
         conn, on_screen = self.get_connection(), self.project_file().identity
         if conn is None:
             return []
-        followed, written_over, own = [], [], []
+        followed, written_over, own, forgotten = [], [], [], ()
         try:
             with conn:
                 cur = conn.cursor()
@@ -728,11 +732,14 @@ class DatabaseManager:
                     backup = _write_over(cur, saved, over, times)
                     if backup is not None:
                         followed.append((saved, backup))
+                    elif over:
+                        forgotten += (saved.name,)
         except Exception as e:  # a database not made yet, or of another time: projects never seen, as before
             logger.warning(f"The projects saved before FilterMate was opened are not followed: {e}")
             return []
         finally:
             conn.close()
+        self.forgotten += forgotten
         return followed
 
     def follow_backup(self, favorite_ids=()) -> List[Tuple[ProjectFile, ProjectFile]]:
@@ -983,10 +990,11 @@ class DatabaseManager:
 
         if len(results) == 1:
             result = results[0]
-            project_settings_str = result[-1].replace("''", "'")
             self._project_uuid = result[0]
             logger.info(f"✓ Found existing project in database: UUID={self._project_uuid[:8]}...")
-            config_data["CURRENT_PROJECT"] = json.loads(project_settings_str)
+            # 2026-12-27: as stored. Its quotes were only ever doubled in the text of an INSERT: undoing it here
+            # turned the '' of a setting into '
+            config_data["CURRENT_PROJECT"] = json.loads(result[-1])
             # 2026-11-24: a project in use is not stale (purge_stale_projects)
             cursor.execute("UPDATE fm_projects SET _updated_at = datetime(), project_name = ?, project_path = ? "
                            "WHERE project_id = ?", (project_file_name, project_file_path, self._project_uuid))

@@ -830,10 +830,10 @@ class CoverageDockExtras(QObject):
         forget_linked_styles(layer_ids)
         counts = getattr(self._native(), 'counts', None)
         if counts is not None:
-            counts.forget_layers()
+            counts.forget_layers(layer_ids)
         view = getattr(getattr(self.dockwidget, '_fm_sections', None), 'view', None)
         if getattr(view, 'export_band', None) is not None:
-            view.export_band.forget_layers()
+            view.export_band.forget_layers(layer_ids)
 
         def gone(layer_id: Optional[str]) -> bool:
             return layer_id is not None and (layer_ids is None or layer_id in layer_ids)
@@ -1072,7 +1072,7 @@ class CoverageDockExtras(QObject):
             choice = self._vector_choice()
             caption, value = self._native().band(*choice, kept=self._say_look(choice) == 'kept',
                                                  labelled=bool(getattr(self._strip, '_chips', None)))
-            self._strip.set_content('vector', caption, value, self.tr("Source geometry: the features selected in EXPLORING"))
+            self._strip.set_content('vector', caption, value, self._vector_tip())
 
     def _vector_choice(self) -> tuple:
         """``(group, names, count, expression, layer name)`` of the choice of EXPLORING: the names the lists show of the
@@ -1116,7 +1116,14 @@ class CoverageDockExtras(QObject):
             hidden = native.choice.said_hidden()  # Filter starts from them again
         return (self.tr("Selection → source geometry"),
                 hidden or vector_strip_value(groupbox, count, has_expression, self._translator),
-                self.tr("Source geometry: the features selected in EXPLORING"))
+                self._vector_tip())
+
+    def _vector_tip(self) -> str:
+        """Under the mouse on the band: what it chooses, then why the numbers it says are not exact."""
+        native, tip = self._native(), self.tr("Source geometry: the features selected in EXPLORING")
+        counts = getattr(native, 'counts', None)
+        why = counts.why() if counts is not None and native.beside() else ''
+        return f"{tip}\n{why}" if why else tip
 
     def _vector_selection_count(self, layer_id: str, groupbox: str) -> Tuple[Optional[int], bool]:
         """``(features, custom expression set)`` of the EXPLORING selection, without querying the layer.
@@ -1414,16 +1421,18 @@ class CoverageDockExtras(QObject):
 
     def set_tool_shown(self, kind: str, key: str, shown: bool) -> bool:
         """Show or hide a button of the rail of ``kind`` by writing the setting as the configuration tree does (saved,
-        the rail laid out again by the handler of the change). False when the panel could not apply it."""
+        the rail laid out again by the handler of the change). With the layout editor, a project that has a layout of
+        its own keeps the choice too (``LayoutEditor.choose_exploring_tool``). False when the panel could not apply
+        it."""
         from ...core.domain import exploring_tools as choice
         editor = getattr(self.dockwidget, '_fm_layout_editor', None)
-        hidden = set(self.layout_hidden_tools(kind) if editor is not None else self.hidden_tools(kind))
+        if editor is not None:
+            return editor.choose_exploring_tool(kind, key, shown)
+        hidden = set(self.hidden_tools(kind))
         if shown:
             hidden.discard(key)
         else:
             hidden.add(key)
-        if editor is not None:
-            return editor.change_exploring_tools(kind, hidden)
         manager = getattr(self.dockwidget, '_config_model_manager', None)
         apply_settings = getattr(manager, 'apply_settings', None)
         if apply_settings is None:

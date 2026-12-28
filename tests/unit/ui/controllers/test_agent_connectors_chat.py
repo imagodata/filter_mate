@@ -196,6 +196,10 @@ def test_nothing_connects_when_a_conversation_starts(ctrl_module, controller, mo
     monkeypatch.setattr(controller, "tools_and_handlers", lambda values, for_chat=True: ([load], handlers, [source]))
     assert controller._build_engine() is not None and FakeConnection.made == []
     assert "Not reachable" not in str(controller.panel.add_note.call_args_list)
+    assert controller._copy_offered is False  # not among its tools: offered once a web service layer comes in
+    copy = next(tool for tool in _core("tool_catalog").load_catalog() if tool.name == "local_copy")
+    monkeypatch.setattr(controller, "tools_and_handlers", lambda values: ([load, copy], handlers, [source]))
+    assert controller._build_engine() is not None and controller._copy_offered is True
 
 
 def test_the_loading_of_a_connector_stays_in_the_thread_once(chat, controller):  # noqa: F811

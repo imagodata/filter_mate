@@ -350,6 +350,17 @@ Do you agree?</source>
 Czy wyraża Pan/Pani zgodę?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Agent chce wyłączyć te elementy:
+{}
+
+Czy wyraża Pan/Pani zgodę?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>wysyła to, o co prosi agent, do {}</translation>
@@ -581,6 +592,16 @@ Czy wyraża Pan/Pani zgodę?</translation>
         <translation>Nie udało się zapisać pamięci: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>inny QGIS zapisuje pamięć: spróbuj ponownie</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>nie można usunąć starej blokady. Usuń ten plik i spróbuj ponownie: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Nie ma czego cofnąć.</translation>
@@ -626,6 +647,11 @@ Czy wyraża Pan/Pani zgodę?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Zgódź się na wysyłanie danych do FilterMate Cloud, aby korzystać z agenta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Wybierz model w ustawieniach agenta, aby korzystać z agenta.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
@@ -1011,6 +1037,11 @@ Zainstalować go w przyborniku Processing?</translation>
         <translation>⚠ Cofnięcie usuwa utworzone przez niego warstwy, ale nie to, co zrobił kod skryptu.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Cofnij tego nie przywraca. Zaznacz źródła ponownie w ustawieniach agenta (karta Źródła).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
         <source>The agent wants to run this Python code in QGIS, with your rights: it can read and change anything QGIS and your account can, and undoing the turn does not take it back.
 
@@ -1062,6 +1093,33 @@ Uruchomić?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="528"/>
         <source>The oldest requests of this conversation are now summed up in a few lines, to keep it short.</source>
         <translation>Najstarsze prośby tej rozmowy są teraz streszczone w kilku wierszach, aby pozostała krótka.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Adres tej warstwy prowadzi do {}, witryny, z której nie pochodzi żadne z Twoich źródeł ani warstw:
+{}
+
+Żądanie trafia do tej witryny. Zawartość warstwy może zostać wysłana do FilterMate Cloud. Agent pyta raz dla każdej witryny. Czy się zgadzasz?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Ostatnie zapytanie kosztowało {}. Pozostałe jednostki: {}. Następne może zużyć ich dużą część.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Agent chce dodać warstwę z {}, witryny, z której nie pochodzi żadne z Twoich źródeł ani warstw:
+{}
+
+Cały adres jest wysyłany do tej witryny i może zawierać dane z Twojego projektu. Zawartość warstwy może zostać wysłana do FilterMate Cloud. Agent pyta raz dla każdej witryny. Czy się zgadzasz?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
@@ -1527,6 +1585,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 QGIS odczytuje zdalne źródło z jego serwera, a zawartość warstwy może zostać wysłana do FilterMate Cloud. Czy się zgadzasz?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>Jeśli nie może odpowiedzieć, to samo żądanie trafia do: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1640,7 +1703,12 @@ Jego narzędzia zobaczą z projektu tylko to, co wyśle im agent, a ich odpowied
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>Nowe subskrypcje są na razie zamknięte. Karta Cloud account w ustawieniach agenta pokaże plany, gdy zostaną otwarte.</translation>
+        <translation>Nowe subskrypcje są na razie zamknięte. Karta Konto Cloud w ustawieniach agenta pokaże plany, gdy zostaną otwarte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>Oferty są teraz w pełni zajęte. Karta Cloud account w ustawieniach agenta zaproponuje je ponownie, gdy zwolni się miejsce.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1668,6 +1736,26 @@ Jego narzędzia zobaczą z projektu tylko to, co wyśle im agent, a ich odpowied
         <translation>Inne żądanie tego konta jest nadal w toku.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Twoja subskrypcja mogła się w tym czasie zmienić. Sprawdź ją na karcie Cloud account w ustawieniach agenta, a następnie wyślij żądanie ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud porzucił to żądanie, zanim model odpowiedział.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Jeśli zamknięcie nie nastąpiło na Twoją prośbę, skontaktuj się z pomocą techniczną.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>To konto FilterMate Cloud jest zawieszone lub właśnie zamykane.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
         <source>Wait for its end, then send the request again.</source>
         <translation>Poczekaj na jego koniec, a następnie wyślij żądanie ponownie.</translation>
@@ -1688,6 +1776,11 @@ Jego narzędzia zobaczą z projektu tylko to, co wyśle im agent, a ich odpowied
         <translation>Najstarsze obrazy mapy zostały pominięte w tym żądaniu: z nimi było za duże dla FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Ostatnie jednostki nie wystarczają już na wysiłek rozumowania „{}”: ta odpowiedź używa „{}”.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Odpowiedź modelu została ucięta: była za długa. To, co już odebrano, pozostaje policzone.</translation>
@@ -1705,17 +1798,17 @@ Jego narzędzia zobaczą z projektu tylko to, co wyśle im agent, a ich odpowied
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>Wybierz plan na karcie Cloud account w ustawieniach agenta.</translation>
+        <translation>Wybierz plan na karcie Konto Cloud w ustawieniach agenta.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>Karta Cloud account w ustawieniach agenta pokazuje Twoje konto i jego możliwości.</translation>
+        <translation>Karta Konto Cloud w ustawieniach agenta pokazuje Twoje konto i jego możliwości.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>Sprawdź płatność w portalu rozliczeniowym, z karty Cloud account w ustawieniach agenta.</translation>
+        <translation>Sprawdź płatność w portalu rozliczeniowym, z karty Konto Cloud w ustawieniach agenta.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -1896,6 +1989,11 @@ Jego narzędzia zobaczą z projektu tylko to, co wyśle im agent, a ich odpowied
         <translation>Zbyt wiele zapytań: spróbuj ponownie za chwilę.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Zbyt wiele zapytań: spróbuj ponownie za {} min.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
         <source>Trying a filter on {}</source>
         <translation>Wypróbowywanie filtra dla {}</translation>
@@ -1989,6 +2087,61 @@ Jego narzędzia zobaczą z projektu tylko to, co wyśle im agent, a ich odpowied
         <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
         <source>Not removed, they have unsaved edits: {}</source>
         <translation>Nie usunięto, mają niezapisane edycje: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>W trakcie edycji: {}. Zapisz lub odrzuć zmiany, a następnie spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Pozostawiono bez zmian, od tamtej pory zapisano w nich edycje: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Ich edycji nie można zastosować ponownie: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Nie udało się przywrócić, plik kopii lokalnej już nie istnieje: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Nie udało się przywrócić, nowsza kopia lokalna zastąpiła odczytywaną: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Wyświetlono bez filtra, źródło go odrzuciło: {}. Przefiltruj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Nie udało się przywrócić, źródło odrzuciło filtr: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Nie udało się przywrócić, źródło się nie otworzyło: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Nie udało się przywrócić: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>Ponów, a potem Cofnij spróbuje jeszcze raz.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>Cofnij, a potem Ponów spróbuje jeszcze raz.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
@@ -2110,6 +2263,11 @@ Czy się zgadzasz?</translation>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>Te pliki zostaną zastąpione: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>O zastąpienie pliku, którego agent nie zapisał, pyta się za każdym razem.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2418,6 +2576,16 @@ Czy się zgadzasz?</translation>
         <translation>Zaktualizuj FilterMate w menedżerze wtyczek QGIS, a następnie wyślij żądanie ponownie.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>W międzyczasie nowa rozmowa może się udać.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>Zainstaluj aktualizację FilterMate, jeśli menedżer wtyczek QGIS ją proponuje. W przeciwnym razie usługa może nie być jeszcze gotowa na tę wersję: spróbuj ponownie później.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>Sprawdź adres w ustawieniach oraz datę i godzinę na tym komputerze.</translation>
@@ -2576,6 +2744,51 @@ Czy się zgadzasz?</translation>
         <translation>Wyświetlanie planu paneli</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Zatrzymano. Zapisany skill zostaje.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Polecenie przerwano w połowie. Zapisany skill zostaje. Poproś agenta o dokończenie, gdy zechcesz.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Masz {limit} skilli, więcej nie jest odczytywanych: najpierw usuń jeden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Agent jeszcze nie odpowiedział: najpierw wyślij polecenie ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Agent nie pamięta już powyższej rozmowy: najpierw o coś go zapytaj.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Wymaga to narzędzia wyłączonego na karcie Narzędzia w ustawieniach agenta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Pisanie skilla na podstawie rozmowy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Zapisz tę rozmowę jako skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Najpierw zapytaj o coś agenta: ta rozmowa jest pusta.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Odczytywanie panelu {}</translation>
@@ -2679,6 +2892,11 @@ Czy się zgadzasz?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Poprzednie {} kroków zostaje i można je cofnąć.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Agent zapomniał to polecenie: poproś tylko o to, co zostało do zrobienia.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3176,6 +3394,46 @@ Czy zgadzasz się na wszystkie? Nie: żadne nie zostanie wykonane.</translation>
         <translation>Rozmowy nie mogły być archiwowane. Została otwarta.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Usunięto z Historii. To, co powiedziano, może pozostać w jej pliku do ponownego uruchomienia FilterMate: używa go inny QGIS albo dysk jest pełny.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>„Zapisz jako” utworzyło jej kopię, która pozostaje w: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Ta rozmowa została usunięta z innego QGIS. Zaczyna się nowa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Tego, co powiedziano, nie udało się jeszcze zapisać w Historii: być może używa jej inny QGIS albo dysk jest pełny. Jest to przechowywane osobno i trafi tam, gdy tylko będzie to możliwe. Jeśli dysk jest pełny, zwolnij miejsce przed zamknięciem QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Historia rozmów jest niedostępna. Być może używa jej inny QGIS. Spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Tego nie można cofnąć. To, co agent zmienił w Twoich projektach, zostaje. Zapytania pozostają na karcie „Ten projekt” do zamknięcia projektu, a na karcie „Wszystkie projekty”, dopóki nie opróżnisz tej listy.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Usunąć rozmowę „{}” z tego komputera?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Usunąć wszystkie rozmowy zachowane na tym komputerze, ze wszystkich projektów?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>Ustawione umiejętności; przegląd i uprawnienia nadal obowiązują</translation>
     </message>
@@ -3193,7 +3451,7 @@ Czy zgadzasz się na wszystkie? Nie: żadne nie zostanie wykonane.</translation>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>Sprawdź w ustawieniach agenta sesję FilterMate, subskrypcję i wybrany model.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3201,7 +3459,7 @@ Czy zgadzasz się na wszystkie? Nie: żadne nie zostanie wykonane.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>Zaloguj się ponownie do FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -4004,6 +4262,15 @@ Użyć Auto?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto mode</source>
         <translation>Tryb Auto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto robi wszystko bez pytania: czyta z sieci, zapisuje eksporty, usuwa warstwy i usuwa obiekty. Nadal pyta przed uruchomieniem kodu, zmianą ustawień FilterMate, użyciem konektorów, wysłaniem adresu do nieznanej witryny i zastąpieniem pliku, którego sam nie zapisał.
+
+Użyć Auto?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
@@ -5010,6 +5277,11 @@ Użyć Auto?</translation>
         <translation>Rozmowa jest przechowywana na tym komputerze dla każdego projektu, dopóki nie zaczniesz nowej.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Ostatnie 200 rozmów jest przechowywanych na tym komputerze, w Twoim profilu QGIS. Możesz je usunąć w Historii.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Gdy jest zaznaczone, może zostać wysłany także obraz mapy lub wykresu.</translation>
@@ -5476,6 +5748,11 @@ Użyć Auto?</translation>
         <translation>robi to, z danymi twoich źródeł; pyta przed plikami, usuwaniem, kasowaniem i innymi adresami</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>robi wszystko; pyta przed kodem, ustawieniami, łącznikami, nowymi witrynami i Twoimi plikami</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5514,6 +5791,11 @@ Użyć Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>pokazuje każdą zmianę przed zastosowaniem</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Co agent może robić: Odpowiedz czyta bez zmieniania czegokolwiek. Zaproponuj pokazuje każdą zmianę przed zastosowaniem. Działaj zmienia projekt i sprowadza dane z włączonych przez ciebie źródeł; pyta przed zapisem plików, usunięciem warstw, skasowaniem obiektów, każdym innym adresem, kodem, ustawieniami i łącznikami. Auto pyta tylko przed kodem, ustawieniami FilterMate, łącznikami, adresem dla nowej witryny i zastąpieniem Twojego pliku.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -5792,27 +6074,27 @@ Użyć Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="781"/>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Dictate with the microphone</source>
-        <translation>Dyktuj z mikrofonem</translation>
+        <translation>Dyktuj do mikrofonu</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>Ustawienia mikrofonu...</translation>
+        <translation>Ustawienia mikrofonu…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>Odwołanie dyktacji</translation>
+        <translation>Anuluj dyktowanie</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>Przestań nagrywać i przepisać</translation>
+        <translation>Zatrzymaj nagrywanie i transkrybuj</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Cancel transcription</source>
-        <translation>Odwołanie transkrypcji</translation>
+        <translation>Anuluj transkrypcję</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="800"/>
@@ -5887,6 +6169,16 @@ Użyć Auto?</translation>
         <translation>Otwarta rozmowa</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Usuń wszystkie rozmowy…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Usuń tę rozmowę…</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
         <source>Project path unavailable</source>
         <translation>Ścieżka projektu nie jest dostępna</translation>
@@ -5917,11 +6209,31 @@ Użyć Auto?</translation>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>Pomoc dotycząca konta…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Nota prawna</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Prywatność</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Warunki</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Moje konto w witrynie</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>Anulowanie zaplanowane na {}.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5930,11 +6242,11 @@ Użyć Auto?</translation>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>Zmień konto</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>Sprawdź płatność w portalu rozliczeniowym.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5942,21 +6254,31 @@ Użyć Auto?</translation>
         <translation>{} · €{}/mies. bez podatku</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · teraz brak miejsc</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>Jednostki zostaną udostępnione wraz z płatnością, zwykle w ciągu godziny. Wtedy odśwież konto.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>Odstąpiono od tej subskrypcji: agent już z niej nie odpowiada.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>Wybierz wersję</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>Wybierz element</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>Wybierz warstwę wektorową dla tego ulubionego</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5964,79 +6286,84 @@ Użyć Auto?</translation>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>Konto Cloud</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>Konto Cloud…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>Usunięto element z Cloud.</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>Biblioteka Cloud…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>Zapisano sesję Cloud. Odśwież konto.</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>Dokończ operację w Stripe, a następnie odśwież konto.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Dokończ operację w przeglądarce, a następnie odśwież konto.</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>Potwierdzone</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>Połącz FilterMate</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>Połącz się ze swoim kontem, a następnie odśwież je.</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>Połączono. Wybierz ofertę, aby włączyć hostowanego agenta.</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>Połączono. Zapisz ustawienia, aby używać tej sesji.</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>Skopiowano do tego projektu.</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>Skopiuj wersję do tego projektu…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>Skopiuj numer referencyjny dla pomocy</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>Skopiować „{}” do bieżącego projektu?</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>Utwórz konto</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>Bieżący okres kończy się {} (czas lokalny).</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>Usuń z Cloud…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>Usunąć „{}” i wszystkie jego wersje w Cloud?</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6044,11 +6371,11 @@ Użyć Auto?</translation>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>Odznacz wszystkie widoczne</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · 9 €/mies. netto</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6056,15 +6383,15 @@ Użyć Auto?</translation>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>Ulubiony</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>Ulubione: {} / {} · Przepisy: {} / {}. Po wygaśnięciu nadal można importować i usuwać.</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>Zużycie FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6073,7 +6400,7 @@ Użyć Auto?</translation>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>Dokończ logowanie w przeglądarce, a następnie wróć do QGIS.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6137,27 +6464,62 @@ Użyć Auto?</translation>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>Haiku zoptymalizowany dla FilterMate</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>Zarządzaj rozliczeniami</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>Zarządzaj moim profilem</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>Zarządzaj subskrypcją</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>Wywołania modelu (czas lokalny)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>Nowe subskrypcje są obecnie zamknięte.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Jeśli masz już konto, zaloguj się jak zwykle.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud nie przyjmuje teraz nowych subskrypcji.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>Oferty są teraz w pełni zajęte. Spróbuj ponownie później.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>W tej ofercie nie ma teraz wolnych miejsc. Spróbuj ponownie później.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Przejść do strony logowania?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>Konto utworzone teraz otwiera przepisy i algorytmy FilterMate w Processing, ale nie agenta.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>Twoje konto otwiera już przepisy i algorytmy FilterMate w Processing.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6175,61 +6537,101 @@ Użyć Auto?</translation>
         <translation>Po ich wyczerpaniu agent zatrzyma się do czasu otwarcia nowych subskrypcji.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>Po ich wyczerpaniu agent zatrzyma się do czasu, aż w którejś ofercie będzie wolne miejsce.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>Wybierz plan, aby dalej korzystać z agenta.</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>Bez opłaty</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>Trwa potwierdzanie płatności. Po Checkout odśwież konto.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>To nie zatrzymuje subskrypcji: anuluj ją na swoim koncie w witrynie FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>To konto nie ma już strony rozliczeń: nie ma tam czym zarządzać. Nowa subskrypcja otwiera kolejną.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>Pierwsza płatność za Twoją subskrypcję nie została zakończona. Dokończ ją lub zrezygnuj z niej na swoim koncie w witrynie FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>Rozliczenia tego konta właśnie się zmieniają. Poczekaj chwilę, odśwież swoje konto, a potem spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>To konto nie ma jeszcze strony rozliczeń.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>To konto ma już subskrypcję. Odśwież swoje konto, a potem otwórz „{}”.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>Płatność za inną ofertę jest nadal otwarta. Dokończ ją lub zrezygnuj z niej na swoim koncie w witrynie FilterMate Cloud, a potem spróbuj ponownie.</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>W toku</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>Osobista biblioteka Cloud</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · 29 €/mies. netto</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>Przepis</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>Połącz ponownie</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>Odśwież konto</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>Odśwież bibliotekę</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>Usuń sesję</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>Sprawdź dokładną zawartość w sekcji Pokaż szczegóły.</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>Zapisz ustawienia, aby odłączyć to konto.</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>Zapisano w Twojej bibliotece Cloud.</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6237,51 +6639,56 @@ Użyć Auto?</translation>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>Zaznacz wszystkie widoczne</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>Wyślij ulubiony…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>Wyślij przepis…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>Wysłać „{}” do Twojej prywatnej biblioteki na {}?</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>Wysłać „{}” do {} jako nową wersję istniejącego elementu?</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>Zaloguj się w przeglądarce. Sesja jest przechowywana w bazie uwierzytelniania QGIS.</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>Wyloguj</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>Nie udało się dokończyć logowania. Sprawdź połączenie i spróbuj ponownie.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>Zalogowano jako {}</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>Wylogowano z FilterMate Cloud.</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>Wylogowano w QGIS. W razie potrzeby sprawdź aktywne sesje w przeglądarce.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Wylogować tylko z QGIS? Sesja pozostanie otwarta w FilterMate Cloud, dopóki nie zamkniesz jej na swoim koncie w witrynie.</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>Specjalistyczne instrukcje GIS, krótsza historia i odpowiedzi oraz domyślnie niski nakład rozumowania. Twoje uprawnienia i narzędzia pozostają bez zmian. Dostępne z Claude Haiku 5.5.</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6289,59 +6696,69 @@ Użyć Auto?</translation>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>Subskrypcja: {} · pozostałe jednostki: {}</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>Skopiowano numer referencyjny dla pomocy.</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>Rozliczenia testowe. Nie jest pobierana żadna rzeczywista płatność.</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>Nie udało się odświeżyć konta Cloud. Spróbuj ponownie.</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>Strona konta Cloud została zamknięta.</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>Nie udało się otworzyć profilu konta.</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>Nie udało się otworzyć strony rozliczeń. Połącz się i sprawdź subskrypcję.</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>Nie udało się otworzyć przeglądarki.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>Jeśli QGIS działa w kontenerze lub na innym komputerze, logowanie nie może się zakończyć w Twojej przeglądarce.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Otwórz ten adres w przeglądarce na tym komputerze, aby się zalogować, a potem wróć do QGIS.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>Nie udało się zamknąć bieżącej rozmowy. Spróbuj ponownie.</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>Usługa tożsamości nie odpowiedziała.</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>Usługa tożsamości zwróciła nieprawidłową odpowiedź.</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>Usługa tożsamości zwróciła zbyt dużo danych.</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>Nie udało się wykonać operacji na bibliotece. Odśwież i spróbuj ponownie.</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>Nie udało się uruchomić lokalnego wywołania zwrotnego logowania.</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6349,47 +6766,57 @@ Użyć Auto?</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>Usługa nie mogła zrealizować tego żądania. Sprawdź konto i spróbuj ponownie.</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>Usługa zwróciła nieczytelną odpowiedź.</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>Nie udało się otworzyć raportu zużycia. Sprawdź połączenie i konto.</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>Brak opłaconego limitu na bieżący okres.</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>To konto Cloud zostało zawieszone. Skontaktuj się z pomocą techniczną.</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>Ten element zmieniono na innym urządzeniu. Odśwież bibliotekę przed jego aktualizacją.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Tego elementu nie ma już w Twojej bibliotece Cloud. Odśwież bibliotekę.</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>Ten element przekracza limity biblioteki lub zawiera nieobsługiwaną treść.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>Biblioteka Cloud nie przyjmuje tej nazwy. Nadaj elementowi krótszą nazwę, w jednym wierszu i bez niewidocznych znaków (zawierają je niektóre emoji), a potem wyślij go ponownie.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>Ten projekt nie ma zgodnych elementów do wysłania.</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>Ten przepis wymaga zgodnych kroków i warstw o unikalnych nazwach w projekcie.</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>Jednostki</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>Pokaż zużycie…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6401,15 +6828,15 @@ Użyć Auto?</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>Twoja sesja Cloud uległa zmianie. Zaloguj się ponownie.</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>Twoja sesja Cloud wygasła. Zaloguj się ponownie.</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>W Twoim obecnym planie nie ma miejsca na ten element.</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8491,6 +8918,16 @@ Użyć Auto?</translation>
         <translation>Formularze i relacje do wprowadzania danych</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>Geokodowanie adresów</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>Rolnictwo i leśnictwo</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>Przygotuj zdjęcia satelitarne i NDVI</translation>
@@ -8509,6 +8946,16 @@ Użyć Auto?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Wydruki i atlasy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>Mobilność i transport</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>Usługi samorządowe</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -8744,6 +9191,51 @@ Użyć Auto?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Importuj skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Po zapisaniu wywołasz go przez /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Zapisz mimo to dla tej wersji, bez tego wymagania</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Wymaga FilterMate {version} lub nowszego, a to jest {running}: nie można go zapisać w tej postaci.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Po zapisaniu nie udało się go ponownie odczytać.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Nie zawiera żadnych instrukcji.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Zapisano skill: {title} (/{name}). Cofnij go nie usuwa. Cofnij wycofuje ostatnie polecenie, które zmieniło projekt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Agent napisał to na podstawie Twojej rozmowy. Przeczytaj całość i zmień, co chcesz: nic nie zostanie zapisane, dopóki nie klikniesz Zapisz. Po zapisaniu to Twój skill, używany bez ponownego pytania.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Agent spisuje metodę z tej rozmowy i otwiera formularz: czytasz ją, a potem zapisujesz. Wysyła to jedną prośbę do agenta. Liczy się do Twoich jednostek.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Zapisz tę rozmowę jako skill…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
@@ -9251,177 +9743,177 @@ Użyć Auto?</translation>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>Filtruj pole liczbowe między dwiema granicami.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>Filtruj pole, zaznaczając wartości do zachowania.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>Pokaż liczbę lub podsumowanie liczbowe.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>Poznaj rozkład wartości pola lub wyrażenia.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>Podgląd</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>Pulpit jest pełny. Usuń widżet, aby dodać inny.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>Dodaj do projektu warstwę wektorową, aby utworzyć widżet.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>Wybierz warstwę lokalną lub utwórz lokalną kopię tej usługi.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>To pole ma już widżet filtrujący. Wybierz inne pole albo wykres lub statystykę.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>Wybierz pole liczbowe dla zakresu.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>Sprawdź pole wykresu i wyrażenia w opcjach widżetu.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>Wybierz pole lub prawidłowe wyrażenie.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>Wybierz pole.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>Dane podglądu są niedostępne.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>Nie udało się zapisać pulpitu w projekcie.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>Wyczyść filtr tego widżetu przed zmianą jego pola.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>Pole widżetu nie jest już dostępne.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>Nie udało się zapisać pulpitu lub przywrócić jego filtra.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>Bezpośrednie filtrowanie jest dostępne dla wykresów pól, których zakresem nie jest zasięg mapy.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>Pole wykresu nie jest już dostępne.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>Nie można zapisać tego wyboru na wykresie jako filtra.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>Ten widżet się zmienił. Otwórz ponownie jego ustawienia.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>Dane wykresu są niedostępne.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>Brak danych w tym zakresie.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>Usuń ten widżet i jego filtr</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>Odśwież granice zakresu</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>Odśwież dostępne wartości</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>Wyczyść filtr tego widżetu</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>Filtruj ten wybór</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>Zastosowano filtr</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>Wartości: {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>Pulpit</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>Cofnij zmianę pulpitu</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>Rozwiń pulpit</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>Zwiń pulpit</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9431,7 +9923,7 @@ Użyć Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>Przybliż do zaznaczonych obiektów</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9441,17 +9933,17 @@ Użyć Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>Wyczyść zaznaczenie na mapie</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>Zaznaczenie na mapie · {} na {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>Znajdź wartość</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -9910,9 +10402,29 @@ Użyć Auto?</translation>
         <translation>{0}: ta warstwa nie ma unikalnego pola klucza, a identyfikatory jej obiektów nie mogą zostać wylistowane w jej filtrze (warstwa wirtualna wymaga unikalnej kolumny identyfikatora, uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: obiekty tej warstwy nie mogą zostać wylistowane w jej filtrze. Jej pole „FID” zasłania numer każdego z nich. Zmień nazwę tego pola, a potem filtruj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: obiekty tej warstwy nie mogą zostać wylistowane w jej filtrze. Żadne pole ich nie rozróżnia. Dodaj pole z inną wartością dla każdego z nich (na przykład liczbę o nazwie „id”), a potem filtruj ponownie.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: wybrano {1} obiektów, więcej niż {2} wysyłanych do usługi sieciowej. Zawęź wybór lub użyj filtra atrybutów.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: wybrano {1} obiektów, więcej niż {2}, które warstwa tego rodzaju może wyliczyć w swoim filtrze. Zawęź wybór, użyj filtra atrybutów lub zapisz warstwę do GeoPackage.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: wybrano {1} obiektów, więcej niż {2}, które może wylistować filtr tego formatu pliku. Przekonwertuj warstwę do formatu GeoPackage, a potem filtruj ponownie.</translation>
     </message>
 </context>
 <context>
@@ -11668,6 +12180,11 @@ Użyć Auto?</translation>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} pasujących</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Przybliżona odległość: 100 m mierzone w {0} to tutaj {1} m w terenie.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -13600,18 +14117,18 @@ Do you want to disable this setting now?
 
 • Yes: Disable filtering (recommended for FilterMate)
 • No: Keep current setting</source>
-        <translation>The QGIS setting 'Invalid features filtering' is currently set to '{mode}'.
+        <translation>Ustawienie QGIS 'Filtrowanie nieprawidłowych obiektów' ma obecnie wartość '{mode}'.
 
-FilterMate recommends disabling this setting (value 'Off') for the following reasons:
+FilterMate zaleca wyłączenie tego ustawienia (wartość 'Off') z następujących powodów:
 
-• Features with invalid geometries could be silently excluded from exports and filters
-• FilterMate handles geometry validation internally with automatic repair options
-• Some legitimate data may have geometries considered as 'invalid' according to strict OGC rules
+• Obiekty z nieprawidłowymi geometriami mogłyby być bez ostrzeżenia pomijane w eksportach i filtrach
+• FilterMate sam sprawdza poprawność geometrii i oferuje opcje automatycznej naprawy
+• Niektóre poprawne dane mogą mieć geometrie uznawane za 'nieprawidłowe' według ścisłych reguł OGC
 
-Do you want to disable this setting now?
+Czy chcesz teraz wyłączyć to ustawienie?
 
-• Yes: Disable filtering (recommended for FilterMate)
-• No: Keep current setting</translation>
+• Tak: wyłącz filtrowanie (zalecane dla FilterMate)
+• Nie: zachowaj obecne ustawienie</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1573"/>
@@ -13862,6 +14379,11 @@ Pierwszy atrybut: {1}</translation>
         <translation>Odzyskano {0} osieroconych ulubionych: {1}</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>Inny projekt został zapisany w miejscu {0}: ustawienia i ulubione FilterMate poprzedniego projektu przepadły.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="3124"/>
         <source>Layer loading failed - click to retry</source>
         <translation>Ładowanie warstwy nie powiodło się - kliknij, aby ponowić</translation>
@@ -13874,17 +14396,17 @@ Pierwszy atrybut: {1}</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>filtruj</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>usuń filtr</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – wykryto tryb edycji</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13893,21 +14415,21 @@ Pierwszy atrybut: {1}</translation>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>Następujące warstwy są w trybie edycji:
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+QGIS nie może stosować filtrów, gdy warstwa jest edytowana.
+Co chcesz zrobić?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>Zapisz zmiany i {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>Odrzuć zmiany i {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
@@ -13917,7 +14439,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>Nie udało się zapisać zmian w warstwie „{0}”. Operacja anulowana.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14246,6 +14768,16 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>Historia projektu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>Tylko agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>Pokaż tylko to, co zrobił agent, pod prośbą, która o to poprosiła.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
@@ -14685,6 +15217,11 @@ Usunąć mimo to?</translation>
         <location filename="../filter_mate_dockwidget.py" line="4288"/>
         <source>The service could not be read. Please retry.</source>
         <translation>Nie udało się odczytać usługi. Spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>Nie znaleziono {0} z {1} wybranych obiektów: zostają pominięte.</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
@@ -16397,6 +16934,16 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <source>Exception: {0}</source>
         <translation>Wyjątek: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Warstwy pominięte w FilterMate: {0}. Użyj F5, aby spróbować ponownie. Przyczyna: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>Nie udało się odczytać „{0}”: {1}. FilterMate odczyta go ponownie podczas filtrowania jego warstw.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17525,6 +18072,11 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <translation>Nie przefiltrowano razem z pozostałymi, bo są edytowane: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Nie przefiltrowano razem z pozostałymi, bo są chronione przed agentem: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Lista przestrzenna</translation>
@@ -17635,6 +18187,11 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <translation>Zastąpiony przez późniejszy filtr tego panelu.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Nie odczytano jako zaznaczenia: filtr jest pomijany. Napisz porównanie, np. regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Nie odczytano jako zaznaczenia: filtr jest pomijany. Napisz porównanie, np. starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17658,6 +18215,16 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate nie odczytał jeszcze warstwy {}: przefiltruj ponownie za chwilę.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Nie udało się odczytać warstw chronionych przed agentem. Kliknij Filtruj, aby zrobić to samodzielnie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Agent nie może filtrować warstw, które są przed nim chronione: {}. Kliknij Filtruj, aby zrobić to samodzielnie.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18318,6 +18885,11 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <translation>{0}: nie udało się odczytać wartości kluczy wybranych obiektów z usługi sieciowej.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: nie udało się odczytać klucza niektórych obiektów do wylistowania. Warstwa pozostała bez zmian.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>zachowuje poprzedni filtr</translation>
@@ -18326,6 +18898,11 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>pozostaje niefiltrowana</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Przeszukano tylko obiekty pokazywane przez poprzedni filtr: tej warstwy nie można bez niego odczytać.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -20857,12 +21434,12 @@ PDAL odczytuje plik poza QGIS: od 10 do 30 s na km², a bez klas do 5,5 GB pami�
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>Ustawienia QFieldCloud...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>Eksportuj przefiltrowane warstwy do QFieldCloud</translation>
     </message>
 </context>
 <context>
@@ -20870,42 +21447,42 @@ PDAL odczytuje plik poza QGIS: od 10 do 30 s na km², a bez klas do 5,5 GB pami�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>Eksportuj do QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>Aktywny filtr</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>Brak aktywnego filtra</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
         <source>Filter:</source>
-        <translation>Filter:</translation>
+        <translation>Filtr:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 warstw</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>Warstwy:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>Projekt QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>Nazwa projektu:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20915,22 +21492,22 @@ PDAL odczytuje plik poza QGIS: od 10 do 30 s na km², a bez klas do 5,5 GB pami�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>Utwórz nowy</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>Zaktualizuj istniejący:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>Tryb:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>Tryby warstw</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20950,82 +21527,82 @@ PDAL odczytuje plik poza QGIS: od 10 do 30 s na km², a bez klas do 5,5 GB pami�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>Warstwy: {0} (obiekty: {1})</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>Warstwy: {0} (brak aktywnego filtra)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>Brak nazwy</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>Wpisz nazwę projektu.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>Niepołączono</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>Brak połączenia z QFieldCloud. Najpierw skonfiguruj dane logowania.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>Brak warstw</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>Brak prawidłowych warstw do wyeksportowania.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>Błąd eksportu</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>Nie udało się wyeksportować warstwy &apos;{0}&apos;: {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>Eksport GPKG nie powiódł się: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>Wysyłanie zakończone!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>Projekt wysłano do QFieldCloud!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>Projekt: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>Pliki: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>Czas trwania: {0:.1f}s</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21035,12 +21612,12 @@ PDAL odczytuje plik poza QGIS: od 10 do 30 s na km², a bez klas do 5,5 GB pami�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>Ostrzeżenia:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>Wysyłanie zakończone</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
@@ -21050,14 +21627,14 @@ PDAL odczytuje plik poza QGIS: od 10 do 30 s na km², a bez klas do 5,5 GB pami�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>Wysyłanie nieudane</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>Wysyłanie nie powiodło się:
 
 {0}</translation>
     </message>
@@ -21067,12 +21644,12 @@ PDAL odczytuje plik poza QGIS: od 10 do 30 s na km², a bez klas do 5,5 GB pami�
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>Konfiguracja QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
         <source>Server</source>
-        <translation>Server</translation>
+        <translation>Serwer</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="71"/>
@@ -21082,42 +21659,42 @@ PDAL odczytuje plik poza QGIS: od 10 do 30 s na km², a bez klas do 5,5 GB pami�
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>Dane logowania</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>nazwa użytkownika</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>Nazwa użytkownika:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>hasło (do pierwszego logowania)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>Hasło:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>Token JWT (wypełniany automatycznie po zalogowaniu)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>Logowanie</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>Zaloguj się nazwą użytkownika i hasłem, aby uzyskać token</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
@@ -21132,87 +21709,87 @@ PDAL odczytuje plik poza QGIS: od 10 do 30 s na km², a bez klas do 5,5 GB pami�
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>Testuj połączenie</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>Preferencje</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>Projekt domyślny:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>Uruchom pakowanie po przesłaniu</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>Zapisano token</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>Brakujące pola</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>Podaj adres URL, nazwę użytkownika i hasło.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>Logowanie...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>Zalogowano jako {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>Logowanie nieudane: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>Brak konfiguracji</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>Najpierw skonfiguruj adres URL i zaloguj się.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>Testowanie połączenia...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>Połączono! (dostępne projekty: {0})</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>Połączenie nieudane: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>Brak adresu URL</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>Adres URL serwera jest wymagany.</translation>
     </message>
 </context>
 <context>
@@ -25255,6 +25832,11 @@ Pochodzi z {1}, jest sprawdzany przez SHA-256 i trafia do twojego profilu QGIS. 
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Zaznaczenie warstwy „{0}” nie zachowuje żadnego obiektu: nic nie zostało przefiltrowane.</translation>
     </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: liczba zaznaczonych obiektów, których nie udało się odczytać: {1}. Filtr utworzono bez nich.</translation>
+    </message>
 </context>
 <context>
     <name>SqlUtils</name>
@@ -26176,6 +26758,11 @@ Folder: {6}</translation>
         <translation>AGENT filtruje, nadaje style i dodaje dane na podstawie zdania, z kontem FilterMate Cloud. Wymagają go też algorytmy FilterMate w Processing. Filtrowanie, eksplorowanie, eksport i Twoje panele działają bez konta.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>Własny klucz API i Ollama nie działają już z AGENT: zastępuje je konto.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
         <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
         <translation>FilterMate w kilku krokach: przycisk pod każdym otwiera to, o czym on mówi. AGENT, w którym to czytasz, wykona je także na podstawie zdania.</translation>
@@ -26221,7 +26808,7 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">Zmieniono język na &apos;{0}&apos;.</translation>
     </message>
 </context>
 <context>
@@ -26268,12 +26855,12 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
-        <translation>Przed nagraniem skonfiguruj usłudze mikrofonu.</translation>
+        <translation>Przed nagrywaniem skonfiguruj usługę mikrofonu.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>Dyktacja dodana do projektu. Przejrzyj, a następnie naciśnij wysyłać.</translation>
+        <translation>Podyktowany tekst dodano do szkicu. Sprawdź go, a następnie naciśnij Wyślij.</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26310,7 +26897,7 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>
-        <translation>Nie nagrywano dźwięku. Sprawdź mikrofon i spróbuj jeszcze raz.</translation>
+        <translation>Nie nagrano dźwięku. Sprawdź mikrofon i spróbuj jeszcze raz.</translation>
     </message>
     <message>
         <source>No microphone is available. Check the device in Microphone settings.</source>
@@ -26318,12 +26905,12 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>Żaden wyraz nie został rozpoznany. Spróbuj nagrać jeszcze raz.</translation>
+        <translation>Nie rozpoznano mowy. Spróbuj nagrać jeszcze raz.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
         <source>Previously selected microphone (unavailable)</source>
-        <translation>Wybrany wcześniej mikrofon (nie dostępny)</translation>
+        <translation>Wybrany wcześniej mikrofon (niedostępny)</translation>
     </message>
     <message>
         <source>Qt Multimedia is unavailable in this QGIS installation.</source>
@@ -26332,18 +26919,18 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>Na nagraniu... {} · {}</translation>
+        <translation>Nagrywanie… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>Usunięcie przechowywanego klucza transkrypcji</translation>
+        <translation>Usuń zapisany klucz transkrypcji</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>Żądam dostępu do mikrofonu...</translation>
+        <translation>Prośba o dostęp do mikrofonu…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26363,7 +26950,7 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>Zacznij swoją lokalną OpenAI-compatible Najpierw serwer transkrypcji. Żaden dźwięk nie opuści tego komputera.</translation>
+        <translation>Najpierw uruchom lokalny serwer transkrypcji zgodny z OpenAI. Żaden dźwięk nie opuszcza tego komputera.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26373,7 +26960,7 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="43"/>
         <source>System default microphone</source>
-        <translation>Standardowy mikrofon systemu</translation>
+        <translation>Domyślny mikrofon systemowy</translation>
     </message>
     <message>
         <source>The API key contains an invalid character.</source>
@@ -26397,11 +26984,11 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>The microphone stopped unexpectedly. Check the selected input device.</source>
-        <translation>Mikrofon przestał nagle. Sprawdź wybrane urządzenie wejściowe.</translation>
+        <translation>Mikrofon nieoczekiwanie przestał działać. Sprawdź wybrane urządzenie wejściowe.</translation>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>Nagrany dźwięk jest pusty lub przekracza limit diktacji.</translation>
+        <translation>Nagrany dźwięk jest pusty lub przekracza limit dyktowania.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
@@ -26410,11 +26997,11 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
-        <translation>Przechowywany klucz transkrypcji należy do innego adresu serwisowego.</translation>
+        <translation>Zapisany klucz transkrypcji należy do innego adresu usługi.</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>Transkrypcja jest za długa na dyktaturę.</translation>
+        <translation>Transkrypcja jest za długa jak na dyktowanie.</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
@@ -26422,19 +27009,19 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>Nie można było dotrzeć do transkrypcji. Sprawdź jego adres i połączenie.</translation>
+        <translation>Nie można połączyć się z usługą transkrypcji. Sprawdź jej adres i połączenie.</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
-        <translation>Usługa transkrypcji nie zwróciła wykresu JSON.</translation>
+        <translation>Usługa transkrypcji nie zwróciła transkrypcji w formacie JSON.</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>Usługa transkrypcji przekierowała wniosek. Sprawdź adres w ustawieniach mikrofonu.</translation>
+        <translation>Usługa transkrypcji przekierowała żądanie. Sprawdź jej adres w ustawieniach mikrofonu.</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
-        <translation>Odpowiedź na transkrypcję zajęła zbyt długo.</translation>
+        <translation>Usługa transkrypcji zbyt długo nie odpowiadała.</translation>
     </message>
     <message>
         <source>This transcription service needs an API key.</source>
@@ -26444,7 +27031,7 @@ Folder: {6}</translation>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>Transkrypcja...</translation>
+        <translation>Transkrybowanie…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26498,12 +27085,12 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
         <source>Record up to 10 seconds, then test transcription with the settings above.</source>
-        <translation>Nagrywać do 10 sekund, a następnie przetestować transkrypcję w ustawieniach powyżej.</translation>
+        <translation>Nagraj maksymalnie 10 sekund, a następnie przetestuj transkrypcję z powyższymi ustawieniami.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>Ustawienia się zmieniły. Znowu testować transkrypcję.</translation>
+        <translation>Ustawienia się zmieniły. Przetestuj transkrypcję ponownie.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26513,7 +27100,7 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>Badanie mikrofonu</translation>
+        <translation>Zatrzymaj test mikrofonu</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
@@ -26523,17 +27110,17 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>Nagrywanie gotowe. Kliknij Test transcription, aby sprawdzić usługę.</translation>
+        <translation>Nagranie gotowe. Kliknij Test transkrypcji, aby sprawdzić usługę.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
         <source>Cancel transcription</source>
-        <translation>Odwołanie transkrypcji</translation>
+        <translation>Anuluj transkrypcję</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
         <source>Transcription test succeeded.</source>
-        <translation>Badanie transkrypcji odniosło sukces.</translation>
+        <translation>Test transkrypcji zakończony pomyślnie.</translation>
     </message>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
@@ -26541,75 +27128,75 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>Anuluj instalację</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>Wybierz sposób dyktowania. Rozpoznany tekst pozostaje w szkicu, dopóki go nie wyślesz.</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>Kliknij w szkicu, a następnie naciśnij Windows + H, aby dyktować. Wpisywanie głosowe Windows korzysta z usługi online; mikrofonem i ustawieniami prywatności zarządza system Windows.</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>Nie udało się uruchomić Pythona dla Whisper. Użyj dyktowania systemowego lub skonfiguruj serwer lokalny.</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>Pobrać i zainstalować Whisper dla FilterMate?
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+Silnik jest pobierany z PyPI, a wielojęzyczny model bazowy z Hugging Face (około 150 MB na model oraz pakiety silnika). Pliki są przechowywane w profilu QGIS, osobno od pakietów Pythona w QGIS. Po instalacji rozpoznawanie działa lokalnie na procesorze i żaden dźwięk nie jest wysyłany. Instalację można anulować.</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>Pobieranie i sprawdzanie modelu Whisper…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>Włącz Dyktowanie w Ustawieniach systemowych &gt; Klawiatura, a następnie kliknij w szkicu i użyj skrótu dyktowania lub klawisza mikrofonu. macOS informuje, czy rozpoznawanie działa na tym Macu, czy korzysta z serwera.</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>Istniejący serwer lokalny (zaawansowane)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>Zainstaluj Whisper</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>Zainstaluj Whisper przed wybraniem tego trybu dyktowania.</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>Zainstaluj Whisper przed testowaniem transkrypcji.</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>Zainstaluj Whisper…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>Zainstaluj lub napraw Whisper…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>Instalacja anulowana.</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>Instalowanie silnika Whisper…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>Instalowanie silnika i pobieranie modelu…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>Dyktowanie systemowe (bez instalacji)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26653,39 +27240,39 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>Użyj w szkicu narzędzia do dyktowania swojego środowiska graficznego, jeśli jest zainstalowane. W systemie Linux nie ma wspólnego skrótu dyktowania systemowego. Aby dyktowaniem zarządzał FilterMate, wybierz Whisper na tym komputerze.</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>Poczekaj na zakończenie instalacji lub najpierw ją anuluj.</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Whisper nie mógł dokończyć działania. Sprawdź połączenie i wolne miejsce na dysku lub użyj dyktowania systemowego.</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Whisper nie mógł wykonać transkrypcji. Otwórz ustawienia mikrofonu, aby naprawić instalację.</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Whisper jest gotowy. Przetestuj mikrofon, a następnie zapisz.</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>Whisper na tym komputerze</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>Whisper na tym komputerze (offline po instalacji)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Whisper rozpoznaje mowę na tym komputerze, bez klucza API ani serwera. Instalacja pobiera silnik i model wielojęzyczny (około 150 MB na model oraz pakiety silnika). Żadne nagrania dźwiękowe nie są wysyłane do żadnej usługi.</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Whisper działał zbyt długo. Spróbuj ponownie lub użyj dyktowania systemowego.</translation>
     </message>
 </context>
 <context>
@@ -26814,7 +27401,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>Skończony  ⁇  gotowy na wiadomość</translation>
+        <translation>Zakończono — gotowy na wiadomość</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26894,7 +27481,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>Przekładam nagranie .</translation>
+        <translation>Transkrybowanie nagrania</translation>
     </message>
 </context>
 </TS>

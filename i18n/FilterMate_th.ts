@@ -350,6 +350,17 @@ Do you agree?</source>
 คุณเห็นด้วยหรือไม่</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>เอเจนต์ต้องการปิดใช้สิ่งเหล่านี้:
+{}
+
+คุณเห็นด้วยหรือไม่</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>ส่งสิ่งที่เอเจนต์ร้องขอไปยัง {}</translation>
@@ -581,6 +592,16 @@ Do you agree?</source>
         <translation>ไม่สามารถบันทึกความจำได้: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>QGIS อื่นกำลังเขียนความจำ: ลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>ลบล็อกเก่าไม่ได้ ลบไฟล์นี้แล้วลองอีกครั้ง: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>ไม่มีสิ่งที่ต้องเลิกทำ</translation>
@@ -626,6 +647,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>ยอมรับการส่งข้อมูลของคุณไปยัง FilterMate Cloud เพื่อใช้เอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>เลือกโมเดลในการตั้งค่าเอเจนต์เพื่อใช้เอเจนต์</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
@@ -1011,6 +1037,11 @@ Install it in the Processing toolbox?</source>
         <translation>⚠ เลิกทำจะลบเลเยอร์ที่สร้างขึ้น แต่ไม่ได้ย้อนสิ่งที่โค้ดของสคริปต์ทำ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ “เลิกทำ” จะไม่นำสิ่งนี้กลับมา ทำเครื่องหมายแหล่งข้อมูลอีกครั้งในการตั้งค่าเอเจนต์ (แท็บแหล่งข้อมูล)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
         <source>The agent wants to run this Python code in QGIS, with your rights: it can read and change anything QGIS and your account can, and undoing the turn does not take it back.
 
@@ -1062,6 +1093,33 @@ Run it?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="528"/>
         <source>The oldest requests of this conversation are now summed up in a few lines, to keep it short.</source>
         <translation>คำขอที่เก่าที่สุดของการสนทนานี้ถูกสรุปเป็นไม่กี่บรรทัดแล้ว เพื่อให้สั้นลง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>ที่อยู่ของเลเยอร์นี้นำไปยัง {} ซึ่งเป็นเว็บไซต์ที่ไม่ใช่ที่มาของแหล่งข้อมูลหรือเลเยอร์ใดของคุณ:
+{}
+
+คำขอจะไปยังเว็บไซต์นั้น เนื้อหาของเลเยอร์อาจถูกส่งไปยัง FilterMate Cloud เอเจนต์จะถามหนึ่งครั้งต่อเว็บไซต์ คุณยินยอมหรือไม่?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>คำขอล่าสุดใช้ไป {} หน่วยที่เหลือ: {} คำขอถัดไปอาจใช้ส่วนใหญ่ของจำนวนนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>เอเจนต์ต้องการเพิ่มเลเยอร์จาก {} ซึ่งเป็นเว็บไซต์ที่ไม่ใช่ที่มาของแหล่งข้อมูลหรือเลเยอร์ใดของคุณ:
+{}
+
+ที่อยู่ทั้งหมดจะถูกส่งไปยังเว็บไซต์นั้น และอาจมีข้อมูลโครงการของคุณ เนื้อหาของเลเยอร์อาจถูกส่งไปยัง FilterMate Cloud เอเจนต์จะถามหนึ่งครั้งต่อเว็บไซต์ คุณยินยอมหรือไม่?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
@@ -1527,6 +1585,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 QGIS จะอ่านแหล่งข้อมูลระยะไกลจากเซิร์ฟเวอร์ของแหล่งนั้น และเนื้อหาของเลเยอร์อาจถูกส่งไปยัง FilterMate Cloud คุณยินยอมหรือไม่?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>หากไม่สามารถตอบได้ คำขอเดียวกันจะถูกส่งไปที่: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1640,7 +1703,12 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>ขณะนี้ปิดรับการสมัครสมาชิกใหม่ แท็บ Cloud account ในการตั้งค่าเอเจนต์จะแสดงแพ็กเกจเมื่อเปิดรับ</translation>
+        <translation>ขณะนี้ปิดรับการสมัครสมาชิกใหม่ แท็บ บัญชี Cloud ในการตั้งค่าเอเจนต์จะแสดงแพ็กเกจเมื่อเปิดรับ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>ขณะนี้ข้อเสนอทั้งหมดเต็มแล้ว แท็บ Cloud account ในการตั้งค่าเอเจนต์จะเสนออีกครั้งเมื่อมีที่ว่าง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1668,6 +1736,26 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>คำขออื่นของบัญชีนี้ยังทำงานอยู่</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>การสมัครสมาชิกของคุณอาจเปลี่ยนไประหว่างนั้น ตรวจสอบในแท็บ Cloud account ในการตั้งค่าเอเจนต์ แล้วส่งคำขออีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud ยกเลิกคำขอนี้ก่อนที่โมเดลจะตอบ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>หากคุณไม่ได้ขอให้ปิดบัญชี โปรดติดต่อฝ่ายสนับสนุน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>บัญชี FilterMate Cloud นี้ถูกระงับหรือกำลังถูกปิด</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
         <source>Wait for its end, then send the request again.</source>
         <translation>รอให้เสร็จก่อน แล้วส่งคำขออีกครั้ง</translation>
@@ -1688,6 +1776,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>ภาพแผนที่ที่เก่าที่สุดถูกนำออกจากคำขอนี้: เมื่อรวมภาพเหล่านั้น คำขอใหญ่เกินไปสำหรับ FilterMate Cloud</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>หน่วยที่เหลือไม่พอสำหรับความพยายามในการใช้เหตุผลระดับ “{}” อีกต่อไป: คำตอบนี้ใช้ “{}”</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>คำตอบของโมเดลถูกตัด: ยาวเกินไป ส่วนที่ได้รับแล้วยังคงถูกนับ</translation>
@@ -1705,17 +1798,17 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>เลือกแพ็กเกจในแท็บ Cloud account ของการตั้งค่าเอเจนต์</translation>
+        <translation>เลือกแพ็กเกจในแท็บ บัญชี Cloud ของการตั้งค่าเอเจนต์</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>แท็บ Cloud account ในการตั้งค่าเอเจนต์แสดงบัญชีของคุณและสิ่งที่มีให้</translation>
+        <translation>แท็บ บัญชี Cloud ในการตั้งค่าเอเจนต์แสดงบัญชีของคุณและสิ่งที่มีให้</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>ตรวจสอบการชำระเงินในพอร์ทัลเรียกเก็บเงิน จากแท็บ Cloud account ในการตั้งค่าเอเจนต์</translation>
+        <translation>ตรวจสอบการชำระเงินในพอร์ทัลเรียกเก็บเงิน จากแท็บ บัญชี Cloud ในการตั้งค่าเอเจนต์</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -1896,6 +1989,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>มีคำขอมากเกินไปในขณะนี้: โปรดลองใหม่ในอีกสักครู่</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>มีคำขอมากเกินไปในขณะนี้: โปรดลองใหม่ในอีก {} นาที</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
         <source>Trying a filter on {}</source>
         <translation>กำลังทดลองตัวกรองบน {}</translation>
@@ -1989,6 +2087,61 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
         <source>Not removed, they have unsaved edits: {}</source>
         <translation>ยังไม่ได้นำออก เพราะมีการแก้ไขที่ยังไม่ได้บันทึก: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>กำลังแก้ไข: {} โปรดบันทึกหรือทิ้งการแก้ไข แล้วลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>คงไว้ตามเดิม เพราะมีการบันทึกการแก้ไขลงไปหลังจากนั้น: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>ไม่สามารถใช้การแก้ไขของเลเยอร์เหล่านี้อีกครั้งได้: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้ ไม่มีไฟล์ของสำเนาในเครื่องแล้ว: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้ สำเนาในเครื่องที่ใหม่กว่าแทนที่สำเนาที่อ่านอยู่แล้ว: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>แสดงโดยไม่มีตัวกรอง เพราะแหล่งข้อมูลปฏิเสธตัวกรอง: {} โปรดกรองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้ แหล่งข้อมูลปฏิเสธตัวกรอง: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้ เปิดแหล่งข้อมูลไม่ได้: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>ไม่สามารถกู้คืนได้: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>กด “ทำซ้ำ” แล้ว “เลิกทำ” เพื่อลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>กด “เลิกทำ” แล้ว “ทำซ้ำ” เพื่อลองอีกครั้ง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
@@ -2110,6 +2263,11 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>ไฟล์เหล่านี้จะถูกแทนที่: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>การแทนที่ไฟล์ที่เอเจนต์ไม่ได้เขียนจะถามทุกครั้ง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2418,6 +2576,16 @@ Do you agree?</source>
         <translation>อัปเดต FilterMate ในตัวจัดการปลั๊กอินของ QGIS แล้วส่งคำขออีกครั้ง</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>ระหว่างนี้ การสนทนาใหม่อาจใช้ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>ติดตั้งการอัปเดต FilterMate หากตัวจัดการปลั๊กอินของ QGIS มีให้ มิฉะนั้นบริการอาจยังไม่พร้อมสำหรับเวอร์ชันนี้: ลองอีกครั้งภายหลัง</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>ตรวจสอบที่อยู่ในการตั้งค่า รวมถึงวันที่และเวลาของคอมพิวเตอร์เครื่องนี้</translation>
@@ -2576,6 +2744,51 @@ Do you agree?</source>
         <translation>กำลังแสดงแผนของแผง</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>หยุดแล้ว สกิลที่คุณบันทึกยังอยู่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>คำขอหยุดกลางคัน สกิลที่คุณบันทึกยังอยู่ ให้เอเจนต์ทำต่อเมื่อคุณพร้อม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>คุณมีสกิล {limit} รายการ ซึ่งเป็นจำนวนสูงสุดที่อ่าน: ลบออกหนึ่งรายการก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>เอเจนต์ยังไม่ได้ตอบ: ส่งคำขอของคุณอีกครั้งก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>เอเจนต์จำบทสนทนาด้านบนไม่ได้แล้ว: ถามอะไรสักอย่างก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>ต้องใช้เครื่องมือที่ปิดอยู่ในแท็บเครื่องมือของการตั้งค่าเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>กำลังเขียนสกิลจากการสนทนา</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>บันทึกการสนทนานี้เป็นสกิล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>ถามเอเจนต์ก่อน: การสนทนานี้ยังว่างอยู่</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>กำลังอ่านแผง {}</translation>
@@ -2679,6 +2892,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>{} ขั้นตอนก่อนหน้ายังคงอยู่ และเลิกทำได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>เอเจนต์ลืมคำขอนี้ไปแล้ว: ขอเฉพาะสิ่งที่ยังเหลือให้ทำ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3176,6 +3394,46 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>การพูดคุยไม่ได้ถูกบันทึกไว้ มันถูกเปิดไว้</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>ลบออกจากประวัติแล้ว สิ่งที่พูดไว้อาจยังอยู่ในไฟล์จนกว่า FilterMate จะเริ่มทำงานอีกครั้ง: QGIS อื่นกำลังใช้ไฟล์นี้ หรือดิสก์เต็ม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“บันทึกเป็น” ได้สร้างสำเนาของบทสนทนานี้ ซึ่งยังคงอยู่ใน: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>บทสนทนานี้ถูกลบจาก QGIS อื่น เริ่มบทสนทนาใหม่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>ยังบันทึกสิ่งที่พูดไว้ลงในประวัติไม่ได้: QGIS อื่นอาจกำลังใช้งานอยู่ หรือดิสก์อาจเต็ม ระบบเก็บแยกไว้ก่อนและจะย้ายไปที่นั่นทันทีที่ทำได้ หากดิสก์เต็ม ให้เพิ่มพื้นที่ว่างก่อนปิด QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>เข้าถึงประวัติบทสนทนาไม่ได้ QGIS อื่นอาจกำลังใช้งานอยู่ ลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>การดำเนินการนี้ย้อนกลับไม่ได้ สิ่งที่เอเจนต์เปลี่ยนในโปรเจกต์ของคุณจะยังคงอยู่ คำขอจะยังแสดงใน “โปรเจกต์นี้” จนกว่าจะปิดโปรเจกต์ และใน “ทุกโปรเจกต์” จนกว่าคุณจะล้างรายการนั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>ลบบทสนทนา “{}” ออกจากคอมพิวเตอร์เครื่องนี้หรือไม่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>ลบบทสนทนาทั้งหมดที่เก็บไว้ในคอมพิวเตอร์เครื่องนี้ ของทุกโปรเจกต์หรือไม่</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>ทักษะที่เหมาะสม การตรวจสอบและอนุญาตยังคงใช้</translation>
     </message>
@@ -3193,7 +3451,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>ตรวจสอบเซสชัน FilterMate การสมัครสมาชิก และโมเดลที่เลือกในการตั้งค่าเอเจนต์</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3201,7 +3459,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>ลงชื่อเข้าใช้ FilterMate Cloud อีกครั้ง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -4006,6 +4264,15 @@ Use Auto?</source>
         <translation>โหมด Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto ทำทุกอย่างโดยไม่ถาม: อ่านข้อมูลจากเว็บ เขียนไฟล์ส่งออก ลบเลเยอร์ และลบฟีเจอร์ แต่ยังคงถามก่อนรันโค้ด เปลี่ยนการตั้งค่าของ FilterMate ใช้ตัวเชื่อมต่อ ส่งที่อยู่ไปยังเว็บไซต์ที่ไม่รู้จัก และแทนที่ไฟล์ที่ไม่ได้เขียนเอง
+
+ใช้ Auto หรือไม่?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>กลับไปที่ประวัติ</translation>
@@ -4073,7 +4340,7 @@ Use Auto?</source>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
-        <translation>มิโครโฟน</translation>
+        <translation>ไมโครโฟน</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3057"/>
@@ -4123,7 +4390,7 @@ Use Auto?</source>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3555"/>
         <source>Set up the microphone…</source>
-        <translation>ตั้งค่ามิโครโฟน…</translation>
+        <translation>ตั้งค่าไมโครโฟน…</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="880"/>
@@ -5010,6 +5277,11 @@ Use Auto?</source>
         <translation>บทสนทนาจะถูกเก็บไว้ในคอมพิวเตอร์เครื่องนี้สำหรับแต่ละโปรเจกต์ จนกว่าคุณจะเริ่มบทสนทนาใหม่</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>บทสนทนา 200 รายการล่าสุดจะถูกเก็บไว้ในคอมพิวเตอร์เครื่องนี้ ในโปรไฟล์ QGIS ของคุณ คุณลบได้ในประวัติ</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>เมื่อเลือกไว้ อาจส่งภาพของแผนที่หรือแผนภูมิไปด้วย</translation>
@@ -5476,6 +5748,11 @@ Use Auto?</source>
         <translation>ทำให้เลยด้วยข้อมูลจากแหล่งข้อมูลของคุณ ถามก่อนเรื่องไฟล์ การนำออก การลบ และที่อยู่อื่น</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>ทำทุกอย่าง โดยถามก่อนโค้ด การตั้งค่า คอนเนคเตอร์ เว็บไซต์ใหม่ และไฟล์ของคุณ</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>อัตโนมัติ</translation>
@@ -5514,6 +5791,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>แสดงการเปลี่ยนแปลงแต่ละรายการก่อนใช้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>สิ่งที่เอเจนต์ทำได้: “ตอบ” อ่านโดยไม่เปลี่ยนแปลงอะไร “เสนอ” แสดงการเปลี่ยนแปลงแต่ละรายการก่อนใช้ “ลงมือ” เปลี่ยนแปลงโปรเจกต์และนำข้อมูลจากแหล่งข้อมูลที่คุณเปิดใช้เข้ามา โดยจะถามก่อนเขียนไฟล์ นำเลเยอร์ออก ลบฟีเจอร์ ไปยังที่อยู่อื่นใด และก่อนเรื่องโค้ด การตั้งค่า และคอนเนคเตอร์ Auto ถามเฉพาะก่อนใช้โค้ด การตั้งค่าของ FilterMate คอนเนคเตอร์ การส่งที่อยู่ไปยังเว็บไซต์ใหม่ และการแทนที่ไฟล์ของคุณ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -5792,27 +6074,27 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="781"/>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Dictate with the microphone</source>
-        <translation>ดิคทีทด้วยไมโครโฟน</translation>
+        <translation>ป้อนตามคำบอกด้วยไมโครโฟน</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>การตั้งค่าไมโครโฟน</translation>
+        <translation>การตั้งค่าไมโครโฟน…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>ยกเลิกคําสั่ง</translation>
+        <translation>ยกเลิกการป้อนตามคำบอก</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>หยุดบันทึกและถ่ายทอด</translation>
+        <translation>หยุดบันทึกและถอดเสียง</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Cancel transcription</source>
-        <translation>ยกเลิกคําแปล</translation>
+        <translation>ยกเลิกการถอดเสียง</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="800"/>
@@ -5887,6 +6169,16 @@ Use Auto?</source>
         <translation>การพูดคุยแบบเปิด</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>ลบบทสนทนาทั้งหมด…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>ลบบทสนทนานี้…</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
         <source>Project path unavailable</source>
         <translation>เส้นทางโครงการไม่ได้</translation>
@@ -5917,11 +6209,31 @@ Use Auto?</source>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>ฝ่ายช่วยเหลือบัญชี…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>ประกาศทางกฎหมาย</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>ความเป็นส่วนตัว</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>ข้อกำหนด</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>บัญชีของฉันบนเว็บไซต์</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>กำหนดยกเลิกในวันที่ {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5930,11 +6242,11 @@ Use Auto?</source>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>เปลี่ยนบัญชี</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>ตรวจสอบการชำระเงินของคุณในพอร์ทัลการเรียกเก็บเงิน</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5942,21 +6254,31 @@ Use Auto?</source>
         <translation>{} · €{}/เดือน ไม่รวมภาษี</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · เต็มในขณะนี้</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>หน่วยจะเปิดให้ใช้เมื่อชำระเงินแล้ว โดยปกติภายในหนึ่งชั่วโมง จากนั้นให้รีเฟรชบัญชีของคุณ</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>คุณได้ใช้สิทธิ์ถอนตัวจากการสมัครสมาชิกนี้แล้ว: เอเจนต์จะไม่ตอบด้วยการสมัครสมาชิกนี้อีก</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>เลือกเวอร์ชัน</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>เลือกรายการ</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>เลือกเลเยอร์เวกเตอร์สำหรับรายการโปรดนี้</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5964,79 +6286,84 @@ Use Auto?</source>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>บัญชี Cloud</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>บัญชี Cloud…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>ลบรายการบน Cloud แล้ว</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>คลัง Cloud…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>บันทึกเซสชัน Cloud แล้ว โปรดรีเฟรชบัญชีของคุณ</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>ดำเนินการใน Stripe ให้เสร็จ แล้วรีเฟรชบัญชีของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>ดำเนินการในเบราว์เซอร์ของคุณให้เสร็จ แล้วรีเฟรชบัญชีของคุณ</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>ยืนยันแล้ว</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>เชื่อมต่อ FilterMate</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>เชื่อมต่อกับบัญชีของคุณ แล้วรีเฟรช</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>เชื่อมต่อแล้ว เลือกข้อเสนอเพื่อเปิดใช้งานเอเจนต์บนคลาวด์</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>เชื่อมต่อแล้ว บันทึกการตั้งค่าเพื่อใช้เซสชันนี้</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>คัดลอกไปยังโปรเจกต์นี้แล้ว</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>คัดลอกเวอร์ชันหนึ่งไปยังโปรเจกต์นี้…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>คัดลอกรหัสอ้างอิงสำหรับฝ่ายสนับสนุน</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>คัดลอก “{}” ไปยังโปรเจกต์ปัจจุบันหรือไม่?</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>สร้างบัญชี</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>รอบปัจจุบันสิ้นสุดวันที่ {} (เวลาท้องถิ่น)</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>ลบออกจาก Cloud…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>ลบ “{}” และเวอร์ชันบน Cloud ทั้งหมดหรือไม่?</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6044,11 +6371,11 @@ Use Auto?</source>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>ยกเลิกการเลือกทั้งหมดที่มองเห็น</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · €9/เดือน ไม่รวมภาษี</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6056,15 +6383,15 @@ Use Auto?</source>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>รายการโปรด</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>รายการโปรด: {} / {} · สูตร: {} / {} ยังคงนำเข้าและลบได้หลังหมดอายุ</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>การใช้งาน FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6073,7 +6400,7 @@ Use Auto?</source>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>ลงชื่อเข้าใช้ในเบราว์เซอร์ให้เสร็จ แล้วกลับมาที่ QGIS</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6137,27 +6464,62 @@ Use Auto?</source>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>Haiku ที่ปรับให้เหมาะกับ FilterMate</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>จัดการการเรียกเก็บเงิน</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>จัดการโปรไฟล์ของฉัน</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>จัดการการสมัครสมาชิก</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>การเรียกโมเดล (เวลาท้องถิ่น)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>ขณะนี้ปิดรับสมัครสมาชิกใหม่</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>หากคุณมีบัญชีอยู่แล้ว ให้ลงชื่อเข้าใช้ตามปกติ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>ขณะนี้ FilterMate Cloud ไม่รับการสมัครสมาชิกใหม่</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>ขณะนี้ข้อเสนอทั้งหมดเต็มแล้ว ลองอีกครั้งภายหลัง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>ขณะนี้ข้อเสนอนี้ไม่มีที่ว่างเหลือแล้ว ลองอีกครั้งภายหลัง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>ไปต่อที่หน้าลงชื่อเข้าใช้หรือไม่</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>บัญชีที่สร้างตอนนี้เปิดใช้สูตรและอัลกอริทึม Processing ของ FilterMate แต่ไม่เปิดใช้เอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>บัญชีของคุณเปิดใช้สูตรและอัลกอริทึม Processing ของ FilterMate อยู่แล้ว</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6175,61 +6537,101 @@ Use Auto?</source>
         <translation>เมื่อใช้หมดแล้ว เอเจนต์จะหยุดจนกว่าจะเปิดรับการสมัครสมาชิกใหม่</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>เมื่อใช้หมดแล้ว เอเจนต์จะหยุดจนกว่าข้อเสนอใดข้อเสนอหนึ่งจะมีที่ว่าง</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>เลือกแพ็กเกจเพื่อใช้เอเจนต์ต่อ</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>ไม่มีการเรียกเก็บเงิน</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>กำลังยืนยันการชำระเงิน รีเฟรชบัญชีของคุณหลังชำระเงิน</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>การดำเนินการนี้ไม่ได้หยุดการสมัครสมาชิก: ยกเลิกได้ในบัญชีของคุณบนเว็บไซต์ FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>บัญชีนี้ไม่มีหน้าการเรียกเก็บเงินอีกต่อไป: ไม่มีอะไรให้จัดการที่นั่น การสมัครสมาชิกใหม่จะเปิดหน้าใหม่</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>การชำระเงินครั้งแรกของการสมัครสมาชิกของคุณยังไม่เสร็จสิ้น ดำเนินการต่อหรือยกเลิกในบัญชีของคุณบนเว็บไซต์ FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>การเรียกเก็บเงินของบัญชีนี้กำลังเปลี่ยนแปลง รอสักครู่ รีเฟรชบัญชีของคุณ แล้วลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>บัญชีนี้ยังไม่มีหน้าการเรียกเก็บเงิน</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>บัญชีนี้มีการสมัครสมาชิกอยู่แล้ว รีเฟรชบัญชีของคุณ แล้วเปิด “{}”</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>การชำระเงินของข้อเสนออื่นยังเปิดอยู่ ดำเนินการให้เสร็จหรือยกเลิกในบัญชีของคุณบนเว็บไซต์ FilterMate Cloud แล้วลองอีกครั้ง</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>รอดำเนินการ</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>คลัง Cloud ส่วนตัว</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · €29/เดือน ไม่รวมภาษี</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>สูตร</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>เชื่อมต่อใหม่</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>รีเฟรชบัญชี</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>รีเฟรชคลัง</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>นำเซสชันออก</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>ตรวจสอบเนื้อหาทั้งหมดใน “Show Details”</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>บันทึกการตั้งค่าเพื่อตัดการเชื่อมต่อบัญชีนี้</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>บันทึกลงคลัง Cloud ของคุณแล้ว</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6237,51 +6639,56 @@ Use Auto?</source>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>เลือกทั้งหมดที่มองเห็น</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>ส่งรายการโปรด…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>ส่งสูตร…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>ส่ง “{}” ไปยังคลังส่วนตัวของคุณบน {} หรือไม่?</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>ส่ง “{}” ไปยัง {} เป็นเวอร์ชันใหม่ของรายการที่มีอยู่หรือไม่?</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>ลงชื่อเข้าใช้ในเบราว์เซอร์ของคุณ เซสชันจะถูกเก็บไว้ในฐานข้อมูลการยืนยันตัวตนของ QGIS</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>ออกจากระบบ</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>ลงชื่อเข้าใช้ไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>ลงชื่อเข้าใช้ในชื่อ {}</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>ออกจากระบบ FilterMate Cloud แล้ว</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>ออกจากระบบใน QGIS แล้ว หากจำเป็น ให้ตรวจสอบเซสชันที่ยังใช้งานอยู่ในเบราว์เซอร์</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>ออกจากระบบใน QGIS เท่านั้นหรือไม่ เซสชันจะยังเปิดอยู่ที่ FilterMate Cloud จนกว่าคุณจะปิดในบัญชีของคุณบนเว็บไซต์</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>คำสั่งเฉพาะทาง GIS ประวัติและคำตอบที่สั้นลง และใช้ความพยายามในการให้เหตุผลระดับต่ำเป็นค่าเริ่มต้น สิทธิ์และเครื่องมือของคุณยังคงเดิม ใช้ได้กับ Claude Haiku 5.5</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6289,59 +6696,69 @@ Use Auto?</source>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>การสมัครสมาชิก: {} · เหลือ {} หน่วย</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>คัดลอกรหัสอ้างอิงสำหรับฝ่ายสนับสนุนแล้ว</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>การเรียกเก็บเงินแบบทดสอบ ไม่มีการเก็บเงินจริง</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>รีเฟรชบัญชี Cloud ไม่ได้ ลองอีกครั้ง</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>หน้าบัญชี Cloud ถูกปิดแล้ว</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>เปิดโปรไฟล์บัญชีไม่ได้</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>เปิดหน้าการเรียกเก็บเงินไม่ได้ เชื่อมต่อแล้วตรวจสอบการสมัครสมาชิกของคุณ</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>เปิดเบราว์เซอร์ไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>หาก QGIS ทำงานในคอนเทนเนอร์หรือบนคอมพิวเตอร์เครื่องอื่น การลงชื่อเข้าใช้จะไม่สามารถเสร็จสิ้นในเบราว์เซอร์ของคุณได้</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>เปิดที่อยู่นี้ในเบราว์เซอร์ของคอมพิวเตอร์เครื่องนี้เพื่อลงชื่อเข้าใช้ แล้วกลับไปที่ QGIS</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>ปิดการสนทนาปัจจุบันไม่ได้ ลองอีกครั้ง</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>บริการยืนยันตัวตนไม่ตอบสนอง</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>บริการยืนยันตัวตนส่งคำตอบที่ไม่ถูกต้องกลับมา</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>บริการยืนยันตัวตนส่งข้อมูลกลับมามากเกินไป</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>ดำเนินการกับคลังไม่สำเร็จ รีเฟรชแล้วลองอีกครั้ง</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>เริ่มตัวรับการลงชื่อเข้าใช้ในเครื่องไม่ได้</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6349,47 +6766,57 @@ Use Auto?</source>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>บริการดำเนินการตามคำขอนี้ไม่สำเร็จ ตรวจสอบบัญชีของคุณแล้วลองอีกครั้ง</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>บริการส่งคำตอบที่อ่านไม่ได้กลับมา</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>เปิดรายงานการใช้งานไม่ได้ ตรวจสอบการเชื่อมต่อและบัญชีของคุณ</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>ไม่มีโควตาแบบชำระเงินในรอบปัจจุบัน</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>บัญชี Cloud นี้ถูกระงับ โปรดติดต่อฝ่ายสนับสนุน</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>รายการนี้ถูกเปลี่ยนจากอุปกรณ์อื่น รีเฟรชคลังก่อนอัปเดต</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>รายการนี้ไม่อยู่ในคลัง Cloud ของคุณแล้ว รีเฟรชคลัง</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>รายการนี้เกินขีดจำกัดของคลังหรือมีเนื้อหาที่ไม่รองรับ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>คลัง Cloud ไม่รับชื่อนี้ ตั้งชื่อรายการให้สั้นลงในบรรทัดเดียวและไม่มีอักขระที่มองไม่เห็น (อีโมจิบางตัวมีอยู่) แล้วส่งอีกครั้ง</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>โปรเจกต์นี้ไม่มีรายการที่เข้ากันได้ให้ส่ง</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>สูตรนี้ต้องใช้ขั้นตอนที่เข้ากันได้และเลเยอร์ในโปรเจกต์ที่มีชื่อไม่ซ้ำกัน</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>หน่วย</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>ดูการใช้งาน…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6401,15 +6828,15 @@ Use Auto?</source>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>เซสชัน Cloud ของคุณเปลี่ยนไป โปรดลงชื่อเข้าใช้อีกครั้ง</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>เซสชัน Cloud ของคุณหมดอายุ โปรดลงชื่อเข้าใช้อีกครั้ง</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>แพ็กเกจปัจจุบันของคุณไม่มีพื้นที่สำหรับรายการนี้</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8491,6 +8918,16 @@ Use Auto?</source>
         <translation>ฟอร์มและความสัมพันธ์สำหรับกรอกข้อมูล</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>แปลงที่อยู่เป็นพิกัด</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>เกษตรกรรมและป่าไม้</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>เตรียมภาพถ่ายดาวเทียมและ NDVI</translation>
@@ -8509,6 +8946,16 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>หน้าพิมพ์และแอตลาส</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>การเดินทางและการขนส่ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>บริการขององค์กรปกครองส่วนท้องถิ่น</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -8744,6 +9191,51 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>นำเข้าสกิล…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>เมื่อบันทึกแล้ว เรียกใช้ด้วย /{name}</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>บันทึกสำหรับรุ่นนี้อยู่ดี โดยไม่มีข้อกำหนดนั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>ต้องใช้ FilterMate {version} ขึ้นไป แต่นี่คือ {running}: บันทึกตามสภาพเดิมไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>เขียนแล้วแต่อ่านกลับไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>ไม่มีคำแนะนำใดๆ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>บันทึกสกิลแล้ว: {title} (/{name}) การเลิกทำจะไม่ลบสกิลนี้ เลิกทำจะย้อนคำขอล่าสุดที่เปลี่ยนโครงการ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>เอเจนต์เขียนสิ่งนี้จากการสนทนาของคุณ อ่านทั้งหมดและแก้ไขตามต้องการ จะไม่มีการบันทึกใดๆ จนกว่าคุณจะคลิกบันทึก เมื่อบันทึกแล้วจะเป็นสกิลของคุณ และใช้ได้โดยไม่ถามอีก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>เอเจนต์จะเขียนวิธีการจากการสนทนานี้แล้วเปิดแบบฟอร์ม ให้คุณอ่านก่อนแล้วจึงบันทึก การทำเช่นนี้จะส่งคำขอไปยังเอเจนต์ นับรวมในหน่วยของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>บันทึกการสนทนานี้เป็นสกิล…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
@@ -9251,177 +9743,177 @@ Use Auto?</source>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>กรองฟิลด์ตัวเลขระหว่างค่าขอบสองค่า</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>กรองฟิลด์โดยติ๊กเลือกค่าที่ต้องการเก็บไว้</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>แสดงจำนวนนับหรือค่าสรุปเชิงตัวเลข</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>สำรวจการกระจายของฟิลด์หรือนิพจน์</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>ดูตัวอย่าง</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>แดชบอร์ดเต็มแล้ว นำวิดเจ็ตออกหนึ่งรายการเพื่อเพิ่มรายการใหม่</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>เพิ่มเลเยอร์เวกเตอร์ในโปรเจกต์เพื่อสร้างวิดเจ็ต</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>เลือกเลเยอร์ในเครื่องหรือทำสำเนาในเครื่องของบริการนี้</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>ฟิลด์นี้มีวิดเจ็ตตัวกรองอยู่แล้ว เลือกฟิลด์อื่น หรือใช้แผนภูมิหรือค่าสถิติ</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>เลือกฟิลด์ตัวเลขสำหรับช่วงค่า</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>ตรวจสอบฟิลด์ของแผนภูมิและนิพจน์ต่าง ๆ ในตัวเลือกวิดเจ็ต</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>เลือกฟิลด์หรือใส่นิพจน์ที่ถูกต้อง</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>เลือกฟิลด์</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>ไม่มีข้อมูลสำหรับดูตัวอย่าง</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>บันทึกแดชบอร์ดลงในโปรเจกต์ไม่ได้</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>ล้างตัวกรองของวิดเจ็ตนี้ก่อนเปลี่ยนฟิลด์</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>ไม่มีฟิลด์ของวิดเจ็ตแล้ว</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>บันทึกแดชบอร์ดหรือคืนค่าตัวกรองไม่ได้</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>กรองโดยตรงได้เฉพาะแผนภูมิแบบฟิลด์ที่ขอบเขตไม่ใช่ขอบเขตแผนที่</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>ไม่มีฟิลด์ของแผนภูมิแล้ว</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>บันทึกตัวเลือกบนแผนภูมินี้เป็นตัวกรองไม่ได้</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>วิดเจ็ตนี้เปลี่ยนไปแล้ว เปิดการตั้งค่าอีกครั้ง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>ไม่มีข้อมูลแผนภูมิ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>ไม่มีข้อมูลในขอบเขตนี้</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>นำวิดเจ็ตนี้และตัวกรองของวิดเจ็ตออก</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>รีเฟรชค่าขอบของช่วง</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>รีเฟรชค่าที่มีให้เลือก</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>ล้างตัวกรองของวิดเจ็ตนี้</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>กรองตามตัวเลือกนี้</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>ใช้ตัวกรองแล้ว</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>{} ค่า</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>แดชบอร์ด</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>เลิกทำการเปลี่ยนแปลงแดชบอร์ด</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>ขยายแดชบอร์ด</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>ยุบแดชบอร์ด</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9431,7 +9923,7 @@ Use Auto?</source>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>ซูมไปยังฟีเจอร์ที่เลือก</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9441,17 +9933,17 @@ Use Auto?</source>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>ล้างการเลือกบนแผนที่</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>การเลือกบนแผนที่ · {} บน {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>ค้นหาค่า</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -9910,9 +10402,29 @@ Use Auto?</source>
         <translation>{0}: เลเยอร์นี้ไม่มีฟิลด์คีย์ที่ไม่ซ้ำกัน จึงไม่สามารถแสดงรายการ id ของฟีเจอร์ในตัวกรองได้ (เลเยอร์เสมือนต้องมีคอลัมน์ id ที่ไม่ซ้ำกัน คือ uid)</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: ไม่สามารถแสดงรายการฟีเจอร์ของเลเยอร์นี้ในตัวกรองได้ ฟิลด์ “FID” ของเลเยอร์นี้บังหมายเลขของแต่ละฟีเจอร์ เปลี่ยนชื่อฟิลด์นี้ แล้วกรองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: ไม่สามารถแสดงรายการฟีเจอร์ของเลเยอร์นี้ในตัวกรองได้ ไม่มีฟิลด์ใดที่แยกฟีเจอร์ออกจากกันได้ เพิ่มฟิลด์ที่มีค่าต่างกันสำหรับแต่ละฟีเจอร์ (เช่น ตัวเลขชื่อ “id”) แล้วกรองอีกครั้ง</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: เลือกฟีเจอร์ {1} รายการ มากกว่า {2} รายการที่ส่งไปยังเว็บเซอร์วิสได้ โปรดจำกัดการเลือกหรือใช้ตัวกรองแอตทริบิวต์</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: เลือกฟีเจอร์ {1} รายการ มากกว่า {2} รายการที่ชั้นข้อมูลชนิดนี้ระบุในตัวกรองได้ โปรดจำกัดการเลือก ใช้ตัวกรองแอตทริบิวต์ หรือบันทึกชั้นข้อมูลลงใน GeoPackage</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: เลือกฟีเจอร์ {1} รายการ มากกว่า {2} รายการที่ตัวกรองของรูปแบบไฟล์นี้แสดงได้ แปลงเลเยอร์เป็น GeoPackage แล้วกรองอีกครั้ง</translation>
     </message>
 </context>
 <context>
@@ -11668,6 +12180,11 @@ Use Auto?</source>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>ตรงกัน {count} รายการ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>ระยะทางโดยประมาณ: 100 ม. ที่วัดใน {0} เท่ากับ {1} ม. บนพื้นดินที่นี่</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -13862,6 +14379,11 @@ First attribute: {1}</source>
         <translation>กู้คืน {0} รายการโปรดที่ไม่มีเจ้าของ: {1}</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>มีการบันทึกโครงการอื่นทับ {0}: การตั้งค่าและรายการโปรดของ FilterMate ของโครงการเดิมหายไปแล้ว</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="3124"/>
         <source>Layer loading failed - click to retry</source>
         <translation>โหลดเลเยอร์ล้มเหลว - คลิกเพื่อลองใหม่</translation>
@@ -13874,17 +14396,17 @@ First attribute: {1}</source>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>กรอง</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>ยกเลิกตัวกรอง</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – ตรวจพบโหมดแก้ไข</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13893,31 +14415,31 @@ First attribute: {1}</source>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>เลเยอร์ต่อไปนี้อยู่ในโหมดแก้ไข:
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+QGIS ใช้ตัวกรองไม่ได้ขณะที่กำลังแก้ไขเลเยอร์
+คุณต้องการทำอะไร?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>บันทึกการเปลี่ยนแปลงและ{0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>ละทิ้งการเปลี่ยนแปลงและ{0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
         <source>Cancel</source>
-        <translation>Cancel</translation>
+        <translation>ยกเลิก</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>บันทึกการเปลี่ยนแปลงของเลเยอร์ “{0}” ไม่ได้ ยกเลิกการดำเนินการแล้ว</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14246,6 +14768,16 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>ประวัติของโปรเจกต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>เฉพาะเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>แสดงเฉพาะสิ่งที่เอเจนต์ทำ ภายใต้คำขอที่สั่งให้ทำ</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
@@ -14685,6 +15217,11 @@ Drop anyway?</source>
         <location filename="../filter_mate_dockwidget.py" line="4288"/>
         <source>The service could not be read. Please retry.</source>
         <translation>ไม่สามารถอ่านบริการได้ โปรดลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>ไม่พบ {0} จาก {1} ฟีเจอร์ที่เลือก จึงถูกข้ามไป</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
@@ -16397,6 +16934,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Exception: {0}</source>
         <translation>ข้อยกเว้น: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>เลเยอร์ที่ไม่ได้รวมอยู่ใน FilterMate: {0} ใช้ F5 เพื่อลองอีกครั้ง สาเหตุ: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>ไม่สามารถอ่าน '{0}': {1} FilterMate จะอ่านอีกครั้งเมื่อมีการกรองเลเยอร์ของไฟล์นี้</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17525,6 +18072,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ไม่ได้กรองพร้อมชั้นอื่น เพราะกำลังแก้ไข: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>ไม่ได้กรองพร้อมชั้นอื่น เพราะป้องกันไว้จากเอเจนต์: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>รายการเชิงพื้นที่</translation>
@@ -17635,6 +18187,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ถูกแทนที่โดยตัวกรองถัดมาของแผงนี้</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>ไม่ได้อ่านเป็นการเลือก: ข้ามตัวกรองนี้ เขียนการเปรียบเทียบ เช่น regexp_match(&quot;name&quot;, '^A')</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>ไม่ได้อ่านเป็นการเลือก: ข้ามตัวกรองนี้ เขียนการเปรียบเทียบ เช่น starts_with(&quot;name&quot;, 'A') = true</translation>
@@ -17658,6 +18215,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate ยังไม่ได้อ่านเลเยอร์ {}: กรองอีกครั้งในอีกสักครู่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>อ่านเลเยอร์ที่ป้องกันไว้จากเอเจนต์ไม่ได้ คลิก “กรอง” เพื่อกรองด้วยตนเอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>เอเจนต์กรองเลเยอร์ที่คุณป้องกันไว้จากเอเจนต์ไม่ได้: {} คลิก “กรอง” เพื่อกรองด้วยตนเอง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18318,6 +18885,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}: ไม่สามารถอ่านค่าคีย์ของฟีเจอร์ที่เลือกจากเว็บเซอร์วิสได้</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: ไม่สามารถอ่านคีย์ของฟีเจอร์บางรายการที่ต้องแสดงได้ เลเยอร์ยังคงเป็นเหมือนเดิม</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>ยังคงใช้ตัวกรองก่อนหน้า</translation>
@@ -18326,6 +18898,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>ไม่ถูกกรอง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>ค้นหาเฉพาะฟีเจอร์ที่ตัวกรองก่อนหน้าแสดงเท่านั้น: ไม่สามารถอ่านชั้นข้อมูลนี้ได้หากไม่มีตัวกรองนั้น</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -20857,12 +21434,12 @@ PDAL อ่านไฟล์นอก QGIS: 10 ถึง 30 วินาที�
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>การตั้งค่า QFieldCloud...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>ส่งออกเลเยอร์ที่กรองแล้วไปยัง QFieldCloud</translation>
     </message>
 </context>
 <context>
@@ -20870,42 +21447,42 @@ PDAL อ่านไฟล์นอก QGIS: 10 ถึง 30 วินาที�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>ส่งออกไปยัง QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>ตัวกรองที่ใช้งานอยู่</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>ไม่มีตัวกรองที่ใช้งานอยู่</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
         <source>Filter:</source>
-        <translation>Filter:</translation>
+        <translation>ตัวกรอง:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 เลเยอร์</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>เลเยอร์:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>โปรเจกต์ QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>ชื่อโปรเจกต์:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20915,22 +21492,22 @@ PDAL อ่านไฟล์นอก QGIS: 10 ถึง 30 วินาที�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>สร้างใหม่</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>อัปเดตรายการที่มีอยู่:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>โหมด:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>โหมดของเลเยอร์</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20950,82 +21527,82 @@ PDAL อ่านไฟล์นอก QGIS: 10 ถึง 30 วินาที�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>{0} เลเยอร์ ({1} ฟีเจอร์)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>{0} เลเยอร์ (ไม่มีตัวกรองใช้งาน)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>ไม่ได้ระบุชื่อ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>โปรดใส่ชื่อโปรเจกต์</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>ไม่ได้เชื่อมต่อ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>ยังไม่ได้เชื่อมต่อ QFieldCloud โปรดตั้งค่าข้อมูลการเข้าสู่ระบบก่อน</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>ไม่มีเลเยอร์</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>ไม่มีเลเยอร์ที่ถูกต้องให้ส่งออก</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>ข้อผิดพลาดในการส่งออก</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>ส่งออกเลเยอร์ &apos;{0}&apos; ไม่สำเร็จ: {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>ส่งออก GPKG ไม่สำเร็จ: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>ส่งข้อมูลเสร็จสิ้น!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>ส่งโปรเจกต์ไปยัง QFieldCloud สำเร็จแล้ว!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>โปรเจกต์: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>ไฟล์: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>ระยะเวลา: {0:.1f}s</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21035,29 +21612,29 @@ PDAL อ่านไฟล์นอก QGIS: 10 ถึง 30 วินาที�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>คำเตือน:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>ส่งข้อมูลเสร็จสิ้น</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
         <source>Error: {0}</source>
-        <translation>Error: {0}</translation>
+        <translation>ข้อผิดพลาด: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>ส่งข้อมูลไม่สำเร็จ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>ส่งข้อมูลไม่สำเร็จ:
 
 {0}</translation>
     </message>
@@ -21067,12 +21644,12 @@ PDAL อ่านไฟล์นอก QGIS: 10 ถึง 30 วินาที�
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>การกำหนดค่า QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
         <source>Server</source>
-        <translation>Server</translation>
+        <translation>เซิร์ฟเวอร์</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="71"/>
@@ -21082,47 +21659,47 @@ PDAL อ่านไฟล์นอก QGIS: 10 ถึง 30 วินาที�
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>ข้อมูลการเข้าสู่ระบบ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>ชื่อผู้ใช้</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>ชื่อผู้ใช้:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>รหัสผ่าน (สำหรับลงชื่อเข้าใช้ครั้งแรก)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>รหัสผ่าน:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>โทเค็น JWT (กรอกอัตโนมัติหลังลงชื่อเข้าใช้)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>ลงชื่อเข้าใช้</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>ลงชื่อเข้าใช้ด้วยชื่อผู้ใช้/รหัสผ่านเพื่อรับโทเค็น</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
         <source>Token:</source>
-        <translation>Token:</translation>
+        <translation>โทเค็น:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="102"/>
@@ -21132,87 +21709,87 @@ PDAL อ่านไฟล์นอก QGIS: 10 ถึง 30 วินาที�
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>ทดสอบการเชื่อมต่อ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>ค่ากำหนด</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>โปรเจกต์เริ่มต้น:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>เริ่มการจัดแพ็กเกจหลังอัปโหลด</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>จัดเก็บโทเค็นแล้ว</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>ข้อมูลไม่ครบ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>โปรดกรอก URL ชื่อผู้ใช้ และรหัสผ่าน</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>กำลังลงชื่อเข้าใช้...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>ลงชื่อเข้าใช้ในชื่อ {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>ลงชื่อเข้าใช้ไม่สำเร็จ: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>การตั้งค่าไม่ครบ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>โปรดตั้งค่า URL และลงชื่อเข้าใช้ก่อน</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>กำลังทดสอบการเชื่อมต่อ...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>เชื่อมต่อแล้ว! (เข้าถึงได้ {0} โปรเจกต์)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>การเชื่อมต่อล้มเหลว: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>ไม่ได้ระบุ URL</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>ต้องระบุ URL ของเซิร์ฟเวอร์</translation>
     </message>
 </context>
 <context>
@@ -23491,7 +24068,7 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>แดชบอร์ด</translation>
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
@@ -25255,6 +25832,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>การเลือกของ '{0}' ไม่เหลือฟีเจอร์ใดเลย: ไม่มีการกรองสิ่งใด</translation>
     </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: อ่านฟีเจอร์ที่เลือกไว้ {1} รายการไม่ได้ ตัวกรองถูกสร้างโดยไม่มีฟีเจอร์เหล่านั้น</translation>
+    </message>
 </context>
 <context>
     <name>SqlUtils</name>
@@ -26176,6 +26758,11 @@ Folder: {6}</source>
         <translation>AGENT กรอง จัดสไตล์ และนำข้อมูลเข้ามาจากประโยคเดียว ด้วยบัญชี FilterMate Cloud อัลกอริทึม Processing ของ FilterMate ก็ต้องใช้บัญชีนี้เช่นกัน การกรอง การสำรวจ การส่งออก และแผงของคุณใช้งานได้โดยไม่ต้องมีบัญชี</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>คีย์ API ของคุณเองและ Ollama ใช้กับ AGENT ไม่ได้อีกต่อไป: ใช้บัญชีแทน</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
         <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
         <translation>FilterMate ในไม่กี่ขั้นตอน: ปุ่มใต้แต่ละขั้นตอนจะเปิดสิ่งที่ขั้นตอนนั้นพูดถึง AGENT ที่คุณกำลังอ่านอยู่นี้ก็ทำให้ได้จากประโยคเดียวเช่นกัน</translation>
@@ -26221,7 +26808,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">เปลี่ยนภาษาเป็น &apos;{0}&apos; แล้ว</translation>
     </message>
 </context>
 <context>
@@ -26256,24 +26843,24 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Choose a transcription model (at most 200 characters).</source>
-        <translation>เลือกตัวอย่างการถ่ายทอด (สูงสุด 200 ตัวอักษร)</translation>
+        <translation>เลือกโมเดลถอดเสียง (ไม่เกิน 200 อักขระ)</translation>
     </message>
     <message>
         <source>Choose a transcription service.</source>
-        <translation>เลือกบริการรับแปล</translation>
+        <translation>เลือกบริการถอดเสียง</translation>
     </message>
     <message>
         <source>Choose whether to send recorded audio to this transcription service.</source>
-        <translation>เลือกว่าจะส่งเสียงบันทึกไปยังบริการถ่ายทอดนี้หรือไม่</translation>
+        <translation>เลือกว่าจะส่งเสียงที่บันทึกไปยังบริการถอดเสียงนี้หรือไม่</translation>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
-        <translation>กําหนดบริการไมโครโฟนก่อนบันทึก</translation>
+        <translation>กำหนดค่าบริการไมโครโฟนก่อนบันทึก</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>การออกแบบเพิ่มเติม รีวิวมัน แล้วกดส่ง</translation>
+        <translation>เพิ่มข้อความที่ป้อนตามคำบอกลงในฉบับร่างแล้ว ตรวจสอบแล้วกดส่ง</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26286,12 +26873,12 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>การเข้าถึงไมโครโฟนถูกปฏิเสธ เปิดมันในระบบการตั้งค่าความเป็นส่วนตัว</translation>
+        <translation>การเข้าถึงไมโครโฟนถูกปฏิเสธ เปิดอนุญาตในการตั้งค่าความเป็นส่วนตัวของระบบ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
         <source>Microphone configured. Click the microphone to dictate.</source>
-        <translation>มิโครโฟนติดตั้ง คลิกไมโครโฟนเพื่อสั่ง</translation>
+        <translation>กำหนดค่าไมโครโฟนแล้ว คลิกไมโครโฟนเพื่อป้อนตามคำบอก</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="21"/>
@@ -26301,7 +26888,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
-        <translation>มิโครโฟน: {}</translation>
+        <translation>ไมโครโฟน: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="222"/>
@@ -26314,16 +26901,16 @@ Folder: {6}</source>
     </message>
     <message>
         <source>No microphone is available. Check the device in Microphone settings.</source>
-        <translation>ไม่มีไมโครโฟน ตรวจสอบอุปกรณ์ในตั้งค่าไมโครโฟน</translation>
+        <translation>ไม่มีไมโครโฟนที่ใช้งานได้ ตรวจสอบอุปกรณ์ในการตั้งค่าไมโครโฟน</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>ไม่มีคําพูดถูกจําได้ ลองบันทึกอีกครั้ง</translation>
+        <translation>ไม่พบเสียงพูด ลองบันทึกอีกครั้ง</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
         <source>Previously selected microphone (unavailable)</source>
-        <translation>มิโครฟอนที่เลือกก่อนหน้านี้ (ไม่ว่าง)</translation>
+        <translation>ไมโครโฟนที่เลือกไว้ก่อนหน้านี้ (ไม่พร้อมใช้งาน)</translation>
     </message>
     <message>
         <source>Qt Multimedia is unavailable in this QGIS installation.</source>
@@ -26332,18 +26919,18 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>การบันทึก... {} · {}</translation>
+        <translation>กำลังบันทึก… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>ถอดกุญแจสําเนาที่เก็บไว้</translation>
+        <translation>ลบคีย์การถอดเสียงที่เก็บไว้</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>ขอให้มีไมโครโฟนเข้าถึง...</translation>
+        <translation>กำลังขอสิทธิ์เข้าถึงไมโครโฟน…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26358,12 +26945,12 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>
         <source>Send recorded audio to this service for transcription</source>
-        <translation>ส่งเสียงที่บันทึกไปยังบริการนี้เพื่อถ่ายทอด</translation>
+        <translation>ส่งเสียงที่บันทึกไปยังบริการนี้เพื่อถอดเสียง</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>เริ่มต้นสถานที่ของคุณ OpenAI-compatible เซอร์เวอร์สําเนาก่อน ไม่มีเสียงออกจากคอมพิวเตอร์นี้</translation>
+        <translation>เริ่มเซิร์ฟเวอร์ถอดเสียงในเครื่องที่เข้ากันได้กับ OpenAI ก่อน จะไม่มีเสียงออกจากคอมพิวเตอร์เครื่องนี้</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26373,7 +26960,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="43"/>
         <source>System default microphone</source>
-        <translation>มิโครฟอนตามระบบ</translation>
+        <translation>ไมโครโฟนเริ่มต้นของระบบ</translation>
     </message>
     <message>
         <source>The API key contains an invalid character.</source>
@@ -26381,70 +26968,70 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The chat provider has no stored key for this transcription address.</source>
-        <translation>ผู้ให้บริการแชทไม่มีกุญแจที่เก็บไว้สําหรับที่อยู่สํารองนี้</translation>
+        <translation>ผู้ให้บริการแชทไม่มีคีย์ที่เก็บไว้สำหรับที่อยู่บริการถอดเสียงนี้</translation>
     </message>
     <message>
         <source>The local transcription service must run on this computer (localhost).</source>
-        <translation>การบริการรับแปลในท้องถิ่นต้องทํางานบนคอมพิวเตอร์นี้ (localhost)</translation>
+        <translation>บริการถอดเสียงในเครื่องต้องทำงานบนคอมพิวเตอร์เครื่องนี้ (localhost)</translation>
     </message>
     <message>
         <source>The microphone audio format is not supported.</source>
-        <translation>รูปแบบเสียงไมโครโฟนไม่ได้สนับสนุน</translation>
+        <translation>ไม่รองรับรูปแบบเสียงของไมโครโฟน</translation>
     </message>
     <message>
         <source>The microphone could not be started. Check permissions and audio input settings.</source>
-        <translation>มิโฟนไม่ได้เปิดได้ ตรวจสอบอนุญาตและการตั้งค่าการเข้าเสียง</translation>
+        <translation>ไม่สามารถเริ่มใช้ไมโครโฟนได้ ตรวจสอบสิทธิ์และการตั้งค่าอินพุตเสียง</translation>
     </message>
     <message>
         <source>The microphone stopped unexpectedly. Check the selected input device.</source>
-        <translation>มิโครฟอนหยุดไม่คาดหวัง ตรวจสอบอุปกรณ์เข้าที่เลือก</translation>
+        <translation>ไมโครโฟนหยุดทำงานโดยไม่คาดคิด ตรวจสอบอุปกรณ์อินพุตที่เลือก</translation>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>เสียงที่บันทึกเป็นไร้ค่า หรือเกินขั้นต่ําการสั่ง</translation>
+        <translation>เสียงที่บันทึกว่างเปล่าหรือเกินขีดจำกัดของการป้อนตามคำบอก</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>บริการที่เลือกได้รับเสียงบันทึกและอาจคิดค่าสําเนา คีย์ถูกเก็บไว้ในฐานข้อมูลการรับรองคําแท้ QGIS</translation>
+        <translation>บริการที่เลือกจะได้รับเสียงที่บันทึกและอาจคิดค่าบริการถอดเสียง คีย์ถูกเก็บไว้ในฐานข้อมูลการรับรองตัวตนของ QGIS</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
-        <translation>คีย์สําเนาที่เก็บไว้เป็นของที่อยู่บริการอื่น</translation>
+        <translation>คีย์การถอดเสียงที่เก็บไว้เป็นของที่อยู่บริการอื่น</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>การบันทึกเป็นยาวเกินไปสําหรับการสั่ง</translation>
+        <translation>ข้อความที่ถอดได้ยาวเกินไปสำหรับการป้อนตามคำบอก</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
-        <translation>การตอบสนองคําแปลเป็นใหญ่เกินไป</translation>
+        <translation>การตอบกลับของการถอดเสียงมีขนาดใหญ่เกินไป</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>บริการรับแปลไม่ได้ ตรวจสอบที่อยู่และการเชื่อมต่อ</translation>
+        <translation>ไม่สามารถเชื่อมต่อกับบริการถอดเสียงได้ ตรวจสอบที่อยู่และการเชื่อมต่อ</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
-        <translation>บริการรับแปลไม่ได้คืนคําแปล JSON</translation>
+        <translation>บริการถอดเสียงไม่ได้ส่งคืนผลถอดเสียงในรูปแบบ JSON</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>บริการรับแปลคําสั่งได้เปลี่ยนทางการขอ ตรวจสอบที่อยู่ในนิติกรณ์ไมโครโฟน</translation>
+        <translation>บริการถอดเสียงเปลี่ยนเส้นทางคำขอ ตรวจสอบที่อยู่ในการตั้งค่าไมโครโฟน</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
-        <translation>บริการรับแปลใช้เวลานานเกินกว่าจะตอบ</translation>
+        <translation>บริการถอดเสียงใช้เวลาตอบนานเกินไป</translation>
     </message>
     <message>
         <source>This transcription service needs an API key.</source>
-        <translation>บริการรับแปลนี้ต้องการ API คีย์</translation>
+        <translation>บริการถอดเสียงนี้ต้องใช้คีย์ API</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>รับแปล...</translation>
+        <translation>กำลังถอดเสียง…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26461,7 +27048,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Transcription service</source>
-        <translation>บริการรับแปล</translation>
+        <translation>บริการถอดเสียง</translation>
     </message>
     <message>
         <source>Service address</source>
@@ -26469,7 +27056,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Transcription model</source>
-        <translation>รูปแบบการแปล</translation>
+        <translation>โมเดลถอดเสียง</translation>
     </message>
     <message>
         <source>Language</source>
@@ -26477,7 +27064,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Microphone</source>
-        <translation>มิโครโฟน</translation>
+        <translation>ไมโครโฟน</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>
@@ -26498,12 +27085,12 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
         <source>Record up to 10 seconds, then test transcription with the settings above.</source>
-        <translation>จัดบันทึกได้ถึง 10 วินาที แล้วทดสอบการถ่ายทอดด้วยการตั้งค่าด้านบน</translation>
+        <translation>บันทึกได้สูงสุด 10 วินาที แล้วทดสอบการถอดเสียงด้วยการตั้งค่าด้านบน</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>การตั้งค่าเปลี่ยน ทดสอบสําเนียงอีกครั้ง</translation>
+        <translation>การตั้งค่าเปลี่ยนแล้ว ทดสอบการถอดเสียงอีกครั้ง</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26513,27 +27100,27 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>การทดสอบไมโครโฟนหยุด</translation>
+        <translation>หยุดการทดสอบไมโครโฟน</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
         <source>Speak into the microphone… {} / 10 s</source>
-        <translation>พูดเข้าไมโครโฟน {} / 10 วินาที</translation>
+        <translation>พูดใส่ไมโครโฟน… {} / 10 วินาที</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>จัดบันทึกพร้อม คลิก Test Transcription เพื่อตรวจสอบบริการ</translation>
+        <translation>บันทึกพร้อมแล้ว คลิก ทดสอบการถอดเสียง เพื่อตรวจสอบบริการ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
         <source>Cancel transcription</source>
-        <translation>ยกเลิกคําแปล</translation>
+        <translation>ยกเลิกการถอดเสียง</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
         <source>Transcription test succeeded.</source>
-        <translation>การทดสอบสําเนาได้สําเร็จ</translation>
+        <translation>ทดสอบการถอดเสียงสำเร็จ</translation>
     </message>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
@@ -26541,75 +27128,75 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>ยกเลิกการติดตั้ง</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>เลือกวิธีป้อนตามคำบอก ข้อความที่รู้จำได้จะอยู่ในฉบับร่างจนกว่าคุณจะส่ง</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>คลิกในฉบับร่าง แล้วกด Windows + H เพื่อป้อนตามคำบอก การพิมพ์ด้วยเสียงของ Windows ใช้บริการออนไลน์ ส่วนไมโครโฟนและความเป็นส่วนตัวจัดการได้ใน Windows</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>เริ่ม Python สำหรับ Whisper ไม่ได้ ใช้การป้อนตามคำบอกของระบบหรือตั้งค่าเซิร์ฟเวอร์ในเครื่อง</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>ดาวน์โหลดและติดตั้ง Whisper สำหรับ FilterMate หรือไม่?
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+เอนจินจะดาวน์โหลดจาก PyPI และโมเดลพื้นฐานหลายภาษาจาก Hugging Face (โมเดลประมาณ 150 MB และแพ็กเกจของเอนจิน) ไฟล์จะเก็บไว้ในโปรไฟล์ QGIS ของคุณ แยกจากแพ็กเกจ Python ของ QGIS หลังติดตั้ง การรู้จำเสียงจะทำงานในเครื่องด้วย CPU และไม่มีการอัปโหลดเสียง คุณยกเลิกการติดตั้งได้</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>กำลังดาวน์โหลดและตรวจสอบโมเดล Whisper…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>เปิดใช้การป้อนตามคำบอกในการตั้งค่าระบบ &gt; แป้นพิมพ์ แล้วคลิกในฉบับร่างและใช้ปุ่มลัดการป้อนตามคำบอกหรือปุ่มไมโครโฟน macOS จะแจ้งว่าการรู้จำเสียงทำงานบน Mac เครื่องนี้หรือใช้เซิร์ฟเวอร์</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>เซิร์ฟเวอร์ในเครื่องที่มีอยู่ (ขั้นสูง)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>ติดตั้ง Whisper</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>ติดตั้ง Whisper ก่อนเลือกโหมดป้อนตามคำบอกนี้</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>ติดตั้ง Whisper ก่อนทดสอบการถอดเสียง</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>ติดตั้ง Whisper…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>ติดตั้งหรือซ่อมแซม Whisper…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>ยกเลิกการติดตั้งแล้ว</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>กำลังติดตั้งเอนจิน Whisper…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>กำลังติดตั้งเอนจินและดาวน์โหลดโมเดล…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>การป้อนตามคำบอกของระบบ (ไม่ต้องติดตั้ง)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26639,53 +27226,53 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     <message>
         <location filename="../adapters/agent/speech_settings.py" line="75"/>
         <source>Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.</source>
-        <translation>ลงชื่อเข้าใช้ FilterMate Cloud ในการตั้งค่าของเอเจนต์ เพื่อให้ถอดเสียงการพิมพ์ด้วยเสียงของคุณ.</translation>
+        <translation>ลงชื่อเข้าใช้ FilterMate Cloud ในการตั้งค่าเอเจนต์ เพื่อให้ถอดเสียงที่คุณป้อนตามคำบอก.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="212"/>
         <source>FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper on this computer (Microphone settings).</source>
-        <translation>FilterMate Cloud ยังไม่รองรับการถอดเสียงการพิมพ์ด้วยเสียง โปรดใช้การพิมพ์ด้วยเสียงของระบบหรือ Whisper บนคอมพิวเตอร์เครื่องนี้ (การตั้งค่าไมโครโฟน).</translation>
+        <translation>FilterMate Cloud ยังไม่รองรับการถอดเสียงสำหรับการป้อนตามคำบอก โปรดใช้การป้อนตามคำบอกของระบบหรือ Whisper บนคอมพิวเตอร์เครื่องนี้ (การตั้งค่าไมโครโฟน).</translation>
     </message>
     <message>
         <location filename="../core/agent/speech.py" line="108"/>
         <source>This dictation mode does not use a transcription model.</source>
-        <translation>โหมดการพิมพ์ด้วยเสียงนี้ไม่ใช้โมเดลถอดเสียง.</translation>
+        <translation>โหมดการป้อนตามคำบอกนี้ไม่ใช้โมเดลถอดเสียง.</translation>
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>ใช้เครื่องมือป้อนตามคำบอกของเดสก์ท็อปในฉบับร่าง หากมีติดตั้งไว้ Linux ไม่มีปุ่มลัดป้อนตามคำบอกที่ใช้ร่วมกัน หากต้องการให้ FilterMate จัดการการป้อนตามคำบอก ให้เลือก Whisper บนคอมพิวเตอร์เครื่องนี้</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>รอให้ติดตั้งเสร็จ หรือยกเลิกการติดตั้งก่อน</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Whisper ทำงานไม่เสร็จ ตรวจสอบการเชื่อมต่อและพื้นที่ดิสก์ที่ว่าง หรือใช้การป้อนตามคำบอกของระบบ</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Whisper ถอดเสียงไม่ได้ เปิดการตั้งค่าไมโครโฟนเพื่อซ่อมแซมการติดตั้ง</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Whisper พร้อมแล้ว ทดสอบไมโครโฟน แล้วบันทึก</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>Whisper บนคอมพิวเตอร์เครื่องนี้</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>Whisper บนคอมพิวเตอร์เครื่องนี้ (ใช้ออฟไลน์ได้หลังติดตั้ง)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Whisper รู้จำเสียงพูดบนคอมพิวเตอร์เครื่องนี้ โดยไม่ต้องใช้คีย์ API หรือเซิร์ฟเวอร์ การติดตั้งจะดาวน์โหลดเอนจินและโมเดลหลายภาษา (โมเดลประมาณ 150 MB และแพ็กเกจของเอนจิน) ไม่มีการส่งเสียงที่บันทึกไปยังบริการใด</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Whisper ใช้เวลานานเกินไป ลองอีกครั้งหรือใช้การป้อนตามคำบอกของระบบ</translation>
     </message>
 </context>
 <context>
@@ -26814,7 +27401,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>จบแล้ว  ⁇  พร้อมสําหรับข้อความ</translation>
+        <translation>เสร็จแล้ว — พร้อมรับข้อความ</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26890,11 +27477,11 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Recording your voice</source>
-        <translation>การบันทึกเสียงของคุณ</translation>
+        <translation>กำลังบันทึกเสียงของคุณ</translation>
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>รับแปลบันทึกของคุณ</translation>
+        <translation>กำลังถอดเสียงจากการบันทึกของคุณ</translation>
     </message>
 </context>
 </TS>

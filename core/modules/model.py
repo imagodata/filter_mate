@@ -267,14 +267,35 @@ def left_prints(left) -> Optional[List[str]]:
 def _applied(value):
     if not isinstance(value, dict):
         return {}
-    return {layer_id: {"print": stamp["print"], "conditions": list(stamp["conditions"])}
-            | ({"spatial": True} if stamp.get("spatial") is True else {})
-            | ({"base": stamp["base"]} if isinstance(stamp.get("base"), str) else {})
-            | ({"left": left_prints(stamp.get("left"))} if left_prints(stamp.get("left")) else {})
+    return {layer_id: {"print": stamp["print"], "conditions": list(stamp["conditions"]),
+                       **({"spatial": True} if stamp.get("spatial") is True else {}),
+                       **({"base": stamp["base"]} if isinstance(stamp.get("base"), str) else {}),
+                       **({"left": left_prints(stamp.get("left"))} if left_prints(stamp.get("left")) else {})}
             for layer_id, stamp in value.items()
             if isinstance(layer_id, str) and layer_id and isinstance(stamp, dict)
             and isinstance(stamp.get("print"), str) and isinstance(stamp.get("conditions"), list)
             and all(isinstance(part, str) for part in stamp["conditions"])}
+
+
+def _read_rows(value, module_id):
+    """The widgets and the hidden rows of a panel, and the rows left out: those that cannot be read, and those there
+    is no room for."""
+    rows, hidden, left, seen = [], [], [], set()
+    for candidate in value.get("rows", []) if isinstance(value.get("rows", []), list) else []:
+        try:
+            row = _row(candidate, module_id)
+        except (ModuleError, RecursionError):
+            left.append(candidate)
+            continue
+        kept = hidden if kinds.hidden(row["kind"]) else rows
+        if row["id"] in seen:
+            continue
+        if len(kept) < MAX_ROWS:
+            kept.append(row)
+            seen.add(row["id"])
+        else:
+            left.append(candidate)
+    return rows, hidden, left
 
 
 def _read_module(value):
@@ -282,16 +303,7 @@ def _read_module(value):
         raise ModuleError("A module must be an object.")
     module_id = _module_id(value.get("id"))
     title = _title(value.get("title"))
-    rows, hidden, seen = [], [], set()
-    for candidate in value.get("rows", []) if isinstance(value.get("rows", []), list) else []:
-        try:
-            row = _row(candidate, module_id)
-        except ModuleError:
-            continue
-        kept = hidden if kinds.hidden(row["kind"]) else rows
-        if row["id"] not in seen and len(kept) < MAX_ROWS:
-            kept.append(row)
-            seen.add(row["id"])
+    rows, hidden, _left = _read_rows(value, module_id)
     return {"id": module_id, "title": title, "place": value.get("place") if value.get("place") in PLACES else "bottom",
             "icon": value.get("icon") if value.get("icon") in ICONS else DEFAULT_ICON,
             "rows": rows + hidden, "applied": _applied(value.get("applied")), **_applied_settings(value),
@@ -343,6 +355,30 @@ def parse(text: str) -> Tuple[List[Dict[str, Any]], int]:
         if len(modules) == MAX_MODULES:
             break
     return modules, version
+
+
+def unread(text: str) -> Tuple[List[Any], Dict[str, List[Any]]]:
+    """What ``parse`` leaves out of the entry ``text`` although it is there, as it is written: the panels it cannot
+    read or has no room for, and ``{panel id: rows}`` of the rows of the others. A write keeps them."""
+    if not 0 < parse(text)[1] <= VERSION:
+        return [], {}
+    panels, rows, seen = [], {}, set()
+    for candidate in json.loads(text, parse_constant=_invalid_constant).get("modules") or []:
+        try:
+            module = _read_module(candidate)
+        except (ModuleError, RecursionError):
+            panels.append(candidate)
+            continue
+        if module["id"] in seen:
+            continue
+        if len(seen) == MAX_MODULES:
+            panels.append(candidate)
+            continue
+        seen.add(module["id"])
+        left = _read_rows(candidate, module["id"])[2]
+        if left:
+            rows[module["id"]] = left
+    return panels, rows
 
 
 def stored_modules(modules: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:

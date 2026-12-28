@@ -206,10 +206,10 @@ class _Pass:
     made = []
 
     def __init__(self, module, *, project, launch, environment, on_done, order=None, rows_before=None, links=(),
-                 unlinked=(), said=""):
+                 unlinked=(), said="", protected=frozenset()):
         self.module, self.project, self.launch, self.environment = module, project, launch, environment
         self.on_done, self.order, self.rows_before = on_done, order, rows_before
-        self.links, self.unlinked, self.said = links, unlinked, said
+        self.links, self.unlinked, self.said, self.protected = links, unlinked, said, protected
         self.running, self.canceled, self.aborted, self.closed = False, False, False, False
         self.refuse, self.fail = False, None
         _Pass.made.append(self)
@@ -277,6 +277,19 @@ def test_filter_returns_at_once_and_the_panel_is_busy_until_done(passes):
     assert ctrl._feedback is None and ctrl._pass is None
     assert tab.values.isEnabled() and tab.keys.isEnabled() and ctrl.create_button.isEnabled()
     assert ctrl.action_states()["filter"] is True
+
+
+@pytest.mark.parametrize("command, taken, starts, read", [
+    ("filter", False, True, ["select_now", "follow_now"]), ("filter", False, False, ["select_now", "follow_now"]),
+    ("filter", True, True, []), ("undo", False, True, []), ("export", False, True, [])])
+def test_filter_of_filtering_takes_what_was_just_chosen_in_a_panel(passes, monkeypatch, command, taken, starts, read):
+    """2026-12-28: a bar clicked while its layer is read selects once it is: Filter clicked meanwhile left without it.
+    ``starts``: whether FILTERING still shows the layer it showed at the click (``ChoiceFollower.follow_now``)."""
+    ctrl, asked = passes.ctrl, []
+    monkeypatch.setattr(controller_module, "take_module_action", lambda dock, given: taken)
+    monkeypatch.setattr(ctrl._driver, "select_now", lambda: asked.append("select_now"), raising=False)
+    monkeypatch.setattr(ctrl._follower, "follow_now", lambda: asked.append("follow_now") or starts, raising=False)
+    assert ctrl.take_action(command) is (taken or not starts) and asked == read
 
 
 def test_a_second_filter_while_busy_does_nothing(passes):
@@ -819,6 +832,9 @@ def test_moving_a_tab_releases_the_old_toolbox_scroll_area_before_qt_deletes_it(
 def test_empty_original_action_bar_can_be_rebuilt_after_lending_all_its_buttons(monkeypatch):
     monkeypatch.setattr(sys.modules["qgis.PyQt"], "QtWidgets", QtWidgets, raising=False)
     action_bar = importlib.import_module(PKG + ".ui.layout.action_bar_manager")
+    # The module binds QtWidgets when it is first imported: a file run before this one may have imported it with the
+    # stand-in of qgis.PyQt, whose QWidget takes no layout away (red in a run of several files, green alone).
+    monkeypatch.setattr(action_bar, "QtWidgets", QtWidgets)
     frame = QtWidgets.QFrame()
     layout = QtWidgets.QHBoxLayout(frame)
     assert not layout  # PyQt treats an existing layout with no items as false.
@@ -952,7 +968,7 @@ class View:
 
 
 @pytest.fixture
-def host(monkeypatch):
+def host(monkeypatch, request):
     class Project(QtCore.QObject):
         aboutToBeCleared = QtCore.pyqtSignal()
         removeAll = QtCore.pyqtSignal()
@@ -991,7 +1007,7 @@ def host(monkeypatch):
         state.data = json.loads(json.dumps(data))
         return True
     monkeypatch.setattr(controller_module.store, "write_modules", save)
-    dock = QtWidgets.QWidget()
+    dock = getattr(request, "param", QtWidgets.QWidget)()  # a dock of QGIS where its panels go apart
     for name in controller_module.MODULE_ACTIONS.values():
         button = QtWidgets.QPushButton(dock)
         button.setObjectName(name)
@@ -1219,7 +1235,10 @@ def layout_editor(host, monkeypatch, request):
     entries = {}
     project.readEntry = lambda scope, key, default="": (entries.get((scope, key), default), (scope, key) in entries)
     project.writeEntry = lambda scope, key, text: (entries.__setitem__((scope, key), text) or True)
+    project.removeEntry = lambda scope, key: entries.pop((scope, key), None) is not None
     monkeypatch.setattr(editor_module, "QgsProject", types.SimpleNamespace(instance=lambda: project))
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.modules.pages_store"), "QgsProject",
+                        types.SimpleNamespace(instance=lambda: project))
     dock.dockWidgetContents = QtWidgets.QWidget(dock)
     outer = QtWidgets.QVBoxLayout(dock.dockWidgetContents)
     dock.select_tabTools_index = Mock()
@@ -1714,6 +1733,7 @@ def test_failed_discard_ends_the_session_and_retry_saves_the_restored_layout(lay
     shown = []
     feedback = importlib.import_module(PKG + ".infrastructure.feedback")
     monkeypatch.setattr(feedback, "show_warning_with_action", lambda *args, **_kw: shown.append(args) or object())
+    editor._write()  # a project with a layout of its own: without one, Discard has nothing to write
     editor.begin()
     editor.move_row("filtering.buffer", "exporting", 0)
     saved = entries.copy()

@@ -213,6 +213,7 @@ def test_direct_file_identity_distinguishes_exports_without_citing_private_paths
     first, second = [source_metadata.sources_of(layer)[0] for layer in qgis_layers]
     assert first["id"] != second["id"]
     assert first["page"] == second["page"] == origin
+    assert source_metadata.served_from(qgis_layers[0]) == origin  # its site is known to Auto (core/agent/sites.py)
     assert first["platform"] == first["page"].split("/")[2]
     assert first["file_access"] == "download" and first["service"] == "https_file"
     assert "private-path" not in repr(first) and "selection" not in repr(second)

@@ -874,8 +874,8 @@ def _disk_inputs(algorithm, values, context, reprojected=()):
 def _message(text) -> str:
     """An error of a run, for the model: GDAL quotes the connection it could not open, password included, and the path of
     a file names the user of this computer."""
-    from ...infrastructure.logging.redaction import mask_home_dir, mask_sensitive_text
-    return mask_home_dir(mask_sensitive_text(str(text)))
+    from ...infrastructure.logging.redaction import mask_for_model
+    return mask_for_model(str(text))
 
 
 def _feedback_class():
@@ -931,13 +931,33 @@ def _working_folder(folder):
                 os.environ[key] = value
 
 
+def _adds_no_layer(algorithm) -> bool:
+    """Whether the code of the algorithm is known never to add a layer to the project itself: the one of QGIS (GDAL and
+    PDAL are run by its own plugins) and of FilterMate (without a provider: made by one of its tools)."""
+    provider = algorithm.provider()
+    return provider is None or provider.id() in ('gdal', 'pdal') or not _runs_outside(algorithm)
+
+
 def _run(algorithm, values: Dict[str, Any], context, feedback) -> Tuple[bool, Dict[str, Any]]:
-    """Run, in a task while the event loop turns, or here for an algorithm that cannot leave the main thread."""
-    from qgis.core import QgsApplication, QgsProcessingAlgRunnerTask
+    """Run, in a task while the event loop turns, or here for an algorithm that cannot leave the main thread.
+
+    The layers an algorithm adds to the project itself are the turn's, its Undo takes them away: all those that came
+    while QGIS was held, or while a script or the algorithm of another plugin ran, which may add some (as it ends too:
+    ``postProcessAlgorithm``). One the user loads during those cannot be told from them."""
+    from qgis.core import QgsApplication, QgsProcessingAlgRunnerTask, QgsProject
     from qgis.PyQt.QtCore import QEventLoop
     from ..agent.bounded_http import on_abort
+    project = QgsProject.instance()
+    before = set(project.mapLayers())
+
+    def note_added() -> None:
+        for layer_id in set(project.mapLayers()) - before:
+            map_coherence.note_added(project.mapLayer(layer_id))
     if _has(algorithm.flags(), _flag('ProcessingAlgorithmFlag', 'NoThreading', 'FlagNoThreading')):
-        results, ok = algorithm.run(values, context, feedback)
+        try:
+            results, ok = algorithm.run(values, context, feedback)
+        finally:
+            note_added()
         return bool(ok), dict(results or {})
     done: Dict[str, Any] = {}
     loop = QEventLoop()
@@ -954,6 +974,8 @@ def _run(algorithm, values: Dict[str, Any], context, feedback) -> Tuple[bool, Di
             loop.exec()
     finally:
         forget()
+        if not _adds_no_layer(algorithm):
+            note_added()
     return done.get('ok', False), done.get('results', {})
 
 
@@ -995,6 +1017,8 @@ def _values(algorithm, results: Dict[str, Any], made_names) -> Dict[str, Any]:
         if name in made_names or kinds.get(name) in paths or name not in kinds:
             continue
         plain = _json(value)
+        if isinstance(plain, str):  # an output in words may quote the source the algorithm read
+            plain = _message(plain)
         if plain is not None:
             answer[name] = plain
     return answer

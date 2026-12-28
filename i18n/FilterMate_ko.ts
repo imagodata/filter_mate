@@ -350,6 +350,17 @@ Do you agree?</source>
 동의하십니까?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>에이전트가 다음을 끄려고 합니다:
+{}
+
+동의하십니까?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>에이전트가 요청하는 내용을 {}(으)로 보냅니다</translation>
@@ -581,6 +592,16 @@ Do you agree?</source>
         <translation>메모리를 저장할 수 없습니다: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>다른 QGIS가 메모리를 쓰고 있습니다. 다시 시도하세요</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>오래된 잠금을 제거할 수 없습니다. 이 파일을 삭제한 뒤 다시 시도하세요: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>실행 취소할 항목이 없습니다.</translation>
@@ -626,6 +647,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>에이전트를 사용하려면 FilterMate Cloud로의 데이터 전송에 동의하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>에이전트를 사용하려면 에이전트 설정에서 모델을 선택하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
@@ -1011,6 +1037,11 @@ Install it in the Processing toolbox?</source>
         <translation>⚠ 실행 취소는 만든 레이어를 제거할 뿐, 스크립트 코드가 한 일은 되돌리지 않습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ 실행 취소로는 되돌릴 수 없습니다. 에이전트 설정(소스 탭)에서 소스를 다시 선택하세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
         <source>The agent wants to run this Python code in QGIS, with your rights: it can read and change anything QGIS and your account can, and undoing the turn does not take it back.
 
@@ -1062,6 +1093,33 @@ Run it?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="528"/>
         <source>The oldest requests of this conversation are now summed up in a few lines, to keep it short.</source>
         <translation>이 대화의 가장 오래된 요청은 짧게 유지하기 위해 이제 몇 줄로 요약되었습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>이 레이어의 주소는 {}(으)로 연결됩니다. 내 소스나 레이어 중 어느 것도 이 사이트에서 온 것이 아닙니다:
+{}
+
+요청이 해당 사이트로 전송됩니다. 레이어의 내용은 FilterMate Cloud로 전송될 수 있습니다. 에이전트는 사이트마다 한 번 묻습니다. 동의하십니까?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>지난 요청은 {}를 사용했습니다. 남은 단위: {}. 다음 요청이 그중 큰 부분을 쓸 수 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>에이전트가 {}에서 레이어를 추가하려고 합니다. 내 소스나 레이어 중 어느 것도 이 사이트에서 온 것이 아닙니다:
+{}
+
+전체 주소가 해당 사이트로 전송되며, 프로젝트 데이터가 담길 수 있습니다. 레이어의 내용은 FilterMate Cloud로 전송될 수 있습니다. 에이전트는 사이트마다 한 번 묻습니다. 동의하십니까?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
@@ -1527,6 +1585,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 원격 소스는 QGIS가 해당 서버에서 읽으며, 레이어에 담긴 내용이 FilterMate Cloud에 전송될 수 있습니다. 허용하시겠습니까?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>응답할 수 없으면 같은 요청이 다음으로 전송됩니다: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1640,7 +1703,12 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>신규 구독은 현재 닫혀 있습니다. 열리면 에이전트 설정의 Cloud account 탭에 요금제가 표시됩니다.</translation>
+        <translation>신규 구독은 현재 닫혀 있습니다. 열리면 에이전트 설정의 Cloud 계정 탭에 요금제가 표시됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>현재 모든 상품이 마감되었습니다. 자리가 생기면 에이전트 설정의 Cloud account 탭에 다시 표시됩니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1668,6 +1736,26 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>이 계정의 다른 요청이 아직 실행 중입니다.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>그사이 구독이 변경되었을 수 있습니다. 에이전트 설정의 Cloud account 탭에서 확인한 다음 요청을 다시 보내세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud가 모델이 응답하기 전에 이 요청을 중단했습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>해지를 요청하지 않았다면 지원팀에 문의하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>이 FilterMate Cloud 계정은 정지되었거나 해지 중입니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
         <source>Wait for its end, then send the request again.</source>
         <translation>끝날 때까지 기다린 후 요청을 다시 보내세요.</translation>
@@ -1688,6 +1776,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>가장 오래된 지도 이미지를 이 요청에서 제외했습니다: 포함하면 FilterMate Cloud에 너무 컸습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>남은 유닛으로는 추론 노력 “{}”을(를) 감당할 수 없습니다. 이 답변은 “{}”을(를) 사용합니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>모델의 답변이 잘렸습니다: 너무 길었습니다. 이미 받은 부분은 사용량에 포함됩니다.</translation>
@@ -1705,17 +1798,17 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>에이전트 설정의 Cloud account 탭에서 요금제를 선택하세요.</translation>
+        <translation>에이전트 설정의 Cloud 계정 탭에서 요금제를 선택하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>에이전트 설정의 Cloud account 탭에서 계정과 제공 내용을 볼 수 있습니다.</translation>
+        <translation>에이전트 설정의 Cloud 계정 탭에서 계정과 제공 내용을 볼 수 있습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>에이전트 설정의 Cloud account 탭에서 결제 포털을 열어 결제를 확인하세요.</translation>
+        <translation>에이전트 설정의 Cloud 계정 탭에서 결제 포털을 열어 결제를 확인하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -1896,6 +1989,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>요청이 너무 많습니다. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>요청이 너무 많습니다. {}분 후 다시 시도하세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
         <source>Trying a filter on {}</source>
         <translation>{}에 필터 시험 중</translation>
@@ -1989,6 +2087,61 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
         <source>Not removed, they have unsaved edits: {}</source>
         <translation>제거되지 않았습니다. 저장하지 않은 편집 내용이 있습니다: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>편집 중: {}. 편집 내용을 저장하거나 취소한 다음 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>이후 편집 내용이 저장되어 그대로 둠: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>편집 내용을 다시 적용할 수 없습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>복원하지 못했습니다. 로컬 복사본 파일이 더 이상 없습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>복원하지 못했습니다. 읽던 복사본이 더 새로운 로컬 복사본으로 바뀌었습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>소스가 필터를 거부하여 필터 없이 표시됩니다: {}. 다시 필터링하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>복원하지 못했습니다. 소스가 필터를 거부했습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>복원하지 못했습니다. 소스가 열리지 않았습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>복원하지 못했습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>다시 실행한 다음 실행 취소하면 다시 시도합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>실행 취소한 다음 다시 실행하면 다시 시도합니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
@@ -2110,6 +2263,11 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>다음 파일이 대체됩니다: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>에이전트가 쓰지 않은 파일을 대체할 때는 매번 묻습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2418,6 +2576,16 @@ Do you agree?</source>
         <translation>QGIS 플러그인 관리자에서 FilterMate를 업데이트한 후 요청을 다시 보내세요.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>그동안 새 대화는 통과될 수 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>QGIS 플러그인 관리자에 FilterMate 업데이트가 있으면 설치하세요. 없으면 서비스가 아직 이 버전을 지원할 준비가 되지 않았을 수 있습니다. 나중에 다시 시도하세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>설정에서 주소를 확인하고, 이 컴퓨터의 날짜와 시간도 확인하세요.</translation>
@@ -2576,6 +2744,51 @@ Do you agree?</source>
         <translation>패널 계획 표시 중</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>중지했습니다. 저장한 스킬은 그대로 남습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>요청이 중간에 멈췄습니다. 저장한 스킬은 그대로 남습니다. 준비되면 에이전트에게 계속하라고 요청하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>스킬이 {limit}개로 읽을 수 있는 최대치입니다. 먼저 하나를 삭제하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>에이전트가 아직 답하지 않았습니다. 먼저 요청을 다시 보내세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>에이전트가 위의 대화를 더 이상 기억하지 못합니다. 먼저 무언가를 물어보세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>에이전트 설정의 도구 탭에서 꺼진 도구가 필요합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>대화로 스킬 작성 중</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>이 대화를 스킬로 저장해 줘.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>먼저 에이전트에게 요청해 보세요. 이 대화는 비어 있습니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>패널 {} 읽는 중</translation>
@@ -2679,6 +2892,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>이전 {}단계는 유지되며 실행 취소할 수 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>에이전트가 이 요청을 잊었습니다. 아직 남은 작업만 요청하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3176,6 +3394,46 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>대화를 기록할 수 없었습니다. 문을 열어두고 있습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>기록에서 삭제했습니다. 대화 내용은 FilterMate가 다시 시작될 때까지 파일에 남아 있을 수 있습니다. 다른 QGIS가 사용 중이거나 디스크가 가득 찼습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“다른 이름으로 저장”이 이 대화의 사본을 만들었으며, 사본은 다음에 남습니다: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>이 대화는 다른 QGIS에서 삭제되었습니다. 새 대화를 시작합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>대화 내용을 아직 기록에 저장하지 못했습니다. 다른 QGIS가 사용 중이거나 디스크가 가득 찼을 수 있습니다. 내용은 따로 보관되며 가능해지는 대로 기록에 들어갑니다. 디스크가 가득 찼다면 QGIS를 닫기 전에 공간을 확보하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>대화 기록에 접근할 수 없습니다. 다른 QGIS가 사용 중일 수 있습니다. 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>되돌릴 수 없습니다. 에이전트가 프로젝트에서 변경한 내용은 그대로 남습니다. 요청은 프로젝트를 닫을 때까지 “이 프로젝트”에, 해당 목록을 비울 때까지 “모든 프로젝트”에 남습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>대화 “{}”을(를) 이 컴퓨터에서 삭제할까요?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>이 컴퓨터에 보관된 모든 프로젝트의 대화를 모두 삭제할까요?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>사용자 지정 기술; 검토 및 권한은 여전히 적용됩니다</translation>
     </message>
@@ -3193,7 +3451,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>에이전트 설정에서 FilterMate 세션, 구독, 선택한 모델을 확인하세요.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3201,7 +3459,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>FilterMate Cloud에 다시 로그인하세요</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -4004,6 +4262,15 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto mode</source>
         <translation>Auto 모드</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto는 묻지 않고 모든 것을 수행합니다. 웹을 읽고, 내보내기를 기록하고, 레이어를 제거하고, 피처를 삭제합니다. 코드를 실행하거나, FilterMate 설정을 변경하거나, 커넥터를 사용하거나, 모르는 사이트로 주소를 보내거나, 직접 만들지 않은 파일을 바꾸기 전에는 여전히 묻습니다.
+
+Auto를 사용하시겠습니까?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
@@ -5010,6 +5277,11 @@ Auto를 사용하시겠습니까?</translation>
         <translation>대화는 새 대화를 시작할 때까지 프로젝트별로 이 컴퓨터에 보관됩니다.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>최근 대화 200개가 이 컴퓨터의 QGIS 프로필에 보관됩니다. 기록에서 삭제할 수 있습니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>선택하면 지도나 차트의 이미지도 전송될 수 있습니다.</translation>
@@ -5476,6 +5748,11 @@ Auto를 사용하시겠습니까?</translation>
         <translation>소스의 데이터로 바로 실행하며, 파일, 제거, 삭제, 다른 주소 전에는 묻습니다</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>모두 수행. 코드, 설정, 커넥터, 새 사이트, 내 파일 전에는 묻습니다</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>자동</translation>
@@ -5514,6 +5791,11 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>적용 전 각 변경 사항을 보여 줍니다</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>에이전트가 할 수 있는 작업: 답변은 읽기만 하고 아무것도 변경하지 않습니다. 제안은 적용 전 각 변경 사항을 보여 줍니다. 실행은 프로젝트를 변경하고 사용하도록 설정한 소스의 데이터를 가져오며, 파일 쓰기, 레이어 제거, 객체 삭제, 그 밖의 모든 주소, 코드, 설정, 커넥터 전에는 묻습니다. Auto는 코드, FilterMate 설정, 커넥터, 새 사이트로 보내는 주소, 내 파일 바꾸기 전에만 묻습니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -5792,27 +6074,27 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="781"/>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Dictate with the microphone</source>
-        <translation>마이크 를 사용 하여 명령</translation>
+        <translation>마이크로 받아쓰기</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>마이크 설정...</translation>
+        <translation>마이크 설정…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>명령 취소</translation>
+        <translation>받아쓰기 취소</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>녹음을 중단하고 복사</translation>
+        <translation>녹음을 중지하고 텍스트로 변환</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Cancel transcription</source>
-        <translation>복사본을 취소</translation>
+        <translation>텍스트 변환 취소</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="800"/>
@@ -5887,6 +6169,16 @@ Auto를 사용하시겠습니까?</translation>
         <translation>열린 대화</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>모든 대화 삭제…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>이 대화 삭제…</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
         <source>Project path unavailable</source>
         <translation>프로젝트 경로 가동되지 않습니다</translation>
@@ -5917,11 +6209,31 @@ Auto를 사용하시겠습니까?</translation>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>계정 지원…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>법적 고지</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>개인정보 보호</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>이용 약관</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>사이트의 내 계정</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>{}에 해지될 예정입니다.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5930,11 +6242,11 @@ Auto를 사용하시겠습니까?</translation>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>계정 변경</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>결제 포털에서 결제를 확인하세요.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5942,21 +6254,31 @@ Auto를 사용하시겠습니까?</translation>
         <translation>{} · €{}/월 (세금 별도)</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · 현재 마감</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>단위는 결제와 함께 열리며, 보통 한 시간 이내입니다. 그때 계정을 새로 고치세요.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>이 구독을 철회했습니다. 에이전트는 더 이상 이 구독으로 답변하지 않습니다.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>버전 선택</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>항목 선택</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>이 즐겨찾기의 벡터 레이어 선택</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5964,79 +6286,84 @@ Auto를 사용하시겠습니까?</translation>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>Cloud 계정</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>Cloud 계정…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>Cloud 항목을 삭제했습니다.</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>Cloud 라이브러리…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>Cloud 세션을 저장했습니다. 계정을 새로 고치세요.</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>Stripe에서 작업을 완료한 다음 계정을 새로 고치세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>브라우저에서 작업을 완료한 다음 계정을 새로 고치세요.</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>확인됨</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>FilterMate 연결</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>계정에 연결한 다음 새로 고치세요.</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>연결되었습니다. 호스팅 에이전트를 활성화하려면 요금제를 선택하세요.</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>연결되었습니다. 이 세션을 사용하려면 설정을 저장하세요.</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>이 프로젝트에 복사했습니다.</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>버전을 이 프로젝트에 복사…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>지원 참조 번호 복사</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>“{}”을(를) 현재 프로젝트에 복사하시겠습니까?</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>계정 만들기</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>현재 이용 기간은 {}(현지 시간)에 끝납니다.</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>Cloud에서 삭제…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>“{}”과(와) Cloud의 모든 버전을 삭제하시겠습니까?</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6044,11 +6371,11 @@ Auto를 사용하시겠습니까?</translation>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>보이는 항목 모두 선택 해제</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · 월 €9 (세금 별도)</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6056,15 +6383,15 @@ Auto를 사용하시겠습니까?</translation>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>즐겨찾기</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>즐겨찾기: {} / {} · 레시피: {} / {}. 만료 후에도 가져오기와 삭제는 사용할 수 있습니다.</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>FilterMate Cloud 사용량</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6073,7 +6400,7 @@ Auto를 사용하시겠습니까?</translation>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>브라우저에서 로그인을 마친 다음 QGIS로 돌아오세요.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6137,27 +6464,62 @@ Auto를 사용하시겠습니까?</translation>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>FilterMate에 최적화한 Haiku</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>결제 관리</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>내 프로필 관리</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>구독 관리</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>모델 호출(현지 시간)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>지금은 신규 구독을 받지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>이미 계정이 있다면 평소처럼 로그인하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud는 현재 신규 구독을 받지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>현재 모든 상품이 마감되었습니다. 나중에 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>지금은 이 상품에 남은 자리가 없습니다. 나중에 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>로그인 페이지로 계속할까요?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>지금 만드는 계정으로는 FilterMate의 레시피와 Processing 알고리즘을 사용할 수 있지만 에이전트는 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>이 계정으로 FilterMate의 레시피와 Processing 알고리즘을 이미 사용할 수 있습니다.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6175,61 +6537,101 @@ Auto를 사용하시겠습니까?</translation>
         <translation>모두 사용하면 신규 구독이 열릴 때까지 에이전트가 중지됩니다.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>모두 사용하면 상품에 빈자리가 생길 때까지 에이전트가 중지됩니다.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>에이전트를 계속 사용하려면 요금제를 선택하세요.</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>청구 없음</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>결제를 확인하는 중입니다. Checkout 후에 계정을 새로 고치세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>이것으로 구독이 중지되지는 않습니다. FilterMate Cloud 사이트의 계정에서 구독을 해지하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>이 계정에는 더 이상 결제 페이지가 없어 관리할 내용이 없습니다. 새로 구독하면 다른 페이지가 열립니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>구독의 첫 결제가 완료되지 않았습니다. FilterMate Cloud 사이트의 계정에서 결제를 계속하거나 취소하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>이 계정의 결제 정보가 변경되는 중입니다. 잠시 기다렸다가 계정을 새로 고친 다음 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>이 계정에는 아직 결제 관리 페이지가 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>이 계정에는 이미 구독이 있습니다. 계정을 새로 고친 다음 “{}”을(를) 여세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>다른 상품의 결제가 아직 열려 있습니다. FilterMate Cloud 사이트의 계정에서 결제를 완료하거나 취소한 다음 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>대기 중</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>개인 Cloud 라이브러리</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · 월 €29 (세금 별도)</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>레시피</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>다시 연결</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>계정 새로 고침</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>라이브러리 새로 고침</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>세션 제거</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>‘세부 정보 표시’에서 정확한 내용을 확인하세요.</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>이 계정의 연결을 끊으려면 설정을 저장하세요.</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>Cloud 라이브러리에 저장했습니다.</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6237,51 +6639,56 @@ Auto를 사용하시겠습니까?</translation>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>보이는 항목 모두 선택</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>즐겨찾기 보내기…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>레시피 보내기…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>“{}”을(를) {}의 비공개 라이브러리로 보내시겠습니까?</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>“{}”을(를) 기존 항목의 새 버전으로 {}에 보내시겠습니까?</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>브라우저에서 로그인하세요. 세션은 QGIS 인증 데이터베이스에 보관됩니다.</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>로그아웃</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>로그인을 완료할 수 없습니다. 연결을 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>{}(으)로 로그인함</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>FilterMate Cloud에서 로그아웃했습니다.</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>QGIS에서 로그아웃했습니다. 필요하면 브라우저에서 활성 세션을 확인하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>QGIS에서만 로그아웃할까요? 사이트의 계정에서 닫을 때까지 FilterMate Cloud에서는 세션이 열린 상태로 유지됩니다.</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>GIS 전용 지침, 더 짧은 기록과 답변, 기본적으로 낮은 추론 노력을 사용합니다. 권한과 도구는 그대로입니다. Claude Haiku 5.5에서 사용할 수 있습니다.</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6289,59 +6696,69 @@ Auto를 사용하시겠습니까?</translation>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>구독: {} · 남은 유닛 {}</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>지원 참조 번호를 복사했습니다.</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>테스트 결제입니다. 실제 결제는 이루어지지 않습니다.</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>Cloud 계정을 새로 고칠 수 없습니다. 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>Cloud 계정 페이지가 닫혔습니다.</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>계정 프로필을 열 수 없습니다.</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>결제 페이지를 열 수 없습니다. 연결한 후 구독을 확인하세요.</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>브라우저를 열 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>QGIS가 컨테이너나 다른 컴퓨터에서 실행 중이면 브라우저에서 로그인을 완료할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>이 컴퓨터의 브라우저에서 이 주소를 열어 로그인한 다음 QGIS로 돌아오세요.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>현재 대화를 닫을 수 없습니다. 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>인증 서비스가 응답하지 않았습니다.</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>인증 서비스가 잘못된 응답을 반환했습니다.</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>인증 서비스가 너무 많은 데이터를 반환했습니다.</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>라이브러리 작업을 완료할 수 없습니다. 새로 고친 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>로그인 응답을 받는 로컬 수신을 시작할 수 없습니다.</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6349,47 +6766,57 @@ Auto를 사용하시겠습니까?</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>서비스가 이 요청을 완료할 수 없습니다. 계정을 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>서비스가 읽을 수 없는 응답을 반환했습니다.</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>사용량 보고서를 열 수 없습니다. 연결과 계정을 확인하세요.</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>현재 유료 할당량이 없습니다.</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>이 Cloud 계정은 정지되었습니다. 지원팀에 문의하세요.</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>이 항목은 다른 기기에서 변경되었습니다. 업데이트하기 전에 라이브러리를 새로 고치세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>이 항목은 더 이상 Cloud 라이브러리에 없습니다. 라이브러리를 새로 고치세요.</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>이 항목은 라이브러리 한도를 초과하거나 지원되지 않는 콘텐츠를 사용합니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>Cloud 라이브러리에서 이 이름을 받지 않습니다. 항목에 보이지 않는 문자가 없는 한 줄로 된 더 짧은 이름을 지정한 다음(일부 이모지에는 이런 문자가 있습니다) 다시 보내세요.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>이 프로젝트에는 보낼 수 있는 호환 항목이 없습니다.</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>이 레시피에는 호환되는 단계와, 프로젝트에서 이름이 겹치지 않는 레이어가 필요합니다.</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>유닛</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>사용량 보기…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6401,15 +6828,15 @@ Auto를 사용하시겠습니까?</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>Cloud 세션이 변경되었습니다. 다시 로그인하세요.</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>Cloud 세션이 만료되었습니다. 다시 로그인하세요.</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>현재 요금제에는 이 항목을 저장할 공간이 없습니다.</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8491,6 +8918,16 @@ Auto를 사용하시겠습니까?</translation>
         <translation>데이터 입력용 양식과 관계</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>주소 지오코딩</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>농업과 임업</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>위성 영상과 NDVI 준비</translation>
@@ -8509,6 +8946,16 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>인쇄 레이아웃과 도곽집</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>모빌리티와 교통</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>지방자치단체 업무</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -8744,6 +9191,51 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>스킬 가져오기…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>저장하면 /{name}(으)로 호출합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>그 요구 사항 없이 이 버전용으로 저장</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>FilterMate {version} 이상이 필요한데 현재는 {running}입니다. 그대로는 저장할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>기록한 뒤 다시 읽을 수 없었습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>지침이 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>스킬을 저장했습니다: {title} (/{name}). 실행 취소로는 삭제되지 않습니다. 실행 취소는 프로젝트를 변경한 마지막 요청을 되돌립니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>에이전트가 대화를 바탕으로 작성했습니다. 모두 읽고 원하는 대로 고치세요. 저장을 클릭하기 전에는 아무것도 저장되지 않습니다. 저장하면 내 스킬이 되며 다시 묻지 않고 사용됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>에이전트가 이 대화의 방법을 정리해 양식을 엽니다. 읽어 본 뒤 저장하세요. 에이전트에 요청이 전송됩니다. 사용 단위에 포함됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>이 대화를 스킬로 저장…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
@@ -9251,177 +9743,177 @@ Auto를 사용하시겠습니까?</translation>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>두 경계값 사이로 숫자 필드를 필터링합니다.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>남길 값을 선택하여 필드를 필터링합니다.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>개수 또는 숫자 요약을 표시합니다.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>필드나 표현식의 분포를 살펴봅니다.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>미리보기</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>대시보드가 가득 찼습니다. 다른 위젯을 추가하려면 위젯을 하나 제거하세요.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>위젯을 만들려면 프로젝트에 벡터 레이어를 추가하세요.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>로컬 레이어를 선택하거나 이 서비스의 로컬 복사본을 만드세요.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>이 필드에는 이미 필터 위젯이 있습니다. 다른 필드를 선택하거나 차트 또는 통계를 선택하세요.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>범위에 사용할 숫자 필드를 선택하세요.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>위젯 옵션에서 차트 필드와 표현식을 확인하세요.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>필드 또는 올바른 표현식을 선택하세요.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>필드를 선택하세요.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>미리보기 데이터를 사용할 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>대시보드를 프로젝트에 저장할 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>필드를 변경하기 전에 이 위젯의 필터를 해제하세요.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>위젯 필드를 더 이상 사용할 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>대시보드를 저장하거나 필터를 복원할 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>직접 필터링은 지도 범위를 대상으로 하지 않는 필드 차트에서 사용할 수 있습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>차트 필드를 더 이상 사용할 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>이 차트 선택은 필터로 저장할 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>이 위젯이 변경되었습니다. 설정을 다시 여세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>차트 데이터를 사용할 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>이 범위에는 데이터가 없습니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>이 위젯과 필터 제거</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>범위 경계값 새로 고침</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>사용 가능한 값 새로 고침</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>이 위젯의 필터 해제</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>이 선택으로 필터링</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>필터 적용됨</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>값 {}개</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>대시보드</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>대시보드 변경 실행 취소</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>대시보드 펼치기</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>대시보드 접기</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9431,7 +9923,7 @@ Auto를 사용하시겠습니까?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>선택한 객체로 확대</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9441,17 +9933,17 @@ Auto를 사용하시겠습니까?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>지도 선택 해제</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>지도 선택 · {}개({})</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>값 찾기</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -9910,9 +10402,29 @@ Auto를 사용하시겠습니까?</translation>
         <translation>{0}: 이 레이어에는 고유 키 필드가 없어 필터에서 피처 ID를 나열할 수 없습니다(가상 레이어에는 고유 ID 열인 uid가 필요합니다).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: 이 레이어의 피처는 필터에서 나열할 수 없습니다. “FID” 필드가 각 피처의 번호를 가립니다. 이 필드의 이름을 바꾼 다음 다시 필터링하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: 이 레이어의 피처는 필터에서 나열할 수 없습니다. 피처를 서로 구별하는 필드가 없습니다. 피처마다 값이 다른 필드(예: “id”라는 이름의 숫자)를 추가한 다음 다시 필터링하세요.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: 선택한 피처 {1}개가 웹 서비스로 보낼 수 있는 {2}개를 초과합니다. 선택 범위를 좁히거나 속성 필터를 사용하세요.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: 선택한 피처 {1}개가 이 종류의 레이어가 필터에 나열할 수 있는 {2}개를 초과합니다. 선택 범위를 좁히거나, 속성 필터를 사용하거나, 레이어를 GeoPackage로 저장하세요.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: 선택한 피처 {1}개가 이 파일 형식의 필터로 나열할 수 있는 {2}개를 초과합니다. 레이어를 GeoPackage로 변환한 다음 다시 필터링하세요.</translation>
     </message>
 </context>
 <context>
@@ -11668,6 +12180,11 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count}개 해당</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>대략적인 거리: {0}에서 잰 100m는 이곳에서 지상 {1}m입니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -13862,6 +14379,11 @@ First attribute: {1}</source>
         <translation>{0}개의 고아 즐겨찾기 복구됨: {1}</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>다른 프로젝트가 {0}에 덮어써졌습니다. 원래 있던 프로젝트의 FilterMate 설정과 즐겨찾기는 사라졌습니다.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="3124"/>
         <source>Layer loading failed - click to retry</source>
         <translation>레이어 로드 실패 - 재시도하려면 클릭</translation>
@@ -13874,17 +14396,17 @@ First attribute: {1}</source>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>필터 적용</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>필터 해제</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – 편집 모드 감지됨</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13893,31 +14415,31 @@ First attribute: {1}</source>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>다음 레이어가 현재 편집 모드입니다:
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+레이어를 편집하는 동안에는 QGIS에서 필터를 적용할 수 없습니다.
+어떻게 하시겠습니까?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>변경 사항 저장하고 {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>변경 사항 버리고 {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
         <source>Cancel</source>
-        <translation>Cancel</translation>
+        <translation>취소</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>레이어 &quot;{0}&quot;의 변경 사항을 저장할 수 없습니다. 작업이 취소되었습니다.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14246,6 +14768,16 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>프로젝트 기록</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>에이전트만</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>에이전트가 한 작업만, 그것을 요청한 요청문 아래에 표시합니다.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
@@ -14685,6 +15217,11 @@ Drop anyway?</source>
         <location filename="../filter_mate_dockwidget.py" line="4288"/>
         <source>The service could not be read. Please retry.</source>
         <translation>서비스를 읽을 수 없습니다. 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>선택한 피처 {1}개 중 {0}개를 찾을 수 없어 제외합니다.</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
@@ -16397,6 +16934,16 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <source>Exception: {0}</source>
         <translation>예외: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>FilterMate에서 제외된 레이어: {0}. 다시 시도하려면 F5를 누르세요. 원인: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}'을(를) 읽을 수 없었습니다: {1}. 해당 레이어를 필터링할 때 FilterMate가 다시 읽습니다.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17525,6 +18072,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>편집 중이라 다른 레이어와 함께 필터링되지 않음: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>에이전트로부터 보호되어 다른 레이어와 함께 필터링되지 않음: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>공간 목록</translation>
@@ -17635,6 +18187,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>이 패널의 이후 필터가 대체했습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>선택으로 읽히지 않습니다. 필터를 건너뜁니다. regexp_match(&quot;name&quot;, '^A') 같은 비교를 작성하세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>선택으로 읽히지 않습니다. 필터를 건너뜁니다. starts_with(&quot;name&quot;, 'A') = true 같은 비교를 작성하세요.</translation>
@@ -17658,6 +18215,16 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate가 아직 레이어 {}을(를) 읽지 않았습니다. 잠시 후 다시 필터링하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>에이전트로부터 보호된 레이어를 읽을 수 없습니다. 직접 하려면 '필터'를 클릭하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>에이전트는 에이전트로부터 보호한 레이어를 필터링할 수 없습니다: {}. 직접 하려면 '필터'를 클릭하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18318,6 +18885,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>{0}: 선택한 피처의 키 값을 웹 서비스에서 읽을 수 없습니다.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: 나열할 피처 중 일부의 키를 읽을 수 없었습니다. 레이어는 그대로 두었습니다.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>이전 필터를 유지합니다</translation>
@@ -18326,6 +18898,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>필터되지 않은 상태로 남습니다</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>이전 필터가 표시하던 피처만 검색했습니다. 이 레이어는 그 필터 없이 읽을 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -20857,12 +21434,12 @@ PDAL은 QGIS 밖에서 파일을 읽습니다. 1 km²당 10~30초이며, 클래�
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>QFieldCloud 설정...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>필터링된 레이어를 QFieldCloud로 내보내기</translation>
     </message>
 </context>
 <context>
@@ -20870,42 +21447,42 @@ PDAL은 QGIS 밖에서 파일을 읽습니다. 1 km²당 10~30초이며, 클래�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>QFieldCloud로 내보내기</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>적용 중인 필터</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>적용 중인 필터 없음</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
         <source>Filter:</source>
-        <translation>Filter:</translation>
+        <translation>필터:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>레이어 0개</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>레이어:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>QFieldCloud 프로젝트</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>프로젝트 이름:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20915,22 +21492,22 @@ PDAL은 QGIS 밖에서 파일을 읽습니다. 1 km²당 10~30초이며, 클래�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>새로 만들기</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>기존 항목 업데이트:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>모드:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>레이어 모드</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20950,82 +21527,82 @@ PDAL은 QGIS 밖에서 파일을 읽습니다. 1 km²당 10~30초이며, 클래�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>레이어 {0}개(객체 {1}개)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>레이어 {0}개(적용 중인 필터 없음)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>이름 누락</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>프로젝트 이름을 입력하세요.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>연결되지 않음</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>QFieldCloud에 연결되어 있지 않습니다. 먼저 자격 증명을 구성하세요.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>레이어 없음</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>내보낼 수 있는 올바른 레이어가 없습니다.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>내보내기 오류</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>레이어 &apos;{0}&apos; 내보내기 실패: {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>GPKG 내보내기 실패: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>보내기가 완료되었습니다!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>프로젝트를 QFieldCloud로 보냈습니다!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>프로젝트: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>파일: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>소요 시간: {0:.1f}s</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21035,29 +21612,29 @@ PDAL은 QGIS 밖에서 파일을 읽습니다. 1 km²당 10~30초이며, 클래�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>경고:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>보내기 완료</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
         <source>Error: {0}</source>
-        <translation>Error: {0}</translation>
+        <translation>오류: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>보내기 실패</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>보내기 실패:
 
 {0}</translation>
     </message>
@@ -21067,12 +21644,12 @@ PDAL은 QGIS 밖에서 파일을 읽습니다. 1 km²당 10~30초이며, 클래�
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>QFieldCloud 구성</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
         <source>Server</source>
-        <translation>Server</translation>
+        <translation>서버</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="71"/>
@@ -21082,47 +21659,47 @@ PDAL은 QGIS 밖에서 파일을 읽습니다. 1 km²당 10~30초이며, 클래�
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>자격 증명</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>사용자 이름</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>사용자 이름:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>비밀번호(최초 로그인용)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>비밀번호:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>JWT 토큰(로그인 후 자동 입력)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>로그인</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>사용자 이름/비밀번호로 로그인하여 토큰 받기</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
         <source>Token:</source>
-        <translation>Token:</translation>
+        <translation>토큰:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="102"/>
@@ -21132,87 +21709,87 @@ PDAL은 QGIS 밖에서 파일을 읽습니다. 1 km²당 10~30초이며, 클래�
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>연결 테스트</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>기본 설정</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>기본 프로젝트:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>업로드 후 패키징 실행</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>토큰 저장됨</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>입력 누락</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>URL, 사용자 이름, 비밀번호를 입력하세요.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>로그인 중...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>{0}(으)로 로그인함</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>로그인 실패: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>구성 누락</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>먼저 URL을 구성하고 로그인하세요.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>연결 테스트 중...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>연결되었습니다! (접근 가능한 프로젝트 {0}개)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>연결 실패: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>URL 누락</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>서버 URL이 필요합니다.</translation>
     </message>
 </context>
 <context>
@@ -23491,7 +24068,7 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>대시보드</translation>
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
@@ -25255,6 +25832,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>'{0}'의 선택에 남는 피처가 없습니다. 아무것도 필터링되지 않았습니다.</translation>
     </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: 선택한 피처 {1}개를 읽을 수 없었습니다. 필터는 해당 피처 없이 만들어졌습니다.</translation>
+    </message>
 </context>
 <context>
     <name>SqlUtils</name>
@@ -26176,6 +26758,11 @@ Folder: {6}</source>
         <translation>AGENT는 FilterMate Cloud 계정으로 문장에서 필터링하고, 스타일을 지정하고, 데이터를 가져옵니다. FilterMate의 Processing 알고리즘에도 이 계정이 필요합니다. 필터링, 탐색, 내보내기와 직접 만든 패널은 계정 없이 작동합니다.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>사용자의 API 키와 Ollama는 더 이상 AGENT에서 작동하지 않습니다. 계정이 이를 대신합니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
         <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
         <translation>몇 단계로 보는 FilterMate: 각 단계 아래의 버튼은 그 단계에서 말하는 것을 엽니다. 이 글을 읽고 있는 AGENT는 문장으로도 같은 일을 합니다.</translation>
@@ -26221,7 +26808,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">언어가 &apos;{0}&apos;(으)로 변경되었습니다.</translation>
     </message>
 </context>
 <context>
@@ -26247,7 +26834,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="279"/>
         <source>Audio stays in memory and is discarded after transcription. The text is inserted in the draft; you review it and press Send yourself.</source>
-        <translation>오디오는 메모리에 유지되며 전사 후 삭제됩니다. 텍스트가 초안에 삽입되면 내용을 검토한 뒤 직접 보내기를 누르세요.</translation>
+        <translation>오디오는 메모리에만 보관되며 텍스트 변환 후 삭제됩니다. 텍스트가 초안에 삽입되면 내용을 검토한 뒤 직접 보내기를 누르세요.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="41"/>
@@ -26256,15 +26843,15 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Choose a transcription model (at most 200 characters).</source>
-        <translation>번역 모델을 선택하십시오 (최고 200개의 문자로).</translation>
+        <translation>텍스트 변환 모델을 선택하세요(최대 200자).</translation>
     </message>
     <message>
         <source>Choose a transcription service.</source>
-        <translation>번역 서비스를 선택하세요.</translation>
+        <translation>텍스트 변환 서비스를 선택하세요.</translation>
     </message>
     <message>
         <source>Choose whether to send recorded audio to this transcription service.</source>
-        <translation>녹음된 오디오를 이 복사 서비스로 전송할지 여부를 선택하세요.</translation>
+        <translation>녹음된 오디오를 이 텍스트 변환 서비스로 보낼지 선택하세요.</translation>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
@@ -26273,7 +26860,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>문헌에 독재가 추가되었습니다. 검토하고, 보내기를 누르세요.</translation>
+        <translation>받아쓰기한 내용을 초안에 추가했습니다. 검토한 후 보내기를 누르세요.</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26286,12 +26873,12 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>마이크 접속이 거부되었습니다. 시스템 프라이버시 설정에서 활성화하십시오.</translation>
+        <translation>마이크 액세스가 거부되었습니다. 시스템의 개인 정보 보호 설정에서 허용하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
         <source>Microphone configured. Click the microphone to dictate.</source>
-        <translation>마이크 설정 마이크를 누르면 지시할 수 있습니다.</translation>
+        <translation>마이크를 설정했습니다. 마이크를 클릭하여 받아쓰기를 하세요.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="21"/>
@@ -26306,24 +26893,24 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="222"/>
         <source>FilterMate Cloud could not read this recording. Dictate it again, or check the language in the Microphone settings.</source>
-        <translation>FilterMate Cloud가 이 녹음을 읽지 못했습니다. 다시 받아쓰게 하거나 마이크 설정에서 언어를 확인하세요.</translation>
+        <translation>FilterMate Cloud가 이 녹음을 읽지 못했습니다. 다시 받아쓰기를 하거나 마이크 설정에서 언어를 확인하세요.</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>
-        <translation>음향이 녹음되지 않았습니다. 마이크를 확인하고 다시 시도해보세요.</translation>
+        <translation>녹음된 오디오가 없습니다. 마이크를 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>No microphone is available. Check the device in Microphone settings.</source>
-        <translation>마이크가 없습니다. 마이크 설정에서 장치를 확인하세요.</translation>
+        <translation>사용할 수 있는 마이크가 없습니다. 마이크 설정에서 장치를 확인하세요.</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>연설은 인정되지 않았습니다. 다시 녹음해보세요.</translation>
+        <translation>인식된 음성이 없습니다. 다시 녹음해 보세요.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
         <source>Previously selected microphone (unavailable)</source>
-        <translation>이전에 선택된 마이크 (가격이 없습니다)</translation>
+        <translation>이전에 선택한 마이크(사용할 수 없음)</translation>
     </message>
     <message>
         <source>Qt Multimedia is unavailable in this QGIS installation.</source>
@@ -26332,18 +26919,18 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>녹음... {} · {}</translation>
+        <translation>녹음 중… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>저장된 표본 키를 제거</translation>
+        <translation>저장된 텍스트 변환 키 제거</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>마이크 접속을 요청합니다.</translation>
+        <translation>마이크 액세스를 요청하는 중…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26358,12 +26945,12 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>
         <source>Send recorded audio to this service for transcription</source>
-        <translation>녹음된 오디오를 이 서비스로 전송하여</translation>
+        <translation>텍스트 변환을 위해 녹음된 오디오를 이 서비스로 보내기</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>로컬을 시작하세요 OpenAI-compatible 먼저 트랜스크립션 서버 이 컴퓨터에서 오디오가 나오지 않습니다.</translation>
+        <translation>먼저 OpenAI 호환 로컬 텍스트 변환 서버를 시작하세요. 오디오는 이 컴퓨터 밖으로 전송되지 않습니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26381,11 +26968,11 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The chat provider has no stored key for this transcription address.</source>
-        <translation>채팅 제공자는 이 전송 주소를 위한 저장된 키가 없습니다.</translation>
+        <translation>채팅 제공업체에 이 텍스트 변환 주소용으로 저장된 키가 없습니다.</translation>
     </message>
     <message>
         <source>The local transcription service must run on this computer (localhost).</source>
-        <translation>이 컴퓨터 (localhost) 에서 로컬 트랜스क्रिप्शन 서비스가 실행되어야 합니다.</translation>
+        <translation>로컬 텍스트 변환 서비스는 이 컴퓨터(localhost)에서 실행되어야 합니다.</translation>
     </message>
     <message>
         <source>The microphone audio format is not supported.</source>
@@ -26393,7 +26980,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The microphone could not be started. Check permissions and audio input settings.</source>
-        <translation>마이크가 시작될 수 없었습니다. 권한 및 오디오 입력 설정을 확인하세요.</translation>
+        <translation>마이크를 시작할 수 없습니다. 권한 및 오디오 입력 설정을 확인하세요.</translation>
     </message>
     <message>
         <source>The microphone stopped unexpectedly. Check the selected input device.</source>
@@ -26401,50 +26988,50 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>녹음된 오디오는 빈 상태 또는 디렉션 한계를 초과합니다.</translation>
+        <translation>녹음된 오디오가 비어 있거나 받아쓰기 제한을 초과합니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>선택된 서비스는 녹음된 오디오를 수신하고, 전송 비용을 청구할 수 있습니다. 키는 QGIS 인증 데이터베이스에 저장됩니다.</translation>
+        <translation>선택한 서비스는 녹음된 오디오를 받으며 텍스트 변환 비용을 청구할 수 있습니다. 키는 QGIS 인증 데이터베이스에 저장됩니다.</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
-        <translation>저장된 복사 키는 다른 서비스 주소로 속한다.</translation>
+        <translation>저장된 텍스트 변환 키는 다른 서비스 주소의 키입니다.</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>이 기록이 너무 길어서 독재할 수 없어요</translation>
+        <translation>변환된 텍스트가 너무 길어 받아쓰기에 사용할 수 없습니다.</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
-        <translation>이번역 반응은 너무 크죠</translation>
+        <translation>텍스트 변환 응답이 너무 큽니다.</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>이 글의 복사서비스는 접속할 수 없었습니다. 주소와 연결을 확인해</translation>
+        <translation>텍스트 변환 서비스에 연결할 수 없습니다. 주소와 연결 상태를 확인하세요.</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
-        <translation>복사 서비스는 JSON 복사본을 반환하지 않았습니다.</translation>
+        <translation>텍스트 변환 서비스가 JSON 형식의 결과를 반환하지 않았습니다.</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>복사서비스는 요청을 다시 돌려보냈습니다. 마이크 설정에서 주소를 확인하세요.</translation>
+        <translation>텍스트 변환 서비스가 요청을 리디렉션했습니다. 마이크 설정에서 주소를 확인하세요.</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
-        <translation>이번역은 너무 오래 걸렸습니다.</translation>
+        <translation>텍스트 변환 서비스의 응답이 너무 오래 걸렸습니다.</translation>
     </message>
     <message>
         <source>This transcription service needs an API key.</source>
-        <translation>이 복사 서비스는 API 키가 필요합니다.</translation>
+        <translation>이 텍스트 변환 서비스에는 API 키가 필요합니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>이 글을...</translation>
+        <translation>텍스트로 변환하는 중…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26461,7 +27048,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Transcription service</source>
-        <translation>번역 서비스</translation>
+        <translation>텍스트 변환 서비스</translation>
     </message>
     <message>
         <source>Service address</source>
@@ -26469,7 +27056,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Transcription model</source>
-        <translation>번역 모델</translation>
+        <translation>텍스트 변환 모델</translation>
     </message>
     <message>
         <source>Language</source>
@@ -26488,7 +27075,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="70"/>
         <source>Test transcription</source>
-        <translation>음성 전사 테스트</translation>
+        <translation>텍스트 변환 테스트</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="76"/>
@@ -26498,12 +27085,12 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
         <source>Record up to 10 seconds, then test transcription with the settings above.</source>
-        <translation>최대 10초까지 기록하고, 위의 설정을 사용하여 발음을 테스트합니다.</translation>
+        <translation>최대 10초 동안 녹음한 다음 위의 설정으로 텍스트 변환을 테스트하세요.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>설정이 바뀌었습니다. 다시 표본 테스트</translation>
+        <translation>설정이 변경되었습니다. 텍스트 변환을 다시 테스트하세요.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26513,27 +27100,27 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>마이크 테스트를 중지</translation>
+        <translation>마이크 테스트 중지</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
         <source>Speak into the microphone… {} / 10 s</source>
-        <translation>마이크에 들어봐... {} / 10초</translation>
+        <translation>마이크에 대고 말하세요… {} / 10초</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>녹음 준비 서비스를 확인하기 위해 테스트 복사본을 클릭하세요.</translation>
+        <translation>녹음이 준비되었습니다. 서비스를 확인하려면 ‘텍스트 변환 테스트’를 클릭하세요.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
         <source>Cancel transcription</source>
-        <translation>복사본을 취소</translation>
+        <translation>텍스트 변환 취소</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
         <source>Transcription test succeeded.</source>
-        <translation>번역 테스트가 성공했습니다.</translation>
+        <translation>텍스트 변환 테스트에 성공했습니다.</translation>
     </message>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
@@ -26541,75 +27128,75 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>설치 취소</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>받아쓰기 방법을 선택하세요. 인식된 텍스트는 보낼 때까지 초안에 남습니다.</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>초안을 클릭한 다음 Windows + H를 눌러 받아쓰기를 하세요. Windows 음성 입력은 온라인 서비스를 사용하며, 마이크와 개인 정보 설정은 Windows에서 관리합니다.</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>Whisper용 Python을 시작할 수 없습니다. 시스템 받아쓰기를 사용하거나 로컬 서버를 구성하세요.</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>FilterMate용 Whisper를 다운로드하여 설치하시겠습니까?
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+엔진은 PyPI에서, 다국어 base 모델은 Hugging Face에서 다운로드합니다(모델 약 150 MB, 엔진 패키지 별도). 파일은 QGIS Python 패키지와 분리하여 QGIS 프로필에 보관됩니다. 설치 후에는 CPU에서 로컬로 인식하며 오디오는 업로드되지 않습니다. 설치는 취소할 수 있습니다.</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>Whisper 모델 다운로드 및 확인 중…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>시스템 설정 &gt; 키보드에서 받아쓰기를 켠 다음, 초안을 클릭하고 받아쓰기 단축키나 마이크 키를 사용하세요. 인식이 이 Mac에서 실행되는지 서버를 사용하는지는 macOS에 표시됩니다.</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>기존 로컬 서버(고급)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>Whisper 설치</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>이 받아쓰기 모드를 선택하기 전에 Whisper를 설치하세요.</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>텍스트 변환을 테스트하기 전에 Whisper를 설치하세요.</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>Whisper 설치…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>Whisper 설치 또는 복구…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>설치를 취소했습니다.</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>Whisper 엔진 설치 중…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>엔진 설치 및 모델 다운로드 중…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>시스템 받아쓰기(설치 불필요)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26653,39 +27240,39 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>데스크톱 받아쓰기 도구가 설치되어 있으면 초안에서 사용하세요. Linux에는 공통 받아쓰기 단축키가 없습니다. FilterMate가 관리하는 받아쓰기를 사용하려면 ‘이 컴퓨터의 Whisper’를 선택하세요.</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>설치가 끝날 때까지 기다리거나 먼저 취소하세요.</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Whisper가 작업을 마치지 못했습니다. 연결과 남은 디스크 공간을 확인하거나 시스템 받아쓰기를 사용하세요.</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Whisper가 텍스트로 변환하지 못했습니다. 마이크 설정을 열어 설치를 복구하세요.</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Whisper가 준비되었습니다. 마이크를 테스트한 다음 저장하세요.</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>이 컴퓨터의 Whisper</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>이 컴퓨터의 Whisper(설치 후 오프라인)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Whisper는 API 키나 서버 없이 이 컴퓨터에서 음성을 인식합니다. 설치 시 엔진과 다국어 모델을 다운로드합니다(모델 약 150 MB, 엔진 패키지 별도). 녹음한 오디오는 어떤 서비스로도 전송되지 않습니다.</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Whisper 처리 시간이 너무 깁니다. 다시 시도하거나 시스템 받아쓰기를 사용하세요.</translation>
     </message>
 </context>
 <context>
@@ -26814,7 +27401,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>완료  ⁇  메시지 준비</translation>
+        <translation>완료 — 메시지를 입력할 수 있습니다</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26894,7 +27481,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>녹화를 복사하고 있습니다.</translation>
+        <translation>녹음을 텍스트로 변환하는 중</translation>
     </message>
 </context>
 </TS>

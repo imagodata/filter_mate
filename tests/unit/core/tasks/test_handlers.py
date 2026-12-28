@@ -752,6 +752,14 @@ class TestInitializationHandler:
         from core.tasks.initialization_handler import InitializationHandler
         self.handler = InitializationHandler()
 
+    @pytest.fixture(autouse=True)
+    def qgis_log(self, monkeypatch):
+        """core/filter/test_result_processor_notifier.py leaves the class MagicMock as QgsMessageLog and Qgis, which
+        has no logMessage nor Info."""
+        import sys
+        for name in ("QgsMessageLog", "Qgis"):
+            monkeypatch.setattr(sys.modules["qgis.core"], name, MagicMock(), raising=False)
+
     # --- configure_metric_crs: core/geometry/crs_utils.metric_crs_for decides (2026-12-18) ---
 
     def _rule(self, monkeypatch, found):
@@ -766,8 +774,84 @@ class TestInitializationHandler:
         rule = self._rule(monkeypatch, zone)
         crs, layer = MagicMock(), MagicMock()
         result = self.handler.configure_metric_crs(crs, layer, MagicMock(), "EPSG:4326")
-        rule.assert_called_once_with(crs, layer)
+        rule.assert_called_once_with(crs, layer, (), 0.0)
         assert result == {'has_to_reproject': True, 'crs_authid': "EPSG:32633"}
+
+    def test_the_rule_gets_the_features_chosen_and_the_distance(self, monkeypatch):
+        """2026-12-27: in a layer of a continent, the zone is the one of what is chosen."""
+        rule = self._rule(monkeypatch, None)
+        crs, layer, shape = MagicMock(), MagicMock(), MagicMock()
+        self.handler.configure_metric_crs(crs, layer, MagicMock(), "EPSG:4326", [shape], 150.0)
+        rule.assert_called_once_with(crs, layer, [shape], 150.0)
+
+    def _drawn(self, monkeypatch, features=(), filtering=None, config=None, task=(), subset="", selected=(), remote=False,
+               field=False):
+        """``(what a distance is drawn around, the requests made to the source layer)``."""
+        import sys
+        import types
+        module = sys.modules[type(self.handler).__module__]
+        builder = sys.modules["filter_mate.filtermate_core.services.source_subset_buffer_builder"]
+        config = config or MagicMock(buffer_value=150.0, buffer_expression=None)
+        monkeypatch.setattr(builder, "build_source_subset_buffer_config", MagicMock(return_value=config))
+        monkeypatch.setitem(sys.modules, "filter_mate.filtermate_core.domain.source_capability", types.SimpleNamespace(
+            classify_layer=lambda _layer: types.SimpleNamespace(is_remote_service=remote)))
+
+        class Request:
+            def setFilterFids(self, ids):  # noqa: N802 - QGIS name
+                self.ids = list(ids)
+                return self
+
+            def setNoAttributes(self):  # noqa: N802 - QGIS name
+                return self
+        monkeypatch.setitem(sys.modules, "qgis.core", types.SimpleNamespace(
+            QgsFeatureRequest=Request, QgsExpression=lambda text: types.SimpleNamespace(isField=lambda: field)))
+        monkeypatch.setattr(module, "extent_of", lambda shapes: ("around", shapes))
+        layer, asked = MagicMock(), []
+        layer.subsetString.return_value, layer.selectedFeatureIds.return_value = subset, list(selected)
+        layer.getFeatures.side_effect = lambda request: asked.append(request.ids) or [
+            self._feature(f"shape of {fid}") for fid in request.ids]
+        self.layer = layer
+        return self.handler.drawn_around({"task": {"features": list(features), **dict(task)}, "filtering": filtering or {
+            "has_buffer_value": True}}, layer), asked
+
+    @staticmethod
+    def _feature(shape):
+        feature = MagicMock()
+        feature.hasGeometry.return_value = shape is not None
+        feature.geometry.return_value = shape
+        return feature
+
+    def test_a_distance_is_drawn_around_the_features_of_the_task(self, monkeypatch):
+        found, asked = self._drawn(monkeypatch, [self._feature("one"), self._feature(None), ""], selected=(3,))
+        assert found == (150.0, ["one"], ("around", ["one"])) and asked == []
+
+    def test_a_distance_by_expression_is_drawn_whatever_its_size(self, monkeypatch):
+        config = MagicMock(buffer_value=0.0, buffer_expression='"width" / 2')
+        found, _asked = self._drawn(monkeypatch, config=config)
+        assert found == (1.0, [], self.layer.extent.return_value)  # nothing chosen: the whole layer
+
+    @pytest.mark.parametrize("filtering", [{"has_buffer_value": False, "buffer_value": 150.0}, {"has_buffer_value": True}])
+    def test_without_a_distance_nothing_is_read(self, monkeypatch, filtering):
+        found, asked = self._drawn(monkeypatch, filtering=filtering, selected=(3,),
+                                   config=MagicMock(buffer_value=0.0, buffer_expression=None))
+        assert found == (0.0, [], None) and asked == []
+        self.layer.extent.assert_not_called()
+
+    @pytest.mark.parametrize("given, read", [
+        ({"features": ["not a feature"], "task": {"feature_fids": [4, 5]}}, [4, 5]),
+        ({"selected": (7,)}, [7]),
+        ({"selected": (7,), "task": {"feature_fids": [4]}}, [7]),  # no feature chosen: the selection
+        ({"selected": (7,), "field": True}, None),  # by a field: the engines read the whole layer
+        ({"selected": (7,), "subset": '"id" > 3'}, None),  # as they do of a layer with a filter
+        ({"selected": (7,), "remote": True}, None)], ids=[
+        "of the ids given", "of the selection", "ids without features", "by a field", "filtered", "a web service"])
+    def test_the_features_chosen_are_those_the_engines_read(self, monkeypatch, given, read):
+        """2026-12-28: read from the features of the task alone, a distance around the selection of a layer was drawn
+        as around the whole layer."""
+        found, asked = self._drawn(monkeypatch, **given)
+        shapes = [f"shape of {fid}" for fid in read or ()]
+        assert asked == ([read] if read else [])
+        assert found[1:] == ((shapes, ("around", shapes)) if read else ([], self.layer.extent.return_value))
 
     def test_metric_crs_kept_in_metres(self, monkeypatch):
         self._rule(monkeypatch, None)
@@ -1106,6 +1190,16 @@ class TestSourceGeometryPreparer:
         )
         assert result['success'] is False
         assert "not available" in result['error_message']
+
+    def test_what_the_result_lacks_goes_to_the_entry_of_the_task(self):
+        """2026-12-28: the engines say it by FilterEngineTask._note_result: SpatiaLite is given it, OGR its task."""
+        note, task, executor = MagicMock(), MagicMock(), MagicMock()
+        self.handler.prepare_spatialite_source_geom(source_layer=MagicMock(), task_parameters={}, note_result_fn=note)
+        self.handler.prepare_ogr_source_geom(source_layer=MagicMock(), task_parameters={}, feedback=task,
+                                             ogr_executor=executor, ogr_executor_available=True)
+        context = self.mock_bs.get_spatialite_source_context_class.return_value
+        assert context.call_args.kwargs["note_result"] is note
+        assert executor.OGRSourceContext.call_args.kwargs["feedback"] is task
 
 
 # ===========================================================================

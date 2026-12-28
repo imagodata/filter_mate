@@ -11,6 +11,8 @@ import os
 import pathlib
 import sys
 import tempfile
+import threading
+import time
 import types
 from types import SimpleNamespace
 
@@ -34,6 +36,12 @@ def _load():
 store = _load()
 # The classes as this copy of the module knows them: another package, other classes than ``core.agent.memory``.
 Memory, UnreadableMemory = store.Memory, store.UnreadableMemory
+
+
+@pytest.fixture(autouse=True)
+def _in_english(monkeypatch):
+    monkeypatch.setattr(sys.modules["qgis.PyQt.QtCore"], "QCoreApplication",
+                        SimpleNamespace(translate=lambda context, text: text), raising=False)
 
 
 def test_no_file_is_an_empty_memory(tmp_path):
@@ -179,6 +187,40 @@ def test_another_qgis_writing_makes_this_one_wait_then_say_so(tmp_path, monkeypa
     os.utime(lock, (old, old))  # a QGIS that died while it wrote
     assert len(store.change_memory([(ADD, SCOPE_USER, "", "", "a")], path).notes) == 1
     assert [entry.name for entry in tmp_path.iterdir()] == ["agent_memory.json"]  # the lock is given back
+
+
+def test_an_old_lock_that_cannot_be_removed_is_not_waited_for_without_end(tmp_path, monkeypatch):
+    """Review of 27/12/2026: with no right to remove it, the wait had no end and no pause, and QGIS froze on « keep
+    this note »."""
+    folder = tmp_path / "FilterMate"
+    folder.mkdir()
+    lock = folder / "agent_memory.json.lock"
+    lock.write_text("", encoding="utf-8")
+    old = lock.stat().st_mtime - store.LOCK_STALE_SECONDS - 5
+    os.utime(lock, (old, old))
+    folder.chmod(0o500)
+    if os.name != "posix" or os.access(folder, os.W_OK):
+        folder.chmod(0o700)
+        pytest.skip("the rights of a folder do not stop this account")
+    monkeypatch.setattr(store, "LOCK_WAIT_SECONDS", 0.2)
+    pauses, refused = [], []
+    real_sleep = time.sleep
+    monkeypatch.setattr(store.time, "sleep", lambda seconds: (pauses.append(seconds), real_sleep(seconds)))
+
+    def keep():
+        try:
+            store.change_memory([(ADD, SCOPE_USER, "", "", "a")], folder / "agent_memory.json")
+        except OSError as exc:
+            refused.append(str(exc))
+    asked = threading.Thread(target=keep, daemon=True)
+    try:
+        asked.start()
+        asked.join(3)
+        assert not asked.is_alive() and pauses
+        assert len(refused) == 1 and str(lock) in refused[0] and "another QGIS is writing" not in refused[0]
+    finally:
+        folder.chmod(0o700)
+        asked.join(3)
 
 
 def test_a_write_keeps_the_link_and_the_permissions_of_the_file(tmp_path):

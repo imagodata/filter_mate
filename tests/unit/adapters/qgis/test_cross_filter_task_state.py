@@ -78,6 +78,7 @@ def world(monkeypatch):
     source_job.apply = lambda layer: None
     source_job.compute = lambda *args, **kwargs: types.SimpleNamespace(isEmpty=lambda: False)
     source_job.elapsed, source_job.details, source_job.message = 0, {}, ''
+    source_job.distance_note = lambda: ''
     return types.SimpleNamespace(project=project, source=source, target=target, source_job=source_job, job=Job(target))
 
 
@@ -159,3 +160,20 @@ def test_point_cloud_source_checks_prepared_state_instead_of_history_before(worl
     task = tasks.CrossFilterTask('test', None, world.source_job, [])
     task.apply_results(True)
     assert applied == [world.source] and not task.error
+
+
+@pytest.mark.parametrize('why, kind, applied, noted', [
+    ('short', Kind.VECTOR, True, [('target', 'computed = 1', 'short')]), ('', Kind.VECTOR, True, []),
+    ('short', Kind.RASTER, True, []), ('short', Kind.VECTOR, False, [])],
+    ids=['short', 'right', 'a raster', 'not applied'])
+def test_a_distance_too_short_is_said_of_the_layers_it_filtered(world, monkeypatch, why, kind, applied, noted):
+    """2026-12-28: the filters of the agent and of a raster source draw their own distance: nothing was said of it."""
+    said = []
+    monkeypatch.setattr(tasks, 'note_result', lambda layer, expression, text: said.append((layer.layer_id, expression, text)))
+    monkeypatch.setattr(Layer, 'subsetString', lambda self: self.subset, raising=False)
+    monkeypatch.setattr(Job, 'kind', kind)
+    world.source_job.distance_note = lambda: why
+    if not applied:
+        world.job.apply = lambda layer: None
+    tasks.CrossFilterTask('test', None, world.source_job, [world.job]).apply_results(True)
+    assert said == noted

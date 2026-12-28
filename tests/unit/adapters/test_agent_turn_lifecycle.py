@@ -317,7 +317,8 @@ def test_back_to_a_step_restores_the_settings_changed_from_it(monkeypatch, check
 def test_a_count_widget_does_not_count_a_web_service(monkeypatch, packages):
     """2026-11-12: featureCount() of a WFS layer can be a request to its server, at each refresh of the widgets."""
     _module(monkeypatch, ".adapters.qgis.source_capability_probe", counts_cheaply=lambda layer: not layer.remote)
-    _module(monkeypatch, ".adapters.qgis.feature_count", exact_feature_count=lambda layer: layer.featureCount())
+    _module(monkeypatch, ".adapters.qgis.feature_count", exact_feature_count=lambda layer: layer.featureCount(),
+            of_result=lambda layer, count: count)
     _module(monkeypatch, ".adapters.qgis.point_cloud_capability", is_point_cloud_layer=lambda layer: False,
             is_raster_layer=lambda layer: False)
     for name in ("qgis.PyQt.QtCore",):
@@ -341,19 +342,21 @@ def test_a_count_widget_keeps_that_postgresql_only_estimates_it(monkeypatch, pac
     spec.loader.exec_module(counts)
     _module(monkeypatch, ".adapters.qgis.source_capability_probe", counts_cheaply=lambda layer: True)
     _module(monkeypatch, ".adapters.qgis.feature_count", exact_feature_count=lambda layer: layer,
-            Estimate=counts.Estimate, EstimatedRatio=counts.EstimatedRatio)
+            Estimate=counts.Estimate, EstimatedRatio=counts.EstimatedRatio,
+            of_result=lambda layer, count: counts.Approximate(count) if count == 45 else count)
     _module(monkeypatch, ".adapters.qgis.point_cloud_capability", is_point_cloud_layer=lambda layer: False,
             is_raster_layer=lambda layer: False)
     monkeypatch.setitem(sys.modules, "qgis.PyQt.QtCore", MagicMock())
     module = _load(monkeypatch, "adapters.agent.agent_widgets", "adapters/agent/agent_widgets.py")
     layers = {"table": counts.Estimate(300_000), "read": 200, "none": counts.Estimate(0), "unknown": None,
-              "empty": 0}
+              "empty": 0, "about": 45}
     monkeypatch.setattr(module, "widget_layer", lambda widget: layers[widget["layer_id"]])
 
     def figure(layer, per=None):
         value = module.stat_value({"layer_id": layer, "aggregate": "per" if per else "count", "per": {"layer_id": per}})
         return value, getattr(value, "estimated", False)
     assert figure("table") == (300_000, True) and figure("read") == (200, False) and figure("unknown") == (None, False)
+    assert figure("about") == (45, True), "its filter is not exactly what was asked (2026-12-28)"
     assert figure("table", "read") == (1500.0, True) and figure("read", "table") == (200 / 300_000, True)
     assert figure("read", "read") == (1.0, False) and type(module.stat_value(
         {"layer_id": "read", "aggregate": "per", "per": {"layer_id": "read"}})) is float
@@ -375,7 +378,8 @@ def test_back_to_a_step_undoes_the_later_steps_and_their_settings_in_one_operati
         effects=(style, ("settings", "", json.dumps({"APP.B": 10}), json.dumps({"APP.B": 20}), 2))))
     calls = []
 
-    def apply_effects(effects, undo, keep=frozenset(), presence=None, edits=None, close=frozenset(), coming=None):
+    def apply_effects(effects, undo, keep=frozenset(), presence=None, edits=None, close=frozenset(), coming=None,
+                      stay=frozenset()):
         calls.append((effects, undo, presence, coming, edits))
         return (["done"] if presence is False and edits is False else []), []
     monkeypatch.setattr(checkpoint_module, "apply_effects", apply_effects)
@@ -444,6 +448,9 @@ def _turn(checkpoint_module, layers, changes, effects, refuse=()):
     filter_state = importlib.import_module("filtermate_core.domain.filter_state")
     holder, service = checkpoint_module._test_holder, checkpoint_module._test_service
     project = holder.project = Project(layers)
+    for layer in layers:
+        if layer.id() in refuse:
+            layer.isEditable = lambda: True  # the one reason for which a turn waits (test_agent_undo_never_stuck.py)
     service.history.push(filter_state.CrossOperation(
         checkpoint_module.HISTORY_KEY,
         tuple((filter_state.LayerSnapshot(layer_id, "vector", subset=before),
@@ -463,7 +470,8 @@ def _turn(checkpoint_module, layers, changes, effects, refuse=()):
                     layer.subset = wanted.subset
         return restored
 
-    def apply_effects(effects, undo, keep=frozenset(), presence=None, edits=None, close=frozenset(), coming=None):
+    def apply_effects(effects, undo, keep=frozenset(), presence=None, edits=None, close=frozenset(), coming=None,
+                      stay=frozenset()):
         calls.append((undo, presence, coming, edits))
         if edits:
             apply_effects.closed.append(close)
@@ -505,12 +513,14 @@ def test_a_refusal_never_takes_back_a_layer_that_came_in_meanwhile(monkeypatch, 
     edited, made = Layer("edited", subset="after"), Layer("made")
     project, _calls, _asked, apply_effects = _turn(
         checkpoint_module, [edited, made], [("edited", "before", "after")], (ADDED, REMOVED), refuse={"edited"})
+    del edited.isEditable
     monkeypatch.setattr(checkpoint_module, "apply_effects", apply_effects)
     service = checkpoint_module._test_service
     restore = service._restore
 
     def restore_while_a_task_ends(pairs, use_before, project=None):
         project.layers["users_output"] = Layer("users_output")
+        edited.isEditable = lambda: True  # the user starts to edit it then: one edited before stops the undo at once
         return restore(pairs, use_before, project=project)
     service._restore = restore_while_a_task_ends
     _names, left = checkpoint_module.TurnCheckpoint().undo()
@@ -546,6 +556,7 @@ def test_a_redo_a_layer_refuses_never_removes_the_layers_the_turn_removed(monkey
     assert set(project.layers) == {"edited", "gone"} and edited.subset == "before"
     del calls[:]
     checkpoint_module._test_service._restore = lambda pairs, use_before, project=None: ["edited"]  # asked, unchanged
+    edited.isEditable = lambda: True
     names, left = checkpoint.redo()
     assert calls == [(False, True, True, None)]  # applied again, the edits go with the rest: nothing to put back
     assert project.layers == {"edited": edited, "gone": back} and left == ["edited"]  # "made" came back, then left
@@ -563,9 +574,11 @@ def test_back_to_a_step_a_layer_refuses_never_removes_the_layers_of_the_later_st
         checkpoint_module.HISTORY_KEY, ((before, filter_state.LayerSnapshot("edited", "vector", subset="after")),),
         steps=(("filter", (before,)), ("add", ())), step_effects=((), (ADDED,)), effects=(ADDED,)))
     service._restore, service.last_skipped = (lambda pairs, use_before, project=None: ["edited"]), []
+    edited.isEditable = lambda: True
     calls = []
 
-    def apply_effects(effects, undo, keep=frozenset(), presence=None, edits=None, close=frozenset(), coming=None):
+    def apply_effects(effects, undo, keep=frozenset(), presence=None, edits=None, close=frozenset(), coming=None,
+                      stay=frozenset()):
         calls.append((undo, presence, coming, edits))
         if presence and coming is not True:
             project.removeMapLayer("made")

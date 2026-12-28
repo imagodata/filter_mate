@@ -9,6 +9,7 @@ import sys
 import time
 import uuid
 from dataclasses import replace
+from functools import partial
 
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
 from qgis.PyQt.QtWidgets import QDialog
@@ -174,8 +175,9 @@ class AgentSpeechController(QObject):
                 bearer = token()  # the session may be renewed first, in an event loop
                 if self._closed or generation != self._generation:  # cancelled meanwhile
                     return
-                request = cloud_transcription_request(origin, wav, bearer, self._settings.language, opens=self._opens)
-                describe = cloud_refusal
+                build = partial(cloud_transcription_request, origin, wav, language=self._settings.language,
+                                opens=self._opens)
+                request, describe, renewed = build(bearer), cloud_refusal, lambda: build(token(bearer))
             else:
                 request = transcription_request(self._settings, wav)
             if self._request_factory is None:
@@ -184,7 +186,7 @@ class AgentSpeechController(QObject):
             else:
                 factory = self._request_factory
             done = lambda text, error: self._done(generation, text, error)  # noqa: E731
-            self._request = (factory(request, done, self, describe=describe) if describe is not None
+            self._request = (factory(request, done, self, describe=describe, renewed=renewed) if describe is not None
                              else factory(request, done, self))
         except (ValueError, RuntimeError, ImportError) as exc:
             capture.cancel()
@@ -247,8 +249,11 @@ def cloud_refusal(error):
     if code in ('invalid_audio', 'invalid_language'):
         return _tr('FilterMate Cloud could not read this recording. Dictate it again, or check the language in the '
                    'Microphone settings.')
-    from ...adapters.agent.settings import account_state, load_settings, sales_are_closed
+    from ...adapters.agent.settings import (
+        account_first_payment, account_state, load_settings, offers_are_full, sales_are_closed,
+    )
     from .agent_error_texts import error_words
     values = load_settings()
-    words = error_words(error, sales_closed=sales_are_closed(values.target), subscription=account_state(values))
+    words = error_words(error, sales_closed=sales_are_closed(values.target), subscription=account_state(values),
+                        offers_full=offers_are_full(values.target), first_payment=account_first_payment(values))
     return ' '.join(part for part in (words.title, words.advice) if part)

@@ -79,7 +79,8 @@ _IN_LIST_RE = re.compile(r"\bIN\s*\((?!\s*SELECT\b)", re.IGNORECASE)
 # The shape of a key list subset (same as filter_orchestrator._KEY_LIST_SUBSET_RE, any
 # parenthesis depth in front: a combined one starts with "(("): its key decides.
 _KEY_LIST_START_RE = re.compile(
-    r"""^\s*(?:NOT\s*\(\s*)?(?:\(\s*)*(["']?)(?P<name>\$?[A-Za-z_]\w*)\1\s+IN\s*\(""", re.IGNORECASE)
+    r"""^\s*(?:NOT\s*\(\s*)?(?:\(\s*)*(["']?)(?P<name>\$?[A-Za-z_]\w*)\1(?:\s+COLLATE\s+BINARY)?\s+IN\s*\(""",
+    re.IGNORECASE)
 
 
 def listed_key_count(subset: Optional[str]) -> int:
@@ -209,11 +210,19 @@ try:
 except ImportError:
     from filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, SQL, format_key_literal, is_null_value, is_pk_numeric
 
+# A key field in double quotes, those of its name doubled (2026-12-27).
+try:
+    from ....filtermate_core.domain.cross_filter import quote_identifier
+except ImportError:
+    from filtermate_core.domain.cross_filter import quote_identifier
+
 # 2026-10-17: the stable key shared with the layer registration (never "the first integer field").
 try:
-    from ....filtermate_core.domain.stable_key import FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key, is_feature_id_key
+    from ....filtermate_core.domain.stable_key import (
+        FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key, is_feature_id_key, names_feature_id)
 except ImportError:
-    from filtermate_core.domain.stable_key import FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key, is_feature_id_key
+    from filtermate_core.domain.stable_key import (
+        FEATURE_ID, FEATURE_ID_KEY, NONE, KeyChoice, choose_key, is_feature_id_key, names_feature_id)
 
 # 2026-11-12: the filter of a target without one (NOT (new) under AND NOT), and with one
 try:
@@ -248,6 +257,15 @@ def stable_key(layer):
             return KeyChoice(FEATURE_ID_KEY, FEATURE_ID)
         return choice
     return stable_key_for_layer(layer)
+
+
+def feature_ids_refusal(layer) -> str:
+    """adapters.qgis.source_capability_probe.feature_ids_refusal: why a file cannot list its feature ids, else ''."""
+    try:
+        from ...qgis.source_capability_probe import feature_ids_refusal as refusal
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        return ''
+    return refusal(layer)
 
 
 def source_capability(layer):
@@ -303,10 +321,10 @@ except ImportError:
 
 try:
     from ....filtermate_core.domain.filter_options import BBOX, PREDICATES, box_expression, reads_rectangles_by_box
-    from ....filtermate_core.domain.layer_facts import provider_key_of
+    from ....filtermate_core.domain.layer_facts import id_of, provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_options import BBOX, PREDICATES, box_expression, reads_rectangles_by_box
-    from filtermate_core.domain.layer_facts import provider_key_of
+    from filtermate_core.domain.layer_facts import id_of, provider_key_of
 
 # BBOX as apply_filter() names the predicates (lower case, no "st_"): the box of the target meets
 # the box of ONE source element, after its buffer.
@@ -431,6 +449,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
         self._logger = logger
         self.source_geom = None
         self._temp_layers_keep_alive = []
+        self._key_beside_geometry = None  # the key read with the geometries of the target (_target_request)
         self._source_layer_keep_alive = []
         self._feedback = None
         self.last_error = None
@@ -642,6 +661,11 @@ class OGRExpressionBuilder(GeometricFilterPort):
             self.log_info(f"  - Source: {source_layer.name()} ({source_layer.featureCount()} features)")
 
             target = self._unfiltered_target(layer, old_subset, combine_operator)
+            through_old = target is layer
+            if through_old and provider_key_of(layer) == 'memory':
+                from ..source_refusal import own_reading
+                target = own_reading(layer)
+            self._key_beside_geometry = self._get_primary_key(layer) if self._renumbers_ids(layer) else None
             # BBOX: by the rectangle of each source element, never against their union.
             box_ids = None
             if BOX_NAME in names:
@@ -704,7 +728,6 @@ class OGRExpressionBuilder(GeometricFilterPort):
                 return False
 
             # 2026-11-12: the keys of a previous step kept by the combination count too
-            through_old = target is layer
             listed = self._listed_keys(layer, old_subset, combine_operator, len(selected_ids), through_old, complement)
             if listed > PLAIN_KEY_LIST_WARNING and self._rescans_key_lists(layer):
                 if listed > PLAIN_KEY_LIST_MAX:
@@ -789,7 +812,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
         FIX v4.5.3: for OGR layers with a real PK attribute field, use actual
         field values instead of QGIS internal FIDs (the pseudo 'fid' column
         is unreliable in setSubsetString for many OGR drivers).
-        None (``last_error`` set) when a web service gives no key value.
+        None (``last_error`` set) when the key of a feature cannot be read.
         """
         if not selected_ids:
             return "1 = 0"
@@ -798,7 +821,9 @@ class OGRExpressionBuilder(GeometricFilterPort):
         if not use_pk_values:
             # No real PK field: use QGIS internal FIDs with pseudo 'fid' column
             return self._build_fid_filter(layer, selected_ids)
-        if self._pk_is_feature_id(layer, pk_field):
+        if self._key_beside_geometry is not None:
+            pk_values = [value for value in selected_ids if not is_null_value(value)]
+        elif self._pk_is_feature_id(layer, pk_field):
             # PERF 2026-10-17: on a GeoPackage the QGIS feature ids ARE the
             # FID column values (checked on BD TOPO 31: 98,687 / 98,687);
             # fetching them again by id took 4 s (9 s on 1.15 M rows).
@@ -808,16 +833,21 @@ class OGRExpressionBuilder(GeometricFilterPort):
             # from ``target`` (the unfiltered reading of the layer), so are the
             # values: a PostgreSQL feature id is only valid in its own layer.
             pk_values = self._fetch_pk_values(target, selected_ids, pk_field)
-        if not pk_values:
-            if source_capability(layer).is_remote_service:
-                # 2026-10-17: QGIS feature ids mean nothing to a web service
-                self.last_error = translate(
-                    "OGRExpressionBuilder",
-                    "{0}: the key values of the selected features could not be read from the web service."
-                ).format(layer.name())
-                return None
-            self.log_warning("  - Could not retrieve PK values, falling back to FID-based filter")
-            return self._build_fid_filter(layer, selected_ids)
+        if not pk_values and source_capability(layer).is_remote_service:
+            # 2026-10-17: QGIS feature ids mean nothing to a web service
+            self.last_error = translate(
+                "OGRExpressionBuilder",
+                "{0}: the key values of the selected features could not be read from the web service."
+            ).format(layer.name())
+            return None
+        if len(pk_values) != len(selected_ids):
+            # 2026-12-28: without any, the ids of QGIS were written as if they were values of the key; with some
+            # missing, their features were left out without a word
+            self.last_error = translate(
+                "OGRExpressionBuilder",
+                "{0}: the key of some features to list could not be read. The layer is left as it was."
+            ).format(layer.name())
+            return None
         self.log_info(f"  - Retrieved {len(pk_values)} actual PK values")
         return self._build_fid_filter_with_values(layer, pk_values, pk_field)
 
@@ -845,16 +875,18 @@ class OGRExpressionBuilder(GeometricFilterPort):
 
         A user filter such as ``"code" IN (4,000 values)`` is no key list of a
         previous spatial step: its values are not counted in the key bounds.
+        2026-12-28: nor is ``"fid" IN (1, 2)`` on a layer that has a field "fid"
+        and another key.
         """
         match = _KEY_LIST_START_RE.match(subset or '')
         if not match:
             return False
-        keys = {'fid', FEATURE_ID_KEY.lower()}
+        name = match.group('name')
         try:
-            keys.add(str(self._get_primary_key(layer)).lower())
-        except Exception:  # nosec B110 - no key found: fid / $id only
-            pass
-        return match.group('name').lower() in keys
+            fields = [field.name() for field in layer.fields()]
+        except (RuntimeError, AttributeError, TypeError):
+            fields = []
+        return name.lower() == self._get_primary_key(layer).lower() or names_feature_id(name, bool(match.group(1)), fields)
 
     def _drops_old_subset(self, layer, old_subset, combine_operator, through_old: bool, complement: bool) -> bool:
         """Under AND with the target read through the old subset, the new keys alone ARE the intersection.
@@ -886,6 +918,10 @@ class OGRExpressionBuilder(GeometricFilterPort):
         """The subset written: the new keys alone (see _drops_old_subset), else _combine_with_old_subset."""
         if self._drops_old_subset(layer, old_subset, combine_operator, through_old, complement):
             return key_filter
+        if old_subset and key_filter == "1 = 0" and (combine_operator or '').strip().upper() == 'AND NOT':
+            # 2026-12-27: nothing it shows to take out. The same selection taken out again finds nothing (read through
+            # the old subset), and wrote one more operand each time.
+            return old_subset
         return self._combine_with_old_subset(old_subset, combine_operator, key_filter)
 
     def _unfiltered_target(self, layer, old_subset=None, combine_operator=None):
@@ -901,9 +937,11 @@ class OGRExpressionBuilder(GeometricFilterPort):
         current = layer.subsetString()
         if not current:
             return layer
-        # 2026-11-12: a previous spatial filter too, now combined under AND
-        if old_subset and combine_operator == 'AND' and current == old_subset:
-            return layer  # (old) AND (keys): reading through old gives the same keys, faster
+        # 2026-11-12: a previous spatial filter too, now combined under AND. 2026-12-27: under AND NOT as well, where
+        # the keys of the whole layer were counted in PLAIN_KEY_LIST_MAX: a Shapefile was refused for features its
+        # filter already hides.
+        if old_subset and combine_operator in ('AND', 'AND NOT') and current == old_subset:
+            return layer  # (old) AND (keys), (old) AND NOT (keys): the keys old hides change nothing, and it is faster
         try:
             from qgis.core import QgsProviderRegistry, QgsVectorLayer
             provider = provider_key_of(layer)
@@ -937,6 +975,12 @@ class OGRExpressionBuilder(GeometricFilterPort):
             f"  ⚠️ {layer.name()} ({provider_key_of(layer)}) cannot be read without its current filter: "
             "the new filter is computed inside it"
         )
+        note_result = getattr((self.task_params or {}).get('_parent_task'), '_note_result', None)
+        if note_result is not None:
+            note_result(translate(
+                "OGRExpressionBuilder",
+                "Only the features the previous filter showed were searched: this layer cannot be read without it."
+            ), [id_of(layer)])  # 2026-12-28
         return layer
 
     @staticmethod
@@ -965,13 +1009,18 @@ class OGRExpressionBuilder(GeometricFilterPort):
           field named like a unique key): its feature ids mean nothing to the
           server, a list of them would be a wrong result;
         - more than ``key_list_limit`` keys for a web service: the list goes
-          into every request (OGC Filter, CQL2 text, ``where=``).
+          into every request (OGC Filter, CQL2 text, ``where=``);
+        - a file without a key where nothing reads the feature id (2026-12-27,
+          feature_ids_refusal): other features were kept, or none.
         """
         try:
             capability = source_capability(layer)
         except Exception:  # nosec B110 - no classification: no refusal
             return None
         if capability.lists_feature_ids and not capability.is_remote_service:
+            refusal = feature_ids_refusal(layer) if key_count is None else ''
+            if refusal and self._is_feature_id_key(layer, self._get_primary_key(layer)):
+                return refusal
             return None
         if layer.subsetString():
             kept = translate("OGRExpressionBuilder", "keeps its previous filter")
@@ -1055,10 +1104,10 @@ class OGRExpressionBuilder(GeometricFilterPort):
         Build FID-based filter expression for OGR layers (v4.0.7).
 
         Improved to handle various primary key types:
-        - Numeric IDs: fid IN (1, 2, 3)
+        - Numeric IDs: FID IN (1, 2, 3)
         - UUIDs: uuid IN ('abc-123', 'def-456')
         - GeoPackage: "fid" IN (1, 2, 3)
-        - Shapefiles: fid IN (1, 2, 3)
+        - Shapefiles: FID IN (1, 2, 3)
 
         Args:
             layer: QGIS vector layer
@@ -1088,8 +1137,10 @@ class OGRExpressionBuilder(GeometricFilterPort):
 
         # 2026-10-17: memory / delimited text subsets are QGIS expressions: the
         # feature id is $id there ('fid' is no field of theirs). Elsewhere the
-        # pseudo key '$id' is OGR's FID column, written fid. The FID of a
-        # Shapefile / CSV is its row number: renumbered when the file is edited.
+        # pseudo key '$id' is OGR's FID column. The FID of a Shapefile / CSV is
+        # its row number: renumbered when the file is edited. 2026-12-27: OGR SQL
+        # reads it in capitals only where the file has a field "fid": fid IN (3)
+        # kept the features whose field says 3 (feature_ids_refusal).
         try:
             provider = provider_key_of(layer)
         except Exception:
@@ -1100,26 +1151,23 @@ class OGRExpressionBuilder(GeometricFilterPort):
             pk_field = 'fid'
         pk_field_lower = pk_field.lower()
 
-        # Shapefile special case: QGIS 3.x requires lowercase 'fid' for setSubsetString
         if 'shapefile' in storage_type or 'esri' in storage_type:
-            self.log_info("  - Shapefile detected: using lowercase 'fid' for QGIS subset")
-            return f'fid IN ({fid_list})'
+            return f'FID IN ({fid_list})'
 
         # GeoPackage and SQLite-based formats: use quoted field name
         if 'geopackage' in storage_type or 'gpkg' in storage_type or 'sqlite' in storage_type:
             self.log_info(f"  - GeoPackage/SQLite detected: using quoted '{pk_field}'")
             if len(fids) > KEY_LIST_JSON_THRESHOLD:
-                return self._json_key_clause(f'"{pk_field}"', fids, is_numeric_pk)
-            return f'"{pk_field}" IN ({fid_list})'
+                return self._json_key_clause(quote_identifier(pk_field), fids, is_numeric_pk)
+            return f'{quote_identifier(pk_field)} IN ({fid_list})'
 
         # For other OGR formats with detected primary key
         if pk_field and pk_field_lower not in ['fid']:
             self.log_info(f"  - Using detected primary key: {pk_field}")
-            return self._in_list(layer, f'"{pk_field}"', literals)
+            return self._in_list(layer, quote_identifier(pk_field), literals)
 
-        # Default: try lowercase fid (more compatible with QGIS setSubsetString)
-        self.log_info(f"  - Unknown format ({storage_type}): using lowercase 'fid' syntax")
-        return f'fid IN ({fid_list})'
+        self.log_info(f"  - {storage_type}: using the feature id, FID")
+        return f'FID IN ({fid_list})'
 
     def _build_fid_filter_with_values(self, layer, pk_values: list, pk_field: str) -> str:
         """
@@ -1153,10 +1201,10 @@ class OGRExpressionBuilder(GeometricFilterPort):
         self.log_debug(f"    Sample: {value_list[:100]}...")
 
         if len(pk_values) > KEY_LIST_JSON_THRESHOLD and self._is_sqlite_storage(layer):
-            return self._json_key_clause(f'"{pk_field}"', pk_values, is_numeric_pk)
+            return self._json_key_clause(quote_identifier(pk_field), pk_values, is_numeric_pk)
 
         # Always use quoted field name for PostgreSQL (Oracle: lists of at most 1000)
-        return self._in_list(layer, f'"{pk_field}"', literals)
+        return self._in_list(layer, quote_identifier(pk_field), literals)
 
     @staticmethod
     def _pk_is_feature_id(layer, pk_field: str) -> bool:
@@ -1180,6 +1228,25 @@ class OGRExpressionBuilder(GeometricFilterPort):
         clause = json_key_clause(field_sql, values, numeric)
         self.log_info(f"  - {len(values):,} keys: one JSON literal ({len(clause):,} chars) instead of an IN list")
         return clause
+
+    @staticmethod
+    def _renumbers_ids(layer) -> bool:
+        """adapters.qgis.source_capability_probe.renumbers_ids: a feature id may be that of another feature."""
+        try:
+            from ...qgis.source_capability_probe import renumbers_ids
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            return provider_key_of(layer) == 'ogr' and is_sqlite_storage(layer) and not layer.primaryKeyAttributes()
+        return renumbers_ids(layer)
+
+    def _target_request(self, layer):
+        """(request of the geometries of ``layer``, what a feature read is listed by): its id, or its key where the
+        ids change with the request (_renumbers_ids), read then with the geometry."""
+        from qgis.core import QgsFeatureRequest
+
+        key = self._key_beside_geometry
+        if key is None:
+            return QgsFeatureRequest().setNoAttributes(), lambda feature: feature.id()
+        return QgsFeatureRequest().setSubsetOfAttributes([key], layer.fields()), lambda feature: feature[key]
 
     @staticmethod
     def _fetch_pk_values(layer, selected_ids, pk_field) -> list:
@@ -1352,7 +1419,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
         met a source box was never read; there the bounds of the features are compared (:meth:`_bounds_filter`),
         which reads the whole file (1.5 s for 400,000 features of a GeoPackage, QGIS 3.44).
         """
-        from qgis.core import QgsFeatureRequest, QgsRectangle, QgsSpatialIndex
+        from qgis.core import QgsRectangle, QgsSpatialIndex
 
         boxes = self._source_boxes(source_layer, buffer_value, buffer_expression)
         if boxes is None:
@@ -1364,7 +1431,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
         for number, box in enumerate(boxes):
             index.addFeature(number, box)
             window.combineExtentWith(box)
-        request = QgsFeatureRequest().setNoAttributes()
+        request, listed_by = self._target_request(layer)
         request.setDestinationCrs(source_layer.crs(), self._transform_context())
         if reads_rectangles_by_box(provider_key_of(layer)):
             request.setFilterRect(window)
@@ -1386,7 +1453,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
                     continue
             box = geometry.boundingBox()
             if any(boxes[number].intersects(box) for number in index.intersects(box)):
-                selected.append(feature.id())
+                selected.append(listed_by(feature))
         return selected
 
     @staticmethod
@@ -1440,7 +1507,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
         network: Crosses 0.94 s, Intersects 0.43 s in QGIS 4.2.3.
         Returns None (last_error set) when cancelled.
         """
-        from qgis.core import QgsFeatureRequest, QgsGeometry
+        from qgis.core import QgsGeometry
 
         names = {str(name).lower().replace('st_', '') for name in predicates}
         if union.isEmpty():
@@ -1449,7 +1516,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
                 return []
         engine = QgsGeometry.createGeometryEngine(union.constGet())
         engine.prepareGeometry()
-        request = QgsFeatureRequest().setNoAttributes()
+        request, listed_by = self._target_request(layer)
         request.setDestinationCrs(union_crs, self._transform_context())
         if 'disjoint' not in names:  # every predicate but Disjoint needs a shared point
             request.setFilterRect(union.boundingBox())
@@ -1479,10 +1546,10 @@ class OGRExpressionBuilder(GeometricFilterPort):
             geometry = target_geometry.constGet()
             if not engine.intersects(geometry):
                 if 'disjoint' in names:
-                    selected.append(feature.id())
+                    selected.append(listed_by(feature))
                 continue
             if 'intersects' in names or any(name in tests and tests[name](geometry) for name in names):
-                selected.append(feature.id())
+                selected.append(listed_by(feature))
         return selected
 
     def _processing_settings(self):
@@ -1556,7 +1623,8 @@ class OGRExpressionBuilder(GeometricFilterPort):
             return 'intersects' in names or any(name in tests and tests[name](geometry) for name in names)
 
         selected = []
-        for position, feature in enumerate(target.getFeatures(QgsFeatureRequest().setNoAttributes())):
+        request, listed_by = self._target_request(target)
+        for position, feature in enumerate(target.getFeatures(request)):
             if position % 1000 == 0 and self._feedback is not None and self._feedback.isCanceled():
                 self.last_error = "OGR selection cancelled"
                 return None
@@ -1568,10 +1636,10 @@ class OGRExpressionBuilder(GeometricFilterPort):
                        if fid in engines and engines[fid].intersects(geometry)]
             if not meeting:
                 if 'disjoint' in names:
-                    selected.append(feature.id())
+                    selected.append(listed_by(feature))
                 continue
             if any(related(engine, geometry) for engine in meeting):
-                selected.append(feature.id())
+                selected.append(listed_by(feature))
         return selected
 
     def _apply_buffer_to_layer(

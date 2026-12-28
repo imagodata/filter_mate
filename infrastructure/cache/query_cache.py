@@ -37,13 +37,17 @@ Usage:
     cache.put_complexity(expression_hash, complexity_score)
 """
 
-import hashlib
 import time
 from typing import Optional, Dict, Any, Tuple, List
 from collections import OrderedDict
 from dataclasses import dataclass, field
 
 from ..logging import get_logger
+
+try:
+    from ...filtermate_core.digest import md5
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.digest import md5
 
 logger = get_logger(__name__)
 
@@ -225,7 +229,7 @@ class QueryExpressionCache:
             # Unknown type - use string representation
             hash_input = f"unknown:{str(source_geometry)[:500]}"
 
-        return hashlib.md5(hash_input.encode('utf-8'), usedforsecurity=False).hexdigest()[:16]  # nosec B324
+        return md5(hash_input.encode('utf-8')).hexdigest()[:16]
 
     def get(self, key: Tuple) -> Optional[str]:
         """

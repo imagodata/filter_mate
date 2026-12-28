@@ -126,6 +126,17 @@ def test_the_filter_is_validated_over_the_area_with_its_cut(server):
     assert answered.asked == [f"({FILTER}) AND {cut}"]
 
 
+def test_the_filter_a_layer_had_is_ended_before_its_cut(server, monkeypatch):
+    """2026-12-28: the comment that ends it took the closing parenthesis, and the cut with it."""
+    monkeypatch.setitem(sys.modules, f"{_PKG}.adapters.qgis.work_area_cut", SimpleNamespace(remember_cut=lambda *args: None))
+    answered = server(["ok"])
+    layer = SimpleNamespace(subsetString=lambda: f"{FILTER} -- one hectare", name=lambda: "parcels", id=lambda: "wfs_1")
+    rect = SimpleNamespace(xMinimum=lambda: 0, yMinimum=lambda: 0, xMaximum=lambda: 100, yMaximum=lambda: 50)
+    assert project_control._cut_layer_to_rect(layer, rect) is True
+    [asked] = answered.asked
+    assert asked.startswith(f"({FILTER} -- one hectare\n) AND intersects_bbox(")
+
+
 def test_without_a_zone_the_filter_is_asked_as_it_was(server):
     answered = server(["ok"])
     project_control._filter_service_layer(_layer(), FILTER)

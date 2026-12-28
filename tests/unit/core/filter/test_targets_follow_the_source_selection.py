@@ -402,6 +402,43 @@ def test_an_unreadable_selection_is_refused_as_such(facade_module, monkeypatch, 
         _checked(monkeypatch, task, kept=[4])
 
 
+class _Deleted:
+    """A QgsFeature whose C++ object is gone, as PyQt answers."""
+
+    def id(self):
+        raise RuntimeError("wrapped C/C++ object of type QgsFeature has been deleted")
+
+    attribute = id
+
+
+@pytest.mark.parametrize("features, refused", [([_Deleted()], True), ([_Deleted(), 7], False)])
+def test_features_sent_that_cannot_be_read_are_refused(monkeypatch, refusal, features, refused):
+    """2026-12-28: their list was empty: the targets of PostgreSQL were filtered by the whole source."""
+    task = _task("", "AND")
+    task.task_parameters["task"].update(expression='"id" IN (4)', features=features)
+    if refused:
+        with pytest.raises(refusal, match="cannot be evaluated: nothing was filtered"):
+            _checked(monkeypatch, task, kept=[4], subset="")
+    else:
+        assert _checked(monkeypatch, task, kept=[4], subset="") == []
+
+
+def test_the_features_left_out_of_the_list_are_said(monkeypatch, refusal):
+    """2026-12-28: as for the targets of the files and of SpatiaLite (unread_features_warning)."""
+    said = []
+    layer, _requests = _source_layer(kept=[])
+    layer.name.return_value = "communes"
+    parameters = {"task": {"features": []}, "param_source_table": "src", "primary_key_name": "id",
+                  "_parent_task": MagicMock(_note_result=lambda why, warn: said.append(why) if warn else None)}
+    builder = ExpressionBuilder(task_parameters=parameters, source_layer=layer, current_predicates={})
+    monkeypatch.setattr(builder, "_detect_primary_key_field", lambda: 'a"b')
+    monkeypatch.setattr(builder, "_format_pk_values_for_sql", lambda fids, field: ", ".join(map(str, fids)))
+    features = [{'a"b': 4}, {'a"b': 9}]
+    assert builder._generate_fid_filter(features, "ogr") == '"src"."a""b" IN (4, 9)' and said == []
+    assert builder._generate_fid_filter(features + [_Deleted()], "ogr") == '"src"."a""b" IN (4, 9)'
+    assert len(said) == 1 and said[0].startswith("communes: 1 ") and "could not be read" in said[0]
+
+
 def test_a_selection_failing_to_evaluate_is_refused_as_unreadable(facade_module, monkeypatch, refusal):
     task = _task(EXISTS_OLD, "AND")
     task.task_parameters["task"]["expression"] = '"pop" > 3'

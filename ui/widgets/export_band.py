@@ -38,6 +38,7 @@ class ExportBand(QFrame):
         self._dock = dock
         self._watched: Dict[str, Any] = {}
         self._followed = False
+        self._why: List[str] = []  # the numbers said « ≈ » are not exact: under the mouse
         self.empty = False  # « No layer to export »: Export does not call for a click (ui/layout/main_action.py)
         self.setObjectName("frame_export_band")
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -82,12 +83,14 @@ class ExportBand(QFrame):
             return
         if said != self.label.full_text():
             self.label.set_full_text(said)
+        self.label.setToolTip("\n".join([said, *self._why]))
         if self.empty != (not layers):
             self.empty = not layers
             self.emptied.emit(self.empty)
 
     def _layers(self) -> List[Tuple[str, Any]]:
         from qgis.core import QgsProject, QgsVectorLayer
+        from ...adapters.qgis.result_notes import result_note
 
         combo = getattr(self._dock, LAYERS, None)
         if combo is None:
@@ -98,7 +101,9 @@ class ExportBand(QFrame):
         for layer in layers:
             self._watch(layer)
         native = getattr(self._dock, "_fm_native", None)
-        shown = native.shown.of([layer for layer in layers if isinstance(layer, QgsVectorLayer)]) if native else {}
+        vectors = [layer for layer in layers if isinstance(layer, QgsVectorLayer)] if native else []
+        shown = native.shown.of(vectors) if native else {}
+        self._why = [why for why in dict.fromkeys(map(result_note, vectors)) if why]
         return [(layer.name(), shown.get(layer.id())) for layer in layers]
 
     def _watch(self, layer: Any) -> None:
@@ -108,9 +113,10 @@ class ExportBand(QFrame):
             self._watched[layer.id()] = True
             signal.connect(self.read)
 
-    def forget_layers(self) -> None:
-        """A layer opened again with the same id is another object."""
+    def forget_layers(self, layer_ids: Any = None) -> None:
+        """A layer opened again with the same id is another object. ``layer_ids``: those that leave the project,
+        still in it when QGIS says so."""
         from qgis.core import QgsProject
         self._watched = {layer_id: True for layer_id in self._watched
-                         if QgsProject.instance().mapLayer(layer_id) is not None}
+                         if layer_id not in (layer_ids or ()) and QgsProject.instance().mapLayer(layer_id) is not None}
         self.read()

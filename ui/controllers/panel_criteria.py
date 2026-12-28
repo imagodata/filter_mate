@@ -6,6 +6,7 @@ import json
 import logging
 import math
 import time
+from types import SimpleNamespace
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from ...core.agent.widgets import CHART
@@ -139,6 +140,8 @@ class PanelCriteria:
         self._panels = panels
         # (layer, source): (the filter it had when counted, its features without one)
         self._wholes: Dict[Tuple[str, str], Tuple[str, Optional[int]]] = {}
+        self._files: Dict[tuple, Any] = {}  # {a long file as it is: its ``total``, and what counts it} (``_count_beside``)
+        self._counts: Dict[Tuple[str, str], Any] = {}  # {(layer, source): what counts it in a task} (``_counting``)
         # {(layer, source): its last reading, when it was late or gave no number}
         self._unread: Dict[Tuple[str, str], _Late] = {}
         self._in_memory: Dict[Tuple[str, str], _InMemory] = {}  # {(layer, source): what it keeps} (``_memory_count``)
@@ -357,6 +360,7 @@ class PanelCriteria:
         if generation != self._generation:
             self._generation = generation
             self._wholes.clear()
+            self.forget_files()
             self._unread.clear()
             self._in_memory.clear()
             self._due.clear()
@@ -513,6 +517,7 @@ class PanelCriteria:
 
     def _counted(self, layers: Any, how: str, least: int = 0, guess: bool = True) -> List[Counted]:
         """``guess``: what ``_shows`` says of a layer not read in time."""
+        from ...adapters.qgis.result_notes import result_note
         said: Dict[str, Counted] = {}
         for layer in layers:
             try:
@@ -524,6 +529,7 @@ class PanelCriteria:
                 count, about = -1, False
                 if layer is not None and layer.isValid() and hasattr(layer, how):  # not a cloud: it has no features
                     count, about = self._shows(layer, guess) if how == "featureCount" else (getattr(layer, how)(), False)
+                    about = about or how == "featureCount" and bool(result_note(layer))
                 if count >= least:  # a provider that does not know says -1
                     total = self._of(layer, how, count)
                     said[layer.id()] = Counted(layer.id(), layer.name(), _number(count, about),
@@ -556,7 +562,9 @@ class PanelCriteria:
         this: it is kept ``SHOWN_LIFE`` seconds for its filter, but while it is edited (its edits change what it shows);
         a GeoPackage has the cache of its file, but one of ``/vsimem/`` (``_memory_count``). A file written all the time
         had it read at each turn, up to ``SHOWN_BUDGET`` of each half second: the number is kept ``LATE_SHARE`` times what
-        reading it took (9 seconds at most, none that is seen for a quick one)."""
+        reading it took (9 seconds at most, none that is seen for a quick one). A long table of a GeoPackage is counted in
+        a task (``_counting``), no number until then, but for the map of the relations, which does not ask twice."""
+        from ...adapters.modules.long_reads import MOST_AT_ONCE
         from ...adapters.qgis import feature_count
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         if not counts_cheaply(layer):
@@ -577,8 +585,14 @@ class PanelCriteria:
                 return known[2], False
             state = feature_count.file_state(layer) if geopackage else None
             if not self._left(key, held, layer, state, edited, geopackage):
+                budget = SHOWN_BUDGET
+                if guess and state is not None and not edited and layer.featureCount() > MOST_AT_ONCE \
+                        and feature_count.counted_before(layer) is None:
+                    if self._counting(layer, key, held, state):
+                        return -1, False
+                    budget = 0  # the task had no number in time either
                 start = _now()
-                count = feature_count.exact_feature_count(layer, SHOWN_BUDGET)
+                count = feature_count.exact_feature_count(layer, budget)
                 took = self._timed(key, start)
                 if isinstance(count, int) and not isinstance(count, bool):
                     late = took > SHOWN_BUDGET  # a filter that keeps nothing reads the whole table
@@ -605,6 +619,32 @@ class PanelCriteria:
         if about and count == 0:  # reltuples 0: a table never analysed (PostgreSQL 13 and before), not an empty one
             return -1, False  # the planner never guesses 0 rows
         return count, about
+
+    def _counting(self, layer: Any, key: Tuple[str, str], held: str, state: Any) -> bool:
+        """Whether a task counts what a long GeoPackage keeps under ``held``, its file being in ``state``; False once, for
+        the look that follows its end. That of a panel that reads the layer counts it first (``long_reads.read_in``).
+
+        2026-12-28: on this thread, each feature read let the task of a panel go first: 0.66 s for a budget of 0.3 (QGIS
+        4.4 with GDAL 3.10, which reads them one by one)."""
+        from qgis.PyQt.QtCore import QCoreApplication
+        from ...adapters.modules.long_reads import apart
+        from ...adapters.qgis.async_query import submit_query
+        from ...adapters.qgis.feature_count import COUNT_BUDGET, count_in_file
+        if self._panels._facets.reads.is_reading(layer):
+            return True
+        counted = self._counts.get(key)
+        if counted is not None and counted.of == (held, state):
+            if counted.over:
+                del self._counts[key]
+                return False
+            if counted._slot.task is not None:  # else given up: the data of the layer changed
+                return True
+        counted, alone = SimpleNamespace(of=(held, state), over=False), apart(layer)
+        submit_query(counted, "_slot", layer, QCoreApplication.translate("FilterMateDockWidget", "Loading values…"),
+                     lambda _task: count_in_file(alone, COUNT_BUDGET), lambda _count: setattr(counted, "over", True),
+                     quiet=True)
+        self._counts[key] = counted
+        return True
 
     def _left(self, key: Tuple[str, str], held: str, layer: Any, state: Any, edited: bool, geopackage: bool) -> bool:
         """Whether what a layer shows under ``held`` is left as its last reading said, late or without a number.
@@ -793,6 +833,7 @@ class PanelCriteria:
         (``_copied``). The ``reltuples`` noted of a table opened with estimated metadata is kept when a filter shows more
         (statistics older than its rows): none for that filter, and still said for those that show fewer, until it holds
         none again; its edits do not change it either, saved or not."""
+        from ...adapters.modules.long_reads import long_file
         from ...adapters.qgis.feature_count import estimated_count
         key = self._key(layer)
         if not held:
@@ -806,6 +847,9 @@ class PanelCriteria:
             return known[1]
         if known is not None and not known[0] and estimated_count(layer):
             return None
+        file = long_file(layer)
+        if file is not None:
+            return self._count_beside(layer, file)
         self._wholes[key] = (held, self._total(layer, known if known is not None and known[0] == held else None))
         return self._wholes[key][1]
 
@@ -820,6 +864,27 @@ class PanelCriteria:
             count = feature_count.count_table(table, feature_count.may_try())
             return None if count is None else int(count)
         return self._copied(layer) if asked is None else asked[1]
+
+    def _count_beside(self, layer: Any, file: tuple) -> Optional[int]:
+        """``_copied`` in a task, once for a ``file`` as it is (``long_file``), whatever filters its layer meanwhile: no
+        number until it is there, nor when it gives none, then the one a later turn says."""
+        if file not in self._files:
+            from qgis.PyQt.QtCore import QCoreApplication
+            from ...adapters.modules.long_reads import apart
+            from ...adapters.qgis.async_query import submit_query
+            counted, alone = SimpleNamespace(total=None), apart(layer)
+            submit_query(counted, "_slot", layer, QCoreApplication.translate("FilterMateDockWidget", "Loading values…"),
+                         lambda _task: self._copied(alone), lambda total: setattr(counted, "total", total),
+                         dependencies=())
+            self._files[file] = counted
+        return self._files[file].total
+
+    def forget_files(self) -> None:
+        """Another project, or the plugin unloads: what is being counted is given up, once GDAL has opened its file."""
+        for counted in (*self._files.values(), *self._counts.values()):
+            counted._slot.cancel()
+        self._files.clear()
+        self._counts.clear()
 
     @staticmethod
     def _copied(layer: Any) -> Optional[int]:

@@ -320,6 +320,71 @@ def test_a_copy_read_without_the_filter_holds_the_hidden_rows_itself(offers):
     assert shown(widget) == MUSEUMS and ticked(widget) == ["Louvre"] and len(widget.said) == 1
 
 
+@pytest.mark.parametrize("one_by_one", [True, False])
+def test_the_rows_of_a_long_list_are_looked_for_in_one_pass_where_qgis_compares_each(offers, monkeypatch, one_by_one):
+    """2026-12-27: by 500, each chunk was compared with every feature of a layer in memory: 1.1 s a chunk on 100 000.
+    One request, and never by their ids in QGIS: OGR reads a KML from the start for each of them (12 s for 3 000)."""
+    choice, passes = importlib.import_module(PKG + ".adapters.native_filter.choice"), []
+
+    class Whole(Request):
+        setSubsetOfAttributes = Request._same  # noqa: N815 - QGIS name
+
+        def setFilterFids(self, _ids):  # noqa: N802 - QGIS name
+            raise AssertionError("asked for by their ids")
+
+    def whole(layer, _request):
+        passes.append(layer)
+        return iter([Row(id=row[0], name=row[1]) for row in layer.rows if layer.lets_through(row)])
+    monkeypatch.setattr(choice, "compares_each", lambda _layer: one_by_one)
+    monkeypatch.setattr(choice, "QgsFeatureRequest", Whole)
+    monkeypatch.setattr(Layer, "getFeatures", whole, raising=False)
+    monkeypatch.setattr(Layer, "fields", lambda self, fields=Layer.fields: SimpleNamespace(
+        at=lambda _index: SimpleNamespace(isNumeric=lambda: True), **vars(fields(self))))
+    trees = [(number, "Tree %04d" % number, "tree") for number in range(1, 1201)]
+    layer, copy = Layer(trees), Layer(trees)
+    layer.subset = "1-600"
+    widget = offers(layer, limit=5000)
+    widget.reads = lambda _layer: copy
+    widget.read_again()
+    assert shown(widget) == [row[1] for row in trees] and greyed(widget) == [row[1] for row in trees[600:]]
+    assert [row[0] for row in widget.rowsOf(range(101, 1201), copy)] == [row[1] for row in trees[100:]]
+    assert passes == ([layer, copy] if one_by_one else [])
+    del passes[:]
+    assert len(widget.rowsOf(range(1, 501), copy)) == 500 and passes == [], "one chunk is asked as before"
+
+
+def test_the_ticked_rows_are_read_once_until_a_row_changes(offers, monkeypatch):
+    """2026-12-28: the dock asks for them at each refresh: 19 times in a row as a panel was removed, 0.1 s each of 30,000."""
+    widget = offers(Layer(), ticked=[3, 4])
+    rows, read = widget.list_widgets["places"], []
+    monkeypatch.setattr(type(rows), "item", lambda self, index, item=type(rows).item: read.append(index) or item(self, index))
+
+    def asked():
+        del read[:]
+        found = [row[0] for row in widget.checkedItems()]
+        assert sorted(row[1] for row in widget.checkedItems()) == sorted(widget.getCheckedFeatureIds())
+        assert len(read) <= rows.count()
+        return found, bool(read)
+    asked()
+    assert asked() == (["Invalides", "Louvre"], False)
+    widget.checkedItems()[0][0] = "another"  # what is given is the caller's own
+    assert asked() == (["Invalides", "Louvre"], False)
+    rows.item(0).setCheckState(Checked)
+    assert asked() == (["Bastille", "Invalides", "Louvre"], True)
+    blocked = rows.blockSignals(True)  # as while the list follows the map
+    rows.item(0).setCheckState(QtCore.Qt.CheckState.Unchecked)
+    rows.blockSignals(blocked)
+    assert asked() == (["Invalides", "Louvre"], True)
+    rows.item(2).setText("Musée")
+    assert asked() == (["Louvre", "Musée"], True)
+    rows.insertItem(0, rows.takeItem(3))
+    assert asked() == (["Louvre", "Musée"], True) and asked()[1] is False
+    rows.takeItem(0)
+    assert asked() == (["Musée"], True)
+    rows.clear()
+    assert asked()[0] == []
+
+
 # --- a text typed above the list ------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("again", ["follow_filter", "read_again"])

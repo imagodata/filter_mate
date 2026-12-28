@@ -19,13 +19,14 @@ from ...core.agent.served import CLASS_DETECTION
 CONNECTORS, OWN = "connectors", "own"
 # The families of the list, in its order, and their skills in theirs: what one starts with first.
 FAMILIES: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
-    ("data", ("open-data", "openstreetmap", "datasets", "data-quality", "editing", "forms", "deliver")),
+    ("data", ("open-data", "openstreetmap", "geocoding", "datasets", "data-quality", "editing", "forms", "deliver")),
     ("map", ("cartography", "styles", "designer", "basemaps", "terrain", "charts", "cartograms", "projections", "layouts")),
     ("panels", ("panels", "modules", "panel-studio", "panel-review", "panel-widgets", "panel-design")),
     ("analysis", ("analysis", "workflows", "indicators", "spatial-statistics", "network-analysis", "raster-objects",
                   "imagery-analysis", "bathymetry")),
     ("networks", ("electric-networks", "telecom-fiber", "water-networks", "asset-maintenance")),
-    ("territory", ("urban-planning", "land-parcels", "environment", "natural-risks", "renewable-energy")),
+    ("territory", ("urban-planning", "land-parcels", "local-government", "mobility", "farming-forestry", "environment",
+                   "natural-risks", "renewable-energy")),
     ("qgis", ("brainstorm", "find-skills", "configuration", "qgis-interface", "processing-diagnostics",
               "processing-models", "pyqgis")),
 )
@@ -56,11 +57,15 @@ def titles() -> Dict[str, str]:
         "electric-networks": _tr("Electricity distribution networks"),
         "environment": _tr("Environment and protected areas"),
         "find-skills": _tr("Find GIS, dataviz and related skills"),
+        "farming-forestry": _tr("Farming and forestry"),
         "forms": _tr("Forms and relations for data entry"),
+        "geocoding": _tr("Geocode addresses"),
         "imagery-analysis": _tr("Prepare satellite imagery and NDVI"),
         "indicators": _tr("Build indicators per area"),
         "land-parcels": _tr("Land and cadastral parcels"),
         "layouts": _tr("Print layouts and atlases"),
+        "local-government": _tr("Local authority services"),
+        "mobility": _tr("Mobility and transport"),
         "modules": _tr("Create custom panels and their widgets"),
         "natural-risks": _tr("Natural hazards and exposure"),
         "network-analysis": _tr("Prepare travel-time service areas"),
@@ -133,6 +138,8 @@ def left_out(line: skills.LeftOut) -> str:
         skills.TOO_MANY: _tr("There are too many of them: {limit} at most are read."),
         skills.UNREADABLE: _tr("It cannot be read ({error})."),
         skills.FULL: _tr("This folder holds more than {limit} entries: none is read."),
+        skills.EMPTY: _tr("It has no instructions."),
+        skills.UNREAD: _tr("It could not be read back once written."),
     }.get(line.code)
     if line.code == skills.RESOURCES:
         return _tr("Its file {file} does not follow the standard: {why}").format(file="requirements.json", why=line.reason)

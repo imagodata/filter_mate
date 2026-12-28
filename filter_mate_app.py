@@ -55,7 +55,12 @@ from qgis.utils import iface
 
 import os.path
 from .config.config import init_env_vars, ENV_VARS, _get_option_value  # noqa: F401 - ENV_VARS used via global
+from .infrastructure.logging.redaction import mask_sensitive_text
 from .infrastructure.utils.atomic_io import atomic_json_write
+try:
+    from .filtermate_core.digest import md5
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.digest import md5
 
 # Core tasks (migrated from modules/tasks/)
 
@@ -90,7 +95,7 @@ logger = get_app_logger()
 # v3.0: Hexagonal architecture services bridge
 # Provides access to new architecture while maintaining backward compatibility
 HEXAGONAL_AVAILABLE = False
-# The one construction of the parameters of a native filter task (standard library only: never in the way)
+# The one construction of the parameters of a native filter task (no QGIS import: never in the way)
 from .adapters.native_filter.parameters import (  # noqa: E402
     NOT_LAUNCHED_BUSY, NOT_LAUNCHED_CLOSING, NOT_LAUNCHED_EDITS, NOT_LAUNCHED_GONE, build_filter_task_parameters,
     with_features,
@@ -188,6 +193,7 @@ MESSAGE_TASKS_CATEGORIES = {'filter': 'FilterLayers', 'unfilter': 'FilterLayers'
 
 STABILITY_CONSTANTS = {
     'MAX_ADD_LAYERS_QUEUE': 50, 'FLAG_TIMEOUT_MS': 30000, 'LAYER_RETRY_DELAY_MS': 500,
+    'LAYER_RETRY_SLOW_DELAY_MS': 30000,
     'UI_REFRESH_DELAY_MS': 300, 'PROJECT_LOAD_DELAY_MS': 2500, 'PROJECT_CHANGE_CLEANUP_DELAY_MS': 300,
     'PROJECT_CHANGE_REINIT_DELAY_MS': 500, 'MAX_RETRIES': 10, 'SIGNAL_DEBOUNCE_MS': 150,
     'POSTGRESQL_EXTRA_DELAY_MS': 1000, 'SPATIALITE_STABILIZATION_MS': 200}
@@ -399,6 +405,9 @@ class FilterMateApp:
         if getattr(self, '_legend_counts', None) is not None:
             self._legend_counts.teardown()
             self._legend_counts = None
+        if getattr(self, '_key_verdicts', None) is not None:
+            self._key_verdicts.teardown()
+            self._key_verdicts = None
         self._stop_pending_layer_additions()
         self._safe_cancel_all_tasks()
         # A filter task just canceled ends later (its run() returns at the next check): its
@@ -579,6 +588,14 @@ class FilterMateApp:
         except Exception as e:  # the legend keeps the counts QGIS made
             logger.debug(f"FilterMate: legend counts not followed: {e}")
 
+        # A key proven unique is proven again once the data of its layer changed (adapters/qgis/key_verdicts.py)
+        self._key_verdicts = None
+        try:
+            from .adapters.qgis.key_verdicts import KeyVerdicts
+            self._key_verdicts = KeyVerdicts()
+        except Exception as e:  # the keys stay as they were proven
+            logger.warning(f"FilterMate: changes of the layers not followed for their keys: {e}")
+
         # v4.0.7: FavoritesMigrationService for orphan favorites handling
         self._favorites_migration_service = FavoritesMigrationService()
         logger.debug("FilterMate: FavoritesMigrationService initialized")
@@ -633,11 +650,11 @@ class FilterMateApp:
         # Session & Flags
         self.project_datasources, self.app_postgresql_temp_schema, self.app_postgresql_temp_schema_setted = {}, 'filter_mate_temp', False
         import time
-        import hashlib
-        self.session_id = hashlib.md5(f"{time.time()}_{os.getpid()}_{id(self)}".encode(), usedforsecurity=False).hexdigest()[:8]
+        self.session_id = md5(f"{time.time()}_{os.getpid()}_{id(self)}".encode()).hexdigest()[:8]
         self._signals_connected = self._dockwidget_signals_connected = self._loading_new_project = self._initializing_project = self._processing_queue = self._widgets_ready = False
         self._loading_new_project_timestamp = self._initializing_project_timestamp = self._last_layer_change_timestamp = self._pending_add_layers_tasks = 0
         self._add_layers_queue = []
+        self._layer_recoveries = 0  # add_layers started again on a project of which no layer is known
         self.PROJECT_LAYERS = {}
 
         # Managers v4.1-4.7
@@ -860,7 +877,8 @@ class FilterMateApp:
                 self._set_loading_flag(False),
                 self._set_initializing_flag(False),
                 setattr(self, '_add_layers_queue', []),
-                setattr(self, '_pending_add_layers_tasks', 0)
+                setattr(self, '_pending_add_layers_tasks', 0),
+                setattr(self, '_layer_recoveries', 0)
             ),
             init_db_callback=self.init_filterMate_db,
             manage_task_callback=lambda layers: self.manage_task('add_layers', layers),
@@ -1304,7 +1322,7 @@ class FilterMateApp:
             service.stop_pending_project_load()
         self._pending_added_layers = []
         self._add_layers_queue.clear()
-        self._pending_add_layers_tasks = 0
+        self._pending_add_layers_tasks = self._layer_recoveries = 0
 
     def _handle_remove_all_layers(self):
         """Delegates to LayerLifecycleService.handle_remove_all_layers()."""
@@ -1677,6 +1695,9 @@ class FilterMateApp:
         # releases the add_layers counter, then taskTerminated released it a second time: with
         # another add_layers pending the queue started a third one meanwhile.
         delivered = {'results': False}
+        # 2026-12-27: for the layers left when QGIS cancels the batch because one of them leaves the project
+        # (_resume_add_layers): their ids, as a layer removed since must not be read.
+        layer_ids = [layer.id() for layer in task_parameters["task"]["layers"]] if task_name == "add_layers" else []
         # 2026-11-22: the stacks of every thread are written in the log folder if this task lasts far too long (QGIS
         # froze twice while one registered an elevation raster of the agent, and the log said nothing of where).
         try:
@@ -1694,6 +1715,8 @@ class FilterMateApp:
         def on_results(result_project_layers, tn=task_name, ids=self.appTasks[task_name].changed_layer_ids,
                        asks=asks, generation=generation):
             delivered['results'] = True
+            if tn == "add_layers" and result_project_layers:
+                self._layer_recoveries = 0
             try:
                 self.layer_management_engine_task_completed(result_project_layers, tn, ids)
             finally:
@@ -1709,9 +1732,18 @@ class FilterMateApp:
         # on the main thread (its _deferred_layer_variables).
         self.appTasks[task_name].taskTerminated.connect(
             lambda tn=task_name: (end_watch(),
-                                  self._handle_layer_task_terminated(tn, results_delivered=delivered['results'])),
+                                  self._handle_layer_task_terminated(tn, results_delivered=delivered['results'],
+                                                                     layer_ids=layer_ids)),
             Qt.ConnectionType.QueuedConnection
         )
+        if task_name == "add_layers":
+            # 2026-12-27: canceled once its work was done, before the main thread heard of it, the task says it is
+            # completed, without results: the add_layers counter stayed up and every later addition waited for good.
+            self.appTasks[task_name].taskCompleted.connect(
+                lambda tn=task_name: None if delivered['results'] else (
+                    end_watch(), self._handle_layer_task_terminated(tn, layer_ids=layer_ids)),
+                Qt.ConnectionType.QueuedConnection
+            )
 
         # Add to task manager
         QgsApplication.taskManager().addTask(self.appTasks[task_name])
@@ -1772,7 +1804,7 @@ class FilterMateApp:
                 logger.warning(f"_legacy_dispatch_task: Unknown task {task_name}")
         except Exception as e:
             logger.error(f"_legacy_dispatch_task failed for {task_name}: {e}", exc_info=True)
-            iface.messageBar().pushCritical("FilterMate", QCoreApplication.translate("FilterMateApp", "Error executing {0}: {1}").format(task_name, str(e)))
+            iface.messageBar().pushCritical("FilterMate", QCoreApplication.translate("FilterMateApp", "Error executing {0}: {1}").format(task_name, mask_sensitive_text(str(e))))
 
     def _show_degraded_mode_warning(self):
         """Show one-time warning that plugin is running in degraded mode."""
@@ -2241,13 +2273,14 @@ class FilterMateApp:
         else:
             logger.warning("TaskManagementService not available, cannot cancel layer tasks")
 
-    def _handle_layer_task_terminated(self, task_name, results_delivered=False):
+    def _handle_layer_task_terminated(self, task_name, results_delivered=False, layer_ids=()):
         """Handle layer management task termination (failure or cancellation) to prevent stuck UI.
 
         Args:
             task_name: 'add_layers' or 'remove_layers'.
             results_delivered: The task emitted resultingLayers first: its completion already
                 released the add_layers counter.
+            layer_ids: The ids of the layers an add_layers was given.
         """
         if getattr(self, '_unloading', False) or getattr(self, '_removing_all_layers', False):
             return
@@ -2281,17 +2314,32 @@ class FilterMateApp:
             current_layers = self._filter_usable_layers(list(self.PROJECT.mapLayers().values()))
 
             if len(current_layers) > 0:
+                # 2026-12-27: an error that lasts started it again every 500 ms for ever, its message each time. After
+                # MAX_RETRIES it is tried far apart: a file another program holds is let go some day, and the project
+                # is registered then without F5. A batch one of whose layers left the project (QGIS canceled it) is no
+                # error: not counted.
+                project = QgsProject.instance()
+                if all(project.mapLayer(layer_id) is not None for layer_id in layer_ids):
+                    self._layer_recoveries += 1
+                delay = STABILITY_CONSTANTS['LAYER_RETRY_DELAY_MS']
+                if self._layer_recoveries > STABILITY_CONSTANTS['MAX_RETRIES']:
+                    delay = STABILITY_CONSTANTS['LAYER_RETRY_SLOW_DELAY_MS']
+                    logger.error(f"Recovery: add_layers still fails after {self._layer_recoveries - 1} retries, "
+                                 f"next one in {delay // 1000} s")
                 # Retry add_layers with a delay
                 logger.info(f"Recovery: Retrying add_layers with {len(current_layers)} layers")
                 # STABILITY FIX: Use weakref to prevent access violations
                 weak_self = weakref.ref(self)
-                captured_layers = current_layers
 
                 def safe_layer_retry():
                     strong_self = weak_self()
                     if strong_self is not None:
-                        strong_self.manage_task('add_layers', captured_layers)
-                QTimer.singleShot(STABILITY_CONSTANTS['LAYER_RETRY_DELAY_MS'], safe_layer_retry)
+                        # Read again (2026-12-27): no task is made with a layer destroyed since, and none when they
+                        # were all registered meanwhile (F5, or the error over before a retry far apart)
+                        layers = strong_self._filter_usable_layers(list(strong_self.PROJECT.mapLayers().values()))
+                        if any(layer.id() not in strong_self.PROJECT_LAYERS for layer in layers):
+                            strong_self.manage_task('add_layers', layers)
+                QTimer.singleShot(delay, safe_layer_retry)
             else:
                 logger.info("No layers available after task termination")
                 if hasattr(self.dockwidget, 'backend_indicator_label') and self.dockwidget.backend_indicator_label:
@@ -2300,8 +2348,42 @@ class FilterMateApp:
                         "QLabel#label_backend_indicator{color:#141414;background-color:#bdbdbd;font-size:8pt;font-weight:600;padding:3px 10px;border-radius:4px;border:none;}"
                     )
         else:
+            if task_name == 'add_layers' and not results_delivered:
+                weak_self = weakref.ref(self)
+                # Looked at now: a layer back under the same id before the delay is over (a turn of the agent undone)
+                # would hide that it left
+                project = QgsProject.instance()
+                lost = any(project.mapLayer(layer_id) is None for layer_id in layer_ids)
+
+                def safe_resume():
+                    strong_self = weak_self()
+                    if strong_self is not None:
+                        strong_self._resume_add_layers(layer_ids, lost)
+                QTimer.singleShot(STABILITY_CONSTANTS['LAYER_RETRY_DELAY_MS'], safe_resume)
             logger.info("Task terminated but PROJECT_LAYERS has data, refreshing UI")
             self.dockwidget.get_project_layers_from_app(self.PROJECT_LAYERS, self.PROJECT)
+
+    def _resume_add_layers(self, layer_ids, lost=False):
+        """Go on with the additions once an add_layers ended without results.
+
+        2026-12-27: QGIS cancels the task when one of its layers leaves the project. The rest of the batch was unknown
+        until F5, and the additions that waited for its end until the next one. The rest is registered again only when
+        a layer left: the batch is smaller each time, so this ends, and a task that failed or was canceled by hand does
+        not start again by itself.
+
+        Args:
+            layer_ids: The ids of the layers the task was given.
+            lost: One of them was out of the project when the task ended (it may be back since).
+        """
+        if getattr(self, '_unloading', False) or getattr(self, '_removing_all_layers', False):
+            return
+        project = QgsProject.instance()
+        left = [layer for layer in (project.mapLayer(layer_id) for layer_id in layer_ids) if layer is not None]
+        if left and (lost or len(left) < len(layer_ids)):
+            logger.info(f"add_layers canceled, {len(layer_ids) - len(left)} layer(s) removed: {len(left)} to register again")
+            self._add_layers_queue.insert(0, left)
+        if self._add_layers_queue and self._pending_add_layers_tasks == 0:  # else at the end of the one running
+            self._process_add_layers_queue()
 
     def _process_add_layers_queue(self):
         """
@@ -2324,6 +2406,8 @@ class FilterMateApp:
                 usable = self._filter_usable_layers(layers or [])
                 if usable:
                     self.manage_task(task_name, usable)
+                elif self._add_layers_queue:  # nothing starts, whose end would process the next ones (2026-12-27)
+                    QTimer.singleShot(0, self._process_add_layers_queue)
 
             service.process_add_layers_queue(run_queued, queue=self._add_layers_queue)
         else:
@@ -2667,48 +2751,6 @@ class FilterMateApp:
                     layers_to_filter.append(self.PROJECT_LAYERS[key]["infos"].copy())
         return layers_to_filter
 
-    def _build_all_filtered_layers(self, current_layer):
-        """
-        Build list of ALL layers that have an active subsetString filter.
-
-        v4.8 FIX: Used for unfilter/reset operations when no layers are checked
-        in the combobox. This ensures all previously filtered layers get unfiltered.
-
-        Args:
-            current_layer: Current source layer (excluded from result)
-
-        Returns:
-            List of layer info dicts for layers with active filters
-        """
-        filtered_layers = []
-        current_layer_id = current_layer.id() if current_layer else None
-
-        for layer_id, layer_props in self.PROJECT_LAYERS.items():
-            # Skip current layer (handled separately)
-            if layer_id == current_layer_id:
-                continue
-
-            # Get the actual layer object. 2026-12-08 (H12): PROJECT_LAYERS holds no "layer" key, this list was always
-            # empty: Unfilter and Reset without layers to filter left the other filtered layers as they were.
-            layer = self.PROJECT.mapLayer(layer_id) if self.PROJECT is not None else None
-            if not layer or not is_valid_layer(layer):
-                continue
-            # FilterMate 5: raster / point cloud layers are restored by the
-            # cross filter service, never by the vector unfilter task.
-            if not isinstance(layer, QgsVectorLayer):
-                continue
-
-            # Check if layer has an active filter
-            subset_string = layer.subsetString()
-            if subset_string and subset_string.strip():
-                # Layer has active filter - include it for unfiltering
-                layer_info = layer_props.get("infos", {}).copy()
-                if layer_info:
-                    filtered_layers.append(layer_info)
-                    logger.debug(f"v4.8: Including filtered layer for unfilter: {layer.name()}")
-
-        return filtered_layers
-
     def _initialize_filter_history(self, current_layer, layers_to_filter, task_parameters):
         """Initialize filter history for source and associated layers.
 
@@ -2805,11 +2847,12 @@ class FilterMateApp:
                 # Build validated list of layers to filter
                 layers_to_filter = self._build_layers_to_filter(current_layer)
 
-                # v4.8 FIX: For unfilter/reset, include ALL layers with active subsetString
-                # This ensures layers that were filtered are unfiltered even if unchecked
-                if task_name in ('unfilter', 'reset') and len(layers_to_filter) == 0:
-                    layers_to_filter = self._build_all_filtered_layers(current_layer)
-                    logger.info(f"v4.8: unfilter/reset - found {len(layers_to_filter)} layers with active filters")
+                # 2026-12-27: without a layer to filter ticked, every filtered layer of the project was a target since
+                # 2026-12-08 (5.1.4 had none): a script, or a click its menu could not take, removed filters nobody
+                # had shown to the user. The other layers are chosen by a right click on Unfilter.
+                if task_name in ('unfilter', 'reset') and not layers_to_filter:
+                    logger.info(f"{task_name}: no layer to filter is ticked, only the source layer "
+                                f"'{current_layer.name()}' is cleared, the others keep their filter")
 
                 # v4.7: Delegate diagnostic logging
                 if builder:
@@ -3166,8 +3209,12 @@ class FilterMateApp:
         count_text = "?" if feature_count is None or feature_count < 0 else "{:,}".format(feature_count)
         show_success_with_backend(provider_type, task_name, layer_count, is_fallback=is_fallback)
         if should_show_message('filter_count'):
-            prefix = QCoreApplication.translate("FilterMateApp", "All filters cleared - ") if task_name == 'unfilter' else ""
-            show_info(QCoreApplication.translate("FilterMateApp", "{0}{1} features visible in main layer").format(prefix, count_text))
+            if task_name == 'unfilter':  # 2026-12-28: the layers not ticked keep their filter
+                show_info(QCoreApplication.translate(
+                    "TaskCompletionMessenger", "Filter cleared for '{layer_name}': {count} features visible"
+                ).format(layer_name=source_layer.name(), count=count_text))
+            else:
+                show_info(QCoreApplication.translate("FilterMateApp", "{0}{1} features visible in main layer").format("", count_text))
 
     def filter_engine_task_completed(self, task_name, source_layer, task_parameters):
         """Handle completion of filtering operations via FilterResultHandler."""
@@ -3196,7 +3243,7 @@ class FilterMateApp:
                 logger.info(f"FilterResultHandler stopped, source layer removed: {e}")
             else:
                 logger.error(f"FilterResultHandler failed: {e}")
-                iface.messageBar().pushCritical("FilterMate", QCoreApplication.translate("FilterMateApp", "Error during filtering: {0}").format(str(e)))
+                iface.messageBar().pushCritical("FilterMate", QCoreApplication.translate("FilterMateApp", "Error during filtering: {0}").format(mask_sensitive_text(str(e))))
             if self.dockwidget is not None and not callable(getattr(self.dockwidget, '_end_post_filter_window', None)):
                 self._release_filter_protection(reconnect=True)  # failed before the post-filter window opened
 
@@ -3388,7 +3435,19 @@ class FilterMateApp:
                         follows.follow_saved_file(*names)
                 except Exception as e:  # the rest follows
                     logger.warning(f"FilterMate: {type(follows).__name__} did not follow the project saved: {e}")
+        self._say_forgotten()
         return followed
+
+    def _say_forgotten(self):
+        """What FilterMate kept of a project went with its file, written over: QGIS has no backup of a .qgz, nor of a
+        file saved twice since (DatabaseManager.forgotten, 2026-12-28)."""
+        manager = self._database_manager
+        names, manager.forgotten = manager.forgotten, ()
+        if names:
+            show_info(QCoreApplication.translate(
+                "FilterMateApp",
+                "Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone."
+            ).format(", ".join(names)))
 
     def _follow_saved_before(self):
         """Projects were saved under another name before FilterMate was opened: each copy starts with what FilterMate
@@ -3409,6 +3468,7 @@ class FilterMateApp:
         now have what was kept of another one: what the settings of QGIS keep for each project follows."""
         try:
             followed = follow(self.favorites_manager.file_favorite_ids())
+            self._say_forgotten()
             if not followed:
                 return
             question = self._layer_settings_question_service()

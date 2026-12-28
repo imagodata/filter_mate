@@ -83,7 +83,7 @@ class Account:
     def __init__(self, status, words="Signed in as a@example.test"):
         self.account_changed, self.account_read, self.sign_in_cancelled = FakeSignal(), FakeSignal(), FakeSignal()
         self.login = SimpleNamespace(active=False, trial_units=0, completed=FakeSignal(), failed=FakeSignal(),
-                                     cancelled=FakeSignal())
+                                     cancelled=FakeSignal(), page_opened=FakeSignal(), address="")
         self.note = SimpleNamespace(text=lambda: words)
         self.signed_in, self.expired, self.read, self.answer, self._status = True, False, False, status, {}
         self.busy = False
@@ -111,6 +111,7 @@ def host(monkeypatch):
     words = SimpleNamespace(translate=lambda context, text: text)
     monkeypatch.setattr(chat_controller, "QCoreApplication", words)
     monkeypatch.setattr(welcome_module, "QCoreApplication", words)
+    monkeypatch.setattr(sys.modules[f"{_PKG}.ui.controllers.agent_error_texts"], "QCoreApplication", words)
     made = SimpleNamespace(store=store, vector=True, sends=[])
     for name in ("welcome_moment", "send_on_cloud", "cloud_origin", "try_cloud", "welcome_cloud", "_on_send",
                  "_build_engine", "chat_busy", "_cloud_account_in_use"):
@@ -121,6 +122,7 @@ def host(monkeypatch):
     made._say = MagicMock()
     made._set_request_posture, made._standing_of, made._posture = MagicMock(), MagicMock(), "act"
     made._look = SimpleNamespace(busy=False)
+    made._catch_up, made._unloaded = MagicMock(), False  # the archive of the conversations has nothing new to say
     made._engine, made._building, made._replaying, made._settings_open = None, False, False, False
     made._transcript, made._recap_from, made._memory_request = ["a", "b", "c"], 0, 0
     made._parent_widget = SimpleNamespace(isVisible=lambda: True)

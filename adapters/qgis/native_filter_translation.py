@@ -303,6 +303,48 @@ def _geometry_kind(layer):
         return None
 
 
+def listed_values(expression, at_least):
+    """``(field, values)`` of an expression that is one list of ``at_least`` values, ``"fid" IN (1, 2, ...)``; None for any
+    other expression. The field is None when something else is listed (``$id``)."""
+    if expression.count(',') + 1 < at_least:
+        return None
+    from qgis.core import (
+        QgsExpression, QgsExpressionNodeColumnRef, QgsExpressionNodeInOperator, QgsExpressionNodeLiteral)
+    parsed = QgsExpression(expression)
+    node = None if parsed.hasParserError() else parsed.rootNode()
+    if not isinstance(node, QgsExpressionNodeInOperator) or node.isNotIn():
+        return None
+    listed = node.list().list()
+    if len(listed) < at_least or not all(isinstance(item, QgsExpressionNodeLiteral) for item in listed):
+        return None
+    left = node.node()
+    return left.name() if isinstance(left, QgsExpressionNodeColumnRef) else None, [item.value() for item in listed]
+
+
+def _long_list_subset(layer, expression):
+    """A long list of keys of a GeoPackage / SQLite file, written as its targets have it: one JSON literal; None for any
+    other expression, and for keys that are neither integers nor texts, as their field.
+
+    2026-12-28: Filter from the rows ticked in EXPLORING wrote the plain list, which GDAL parses at each read. With
+    30,000 rows of a GeoPackage ticked, setSubsetString took 3.6 s, each read then 1.1 s, and QGIS stayed frozen 75 s.
+    """
+    try:
+        from ..backends.ogr.expression_builder import (
+            KEY_LIST_JSON_THRESHOLD, is_sqlite_storage, json1_available, json_key_clause)
+    except ImportError:  # plugin root on sys.path in pure unit tests: the plain list, as before
+        return None
+    found = listed_values(expression, KEY_LIST_JSON_THRESHOLD + 1)
+    if found is None or provider_key_of(layer) != 'ogr' or not (is_sqlite_storage(layer) and json1_available()):
+        return None
+    name, keys = found
+    kind = field_types(layer.dataProvider().fields(), SQLITE).get(name)
+    read_as = {INT: int, TEXT: str}.get(kind)
+    if read_as is None or not all(type(key) is read_as for key in keys):
+        return None
+    column = key_reference(name)
+    return json_key_clause(column if kind == INT else column + ' COLLATE BINARY', keys, kind == INT)
+
+
 def native_subset(layer, expression):
     """The native SQL of the WHOLE expression, or None when any part is left to QGIS."""
     return subset_for_layer(layer, expression)
@@ -346,6 +388,9 @@ def subset_for_layer(layer, expression, key_name=None, evaluate=False, negated=F
     try:
         if native_dialect_for_layer(layer) not in APPLIED_DIALECTS:
             return None
+        listed = _long_list_subset(layer, expression)
+        if listed is not None and _survives_sanitizer(layer, listed):
+            return listed
         # OGR SQL texts are written with LIKE outside any NOT, never under the NOT of AND NOT
         result = translate_for_layer(layer, expression, texts_as_like=not negated)
     except Exception as exc:  # catch-all: the former conversion stays the fallback

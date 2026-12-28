@@ -172,6 +172,7 @@ def _used(folder: str) -> int:
 class AgentDataStore:
     def __init__(self, limit: int = MAX_STORE_BYTES, base: str = ""):
         self.root = (base or _temp_base()).replace("\\", "/").rstrip("/") + "/" + FOLDER_PREFIX + uuid.uuid4().hex
+        self.project = None  # the project it is the store of, held while it is (``store_for``)
         _ROOTS.append(self.root)
         self.limit = limit
         self.persisted: Dict[str, str] = {}
@@ -330,6 +331,11 @@ def store_for(project=None) -> AgentDataStore:
     key = id(project)
     if key not in _STORES:
         store = AgentDataStore()
+        # Held with its store. 2026-12-28: the handler below does not keep the object ``QgsProject.instance()`` gave
+        # (PyQt lets go of such a pair once nothing else holds it); without the plugin, which keeps one, the next call
+        # gave another object, the same project had a second store, and the output of an algorithm made in the first
+        # was refused as « of another project » (check_trade_skills.py in QGIS 4.4).
+        store.project = project
         for layer in project.mapLayers().values():
             if layer.customProperty(PERSISTENT_PROPERTY) is True:
                 store.protected.add(layer.source().split('|', 1)[0])
@@ -338,6 +344,7 @@ def store_for(project=None) -> AgentDataStore:
         def cleared():
             _STORES.pop(key, None)
             store.close()
+            store.project = None
             try:
                 project.cleared.disconnect(cleared)
             except (TypeError, RuntimeError):

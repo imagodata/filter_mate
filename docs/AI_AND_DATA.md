@@ -30,7 +30,7 @@ The consent (**⋯ → Settings… → Model → What leaves this machine**) say
   layouts.
 - Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a
   Python code you accepted prints or returns is sent, whatever it holds.
-- The conversation is kept on this computer for each project, until you start a new one.
+- The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.
 
 Under the box « Allow attribute values to be sent »: Without it, the agent does not
 read the values of your fields. Those already written in your filters and favorites are still sent. When it is ticked,
@@ -76,13 +76,26 @@ The server's European location does not by itself establish European processing 
 
 Sign-in opens your system browser with OAuth PKCE. The personal access and refresh tokens stay in the QGIS
 authentication database, bound to the exact service address.
+QGIS has a network log (View > Panels > Debugging/Development Tools), which records nothing until you turn it on. While
+it records, it shows whole what the agent and the dictation send to FilterMate Cloud: the words, and the token of your
+session, valid for a few minutes. Do not share a screenshot or an export of that log. The token that renews the session
+and the requests of the account page are not in it.
 In **Agent settings → Cloud account**, you can register, sign in, open your identity profile or billing portal,
 and sign out. Account changes take effect immediately: signed in again to the same account, the conversation goes on;
 with another one it is put away, once the agent has finished the request under way, and the former session is closed at the
-service. Where the service offers it, a session lasts for weeks: « Sign out » closes it. QGIS waits fifteen minutes for the
+service. Where the service offers it, a session lasts for weeks: « Sign out » closes it. Two QGIS on one computer (QGIS 3
+and QGIS 4, or two profiles) signed in through a browser where you were signed in to your account on the site share the
+session of that browser: signing out of one signs out the other, and the site. QGIS waits fifteen minutes for the
 browser, on `127.0.0.1` alone, whether the settings are open or not, until « Cancel ». The page the browser then shows is
-written by QGIS on this computer and loads nothing from elsewhere. The account screen can copy a support reference for
-requests such as account closure. It uses your verified email for display without adding it to the usage database.
+written by QGIS on this computer and loads nothing from elsewhere. Where there is no browser to open (a container, a
+remote session), the address of the page is shown, to copy into a browser of the same computer. When the service says that
+an account created now could not use the agent (no trial, no subscription for sale), FilterMate says it before it opens
+the browser, with what the account opens all the same, and asks whether to go on. Signing out needs the master password of
+QGIS too: refused, or forgotten, FilterMate asks whether to sign out of QGIS only. The session then stays open at FilterMate
+Cloud until you close it in your account on the site, and its entry stays in the QGIS authentication
+database, which only its master password opens. The account screen can copy a support
+reference for requests such as account closure. It uses your verified email for display without adding it to the usage
+database.
 New account labels are available in French and English. Existing translations are reused in other locales
 where available, with English used for the remaining labels.
 Connecting, refreshing the account and opening billing pages make explicit account-related requests.
@@ -93,15 +106,24 @@ the implementation starts with sales closed.
 An earlier version of FilterMate could keep a key of yours for Anthropic, Mistral, OpenAI or another service in the
 authentication database of QGIS. The agent no longer uses it. If one is left, FilterMate names the services when you open
 the agent settings and asks, once, whether to delete the keys. It deletes nothing without your yes, and your accounts with
-these services do not change.
+these services do not change. One exception: a key an earlier version kept for transcription alone, which nothing reads any
+more, is deleted the first time the microphone settings are read.
 
 ## What stays on your computer
 
 - **The memory of the agent** is one file, `agent_memory.json`, in the `FilterMate` folder of your QGIS profile. You write its notes yourself in the *Memory & history* tab of the AGENT settings, where you correct and remove them; you can open the file, copy it to another computer or delete it. A note goes to FilterMate Cloud only as the table above says.
-- **The conversation** of each project is kept in the settings of QGIS until you start a new one.
+- **The conversations**: the last 200, all projects together, are kept in your QGIS profile, in the file
+  `filter_mate/agent-conversations.sqlite3`, with what the agent read to answer you. The settings of QGIS hold a copy of
+  the current one of your last 20 projects, and what the file could not take yet (another QGIS was using it, the disk was
+  full), until it can. *New conversation* keeps the one before. *Save as* gives the new project a copy of its
+  conversation; the last 50 copies nothing was said in since are kept beside the 200. **History → Conversations** deletes
+  one, or all of them, for good: from the file and from the settings. It tells you when a copy stays in another project,
+  and when what was said may stay in the file until FilterMate starts again. Your requests alone are also listed in
+  **History → All projects**, until you empty that list.
 - **The last reading of your account** is kept in the settings of QGIS, so that the gauge and the models show before any
   request: your units (of the period and of the trial), when the period ends, whether a renewal is under way, the models
-  of your account, the state of your subscription, the date of the reading and the reference of the session in the QGIS
+  of your account, the state of your subscription, whether a first payment is open or being confirmed, whether the
+  service can choose the model for you, the date of the reading and the reference of the session in the QGIS
   authentication database. Neither your e-mail address nor the list of your requests is kept there.
 - **Microphone recordings** stay in RAM for at most two minutes. After transcription or cancellation, the recording
   is discarded; FilterMate creates no audio file in the profile or a temporary folder. Recognized text is inserted
@@ -134,8 +156,10 @@ or returns is sent. The question shows the code first; the mode is off until you
 
 - Your FilterMate Cloud tokens, except to the service address they were issued for. They are kept in the QGIS
   authentication database, never in a settings file.
-- The passwords of your databases: the model names a connection by an id, and its settings stay in QGIS. A password or
-  a token that a message of Processing quotes is masked; the name of the server or of the database can show in it.
+- The passwords of your databases: the model names a connection by an id, and its settings stay in QGIS. In a message of
+  Processing, of GDAL or of an error, what FilterMate recognises as a password, a token or a key (in an address or in a
+  header such as `Authorization`) is masked, and the home folder too; the name of the server or of the database can
+  show in it.
 - The files of your layers and the vertices of their geometries: the chat reads the layers through QGIS and sends what
   a tool returns. An extent, the center of a feature or an image of the map still tells where they are. Microphone
   audio uses the separate transcription flow described above.
@@ -144,7 +168,9 @@ or returns is sent. The question shows the code first; the mode is off until you
 
 - **Public data the agent fetches:** open data portals (behind the "open data" setting), OpenStreetMap through an
   Overpass server you ticked, elevation and population tiles, basemaps. The request names a place or an area, never
-  your own data.
+  your own data. When that Overpass server cannot answer, the same request (the same tags and area) goes to the other
+  Overpass servers you ticked, two at most, and never to one you did not tick; the question the chat asks names them,
+  and its answer says which one gave the features.
 - **Downloads after a confirmation:** the segmentation model and its runtime, Whisper and its model, and portable
   Git for sharing favorites.
 - **The connectors you turned on** (MCP servers) receive what the agent asks them, and what they answer is sent like
@@ -154,4 +180,9 @@ or returns is sent. The question shows the code first; the mode is off until you
 ## Model in use
 
 The model is one of those of your FilterMate Cloud plan, picked in the AGENT settings; FilterMate adds none of its
-own. For the levels of autonomy and the undo of a turn, see [docs/AGENT_MODE.md](AGENT_MODE.md).
+own. When the service can choose the model for your plan, « Automatic » is listed with them: FilterMate Cloud then
+picks one for each request, and the model that answered is said beside it. When the service names its terms, privacy
+policy or legal notice, links to them are shown under the agreement and on the account page, signed in or not.
+FilterMate reads where they are when a sign-in starts, and asks nothing of the service before: until the first sign-in
+at an address, no link is shown. For the levels of autonomy and the undo of a turn, see
+[docs/AGENT_MODE.md](AGENT_MODE.md).

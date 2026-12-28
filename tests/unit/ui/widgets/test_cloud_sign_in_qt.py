@@ -7,6 +7,7 @@ Loaded under a private package with ``qgis.PyQt`` pointing at the real Qt for th
 Qt for the other tests), and ``qgis.core`` mocked.
 """
 import base64
+import gc
 import http.client
 import http.server
 import importlib
@@ -59,7 +60,8 @@ def _load():
             sys.modules[_PKG + name] = package
         return (app, importlib.import_module(f"{_PKG}.ui.widgets.agent_panel"),
                 importlib.import_module(f"{_PKG}.ui.controllers.agent_welcome_cloud"),
-                importlib.import_module(f"{_PKG}.adapters.agent.cloud_account"))
+                importlib.import_module(f"{_PKG}.adapters.agent.cloud_account"),
+                importlib.import_module(f"{_PKG}.adapters.agent.speech_transport"))
     finally:
         for name, previous in saved.items():
             if previous is None:
@@ -68,7 +70,7 @@ def _load():
                 sys.modules[name] = previous
 
 
-_APP, panel_module, welcome_module, account_module = _load()
+_APP, panel_module, welcome_module, account_module, speech_transport = _load()
 bounded_http = sys.modules[f"{_PKG}.adapters.agent.bounded_http"]
 settings_module = sys.modules[f"{_PKG}.adapters.agent.settings"]
 Session = account_module.Session
@@ -79,6 +81,7 @@ SIGNED_IN = "You are signed in to FilterMate Cloud"
 NOT_SIGNED_IN = "You are not signed in to FilterMate Cloud"
 UNREACHABLE = "FilterMate Cloud could not be reached. Check your connection, then try again."
 EXPIRED = "Your Cloud session expired. Sign in again."
+LOCKED = "The QGIS authentication database is locked."
 
 
 def turn(until=lambda: False, seconds=5.0):
@@ -103,6 +106,10 @@ class Service:
         self.token_status, self.lasts, self.refresh_lasts = 200, 300, 1800
         self.says = {}  # what its public document says besides its addresses
         self.held = {}
+        self.refused = lambda token: False  # the access tokens it answers 401 to, whatever their dates say
+        self.me = {"email": "anna@example.test", "subscription_status": "active", "plan": "essential", "remaining_units": 12}
+        self.answers = {}  # by path: the status and the body it answers instead
+        self.posted = []  # what it was sent on its own routes: the path, the token, the body
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self.server.daemon_threads = True
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -118,9 +125,13 @@ class Service:
                 service.asked.append((self.path, self.headers.get("Authorization")))
                 if self.path in service.held:
                     service.held[self.path].wait(10)
-                if self.path == "/v1/me":
-                    self.say({"email": "anna@example.test", "subscription_status": "active", "plan": "essential",
-                              "remaining_units": 12})
+                if service.refused((self.headers.get("Authorization") or "")[len("Bearer "):]):
+                    self.say({"detail": "Session expired or invalid"}, 401)
+                elif self.path in service.answers:
+                    status, value = service.answers[self.path]
+                    self.say(value, status)
+                elif self.path == "/v1/me":
+                    self.say(service.me)
                 else:
                     connect = service.issuer + "/protocol/openid-connect"
                     self.say({"api_url": service.origin, "issuer": service.issuer, "client_id": "filtermate-plugin",
@@ -128,12 +139,19 @@ class Service:
                               **service.says})
 
             def do_POST(self):  # noqa: N802 - name of http.server
-                form = {key: values[0] for key, values in parse_qs(
-                    self.rfile.read(int(self.headers["Content-Length"])).decode()).items()}
+                body = self.rfile.read(int(self.headers["Content-Length"])).decode()
+                form = {key: values[0] for key, values in parse_qs(body).items()}
                 what = self.path.rsplit("/", 1)[1]
                 service.asked.append((what, form))
                 if what in service.held:
                     service.held[what].wait(10)
+                if self.path.startswith("/v1/"):
+                    bearer = self.headers["Authorization"][len("Bearer "):]
+                    service.posted.append((self.path, bearer, body))
+                    status, value = (401, {"detail": "Session expired or invalid"}) if service.refused(bearer) else \
+                        service.answers.get(self.path, (200, {}))
+                    self.say(value, status)
+                    return
                 self.say(service.tokens() if what == "token" else {}, service.token_status if what == "token" else 204)
 
             def say(self, value, status=200):
@@ -177,14 +195,15 @@ class Service:
 
 
 class Browser:
-    """Opens the page of the sign-in (its address in ``pages``); ``comes_back`` as the identity service sends it back."""
+    """Opens the page of the sign-in (its address in ``pages``); ``comes_back`` as the identity service sends it back.
+    ``opens`` False: this computer has none, and the address is there only for who opens it by hand."""
 
     def __init__(self):
-        self.pages = []
+        self.pages, self.opens = [], True
 
     def __call__(self, url):
         self.pages.append(url.toString())
-        return True
+        return self.opens
 
     def port(self, page=-1):
         return urlsplit(parse_qs(urlsplit(self.pages[page]).query)["redirect_uri"][0]).port
@@ -221,7 +240,7 @@ class Store:
 
     def read_key(self, ref):
         if self.locked:
-            raise settings_module.KeyStoreError("The QGIS authentication database is locked.")
+            raise settings_module.KeyStoreError(LOCKED)
         if ref in self.damaged:
             raise settings_module.KeyStoreError("The stored key could not be read.")
         return self.keys.get(ref, "")
@@ -254,6 +273,7 @@ def cloud(monkeypatch):
         monkeypatch.setattr(account_module, name, getattr(made.store, name), raising=False)
     monkeypatch.setattr(bounded_http, "_qgis_proxy_factory", Direct)
     monkeypatch.setattr(account_module, "_qgis_proxy_factory", Direct)
+    monkeypatch.setattr(account_module, "RENEWED_ELSEWHERE_MS", 50, raising=False)
     monkeypatch.setattr(account_module, "QgsApplication", types.SimpleNamespace(locale=lambda: "fr"), raising=False)
     monkeypatch.setattr(QtWidgets.QApplication, "activeWindow", staticmethod(lambda: made.window))
     monkeypatch.setattr(QtWidgets.QApplication, "alert", staticmethod(lambda widget, *_ms: made.alerts.append(widget)))
@@ -726,6 +746,46 @@ def test_signing_out_still_closes_the_session_at_the_service(cloud):
     assert page.note.text() == "Signed out of FilterMate Cloud." and not cloud.store.keys
 
 
+def test_signing_out_with_the_master_password_refused_leaves_nothing_behind_without_a_name(cloud, monkeypatch):
+    """The reference went before the key was read: the session stayed in the database under no name, and open at the
+    service (audit of 27/12/2026)."""
+    old = cloud.service.session()
+    page = cloud.page(session=old)
+    ref = cloud.store.cloud_ref(cloud.service.origin)
+    asked = []
+    monkeypatch.setattr(panel_module, "ask_plain", lambda _parent, *said, **_kw: asked.append(said) or False)
+    cloud.store.locked = True
+    page.remove_button.click()
+    assert asked == [("Sign out", LOCKED + "\n\nSign out of QGIS only? The session stays open at FilterMate Cloud until you "
+                      "close it in your account on the site.")]
+    assert page.note.text() == LOCKED and page.signed_in
+    assert cloud.store.cloud_ref(cloud.service.origin) == ref and not cloud.before and not cloud.changed
+    cloud.store.locked = False
+    page.remove_button.click()
+    assert [form["refresh_token"] for form in cloud.service.of("logout")] == [old.refresh_token]
+    assert not page.signed_in and not cloud.store.keys
+
+
+def test_signing_out_of_qgis_alone_is_offered_when_its_database_stays_closed(cloud, monkeypatch):
+    """Its master password forgotten, « Sign out » refused for good (review of 28/12/2026)."""
+    page = cloud.page(session=cloud.service.session())
+    ref = cloud.store.cloud_ref(cloud.service.origin)
+    monkeypatch.setattr(panel_module, "ask_plain", lambda *_args, **_kw: True)
+    cloud.store.locked = True
+    page.remove_button.click()
+    assert not page.signed_in and cloud.changed == [True] and cloud.before == [cloud.service.origin]
+    assert page.note.text() == "Signed out of QGIS. Check active sessions in the browser if needed."
+    assert not cloud.service.of("logout") and list(cloud.store.keys) == [ref]  # out of reach: neither closed nor erased
+
+
+def test_an_entry_that_cannot_be_read_keeps_nobody_from_signing_out(cloud):
+    page = cloud.page(session=cloud.service.session())
+    cloud.store.damaged.add(cloud.store.cloud_ref(cloud.service.origin))
+    page.remove_button.click()
+    assert not page.signed_in and cloud.changed == [True] and not cloud.service.of("logout")
+    assert page.note.text() == "Signed out of QGIS. Check active sessions in the browser if needed."
+
+
 # --- a session being renewed ------------------------------------------------------------------------------------------
 
 def _values(cloud):
@@ -823,6 +883,18 @@ def test_a_renewal_that_fails_says_the_same_to_all_who_wait(cloud, status, words
     assert kept(cloud) == old and not account_module._Renewal.under_way  # the next one may be asked
 
 
+def test_a_renewal_refused_because_another_qgis_did_it_at_the_same_time_is_no_session_over(cloud, monkeypatch):
+    """The service takes a refresh token once: the refusal may come before the other one has kept what it got."""
+    monkeypatch.setattr(account_module, "RENEWED_ELSEWHERE_MS", 600, raising=False)
+    old = cloud.service.session(ago=600)
+    cloud.page(session=old)
+    ref, new = cloud.store.cloud_ref(cloud.service.origin), cloud.service.session()
+    cloud.service.token_status = 400
+    QtCore.QTimer.singleShot(300, lambda: cloud.store.store_key(new.serialize(), ref))
+    assert account_module.refreshed_secret(_values(cloud), old.serialize()) == new.serialize()
+    assert len(cloud.service.of("token")) == 1 and not account_module._Renewal.under_way
+
+
 def test_signed_in_again_while_the_former_session_is_renewed_the_new_one_is_used(cloud):
     old = cloud.service.session(ago=600)
     cloud.page(session=old)
@@ -840,6 +912,143 @@ def test_the_account_changed_while_its_session_is_renewed_keeps_nothing(cloud):
     with pytest.raises(account_module.ReconnectRequired):
         account_module.refreshed_secret(values, old.serialize())
     assert cloud.store.keys == {values.authcfg: old.serialize()}
+
+
+# --- a session the service refuses though its dates are good ----------------------------------------------------------
+
+def test_the_page_renews_a_session_the_service_refuses_and_asks_once_more(cloud):
+    """The clock of the computer put back after the sign-in: « Your Cloud session expired. Sign in again. » was said of
+    a session that could be renewed (audit of 27/12/2026)."""
+    old = cloud.service.session()
+    page = cloud.page(session=old)
+    cloud.service.refused = lambda token: token == old.access_token
+    assert page.refresh() is True, page.note.text()
+    assert len(cloud.service.of("token")) == 1 and not page.expired
+    assert cloud.service.of("/v1/me") == ["Bearer " + old.access_token, "Bearer " + kept(cloud).access_token]
+
+
+def test_a_session_refused_again_once_renewed_is_over(cloud):
+    page = cloud.page(session=cloud.service.session())
+    cloud.service.refused = lambda token: True
+    assert page.refresh() is False and page.note.text() == EXPIRED and page.expired
+    assert len(cloud.service.of("token")) == 1 and len(cloud.service.of("/v1/me")) == 2
+
+
+def test_the_page_closed_while_the_service_refuses_renews_nothing(cloud):
+    old = cloud.service.session()
+    page = cloud.page(session=old)
+    cloud.service.refused = lambda token: True
+    cloud.service.held["/v1/me"] = threading.Event()
+    QtCore.QTimer.singleShot(100, page.close_account_page)
+    QtCore.QTimer.singleShot(150, cloud.service.held["/v1/me"].set)
+    assert page.refresh() is False
+    assert not cloud.service.of("token") and kept(cloud) == old
+
+
+def test_a_token_refused_is_renewed_once_for_all_who_ask(cloud):
+    old = cloud.service.session()
+    cloud.page(session=old)
+    source, got = account_module.access_token_source(_values(cloud)), []
+    assert source() == old.access_token
+    cloud.service.held["token"] = threading.Event()
+    for _ in range(2):
+        QtCore.QTimer.singleShot(0, lambda: got.append(source(old.access_token)))
+    QtCore.QTimer.singleShot(100, cloud.service.held["token"].set)
+    assert turn(lambda: len(got) == 2)
+    assert got == [kept(cloud).access_token] * 2 != [old.access_token] * 2
+    assert len(cloud.service.of("token")) == 1
+    assert source(old.access_token) == got[0] and len(cloud.service.of("token")) == 1  # an answer that came late
+
+
+def test_a_request_asked_while_a_refused_session_is_renewed_waits_for_it(cloud):
+    """Stop, then another request: it left with the token just refused, for one refusal more (review of 28/12/2026)."""
+    old = cloud.service.session()
+    cloud.page(session=old)
+    source, got = account_module.access_token_source(_values(cloud)), []
+    cloud.service.held["token"] = threading.Event()
+    QtCore.QTimer.singleShot(0, lambda: got.append(source(old.access_token)))
+    QtCore.QTimer.singleShot(50, lambda: got.append(source()))
+    QtCore.QTimer.singleShot(150, cloud.service.held["token"].set)
+    assert turn(lambda: len(got) == 2)
+    assert got == [kept(cloud).access_token] * 2 and old.access_token not in got and len(cloud.service.of("token")) == 1
+
+
+def test_a_token_refused_that_another_qgis_of_the_profile_renewed_is_not_renewed_again(cloud):
+    """Two QGIS of one profile share the entry of the database: a refresh token is taken once by the service."""
+    old = cloud.service.session()
+    cloud.page(session=old)
+    source, new = account_module.access_token_source(_values(cloud)), cloud.service.session()
+    cloud.store.store_key(new.serialize(), cloud.store.cloud_ref(cloud.service.origin))  # the other one kept it
+    assert source(old.access_token) == new.access_token and not cloud.service.of("token")
+
+
+def test_the_master_password_refused_in_a_conversation_is_said_as_it_is(cloud):
+    """« The request could not be sent. » was all the thread said (audit of 27/12/2026)."""
+    cloud.page(session=cloud.service.session())
+    source = account_module.access_token_source(_values(cloud))
+    cloud.store.locked = True
+    with pytest.raises(ValueError) as said:
+        source()
+    assert str(said.value) == LOCKED and said.value.cloud_public
+    assert not getattr(said.value, "sign_in_again", False)  # the session is good: only QGIS keeps it closed
+    cloud.store.locked = False
+    assert source()
+
+
+def test_the_master_password_refused_is_said_by_every_button_of_the_account(cloud, monkeypatch):
+    """« The Cloud account could not be refreshed. », or « Connect to your account, then refresh it. », as if the account
+    was the cause (review of 28/12/2026)."""
+    page = cloud.page(session=cloud.service.session())
+    assert page.refresh() is True
+    page._status["portal_available"] = True
+    page.enable_library(None, None)
+    page._actions()
+    cloud.store.locked = True
+    for button in (page.refresh_button, page.usage_button, page.manage_button, page.library_button, page.profile_button):
+        page.note.clear()
+        assert button.isEnabled(), button.text()
+        button.click()
+        assert page.note.text() == LOCKED, button.text()
+    assert not page.expired and page.signed_in
+
+
+# --- a dictation whose session the service refuses ---------------------------------------------------------------------
+
+WAV = "RIFF1234WAVE" + "a" * 64
+DICTATION = "/v1/audio/transcriptions"
+
+
+def _dictate(cloud, renewed):
+    """The recording sent with ``anna``'s token; what the controller of the microphone was answered."""
+    answers = []
+    request = lambda bearer: types.SimpleNamespace(  # noqa: E731
+        url=cloud.service.origin + DICTATION, headers={"Authorization": "Bearer " + bearer}, body=WAV.encode())
+    # Given a parent, as its caller gives it one: nothing else held it, and a collection of the garbage during the wait
+    # ended the request with no answer (seen once in a whole run, 2026-12-28).
+    speech_transport.SpeechRequest(request("anna"), lambda *answer: answers.append(answer), _APP,
+                                   describe=lambda error: f"refused: {error.status}", renewed=lambda: request(renewed()))
+    gc.collect()
+    assert turn(lambda: answers)
+    turn(seconds=0.05)
+    return answers
+
+
+@pytest.mark.parametrize("takes, said", [(("bernard",), ("Filtrer", "")), ((), ("", "refused: 401"))])
+def test_a_dictation_refused_for_its_session_is_sent_once_more_and_not_lost(cloud, takes, said):
+    """The chat renewed the session and the microphone lost what was said (review of 28/12/2026)."""
+    cloud.service.refused = lambda token: token not in takes
+    cloud.service.answers[DICTATION] = (200, {"text": "Filtrer"})
+    asked = []
+    assert _dictate(cloud, lambda: asked.append(True) or "bernard") == [said]
+    assert asked == [True] and cloud.service.posted == [(DICTATION, "anna", WAV), (DICTATION, "bernard", WAV)]
+
+
+def test_a_dictation_whose_session_is_over_says_so(cloud):
+    cloud.service.refused = lambda token: True
+
+    def over():
+        raise account_module.ReconnectRequired(EXPIRED)
+    assert _dictate(cloud, over) == [("", EXPIRED)] and len(cloud.service.posted) == 1
 
 
 # --- without a network, and a session that is over --------------------------------------------------------------------
@@ -895,6 +1104,16 @@ def test_the_master_password_is_never_asked_for_the_name_of_a_button(cloud, monk
     assert page.connect_button.text() == "Reconnect" and False not in asked and settings_module.key_store_open()
 
 
+def test_a_session_said_over_is_no_longer_once_it_is_gone(cloud):
+    """« Reconnect » stayed on the button of who had no session any more (review of 28/12/2026)."""
+    page = cloud.page(session=cloud.service.session())
+    cloud.service.refused = lambda token: True
+    assert page.refresh() is False and page.expired
+    cloud.store.set_cloud_ref(cloud.service.origin, "")  # signed out elsewhere: another window, another QGIS
+    page._actions()
+    assert not page.expired and page.connect_button.text() == "Connect FilterMate"
+
+
 def test_a_clock_put_right_since_the_sign_in_leaves_the_account_to_be_read_again(cloud):
     """Two hours late at the sign-in (Windows and Linux on one computer): the dates of the session say it is over."""
     page = cloud.page(session=cloud.service.session())
@@ -937,6 +1156,321 @@ def test_the_settings_closed_before_the_answer_open_nothing(cloud, monkeypatch, 
     page._actions()
     getattr(page, button).click()
     assert len(opened) == 1, page.note.text()
+
+
+# --- what only the site can end ---------------------------------------------------------------------------------------
+
+@pytest.fixture
+def opened(monkeypatch):
+    """The addresses opened in the browser by the buttons of the page; ``browser`` False: there is none."""
+    made = types.SimpleNamespace(addresses=[], browser=True)
+    monkeypatch.setattr(account_module, "QDesktopServices", types.SimpleNamespace(
+        openUrl=lambda url: made.addresses.append(url.toString()) or made.browser))
+    return made
+
+
+OFFERS = {"subscription_status": "none", "checkout_available": True, "plans": [
+    {"code": "essential", "name": "Essential", "monthly_eur_cents_ex_tax": 900},
+    {"code": "pro", "name": "Pro", "monthly_eur_cents_ex_tax": 2900}]}
+CHECKOUT = "/v1/billing/checkout"
+
+
+def test_a_payment_to_end_on_the_site_comes_with_the_way_there(cloud, opened):
+    """« Finish it or give it up in your account on the FilterMate Cloud site », with no address nor button (review of
+    28/12/2026)."""
+    cloud.service.me = OFFERS
+    page = cloud.page(session=cloud.service.session())
+    assert page.refresh() is True and not page.site_button.isVisibleTo(page)
+    cloud.service.answers[CHECKOUT] = (409, {"error": {"code": "another_checkout_is_pending"}})
+    page.pro_button.click()
+    assert "in your account on the FilterMate Cloud site" in page.note.text() and page.site_button.isVisibleTo(page)
+    assert not page.support_button.isVisibleTo(page)
+    page.site_button.click()
+    assert opened.addresses == [cloud.service.origin + "/compte"] and not page.address.isVisibleTo(page)
+    opened.browser = False
+    page.site_button.click()
+    assert page.address.isVisibleTo(page) and page.address.line.text() == cloud.service.origin + "/compte"
+    assert page.note.text() == "The browser could not be opened."
+    assert page.refresh() is True and not page.site_button.isVisibleTo(page) and not page.address.isVisibleTo(page)
+
+
+def test_a_first_payment_not_finished_comes_with_the_way_to_it(cloud, opened):
+    cloud.service.me = dict(OFFERS, subscription_status="incomplete", checkout_pending=True)
+    page = cloud.page(session=cloud.service.session())
+    assert page.refresh() is True and page.site_button.isVisibleTo(page)
+
+
+def test_a_suspended_account_is_given_its_page_on_the_site_and_the_support_when_there_is_an_address(cloud, opened):
+    """The subscription of a suspended account goes on (review of 28/12/2026). Its profile cannot be read, so whether the
+    service has an address of support is not known: /account/help answers 404 without one, and the page on the site
+    gives the address when there is one."""
+    cloud.service.answers["/v1/me"] = (403, {"error": {"code": "account_suspended"}})
+    page = cloud.page(session=cloud.service.session())
+    assert page.refresh() is False
+    assert "contact support" in page.note.text() and "This does not stop a subscription" in page.note.text()
+    assert not page.support_button.isVisibleTo(page) and page.site_button.isVisibleTo(page)
+    page.support_button.click()
+    page.site_button.click()
+    assert opened.addresses == [cloud.service.origin + "/compte"]
+    del cloud.service.answers["/v1/me"]
+    assert page.refresh() is True and not page.support_button.isVisibleTo(page) and not page.site_button.isVisibleTo(page)
+
+
+@pytest.mark.parametrize("available", [True, False, None])
+def test_the_support_is_offered_only_when_the_service_has_an_address_for_it(cloud, opened, available):
+    cloud.service.me = dict(OFFERS) if available is None else dict(OFFERS, support_available=available)
+    page = cloud.page(session=cloud.service.session())
+    assert page.refresh() is True
+    assert page.support_button.isVisibleTo(page) is (available is True)
+    # Suspended after that reading: what it said of the support holds.
+    cloud.service.answers["/v1/me"] = (403, {"error": {"code": "account_suspended"}})
+    assert page.refresh() is False
+    assert page.support_button.isVisibleTo(page) is (available is True)
+    page.support_button.click()
+    assert opened.addresses == ([cloud.service.origin + "/account/help"] if available is True else [])
+
+
+@pytest.mark.parametrize("all_full", [False, True])
+def test_the_last_place_gone_since_the_reading_is_said_and_no_longer_offered(cloud, opened, all_full):
+    """The offer refused as full kept its button (review of 28/12/2026)."""
+    cloud.service.me = OFFERS
+    page = cloud.page(session=cloud.service.session())
+    assert page.refresh() is True and page.pro_button.isEnabled()
+    cloud.service.me = dict(OFFERS, checkout_available=not all_full, plans=[
+        dict(plan, full=all_full or plan["code"] == "pro") for plan in OFFERS["plans"]])
+    cloud.service.answers[CHECKOUT] = (503, {"error": {"code": "sales_full"}})
+    page.pro_button.click()
+    if all_full:
+        assert "The offers are full for now." in page.note.text() and not page.pro_button.isVisibleTo(page)
+    else:
+        assert page.note.text() == "This offer has no place left for now. Try again later."
+        assert not page.pro_button.isEnabled() and page.essential_button.isEnabled()
+    assert opened.addresses == []
+
+
+@pytest.mark.parametrize("url", [None, 7, ["https://checkout.stripe.com/c"], "https://elsewhere.test/c"])
+def test_an_address_of_the_billing_that_is_not_one_opens_nothing(cloud, opened, url):
+    cloud.service.me = OFFERS
+    page = cloud.page(session=cloud.service.session())
+    page.refresh()
+    cloud.service.answers[CHECKOUT] = (200, {"url": url})
+    page.pro_button.click()
+    assert page.note.text() == "The billing page could not open. Connect and check your subscription."
+    assert opened.addresses == []
+
+
+# --- a purchase the service opens on a page of its own (the agreement asked first) -------------------------------------
+
+SERVICE = "https://filtermate.cloud"
+IN_STRIPE = "Complete the operation in Stripe, then refresh your account."
+IN_BROWSER = "Complete the operation in your browser, then refresh your account."
+
+
+@pytest.mark.parametrize("address", [
+    SERVICE + "/compte/abonnement?plan=pro", "HTTPS://FilterMate.Cloud/compte/abonnement?plan=pro",
+    SERVICE + ":443/compte/abonnement?plan=pro"])
+def test_a_page_of_the_service_itself_is_one_of_its_addresses(address):
+    assert account_module._on_the_service(address, SERVICE)
+
+
+REFUSED = [
+    "http://filtermate.cloud/compte", "https://pay.filtermate.cloud/compte", "https://filtermate.cloud.evil.test/compte",
+    "https://evilfiltermate.cloud/compte", "https://filtermate.cloud.@evil.test/compte",
+    "https://filtermate.cloud@evil.test/compte", "https://user@filtermate.cloud/compte",
+    "https://@filtermate.cloud/compte", "https://filtermate.cloud:8443/compte", "https://filtermate.cloud:/compte",
+    "https://filtermate.cloud:443.evil.test/compte", "https://filtermate.cloud./compte",
+    "https://filtermate.cl\u043eud/compte", "https://xn--filtermate.cloud/compte",
+    "https://filtermate%2ecloud/compte", "https://evil.test\\@filtermate.cloud/compte",
+    "https://filtermate.cloud\\@evil.test/compte", "https://filter\tmate.cloud/compte",
+    "https://evil.test/?u=https://filtermate.cloud", "https://evil.test#@filtermate.cloud", "//filtermate.cloud/compte",
+    "/compte/abonnement?plan=pro", "https://[filtermate.cloud]/compte"]
+
+
+@pytest.mark.parametrize("address", REFUSED)
+def test_no_other_address_passes_for_the_service(address):
+    try:
+        passes = account_module._on_the_service(address, SERVICE)
+    except ValueError:  # an address that cannot be read: the page says the billing could not open
+        passes = False
+    assert passes is False
+
+
+def test_the_port_of_the_service_is_part_of_it():
+    own = "https://cloud.example.org:8443"
+    assert account_module._on_the_service(own + "/compte", own)
+    assert not account_module._on_the_service("https://cloud.example.org/compte", own)
+    assert not account_module._on_the_service("http://127.0.0.1:8000/compte", "http://127.0.0.1:8000")  # never http
+
+
+def test_a_purchase_on_the_page_of_the_service_opens_in_the_browser(cloud, opened, monkeypatch):
+    cloud.service.me = OFFERS
+    page = cloud.page(session=cloud.service.session())
+    page.refresh()
+    address = SERVICE + "/compte/abonnement?plan=pro"
+    monkeypatch.setattr(page, "_origin", lambda: SERVICE)  # the service of the tests is on http
+    monkeypatch.setattr(page, "_account_request", lambda _path, _body=None: {"url": address})
+    page._billing("pro")
+    assert opened.addresses == [address] and page.note.text() == IN_BROWSER
+    # The one of today, and the billing portal, which is never a page of the service.
+    address = "https://checkout.stripe.com/c/pay/x"
+    page._billing("pro")
+    assert opened.addresses[-1] == address and page.note.text() == IN_STRIPE
+    address = SERVICE + "/compte"
+    page._billing(None)
+    assert len(opened.addresses) == 2 and page.note.text().startswith("The billing page could not open.")
+
+
+# --- what an account would not open, said before it is created --------------------------------------------------------
+
+def _closed_to_new_accounts(cloud, page, answer=True):
+    """The service says that no plan is sold and gives no trial; what the page asks is counted in what is returned."""
+    asked = []
+    cloud.service.says = {"sales_open": False, "trial_units": 0}
+    page.login.confirm = lambda *creates: asked.append((len(cloud.browser.pages), *creates)) or answer
+    return asked
+
+
+@pytest.mark.parametrize("button, creates", [("register_button", True), ("connect_button", False)])
+def test_an_account_that_would_not_open_the_agent_is_said_before_the_browser_opens(cloud, button, creates):
+    """The account created, its e-mail confirmed, then « New subscriptions are currently closed. »: nothing had said it
+    before (audit of 27/12/2026)."""
+    page = cloud.page()
+    asked = _closed_to_new_accounts(cloud, page)
+    getattr(page, button).click()
+    assert turn(lambda: cloud.browser.pages)
+    assert asked == [(0, creates)] and page.login.active  # asked once, with no page open yet
+    back = cloud.browser.comes_back(code="good")
+    assert turn(lambda: back.done and page.read) and kept(cloud) is not None
+
+
+def test_a_sign_in_given_up_before_the_browser_opens_nothing(cloud):
+    page = cloud.page()
+    asked, cancelled = _closed_to_new_accounts(cloud, page, answer=False), []
+    page.login.cancelled.connect(lambda: cancelled.append(True))
+    page.register_button.click()
+    assert turn(lambda: cancelled)
+    assert asked == [(0, True)] and not cloud.browser.pages
+    assert not page.login.active and not page.login.server.isListening()
+    assert page.note.text().startswith("Sign in in your browser.") and page.register_button.isEnabled()
+
+
+def test_the_question_whose_window_is_gone_gives_the_sign_in_up(cloud):
+    """The settings closed under it: the sign-in stayed under way, with nothing in the browser and « Cancel » alone
+    (review of 28/12/2026)."""
+    page, cancelled = cloud.page(), []
+    _closed_to_new_accounts(cloud, page)
+
+    def gone(*_creates):
+        raise RuntimeError("wrapped C/C++ object of type QMessageBox has been deleted")
+    page.login.confirm = gone
+    page.login.cancelled.connect(lambda: cancelled.append(True))
+    page.register_button.click()
+    assert turn(lambda: cancelled)
+    assert not cloud.browser.pages and not page.login.active and page.register_button.isEnabled()
+
+
+@pytest.mark.parametrize("says", [{}, {"trial_units": 0}, {"sales_open": True}, {"sales_open": False, "trial_units": 25}])
+def test_nothing_is_asked_where_a_new_account_may_use_the_agent(cloud, says):
+    """A service that does not say ``sales_open`` is the one of before."""
+    page = cloud.page()
+    asked = _closed_to_new_accounts(cloud, page)
+    cloud.service.says = says
+    open_page(cloud, page)
+    assert asked == []
+
+
+def test_nothing_is_asked_of_who_has_an_account(cloud):
+    page = cloud.page(session=cloud.service.session())
+    asked = _closed_to_new_accounts(cloud, page)
+    open_page(cloud, page)
+    assert asked == []
+
+
+def test_the_page_closed_while_it_is_asked_opens_no_browser(cloud):
+    page, left = cloud.page(), []
+    _closed_to_new_accounts(cloud, page)
+    page.login.confirm = lambda *_creates: page.close_account_page() or left.append(True) or True
+    page.register_button.click()
+    assert turn(lambda: left)
+    turn(seconds=0.05)
+    assert not cloud.browser.pages and not page.login.active and not page.login.server.isListening()
+
+
+@pytest.mark.parametrize("button, title, starts, yes", [
+    ("register_button", "Create an account", "FilterMate Cloud takes no new subscription for now.", False),
+    ("connect_button", "Connect FilterMate", "If you already have an account, sign in as usual.", True)])
+def test_the_question_says_what_an_account_opens_all_the_same(cloud, monkeypatch, button, title, starts, yes):
+    """« Create an account », No by default, was asked of who had one: a subscriber on another computer (review of
+    28/12/2026). The public document does not say whether the sales are closed or the offers full: neither is said."""
+    asked = []
+    monkeypatch.setattr(panel_module, "ask_plain",
+                        lambda parent, *said, yes=False: asked.append((*said, yes)) or False)
+    page = cloud.page()
+    cloud.service.says = {"sales_open": False}
+    getattr(page, button).click()
+    assert turn(lambda: asked)
+    [(named, text, default)] = asked
+    assert (named, default) == (title, yes) and text.startswith(starts)
+    assert "recipes" in text and "Processing algorithms" in text and "not the agent" in text
+    assert "closed" not in text and "full" not in text
+
+
+@pytest.mark.parametrize("yes", [False, True])
+def test_the_default_answer_of_a_question_is_no_unless_it_changes_nothing(yes):
+    seen = []
+
+    def answer():
+        box = _APP.activeModalWidget()
+        seen.append(box.standardButton(box.defaultButton()))
+        box.reject()
+    QtCore.QTimer.singleShot(50, answer)
+    assert panel_module.ask_plain(None, "title", "text", **({"yes": True} if yes else {})) is False
+    kinds = QtWidgets.QMessageBox.StandardButton
+    assert seen == [kinds.Yes if yes else kinds.No]
+
+
+# --- no browser to open -----------------------------------------------------------------------------------------------
+
+BY_HAND = ("The browser could not be opened. Open this address in a browser of this computer to sign in, then return to "
+           "QGIS.\nIf QGIS runs in a container or on another computer, the sign-in cannot end in your browser.")
+
+
+def test_without_a_browser_the_address_is_shown_and_copied_and_ends_the_sign_in(cloud):
+    """In a container or a remote session it failed on « The browser could not be opened. », with no address to copy
+    (audit of 27/12/2026)."""
+    cloud.browser.opens = False
+    page = open_page(cloud, cloud.page())
+    assert page.login.active and page.note.text() == BY_HAND and page.cancel_button.isVisibleTo(page)
+    assert page.address.isVisibleTo(page) and page.address.line.text() == cloud.browser.pages[-1]
+    page.address.copy_button.click()
+    assert QtWidgets.QApplication.clipboard().text() == cloud.browser.pages[-1]
+    back = cloud.browser.comes_back(code="good")
+    assert turn(lambda: back.done and page.read) and SIGNED_IN in back.page
+    assert not page.address.isVisibleTo(page) and kept(cloud) is not None
+
+
+def test_the_address_goes_once_the_browser_came_back(cloud):
+    """It stayed while the session was asked for: opened again, it led nowhere (review of 28/12/2026)."""
+    cloud.browser.opens = False
+    page = open_page(cloud, cloud.page())
+    cloud.service.held["token"] = threading.Event()
+    back = cloud.browser.comes_back(code="good")
+    assert turn(lambda: cloud.service.of("token"))
+    assert page.login.active and not page.address.isVisibleTo(page) and page.note.text() == FINISH_NEW
+    cloud.service.held["token"].set()
+    assert turn(lambda: back.done and page.read)
+
+
+def test_cancelled_the_address_is_no_longer_shown(cloud):
+    cloud.browser.opens = False
+    page = open_page(cloud, cloud.page())
+    page.cancel_button.click()
+    assert not page.login.active and not page.address.isVisibleTo(page) and page.address.line.text() == ""
+
+
+def test_with_a_browser_no_address_is_shown(cloud):
+    page = open_page(cloud, cloud.page())
+    assert page.note.text() == FINISH_NEW and not page.address.isVisibleTo(page)
 
 
 # --- the settings closed while the browser is open --------------------------------------------------------------------
@@ -1073,6 +1607,46 @@ def test_cancel_under_the_button_of_the_welcome_stops_the_wait(cloud, agent):
     assert kept(cloud) is None and agent.chat.sent == []
 
 
+def test_the_welcome_shows_the_address_where_there_is_no_browser(cloud, agent):
+    cloud.browser.opens = False
+    agent.panel.try_button.click()
+    assert turn(lambda: agent.panel.cloud_address.isVisible())
+    assert agent.panel.account_words.text() == BY_HAND and agent.panel.plans_button.text() == "Cancel"
+    assert agent.panel.cloud_address.line.text() == cloud.browser.pages[-1]
+    cloud.browser.opens = True  # one is there at last: a click opens the page in it
+    agent.welcome._asked_at -= welcome_module.SIGN_IN_PATIENCE + 1
+    agent.panel.try_button.click()
+    assert agent.panel.account_words.text() == FINISH_NEW and not agent.panel.cloud_address.isVisible()
+    cloud.browser.opens = False
+    agent.welcome._asked_at -= welcome_module.SIGN_IN_PATIENCE + 1
+    agent.panel.try_button.click()
+    assert agent.panel.cloud_address.isVisible()
+    agent.panel.plans_button.click()
+    assert agent.panel.account_words.isHidden() and not agent.panel.cloud_address.isVisible()
+
+
+def test_the_welcome_shows_the_address_of_a_sign_in_of_the_settings_closed_since(cloud, agent):
+    """The settings closed before the service answered: the browser did not open, and nothing said where to go (review of
+    28/12/2026)."""
+    cloud.browser.opens, document = False, "/.well-known/filtermate-agent"
+    cloud.service.held[document] = threading.Event()
+    box, account = agent.settings(), agent.welcome.account()
+    account.connect_button.click()
+    assert turn(lambda: cloud.service.of(document))
+    box.close()
+    assert not agent.panel.cloud_address.isVisible()
+    cloud.service.held[document].set()
+    assert turn(lambda: agent.panel.cloud_address.isVisible())
+    assert agent.panel.account_words.text() == BY_HAND
+    assert agent.panel.cloud_address.line.text() == cloud.browser.pages[-1]
+    cloud.service.held["token"] = threading.Event()
+    back = cloud.browser.comes_back(code="good")
+    assert turn(lambda: cloud.service.of("token"))
+    assert not agent.panel.cloud_address.isVisible() and agent.panel.account_words.text() == FINISH_NEW
+    cloud.service.held["token"].set()
+    assert turn(lambda: back.done and account.read)
+
+
 def test_the_dock_closed_or_another_project_lets_the_sign_in_of_the_welcome_end(cloud, agent):
     agent.panel.try_button.click()
     assert turn(lambda: cloud.browser.pages)
@@ -1125,3 +1699,145 @@ def test_a_settings_dialog_of_its_own_ends_its_page_with_it(cloud):
     dialog.reject()
     assert not dialog.cloud_account.login.active
     dialog.deleteLater()
+
+
+@pytest.mark.parametrize("address", REFUSED + [
+    "https://checkout.stripe.com:8443/c/pay/x", "https://:@checkout.stripe.com/c/pay/x",
+    "https://@checkout.stripe.com/c/pay/x", "http://checkout.stripe.com/c/pay/x", "https://checkout.stripe.com.evil.test/",
+    "https://checkout.stripe.com:abc/", " https://checkout.stripe.com/c", "https://check\tout.stripe.com/c"])
+def test_no_other_address_is_opened_by_a_purchase(cloud, opened, monkeypatch, address):
+    cloud.service.me = OFFERS
+    page = cloud.page(session=cloud.service.session())
+    page.refresh()
+    monkeypatch.setattr(page, "_origin", lambda: SERVICE)
+    monkeypatch.setattr(page, "_account_request", lambda _path, _body=None: {"url": address})
+    page._billing("pro")
+    assert opened.addresses == [] and page.note.text().startswith("The billing page could not open.")
+
+
+@pytest.mark.parametrize("available, offered", [(True, True), (False, False), (None, False)])
+def test_a_suspended_account_keeps_the_support_an_earlier_opening_of_the_settings_read(cloud, opened, monkeypatch,
+                                                                           available, offered):
+    """The settings opened again forget the reading, and the profile of a suspended account is refused (403)."""
+    kept_by_qgis = {}
+    monkeypatch.setattr(settings_module, "QgsSettings", lambda: types.SimpleNamespace(
+        value=lambda key, default="", **_kw: kept_by_qgis.get(key, default), setValue=kept_by_qgis.__setitem__, contains=kept_by_qgis.__contains__))
+    cloud.service.me = dict(OFFERS, **({} if available is None else {"support_available": available}))
+    page = cloud.page(session=cloud.service.session())
+    assert page.refresh() is True
+    page.lend(page._origin)
+    cloud.service.answers["/v1/me"] = (403, {"error": {"code": "account_suspended"}})
+    assert page.refresh() is False
+    assert page.support_button.isVisibleTo(page) is offered
+    page.support_button.click()
+    assert opened.addresses == ([cloud.service.origin + "/account/help"] if offered else [])
+
+
+# --- the legal pages the service names --------------------------------------------------------------------------------
+
+PAGES = {"terms": SERVICE + "/conditions", "privacy": SERVICE + "/confidentialite", "notice": SERVICE + "/mentions"}
+
+
+@pytest.fixture
+def kept_by_qgis(monkeypatch):
+    kept = {}
+    monkeypatch.setattr(settings_module, "QgsSettings", lambda: types.SimpleNamespace(
+        value=lambda key, default="", **_kw: kept.get(key, default), setValue=kept.__setitem__, contains=kept.__contains__))
+    monkeypatch.setattr(settings_module, "QUrl", QtCore.QUrl)
+    return kept
+
+
+@pytest.fixture
+def signed_in(cloud, kept_by_qgis, monkeypatch):
+    monkeypatch.setattr(settings_module, "cloud_ref", cloud.store.cloud_ref)
+    cloud.store.set_cloud_ref(SERVICE, "ref")
+    return cloud
+
+
+def shown(links):
+    return [page for page, button in links.buttons.items() if button.isVisibleTo(links)]
+
+
+@pytest.mark.parametrize("document", [
+    {}, {"legal": {}}, {"legal": None}, {"legal": "https://filtermate.cloud/c"}, {"legal": ["terms"]},
+    {"legal": {"terms": 3, "privacy": "", "notice": None, "other": SERVICE + "/x"}},
+    {"legal": {"terms": "http://filtermate.cloud/c"}}, {"legal": {"terms": "https://user:pass@filtermate.cloud/c"}},
+    {"legal": {"terms": "https://@filtermate.cloud/c"}}, {"legal": {"terms": "https://filtermate.cloud/a b"}},
+    {"legal": {"terms": "https://filtermate.cloud/" + "a" * 280}}, {"legal": {"terms": "https://filtermate.cloud:abc/"}},
+    {"legal": {"terms": "https://filtermate.cloud/<b>"}}, {"legal": {"terms": "https://"}}])
+def test_a_service_that_names_no_usable_page_shows_no_link(signed_in, document):
+    settings_module.remember_service(SERVICE, {"legal": PAGES})
+    settings_module.remember_service(SERVICE, document)  # what it no longer names goes
+    assert settings_module.legal_links(SERVICE) == []
+
+
+def test_the_pages_the_service_names_are_shown_and_open_and_a_reading_of_the_account_keeps_them(signed_in, opened):
+    settings_module.remember_service(SERVICE, {"legal": PAGES})
+    settings_module.remember_service(SERVICE, {"support_available": True}, "ref")
+    links = account_module.LegalLinks()
+    links.show_links(settings_module.legal_links(SERVICE))
+    assert shown(links) == ["terms", "privacy", "notice"]
+    assert links.buttons["terms"].toolTip() == PAGES["terms"]
+    for button in links.buttons.values():
+        button.click()
+    assert opened.addresses == list(PAGES.values())
+    links.show_links([("privacy", PAGES["privacy"])])
+    assert shown(links) == ["privacy"]
+
+
+def test_the_links_are_those_of_the_address_in_use_with_or_without_a_session(signed_in):
+    """2026-12-28: they went with the session, and the agreement, asked before the sign-in, named terms it did not link."""
+    settings_module.remember_service(SERVICE, {"legal": PAGES})
+    page = signed_in.page()
+    address = [SERVICE]
+    page._origin = lambda: address[0]
+    page._actions()
+    assert shown(page.legal_links) == ["terms", "privacy", "notice"]
+    address[0] = "https://cloud.example.org"
+    page._actions()
+    assert shown(page.legal_links) == []
+    address[0] = SERVICE
+    signed_in.store.set_cloud_ref(SERVICE, "")  # signed out
+    page._actions()
+    assert shown(page.legal_links) == ["terms", "privacy", "notice"]
+    assert settings_module.legal_links("https://cloud.example.org") == []
+
+
+def test_a_sign_in_that_starts_shows_the_pages_under_the_agreement_before_it_ends(cloud, kept_by_qgis, monkeypatch):
+    """The agreement is asked before the sign-in: nothing is asked of the service to show it, and the public document a
+    sign-in reads first is enough."""
+    cloud.service.says = {"legal": PAGES}
+    monkeypatch.setattr(settings_module, "cloud_ref", cloud.store.cloud_ref)
+    page, document = cloud.page(), "/.well-known/filtermate-agent"
+    dialog = panel_module.AgentSettingsDialog(
+        settings_module.AgentSettings(base_url=cloud.service.origin), settings_module.target_of, cloud_account=page)
+    turn(seconds=0.05)
+    assert shown(dialog.legal_links) == [] and shown(page.legal_links) == [] and not cloud.service.of(document)
+    open_page(cloud, page)
+    assert page.login.active and not cloud.store.cloud_ref(cloud.service.origin)  # waiting for the browser
+    assert shown(dialog.legal_links) == ["terms", "privacy", "notice"]
+    assert shown(page.legal_links) == ["terms", "privacy", "notice"]
+    page.cancel()
+    assert shown(dialog.legal_links) == ["terms", "privacy", "notice"]
+    dialog.deleteLater()
+
+
+def test_the_agreement_of_the_settings_shows_them_and_follows_the_address(signed_in, monkeypatch):
+    settings_module.remember_service(SERVICE, {"legal": PAGES})
+    dialog = panel_module.AgentSettingsDialog(settings_module.AgentSettings(base_url=SERVICE), settings_module.target_of)
+    signed_in.pages.append(dialog.cloud_account)
+    assert shown(dialog.legal_links) == ["terms", "privacy", "notice"]
+    dialog.base_url.setText("https://cloud.example.org")
+    assert shown(dialog.legal_links) == []
+    dialog.deleteLater()
+
+
+def test_an_account_signed_in_before_reads_the_pages_of_the_public_document_once(cloud, kept_by_qgis, monkeypatch):
+    cloud.service.says = {"legal": PAGES}
+    monkeypatch.setattr(settings_module, "cloud_ref", cloud.store.cloud_ref)
+    page = cloud.page(session=cloud.service.session())
+    assert page.refresh() is True
+    assert turn(lambda: shown(page.legal_links) == ["terms", "privacy", "notice"])
+    page.refresh()
+    turn(seconds=0.05)
+    assert len(cloud.service.of("/.well-known/filtermate-agent")) == 1

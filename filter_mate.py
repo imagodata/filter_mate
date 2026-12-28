@@ -2019,6 +2019,11 @@ class FilterMate:
 
     WHATS_NEW_VERSION = 7
 
+    # The minor version whose page of the site « upgrade-<it>.html » the dialog of what is new opens, and the first
+    # WHATS_NEW_VERSION of that series: who saw less comes from before it. Both change with the next such page.
+    UPGRADE_SERIES = '5.2'
+    UPGRADE_SEEN = 7
+
     FIRST_OPENING_KEY = 'FilterMate/first_opening_pending'
 
     def _first_install(self) -> bool:
@@ -2073,8 +2078,9 @@ class FilterMate:
             return False
         settings.setValue('FilterMate/whats_new_seen', self.WHATS_NEW_VERSION)
 
-        page = 'guide.fr.html' if getattr(self, '_current_locale', 'en') == 'fr' else 'guide.html'
-        guide_url = f"https://www.filtermate.cloud/{page}#interface"
+        suffix = '.fr.html' if getattr(self, '_current_locale', 'en') == 'fr' else '.html'
+        page = f'upgrade-{self.UPGRADE_SERIES}{suffix}' if seen < self.UPGRADE_SEEN else f'guide{suffix}#interface'
+        guide_url = f"https://www.filtermate.cloud/{page}"
 
         dlg = QDialog(self.iface.mainWindow())
         dlg.setWindowTitle(self.tr("What's new in FilterMate"))

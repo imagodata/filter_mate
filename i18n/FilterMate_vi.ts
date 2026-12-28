@@ -350,6 +350,17 @@ Do you agree?</source>
 Quý vị có đồng ý không?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Tác tử muốn tắt những mục sau:
+{}
+
+Quý vị có đồng ý không?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>gửi những gì tác tử yêu cầu đến {}</translation>
@@ -523,7 +534,7 @@ Quý vị có đồng ý không?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>{} tokens</source>
-        <translation>{} tokens</translation>
+        <translation>{} token</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
@@ -581,6 +592,16 @@ Quý vị có đồng ý không?</translation>
         <translation>Không thể lưu trí nhớ: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>một QGIS khác đang ghi trí nhớ: hãy thử lại</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>không thể gỡ một khóa cũ. Hãy xóa tệp này rồi thử lại: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Không có gì để hoàn tác.</translation>
@@ -626,6 +647,11 @@ Quý vị có đồng ý không?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Hãy đồng ý gửi dữ liệu của bạn đến FilterMate Cloud để dùng tác tử.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Hãy chọn một mô hình trong cài đặt tác nhân để dùng tác tử.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
@@ -1011,6 +1037,11 @@ Cài đặt nó vào hộp công cụ xử lý?</translation>
         <translation>⚠ Hoàn tác xóa các lớp mà nó đã tạo, không xóa những gì mã của tập lệnh đã làm.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Hoàn tác không khôi phục điều này. Hãy đánh dấu lại các nguồn trong cài đặt của tác tử (thẻ Nguồn).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
         <source>The agent wants to run this Python code in QGIS, with your rights: it can read and change anything QGIS and your account can, and undoing the turn does not take it back.
 
@@ -1062,6 +1093,33 @@ Chạy không?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="528"/>
         <source>The oldest requests of this conversation are now summed up in a few lines, to keep it short.</source>
         <translation>Các yêu cầu cũ nhất của cuộc trò chuyện này giờ được tóm tắt trong vài dòng để giữ nó ngắn gọn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Địa chỉ của lớp này dẫn đến {}, một trang web mà không nguồn hay lớp nào của bạn đến từ đó:
+{}
+
+Yêu cầu được gửi đến trang đó. Nội dung của lớp có thể được gửi đến FilterMate Cloud. Tác tử hỏi một lần cho mỗi trang web. Bạn có đồng ý không?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Yêu cầu trước tốn {}. Đơn vị còn lại: {}. Yêu cầu tiếp theo có thể dùng phần lớn số đó.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Tác tử muốn thêm một lớp từ {}, một trang web mà không nguồn hay lớp nào của bạn đến từ đó:
+{}
+
+Toàn bộ địa chỉ được gửi đến trang đó và có thể chứa dữ liệu dự án của bạn. Nội dung của lớp có thể được gửi đến FilterMate Cloud. Tác tử hỏi một lần cho mỗi trang web. Bạn có đồng ý không?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
@@ -1527,6 +1585,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 QGIS đọc nguồn từ xa từ máy chủ của nó, và nội dung của lớp có thể được gửi đến FilterMate Cloud. Bạn có đồng ý không?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>Nếu máy chủ đó không trả lời được, cùng yêu cầu sẽ được gửi đến: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1640,7 +1703,12 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>Hiện chưa nhận đăng ký mới. Thẻ Cloud account trong cài đặt tác nhân sẽ hiển thị các gói khi mở đăng ký.</translation>
+        <translation>Hiện chưa nhận đăng ký mới. Thẻ Tài khoản Cloud trong cài đặt tác nhân sẽ hiển thị các gói khi mở đăng ký.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>Các gói hiện đã đầy. Thẻ Cloud account trong cài đặt tác nhân sẽ đề xuất lại các gói khi còn chỗ trống.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1668,6 +1736,26 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <translation>Một yêu cầu khác của tài khoản này vẫn đang chạy.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Gói đăng ký của bạn có thể đã thay đổi trong lúc đó. Hãy kiểm tra trong thẻ Cloud account của cài đặt tác tử, rồi gửi lại yêu cầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud đã bỏ yêu cầu này trước khi mô hình trả lời.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Nếu bạn không yêu cầu đóng tài khoản, hãy liên hệ bộ phận hỗ trợ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>Tài khoản FilterMate Cloud này đã bị tạm ngưng hoặc đang được đóng.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
         <source>Wait for its end, then send the request again.</source>
         <translation>Hãy đợi yêu cầu đó kết thúc rồi gửi lại yêu cầu.</translation>
@@ -1688,6 +1776,11 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <translation>Những hình ảnh bản đồ cũ nhất đã được bỏ khỏi yêu cầu này: nếu kèm theo chúng, yêu cầu quá lớn đối với FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Các đơn vị còn lại không còn đủ cho mức nỗ lực suy luận “{}”: câu trả lời này dùng “{}”.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Câu trả lời của mô hình bị cắt: nó quá dài. Phần đã nhận vẫn được tính.</translation>
@@ -1705,17 +1798,17 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>Hãy chọn một gói trong tab Cloud account của phần cài đặt tác tử.</translation>
+        <translation>Hãy chọn một gói trong tab Tài khoản Cloud của phần cài đặt tác tử.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>Thẻ Cloud account trong cài đặt tác tử hiển thị tài khoản của bạn và những gì được cung cấp.</translation>
+        <translation>Thẻ Tài khoản Cloud trong cài đặt tác tử hiển thị tài khoản của bạn và những gì được cung cấp.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>Kiểm tra thanh toán trong cổng thanh toán, từ thẻ Cloud account trong cài đặt tác tử.</translation>
+        <translation>Kiểm tra thanh toán trong cổng thanh toán, từ thẻ Tài khoản Cloud trong cài đặt tác tử.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -1896,6 +1989,11 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <translation>Quá nhiều yêu cầu lúc này: hãy thử lại sau giây lát.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Quá nhiều yêu cầu lúc này: hãy thử lại sau {} phút.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
         <source>Trying a filter on {}</source>
         <translation>Đang thử một bộ lọc trên {}</translation>
@@ -1989,6 +2087,61 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <location filename="../ui/controllers/agent_card_texts.py" line="223"/>
         <source>Not removed, they have unsaved edits: {}</source>
         <translation>Không được gỡ bỏ vì có chỉnh sửa chưa lưu: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>Đang được chỉnh sửa: {}. Hãy lưu hoặc hủy các chỉnh sửa, rồi thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Giữ nguyên, đã có chỉnh sửa được lưu vào đó từ khi ấy: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Không thể áp dụng lại các chỉnh sửa của chúng: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Không thể khôi phục, tệp của bản sao cục bộ không còn nữa: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Không thể khôi phục, một bản sao cục bộ mới hơn đã thay thế bản đang được đọc: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Hiển thị không có bộ lọc, nguồn đã từ chối bộ lọc: {}. Hãy lọc lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Không thể khôi phục, nguồn đã từ chối bộ lọc: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Không thể khôi phục, nguồn không mở được: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Không thể khôi phục: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>Làm lại rồi Hoàn tác để thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>Hoàn tác rồi Làm lại để thử lại.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
@@ -2110,6 +2263,11 @@ Bạn có đồng ý không?</translation>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>Các tệp này sẽ bị thay thế: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Việc thay thế tệp mà tác tử không ghi luôn được hỏi mỗi lần.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2418,6 +2576,16 @@ Bạn có đồng ý không?</translation>
         <translation>Hãy cập nhật FilterMate trong trình quản lý phần mở rộng của QGIS rồi gửi lại yêu cầu.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>Trong lúc đó, một cuộc trò chuyện mới có thể thành công.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>Hãy cài bản cập nhật FilterMate nếu trình quản lý phần mở rộng của QGIS đề xuất. Nếu không, có thể dịch vụ chưa sẵn sàng cho phiên bản này: hãy thử lại sau.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>Hãy kiểm tra địa chỉ trong cài đặt, cùng ngày giờ của máy tính này.</translation>
@@ -2576,6 +2744,51 @@ Bạn có đồng ý không?</translation>
         <translation>Đang hiển thị kế hoạch các bảng</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Đã dừng. Skill bạn đã lưu vẫn còn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Yêu cầu dừng giữa chừng. Skill bạn đã lưu vẫn còn. Hãy bảo tác tử làm tiếp khi bạn sẵn sàng.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Bạn có {limit} skill, số tối đa được đọc: hãy xoá một skill trước.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Tác tử chưa trả lời: hãy gửi lại yêu cầu trước.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Tác tử không còn nhớ cuộc trò chuyện phía trên: hãy hỏi nó điều gì đó trước.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Việc này cần một công cụ đang bị tắt trong thẻ Công cụ của cài đặt tác tử.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Đang viết skill từ cuộc trò chuyện</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Lưu cuộc trò chuyện này thành skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Trước tiên hãy hỏi agent điều gì đó: cuộc trò chuyện này đang trống.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Đang đọc bảng {}</translation>
@@ -2679,6 +2892,11 @@ Bạn có đồng ý không?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>{} bước trước đó được giữ lại và có thể hoàn tác.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Tác tử đã quên yêu cầu này: chỉ yêu cầu những gì còn phải làm.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3176,6 +3394,46 @@ Bạn có đồng ý với tất cả không? Không thì không hành động n
         <translation>Cuộc trò chuyện không thể được lưu trữ. Nó đã được giữ mở.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Đã xóa khỏi Lịch sử. Những gì đã nói có thể còn trong tệp của nó cho đến khi FilterMate khởi động lại: một QGIS khác đang dùng tệp, hoặc ổ đĩa đã đầy.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“Lưu thành” đã tạo một bản sao của nó, vẫn còn trong: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Cuộc trò chuyện này đã bị xóa từ một QGIS khác. Một cuộc trò chuyện mới bắt đầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Chưa thể lưu những gì đã nói vào Lịch sử: có thể một QGIS khác đang dùng nó, hoặc ổ đĩa đã đầy. Nội dung được giữ riêng và sẽ vào đó ngay khi có thể. Nếu ổ đĩa đầy, hãy giải phóng dung lượng trước khi đóng QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Không truy cập được lịch sử các cuộc trò chuyện. Có thể một QGIS khác đang dùng nó. Hãy thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Không thể hoàn tác. Những gì tác tử đã thay đổi trong các dự án của bạn vẫn còn. Các yêu cầu vẫn nằm trong “Dự án này” cho đến khi đóng dự án, và trong “Tất cả dự án” cho đến khi bạn làm trống danh sách đó.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Xóa cuộc trò chuyện “{}” khỏi máy tính này?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Xóa mọi cuộc trò chuyện được giữ trên máy tính này, của tất cả dự án?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>Kỹ năng tùy chỉnh; xem xét và quyền vẫn áp dụng</translation>
     </message>
@@ -3193,7 +3451,7 @@ Bạn có đồng ý với tất cả không? Không thì không hành động n
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>Kiểm tra phiên FilterMate, gói đăng ký và mô hình đã chọn trong cài đặt tác tử.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3201,7 +3459,7 @@ Bạn có đồng ý với tất cả không? Không thì không hành động n
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>Đăng nhập lại vào FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -4006,6 +4264,15 @@ Dùng Auto?</translation>
         <translation>Chế độ Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto làm mọi thứ mà không hỏi: đọc từ web, ghi bản xuất, gỡ bỏ lớp và xóa đối tượng. Nó vẫn hỏi trước khi chạy mã, thay đổi cài đặt của FilterMate, dùng trình kết nối, gửi địa chỉ đến trang web chưa biết và thay thế tệp mà nó không ghi ra.
+
+Dùng Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Quay lại lịch sử</translation>
@@ -4073,7 +4340,7 @@ Dùng Auto?</translation>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
-        <translation>MICROPHONE</translation>
+        <translation>MICRÔ</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3057"/>
@@ -4123,7 +4390,7 @@ Dùng Auto?</translation>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3555"/>
         <source>Set up the microphone…</source>
-        <translation>Thiết lập microphone…</translation>
+        <translation>Thiết lập micrô…</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="880"/>
@@ -5010,6 +5277,11 @@ Dùng Auto?</translation>
         <translation>Cuộc trò chuyện được lưu trên máy tính này cho từng dự án, cho đến khi bạn bắt đầu cuộc mới.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>200 cuộc trò chuyện gần nhất được lưu trên máy tính này, trong hồ sơ QGIS của bạn. Bạn có thể xóa chúng trong Lịch sử.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Khi được đánh dấu, hình ảnh của bản đồ hoặc biểu đồ cũng có thể được gửi.</translation>
@@ -5476,6 +5748,11 @@ Dùng Auto?</translation>
         <translation>làm việc đó, với dữ liệu từ các nguồn của bạn; hỏi trước khi ghi tệp, gỡ bỏ, xóa và truy cập địa chỉ khác</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>làm mọi thứ; hỏi trước mã, cài đặt, trình kết nối, trang web mới và tệp của bạn</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Tự động</translation>
@@ -5514,6 +5791,11 @@ Dùng Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>hiển thị từng thay đổi trước khi áp dụng</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Những gì tác tử có thể làm: Trả lời chỉ đọc và không thay đổi gì. Đề xuất hiển thị từng thay đổi trước khi áp dụng. Thực hiện thay đổi dự án và đưa vào dữ liệu của các nguồn bạn đã bật; nó hỏi trước khi ghi tệp, gỡ lớp, xóa đối tượng, truy cập bất kỳ địa chỉ nào khác, chạy mã, đổi cài đặt và dùng trình kết nối. Auto chỉ hỏi trước mã, cài đặt của FilterMate, trình kết nối, địa chỉ cho một trang web mới và việc thay thế một tệp của bạn.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -5792,27 +6074,27 @@ Dùng Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="781"/>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Dictate with the microphone</source>
-        <translation>Định lệnh bằng micrô</translation>
+        <translation>Đọc chính tả bằng micrô</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>Cài đặt micro...</translation>
+        <translation>Cài đặt micrô…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>Tháo lệnh</translation>
+        <translation>Hủy đọc chính tả</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>Ngừng ghi lại và sao chép</translation>
+        <translation>Dừng ghi âm và chuyển thành văn bản</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Cancel transcription</source>
-        <translation>Tháo lại bản sao</translation>
+        <translation>Hủy chép lời</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="800"/>
@@ -5887,6 +6169,16 @@ Dùng Auto?</translation>
         <translation>Cuộc trò chuyện mở</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Xóa mọi cuộc trò chuyện…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Xóa cuộc trò chuyện này…</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
         <source>Project path unavailable</source>
         <translation>Path dự án không có sẵn</translation>
@@ -5917,11 +6209,31 @@ Dùng Auto?</translation>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>Hỗ trợ tài khoản…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Thông báo pháp lý</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Quyền riêng tư</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Điều khoản</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Tài khoản của tôi trên trang web</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>Đã lên lịch hủy vào {}.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5930,11 +6242,11 @@ Dùng Auto?</translation>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>Đổi tài khoản</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>Kiểm tra khoản thanh toán của bạn trong cổng thanh toán.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5942,21 +6254,31 @@ Dùng Auto?</translation>
         <translation>{} · €{}/tháng chưa gồm thuế</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · hiện đã đầy</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>Đơn vị của kỳ này mở khi thanh toán xong, thường trong vòng một giờ. Khi đó hãy làm mới tài khoản.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>Bạn đã rút khỏi gói đăng ký này: tác tử không còn trả lời theo gói đó.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>Chọn phiên bản</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>Chọn một mục</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>Chọn lớp vector cho mục yêu thích này</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5964,79 +6286,84 @@ Dùng Auto?</translation>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>Tài khoản Cloud</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>Tài khoản Cloud…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>Đã xóa mục trên Cloud.</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>Thư viện Cloud…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>Đã lưu phiên Cloud. Hãy làm mới tài khoản.</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>Hoàn tất thao tác trong Stripe, rồi làm mới tài khoản.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Hoàn tất thao tác trong trình duyệt của bạn, rồi làm mới tài khoản.</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>Đã xác nhận</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>Kết nối FilterMate</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>Kết nối với tài khoản của bạn, rồi làm mới.</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>Đã kết nối. Chọn một gói để kích hoạt tác tử trên máy chủ.</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>Đã kết nối. Lưu cài đặt để dùng phiên này.</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>Đã sao chép vào dự án này.</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>Sao chép một phiên bản vào dự án này…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>Sao chép mã tham chiếu hỗ trợ</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>Sao chép “{}” vào dự án hiện tại?</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>Tạo tài khoản</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>Kỳ hiện tại kết thúc vào {} (giờ địa phương).</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>Xóa khỏi Cloud…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>Xóa “{}” và tất cả phiên bản trên Cloud của mục này?</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6044,11 +6371,11 @@ Dùng Auto?</translation>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>Bỏ chọn tất cả mục đang hiển thị</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · €9/tháng chưa gồm thuế</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6056,15 +6383,15 @@ Dùng Auto?</translation>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>Mục yêu thích</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>Yêu thích: {} / {} · Công thức: {} / {}. Vẫn có thể nhập và xóa sau khi hết hạn.</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>Mức sử dụng FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6073,7 +6400,7 @@ Dùng Auto?</translation>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>Hoàn tất đăng nhập trong trình duyệt, rồi quay lại QGIS.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6137,27 +6464,62 @@ Dùng Auto?</translation>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>Haiku được tối ưu cho FilterMate</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>Quản lý thanh toán</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>Quản lý hồ sơ của tôi</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>Quản lý gói đăng ký</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>Lượt gọi mô hình (giờ địa phương)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>Hiện chưa nhận đăng ký mới.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Nếu bạn đã có tài khoản, hãy đăng nhập như thường lệ.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>Hiện FilterMate Cloud không nhận đăng ký mới.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>Các gói hiện đã đầy. Hãy thử lại sau.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>Hiện gói này không còn chỗ trống. Hãy thử lại sau.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Tiếp tục đến trang đăng nhập?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>Tài khoản tạo lúc này mở các công thức và các thuật toán Processing của FilterMate, nhưng không mở tác tử.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>Tài khoản của bạn đã mở sẵn các công thức và các thuật toán Processing của FilterMate.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6175,61 +6537,101 @@ Dùng Auto?</translation>
         <translation>Khi dùng hết, tác tử sẽ dừng cho đến khi mở đăng ký mới.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>Khi dùng hết, tác tử sẽ dừng cho đến khi có gói còn chỗ trống.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>Hãy chọn một gói để tiếp tục với tác tử.</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>Không tính phí</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>Đang xác nhận thanh toán. Hãy làm mới tài khoản sau khi hoàn tất Checkout.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>Việc này không dừng gói đăng ký: hãy hủy nó trong tài khoản của bạn trên trang FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>Tài khoản này không còn trang thanh toán: không có gì để quản lý ở đó. Một đăng ký mới sẽ mở trang khác.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>Khoản thanh toán đầu tiên của gói đăng ký chưa hoàn tất. Hãy tiếp tục hoặc hủy nó trong tài khoản của bạn trên trang FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>Việc thanh toán của tài khoản này đang thay đổi. Hãy đợi một lát, làm mới tài khoản, rồi thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>Tài khoản này chưa có trang thanh toán.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>Tài khoản này đã có gói đăng ký. Hãy làm mới tài khoản, rồi mở “{}”.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>Khoản thanh toán của một gói khác vẫn đang mở. Hãy hoàn tất hoặc hủy nó trong tài khoản của bạn trên trang FilterMate Cloud, rồi thử lại.</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>Đang chờ</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>Thư viện Cloud cá nhân</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · €29/tháng chưa gồm thuế</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>Công thức</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>Kết nối lại</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>Làm mới tài khoản</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>Làm mới thư viện</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>Gỡ phiên đăng nhập</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>Xem lại chính xác nội dung trong “Show Details”.</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>Lưu cài đặt để ngắt kết nối tài khoản này.</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>Đã lưu vào thư viện Cloud của bạn.</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6237,51 +6639,56 @@ Dùng Auto?</translation>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>Chọn tất cả mục đang hiển thị</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>Gửi một mục yêu thích…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>Gửi một công thức…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>Gửi “{}” vào thư viện riêng của bạn trên {}?</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>Gửi “{}” đến {} dưới dạng phiên bản mới của mục hiện có?</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>Đăng nhập trong trình duyệt. Phiên được lưu trong cơ sở dữ liệu xác thực của QGIS.</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>Đăng xuất</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>Không thể hoàn tất đăng nhập. Kiểm tra kết nối rồi thử lại.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>Đã đăng nhập bằng {}</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>Đã đăng xuất khỏi FilterMate Cloud.</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>Đã đăng xuất trong QGIS. Nếu cần, hãy kiểm tra các phiên đang hoạt động trong trình duyệt.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Chỉ đăng xuất khỏi QGIS? Phiên vẫn mở tại FilterMate Cloud cho đến khi bạn đóng nó trong tài khoản của mình trên trang web.</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>Hướng dẫn GIS chuyên biệt, lịch sử và câu trả lời ngắn hơn, mặc định nỗ lực suy luận thấp. Quyền và công cụ của bạn không thay đổi. Dùng được với Claude Haiku 5.5.</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6289,59 +6696,69 @@ Dùng Auto?</translation>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>Gói đăng ký: {} · còn {} đơn vị</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>Đã sao chép mã tham chiếu hỗ trợ.</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>Thanh toán thử nghiệm. Không thu tiền thật.</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>Không thể làm mới tài khoản Cloud. Hãy thử lại.</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>Trang tài khoản Cloud đã bị đóng.</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>Không thể mở hồ sơ tài khoản.</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>Không thể mở trang thanh toán. Hãy kết nối và kiểm tra gói đăng ký của bạn.</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>Không thể mở trình duyệt.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>Nếu QGIS chạy trong một container hoặc trên máy tính khác, việc đăng nhập không thể hoàn tất trong trình duyệt của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Hãy mở địa chỉ này trong trình duyệt trên máy tính này để đăng nhập, rồi quay lại QGIS.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>Không thể đóng cuộc trò chuyện hiện tại. Hãy thử lại.</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>Dịch vụ đăng nhập không phản hồi.</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>Dịch vụ đăng nhập trả về phản hồi không hợp lệ.</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>Dịch vụ đăng nhập trả về quá nhiều dữ liệu.</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>Không thể hoàn tất thao tác thư viện. Làm mới rồi thử lại.</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>Không thể khởi động trình nhận phản hồi đăng nhập trên máy.</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6349,47 +6766,57 @@ Dùng Auto?</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>Dịch vụ không thể hoàn tất yêu cầu này. Kiểm tra tài khoản rồi thử lại.</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>Dịch vụ trả về phản hồi không đọc được.</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>Không thể mở báo cáo sử dụng. Kiểm tra kết nối và tài khoản của bạn.</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>Hiện không có hạn mức trả phí nào.</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>Tài khoản Cloud này đã bị tạm ngưng. Hãy liên hệ bộ phận hỗ trợ.</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>Mục này đã thay đổi trên thiết bị khác. Làm mới thư viện trước khi cập nhật.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Mục này không còn trong thư viện Cloud của bạn. Hãy làm mới thư viện.</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>Mục này vượt quá giới hạn thư viện hoặc dùng nội dung không được hỗ trợ.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>Thư viện Cloud không chấp nhận tên này. Hãy đặt cho mục một tên ngắn hơn, trên một dòng và không có ký tự ẩn (một số biểu tượng cảm xúc có chứa), rồi gửi lại.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>Dự án này không có mục tương thích nào để gửi.</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>Công thức này cần các bước tương thích và các lớp có tên không trùng nhau trong dự án.</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>Đơn vị</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>Xem mức sử dụng…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6401,15 +6828,15 @@ Dùng Auto?</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>Phiên Cloud của bạn đã thay đổi. Hãy đăng nhập lại.</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>Phiên Cloud của bạn đã hết hạn. Hãy đăng nhập lại.</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>Gói hiện tại của bạn không còn chỗ cho mục này.</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8491,6 +8918,16 @@ Dùng Auto?</translation>
         <translation>Biểu mẫu và quan hệ để nhập dữ liệu</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>Mã hóa địa lý địa chỉ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>Nông nghiệp và lâm nghiệp</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>Chuẩn bị ảnh vệ tinh và NDVI</translation>
@@ -8509,6 +8946,16 @@ Dùng Auto?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Trang in và atlas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>Đi lại và giao thông</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>Dịch vụ của chính quyền địa phương</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -8744,6 +9191,51 @@ Dùng Auto?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Nhập skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Sau khi lưu, gọi nó bằng /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Vẫn lưu cho phiên bản này, bỏ yêu cầu đó</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Skill yêu cầu FilterMate {version} trở lên, đây là {running}: không thể lưu nguyên trạng.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Không thể đọc lại sau khi ghi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Nó không có hướng dẫn nào.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Đã lưu skill: {title} (/{name}). Hoàn tác không xóa nó. Hoàn tác sẽ rút lại yêu cầu gần nhất đã thay đổi dự án.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Agent đã viết nội dung này từ cuộc trò chuyện của bạn. Hãy đọc hết và sửa theo ý bạn: chưa có gì được lưu cho đến khi bạn bấm Lưu. Khi đã lưu, đó là skill của bạn và được dùng mà không hỏi lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Agent viết lại phương pháp của cuộc trò chuyện này và mở biểu mẫu: bạn đọc rồi lưu. Việc này gửi một yêu cầu đến agent. Yêu cầu này được tính vào đơn vị của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Lưu cuộc trò chuyện này thành skill…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
@@ -9251,177 +9743,177 @@ Dùng Auto?</translation>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>Lọc một trường số giữa hai giới hạn.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>Lọc một trường bằng cách đánh dấu các giá trị cần giữ.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>Hiển thị số lượng hoặc số liệu tổng hợp.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>Khám phá phân bố của một trường hoặc biểu thức.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>Xem trước</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>Bảng điều khiển đã đầy. Gỡ một tiện ích để thêm tiện ích khác.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>Thêm một lớp vector vào dự án để tạo tiện ích.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>Chọn một lớp cục bộ hoặc tạo bản sao cục bộ của dịch vụ này.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>Trường này đã có tiện ích lọc. Chọn trường khác, hoặc một biểu đồ hay số liệu thống kê.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>Chọn một trường số cho khoảng giá trị.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>Kiểm tra trường của biểu đồ và các biểu thức trong tùy chọn tiện ích.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>Chọn một trường hoặc một biểu thức hợp lệ.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>Chọn một trường.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>Không có dữ liệu xem trước.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>Không thể lưu bảng điều khiển vào dự án.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>Xóa bộ lọc của tiện ích này trước khi đổi trường.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>Trường của tiện ích không còn nữa.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>Không thể lưu bảng điều khiển hoặc khôi phục bộ lọc của nó.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>Chỉ có thể lọc trực tiếp với biểu đồ theo trường có phạm vi khác với phạm vi bản đồ đang hiển thị.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>Trường của biểu đồ không còn nữa.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>Không thể lưu lựa chọn này trên biểu đồ thành bộ lọc.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>Tiện ích này đã thay đổi. Hãy mở lại cài đặt của nó.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>Không có dữ liệu biểu đồ.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>Không có dữ liệu trong phạm vi này.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>Gỡ tiện ích này và bộ lọc của nó</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>Làm mới giới hạn khoảng</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>Làm mới các giá trị hiện có</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>Xóa bộ lọc của tiện ích này</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>Lọc theo lựa chọn này</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>Đã áp dụng bộ lọc</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>{} giá trị</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>Bảng điều khiển</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>Hoàn tác thay đổi bảng điều khiển</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>Mở rộng bảng điều khiển</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>Thu gọn bảng điều khiển</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9431,7 +9923,7 @@ Dùng Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>Phóng to tới các đối tượng đã chọn</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9441,17 +9933,17 @@ Dùng Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>Xóa vùng chọn trên bản đồ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>Vùng chọn trên bản đồ · {} trên {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>Tìm giá trị</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -9879,12 +10371,12 @@ Dùng Auto?</translation>
     <message>
         <location filename="../core/services/app_initializer.py" line="243"/>
         <source>Empty project detected. Add vector layers to activate the plugin.</source>
-        <translation>Phat hien du an trong. Them lop vector de kich hoat plugin.</translation>
+        <translation>Phát hiện dự án trống. Thêm lớp vector để kích hoạt plugin.</translation>
     </message>
     <message>
         <location filename="../core/services/app_initializer.py" line="310"/>
         <source>Cannot access the FilterMate database. Check the project directory permissions.</source>
-        <translation>Khong the truy cap co so du lieu FilterMate. Kiem tra quyen thu muc du an.</translation>
+        <translation>Không thể truy cập cơ sở dữ liệu FilterMate. Kiểm tra quyền của thư mục dự án.</translation>
     </message>
     <message>
         <location filename="../core/services/app_initializer.py" line="324"/>
@@ -9894,7 +10386,7 @@ Dùng Auto?</translation>
     <message>
         <location filename="../core/services/app_initializer.py" line="578"/>
         <source>Layer loading failed. Use F5 to force reload.</source>
-        <translation>Tai lop that bai. Su dung F5 de buoc tai lai.</translation>
+        <translation>Tải lớp thất bại. Sử dụng F5 để buộc tải lại.</translation>
     </message>
 </context>
 <context>
@@ -9910,9 +10402,29 @@ Dùng Auto?</translation>
         <translation>{0}: lớp này không có trường khóa duy nhất nên không thể liệt kê ID đối tượng trong bộ lọc của nó (lớp ảo cần một cột ID duy nhất, uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: không thể liệt kê các đối tượng của lớp này trong bộ lọc của nó. Trường “FID” của lớp che mất số của từng đối tượng. Hãy đổi tên trường này rồi lọc lại.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: không thể liệt kê các đối tượng của lớp này trong bộ lọc của nó. Không có trường nào phân biệt chúng. Hãy thêm một trường có giá trị khác nhau cho từng đối tượng (ví dụ một số có tên “id”) rồi lọc lại.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} đối tượng đã chọn, nhiều hơn mức {2} có thể gửi tới dịch vụ web. Hãy thu hẹp vùng chọn hoặc dùng bộ lọc thuộc tính.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: {1} đối tượng đã chọn, nhiều hơn mức {2} mà loại lớp này có thể liệt kê trong bộ lọc của nó. Hãy thu hẹp vùng chọn, dùng bộ lọc thuộc tính hoặc lưu lớp vào GeoPackage.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} đối tượng đã chọn, nhiều hơn mức {2} mà bộ lọc của định dạng tệp này có thể liệt kê. Hãy chuyển lớp sang GeoPackage rồi lọc lại.</translation>
     </message>
 </context>
 <context>
@@ -9948,12 +10460,12 @@ Dùng Auto?</translation>
     <message>
         <location filename="../ui/widgets/backend_indicator.py" line="204"/>
         <source>Auto (Default)</source>
-        <translation>Tu dong (Mac dinh)</translation>
+        <translation>Tự động (Mặc định)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/backend_indicator.py" line="212"/>
         <source>Auto-select Optimal for All Layers</source>
-        <translation>Tu dong chon toi uu cho tat ca cac lop</translation>
+        <translation>Tự động chọn tối ưu cho tất cả các lớp</translation>
     </message>
     <message>
         <location filename="../ui/widgets/backend_indicator.py" line="222"/>
@@ -9963,12 +10475,12 @@ Dùng Auto?</translation>
     <message>
         <location filename="../ui/widgets/backend_indicator.py" line="265"/>
         <source>Click to reload layers</source>
-        <translation>Nhan de tai lai cac lop</translation>
+        <translation>Nhấn để tải lại các lớp</translation>
     </message>
     <message>
         <location filename="../ui/widgets/backend_indicator.py" line="300"/>
         <source>Click to change backend</source>
-        <translation>Nhan de thay doi backend</translation>
+        <translation>Nhấn để thay đổi backend</translation>
     </message>
 </context>
 <context>
@@ -11055,7 +11567,7 @@ Dùng Auto?</translation>
     <message>
         <location filename="../adapters/database_manager.py" line="591"/>
         <source>Cannot initialize FilterMate database: connection failed</source>
-        <translation>Khong the khoi tao co so du lieu FilterMate: ket noi that bai</translation>
+        <translation>Không thể khởi tạo cơ sở dữ liệu FilterMate: kết nối thất bại</translation>
     </message>
     <message>
         <location filename="../adapters/database_manager.py" line="596"/>
@@ -11670,6 +12182,11 @@ Dùng Auto?</translation>
         <translation>{count} khớp</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Khoảng cách xấp xỉ: 100 m đo trong {0} ở đây là {1} m trên mặt đất.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} hiển thị</translation>
@@ -12176,17 +12693,17 @@ Dùng Auto?</translation>
     <message>
         <location filename="../ui/managers/export_dialog_manager.py" line="92"/>
         <source>Save your layer to a file</source>
-        <translation>Luu lop cua ban vao tep</translation>
+        <translation>Lưu lớp của bạn vào tệp</translation>
     </message>
     <message>
         <location filename="../ui/managers/export_dialog_manager.py" line="108"/>
         <source>Select a folder where to export your layers</source>
-        <translation>Chon thu muc de xuat cac lop</translation>
+        <translation>Chọn thư mục để xuất các lớp</translation>
     </message>
     <message>
         <location filename="../ui/managers/export_dialog_manager.py" line="159"/>
         <source>Save your exported data to a zip file</source>
-        <translation>Luu du lieu da xuat vao tep zip</translation>
+        <translation>Lưu dữ liệu đã xuất vào tệp zip</translation>
     </message>
 </context>
 <context>
@@ -12214,7 +12731,7 @@ Dùng Auto?</translation>
     <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="146"/>
         <source>No group detected - all layers are at the root level</source>
-        <translation>Khong phat hien nhom - tat ca cac lop o cap goc</translation>
+        <translation>Không phát hiện nhóm - tất cả các lớp ở cấp gốc</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
@@ -12255,22 +12772,22 @@ Dùng Auto?</translation>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="228"/>
         <source>No Filter</source>
-        <translation type="obsolete">Khong co bo loc</translation>
+        <translation type="obsolete">Không có bộ lọc</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="270"/>
         <source>No active filter to save.</source>
-        <translation>Khong co bo loc dang hoat dong de luu.</translation>
+        <translation>Không có bộ lọc đang hoạt động để lưu.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="274"/>
         <source>Add Favorite</source>
-        <translation>Them yeu thich</translation>
+        <translation>Thêm mục yêu thích</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="274"/>
         <source>Favorite name:</source>
-        <translation>Ten yeu thich:</translation>
+        <translation>Tên mục yêu thích:</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="292"/>
@@ -12280,7 +12797,7 @@ Dùng Auto?</translation>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="511"/>
         <source>Export Favorites</source>
-        <translation>Xuat yeu thich</translation>
+        <translation>Xuất mục yêu thích</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="535"/>
@@ -12290,12 +12807,12 @@ Dùng Auto?</translation>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="537"/>
         <source>Failed to export favorites</source>
-        <translation>Xuat yeu thich that bai</translation>
+        <translation>Xuất mục yêu thích thất bại</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="570"/>
         <source>Import Favorites</source>
-        <translation>Nhap yeu thich</translation>
+        <translation>Nhập mục yêu thích</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="899"/>
@@ -12313,10 +12830,10 @@ Dùng Auto?</translation>
 
 Yes = Add to existing
 No = Replace all existing</source>
-        <translation type="obsolete">Gop voi yeu thich hien co?
+        <translation type="obsolete">Gộp với các mục yêu thích hiện có?
 
-Co = Them vao hien co
-Khong = Thay the tat ca hien co</translation>
+Có = Thêm vào các mục hiện có
+Không = Thay thế tất cả các mục hiện có</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="608"/>
@@ -12326,17 +12843,17 @@ Khong = Thay the tat ca hien co</translation>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="610"/>
         <source>No favorites imported</source>
-        <translation>Khong nhap yeu thich nao</translation>
+        <translation>Không nhập mục yêu thích nào</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="619"/>
         <source>Favorites manager not initialized. Please restart FilterMate.</source>
-        <translation>Trinh quan ly yeu thich chua duoc khoi tao. Vui long khoi dong lai FilterMate.</translation>
+        <translation>Trình quản lý mục yêu thích chưa được khởi tạo. Vui lòng khởi động lại FilterMate.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="664"/>
         <source>Favorites manager dialog not available</source>
-        <translation>Hop thoai quan ly yeu thich khong kha dung</translation>
+        <translation>Hộp thoại quản lý mục yêu thích không khả dụng</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1174"/>
@@ -12351,17 +12868,17 @@ Khong = Thay the tat ca hien co</translation>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="217"/>
         <source>Add current filter to favorites</source>
-        <translation>Them bo loc hien tai vao yeu thich</translation>
+        <translation>Thêm bộ lọc hiện tại vào mục yêu thích</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="221"/>
         <source>Add filter (no active filter)</source>
-        <translation>Them bo loc (khong co bo loc dang hoat dong)</translation>
+        <translation>Thêm bộ lọc (không có bộ lọc đang hoạt động)</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="227"/>
         <source>Manage favorites...</source>
-        <translation>Quan ly yeu thich...</translation>
+        <translation>Quản lý mục yêu thích...</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="183"/>
@@ -12386,12 +12903,12 @@ Khong = Thay the tat ca hien co</translation>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="259"/>
         <source>Global favorites</source>
-        <translation>Yeu thich toan cuc</translation>
+        <translation>Mục yêu thích toàn cục</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="262"/>
         <source>Copy to global...</source>
-        <translation>Sao chep sang toan cuc...</translation>
+        <translation>Sao chép sang toàn cục...</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="272"/>
@@ -12401,7 +12918,7 @@ Khong = Thay the tat ca hien co</translation>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="282"/>
         <source>(No global favorites)</source>
-        <translation>(Khong co yeu thich toan cuc)</translation>
+        <translation>(Không có mục yêu thích toàn cục)</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="288"/>
@@ -12411,37 +12928,37 @@ Khong = Thay the tat ca hien co</translation>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="290"/>
         <source>Save to project (.qgz)</source>
-        <translation type="obsolete">Luu vao du an (.qgz)</translation>
+        <translation type="obsolete">Lưu vào dự án (.qgz)</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="293"/>
         <source>Restore from project</source>
-        <translation type="obsolete">Phuc hoi tu du an</translation>
+        <translation type="obsolete">Khôi phục từ dự án</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="298"/>
         <source>Clean up orphan projects</source>
-        <translation>Don dep du an mo coi</translation>
+        <translation>Dọn dẹp dự án mồ côi</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="301"/>
         <source>Database statistics</source>
-        <translation>Thong ke co so du lieu</translation>
+        <translation>Thống kê cơ sở dữ liệu</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="909"/>
         <source>Invalid Name</source>
-        <translation type="obsolete">Ten khong hop le</translation>
+        <translation type="obsolete">Tên không hợp lệ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="769"/>
         <source>Favorite name cannot be empty.</source>
-        <translation>Ten yeu thich khong duoc de trong.</translation>
+        <translation>Tên mục yêu thích không được để trống.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="779"/>
         <source>Duplicate Name</source>
-        <translation>Ten trung lap</translation>
+        <translation>Tên trùng lặp</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="779"/>
@@ -12453,17 +12970,17 @@ Ban co muon thay the khong?</translation>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1050"/>
         <source>Favorite copied to global favorites</source>
-        <translation>Yeu thich da duoc sao chep sang yeu thich toan cuc</translation>
+        <translation>Đã sao chép mục yêu thích sang mục yêu thích toàn cục</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1053"/>
         <source>Failed to copy to global favorites</source>
-        <translation>Sao chep sang yeu thich toan cuc that bai</translation>
+        <translation>Sao chép sang mục yêu thích toàn cục thất bại</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1587"/>
         <source>Global Favorites</source>
-        <translation type="obsolete">Yeu thich toan cuc</translation>
+        <translation type="obsolete">Mục yêu thích toàn cục</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1587"/>
@@ -12482,7 +12999,7 @@ Yeu thich toan cuc duoc chia se giua tat ca du an.</translation>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1072"/>
         <source>Save failed</source>
-        <translation type="obsolete">Luu that bai</translation>
+        <translation type="obsolete">Lưu thất bại</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1083"/>
@@ -12492,7 +13009,7 @@ Yeu thich toan cuc duoc chia se giua tat ca du an.</translation>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1085"/>
         <source>No favorites to restore found in project</source>
-        <translation type="obsolete">Khong tim thay yeu thich de phuc hoi trong du an</translation>
+        <translation type="obsolete">Không tìm thấy mục yêu thích nào để khôi phục trong dự án</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1116"/>
@@ -12502,7 +13019,7 @@ Yeu thich toan cuc duoc chia se giua tat ca du an.</translation>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1118"/>
         <source>No orphan projects to clean up</source>
-        <translation>Khong co du an mo coi de don dep</translation>
+        <translation>Không có dự án mồ côi để dọn dẹp</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1178"/>
@@ -12524,12 +13041,12 @@ Tong yeu thich: {0}
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1194"/>
         <source>Top projects by favorites:</source>
-        <translation>Du an hang dau theo yeu thich:</translation>
+        <translation>Dự án hàng đầu theo số mục yêu thích:</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="1198"/>
         <source>FilterMate Statistics</source>
-        <translation>Thong ke FilterMate</translation>
+        <translation>Thống kê FilterMate</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="513"/>
@@ -12729,7 +13246,7 @@ Apply a filter to a layer, then click the ★ indicator and choose 'Add current 
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="204"/>
         <source>FilterMate - Favorites Manager</source>
-        <translation>FilterMate - Trinh quan ly yeu thich</translation>
+        <translation>FilterMate - Trình quản lý mục yêu thích</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="1165"/>
@@ -12739,7 +13256,7 @@ Apply a filter to a layer, then click the ★ indicator and choose 'Add current 
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="266"/>
         <source>Search by name, expression, tags, or description...</source>
-        <translation>Tim kiem theo ten, bieu thuc, the, hoac mo ta...</translation>
+        <translation>Tìm kiếm theo tên, biểu thức, thẻ hoặc mô tả...</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="553"/>
@@ -12759,7 +13276,7 @@ Apply a filter to a layer, then click the ★ indicator and choose 'Add current 
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="575"/>
         <source>Favorite name</source>
-        <translation>Ten yeu thich</translation>
+        <translation>Tên mục yêu thích</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="576"/>
@@ -12769,7 +13286,7 @@ Apply a filter to a layer, then click the ★ indicator and choose 'Add current 
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="580"/>
         <source>Description (auto-generated, editable)</source>
-        <translation>Mo ta (tu dong tao, co the chinh sua)</translation>
+        <translation>Mô tả (tự động tạo, có thể chỉnh sửa)</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="581"/>
@@ -12779,14 +13296,14 @@ Apply a filter to a layer, then click the ★ indicator and choose 'Add current 
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="584"/>
         <source>Enter tags separated by commas (e.g., urban, population, 2024)</source>
-        <translation>Nhap the phan cach bang dau phay (vd: urban, population, 2024)</translation>
+        <translation>Nhập các thẻ, phân cách bằng dấu phẩy (vd: urban, population, 2024)</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="587"/>
         <source>Tags help organize and search favorites.
 Separate multiple tags with commas.</source>
-        <translation>The giup to chuc va tim kiem yeu thich.
-Phan cach nhieu the bang dau phay.</translation>
+        <translation>Thẻ giúp tổ chức và tìm kiếm mục yêu thích.
+Phân cách nhiều thẻ bằng dấu phẩy.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="590"/>
@@ -12801,7 +13318,7 @@ Phan cach nhieu the bang dau phay.</translation>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="599"/>
         <source>Provider:</source>
-        <translation>Nha cung cap:</translation>
+        <translation>Nhà cung cấp:</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="607"/>
@@ -12821,7 +13338,7 @@ Phan cach nhieu the bang dau phay.</translation>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="681"/>
         <source>Filter expression for source layer</source>
-        <translation>Bieu thuc bo loc cho lop nguon</translation>
+        <translation>Biểu thức bộ lọc cho lớp nguồn</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="696"/>
@@ -12851,17 +13368,17 @@ Phan cach nhieu the bang dau phay.</translation>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="724"/>
         <source>Apply this favorite filter to the project</source>
-        <translation>Ap dung bo loc yeu thich nay cho du an</translation>
+        <translation>Áp dụng bộ lọc yêu thích này cho dự án</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="727"/>
         <source>Save Changes</source>
-        <translation>Luu thay doi</translation>
+        <translation>Lưu thay đổi</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="730"/>
         <source>Save modifications to this favorite</source>
-        <translation>Luu cac thay doi cho yeu thich nay</translation>
+        <translation>Lưu các thay đổi cho mục yêu thích này</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="733"/>
@@ -12871,7 +13388,7 @@ Phan cach nhieu the bang dau phay.</translation>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="736"/>
         <source>Permanently delete this favorite</source>
-        <translation>Xoa vinh vien yeu thich nay</translation>
+        <translation>Xóa vĩnh viễn mục yêu thích này</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="739"/>
@@ -13051,7 +13568,7 @@ Phan cach nhieu the bang dau phay.</translation>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="741"/>
         <source>Close this dialog</source>
-        <translation>Dong hop thoai nay</translation>
+        <translation>Đóng hộp thoại này</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="849"/>
@@ -13066,7 +13583,7 @@ Phan cach nhieu the bang dau phay.</translation>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="1120"/>
         <source>Delete Favorite</source>
-        <translation>Xoa yeu thich</translation>
+        <translation>Xóa mục yêu thích</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="1120"/>
@@ -13076,7 +13593,7 @@ Phan cach nhieu the bang dau phay.</translation>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="1232"/>
         <source>Remote Layers</source>
-        <translation>Lop tu xa</translation>
+        <translation>Lớp từ xa</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="1303"/>
@@ -13086,7 +13603,7 @@ Phan cach nhieu the bang dau phay.</translation>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="1262"/>
         <source>Favorites Manager</source>
-        <translation type="obsolete">Trinh quan ly yeu thich</translation>
+        <translation type="obsolete">Trình quản lý mục yêu thích</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="1262"/>
@@ -13291,7 +13808,7 @@ Nhan vao chi bao ★ va chon 'Them bo loc hien tai vao yeu thich' de luu yeu thi
     <message>
         <location filename="../ui/widgets/json_view/datatypes.py" line="617"/>
         <source>Select a folder</source>
-        <translation>Chon thu muc</translation>
+        <translation>Chọn thư mục</translation>
     </message>
     <message>
         <location filename="../ui/widgets/json_view/datatypes.py" line="624"/>
@@ -13301,7 +13818,7 @@ Nhan vao chi bao ★ va chon 'Them bo loc hien tai vao yeu thich' de luu yeu thi
     <message>
         <location filename="../ui/widgets/json_view/datatypes.py" line="632"/>
         <source>Save to a file</source>
-        <translation>Luu vao tep</translation>
+        <translation>Lưu vào tệp</translation>
     </message>
 </context>
 <context>
@@ -13319,7 +13836,7 @@ Nhan vao chi bao ★ va chon 'Them bo loc hien tai vao yeu thich' de luu yeu thi
     <message>
         <location filename="../ui/widgets/json_view/datatypes.py" line="675"/>
         <source>Select an icon</source>
-        <translation>Chon bieu tuong</translation>
+        <translation>Chọn biểu tượng</translation>
     </message>
 </context>
 <context>
@@ -13327,7 +13844,7 @@ Nhan vao chi bao ★ va chon 'Them bo loc hien tai vao yeu thich' de luu yeu thi
     <message>
         <location filename="../core/services/filter_application_service.py" line="102"/>
         <source>Layer is invalid or its source cannot be found. Operation cancelled.</source>
-        <translation>Lop khong hop le hoac khong tim thay nguon. Thao tac da huy.</translation>
+        <translation>Lớp không hợp lệ hoặc không tìm thấy nguồn của lớp. Thao tác đã bị hủy.</translation>
     </message>
 </context>
 <context>
@@ -13600,18 +14117,18 @@ Do you want to disable this setting now?
 
 • Yes: Disable filtering (recommended for FilterMate)
 • No: Keep current setting</source>
-        <translation>The QGIS setting 'Invalid features filtering' is currently set to '{mode}'.
+        <translation>Thiết lập QGIS 'Lọc đối tượng không hợp lệ' hiện đang là '{mode}'.
 
-FilterMate recommends disabling this setting (value 'Off') for the following reasons:
+FilterMate khuyên bạn nên tắt thiết lập này (giá trị 'Off') vì các lý do sau:
 
-• Features with invalid geometries could be silently excluded from exports and filters
-• FilterMate handles geometry validation internally with automatic repair options
-• Some legitimate data may have geometries considered as 'invalid' according to strict OGC rules
+• Các đối tượng có hình học không hợp lệ có thể bị loại khỏi dữ liệu xuất và bộ lọc mà không có thông báo
+• FilterMate tự kiểm tra hình học và có các tùy chọn sửa tự động
+• Một số dữ liệu hợp lệ có thể có hình học bị coi là 'không hợp lệ' theo các quy tắc OGC nghiêm ngặt
 
-Do you want to disable this setting now?
+Bạn có muốn tắt thiết lập này ngay bây giờ không?
 
-• Yes: Disable filtering (recommended for FilterMate)
-• No: Keep current setting</translation>
+• Có: Tắt lọc (khuyến nghị cho FilterMate)
+• Không: Giữ thiết lập hiện tại</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1573"/>
@@ -13667,7 +14184,7 @@ Vui lòng khởi động lại QGIS để áp dụng các thay đổi.</translat
     <message>
         <location filename="../filter_mate.py" line="1710"/>
         <source>  Join us on Discord</source>
-        <translation>  Tham gia Discord</translation>
+        <translation>  Tham gia cùng chúng tôi trên Discord</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="2111"/>
@@ -13697,7 +14214,7 @@ Vui lòng khởi động lại QGIS để áp dụng các thay đổi.</translat
     <message>
         <location filename="../filter_mate_dockwidget.py" line="7624"/>
         <source>No layer selected</source>
-        <translation>Chua chon lop nao</translation>
+        <translation>Chưa chọn lớp nào</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="7634"/>
@@ -13709,12 +14226,12 @@ Vui lòng khởi động lại QGIS để áp dụng các thay đổi.</translat
     <message>
         <location filename="../filter_mate_dockwidget.py" line="7634"/>
         <source>No layers selected</source>
-        <translation>Chua chon lop nao</translation>
+        <translation>Chưa chọn lớp nào</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="7654"/>
         <source>No expression defined</source>
-        <translation>Chua dinh nghia bieu thuc</translation>
+        <translation>Chưa định nghĩa biểu thức</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="7666"/>
@@ -13819,7 +14336,7 @@ Thuoc tinh dau tien: {1}</translation>
     <message>
         <location filename="../filter_mate_app.py" line="1513"/>
         <source>Plugin running in degraded mode (hexagonal services unavailable). Performance may be reduced.</source>
-        <translation>Plugin dang chay o che do suy giam (dich vu hexagonal khong kha dung). Hieu suat co the giam.</translation>
+        <translation>Plugin đang chạy ở chế độ suy giảm (dịch vụ hexagonal không khả dụng). Hiệu suất có thể giảm.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1857"/>
@@ -13839,7 +14356,7 @@ Thuoc tinh dau tien: {1}</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2804"/>
         <source>All filters cleared - </source>
-        <translation>Tat ca bo loc da xoa - </translation>
+        <translation>Đã xóa tất cả bộ lọc - </translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2805"/>
@@ -13849,7 +14366,7 @@ Thuoc tinh dau tien: {1}</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2817"/>
         <source>Error: result handler missing</source>
-        <translation>Loi: thieu trinh xu ly ket qua</translation>
+        <translation>Lỗi: thiếu trình xử lý kết quả</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2834"/>
@@ -13862,9 +14379,14 @@ Thuoc tinh dau tien: {1}</translation>
         <translation>Da phuc hoi {0} yeu thich mo coi: {1}</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>Một dự án khác đã được lưu đè lên {0}: các thiết lập và mục yêu thích FilterMate của dự án trước đó không còn nữa.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="3124"/>
         <source>Layer loading failed - click to retry</source>
-        <translation>Tai lop that bai - nhan de thu lai</translation>
+        <translation>Tải lớp thất bại - nhấn để thử lại</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3176"/>
@@ -13874,17 +14396,17 @@ Thuoc tinh dau tien: {1}</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>lọc</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>bỏ lọc</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – Phát hiện chế độ chỉnh sửa</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13893,21 +14415,21 @@ Thuoc tinh dau tien: {1}</translation>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>(Các) lớp sau đang ở chế độ chỉnh sửa:
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+QGIS không thể áp dụng bộ lọc khi lớp đang được chỉnh sửa.
+Bạn muốn làm gì?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>Lưu thay đổi và {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>Bỏ thay đổi và {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
@@ -13917,7 +14439,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>Không thể lưu thay đổi cho lớp &quot;{0}&quot;. Đã hủy thao tác.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14025,7 +14547,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1038"/>
         <source>UI configuration incomplete - check logs</source>
-        <translation>Cau hinh UI chua hoan thanh - kiem tra nhat ky</translation>
+        <translation>Cấu hình giao diện chưa hoàn tất - kiểm tra nhật ký</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="929"/>
@@ -14248,6 +14770,16 @@ What would you like to do?</translation>
         <translation>Lịch sử của dự án</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>Chỉ tác tử</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>Chỉ liệt kê những gì tác tử đã làm, dưới yêu cầu đã đề nghị việc đó.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
         <source>{} to undo · {} to redo</source>
         <translation>{} để hoàn tác · {} để làm lại</translation>
@@ -14365,7 +14897,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1498"/>
         <source>Favorites manager not available</source>
-        <translation>Trinh quan ly yeu thich khong kha dung</translation>
+        <translation>Trình quản lý mục yêu thích không khả dụng</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1519"/>
@@ -14390,33 +14922,33 @@ Nhan de them bo loc hien tai</translation>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1648"/>
         <source>Backend controller not available</source>
-        <translation>Bo dieu khien backend khong kha dung</translation>
+        <translation>Bộ điều khiển backend không khả dụng</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1566"/>
         <source>PostgreSQL auto-cleanup enabled</source>
-        <translation>Tu dong don dep PostgreSQL da bat</translation>
+        <translation>Đã bật tự động dọn dẹp PostgreSQL</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1567"/>
         <source>PostgreSQL auto-cleanup disabled</source>
-        <translation>Tu dong don dep PostgreSQL da tat</translation>
+        <translation>Đã tắt tự động dọn dẹp PostgreSQL</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1573"/>
         <source>PostgreSQL session views cleaned up</source>
-        <translation>Da don dep cac view phien PostgreSQL</translation>
+        <translation>Đã dọn dẹp các view phiên PostgreSQL</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1573"/>
         <source>No views to clean or cleanup failed</source>
-        <translation>Khong co view de don dep hoac don dep that bai</translation>
+        <translation>Không có view để dọn dẹp hoặc dọn dẹp thất bại</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1584"/>
         <location filename="../ui/controllers/backend_controller.py" line="1089"/>
         <source>No PostgreSQL connection available</source>
-        <translation>Khong co ket noi PostgreSQL kha dung</translation>
+        <translation>Không có kết nối PostgreSQL khả dụng</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1610"/>
@@ -14428,12 +14960,12 @@ Van xoa?</translation>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1611"/>
         <source>Other Sessions Active</source>
-        <translation>Cac phien khac dang hoat dong</translation>
+        <translation>Các phiên khác đang hoạt động</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1613"/>
         <source>Schema cleanup cancelled</source>
-        <translation>Don dep schema da huy</translation>
+        <translation>Đã hủy dọn dẹp schema</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1618"/>
@@ -14444,12 +14976,12 @@ Van xoa?</translation>
         <location filename="../filter_mate_dockwidget.py" line="1620"/>
         <location filename="../ui/controllers/backend_controller.py" line="1090"/>
         <source>Schema cleanup failed</source>
-        <translation>Don dep schema that bai</translation>
+        <translation>Dọn dẹp schema thất bại</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1646"/>
         <source>PostgreSQL Session Info</source>
-        <translation>Thong tin phien PostgreSQL</translation>
+        <translation>Thông tin phiên PostgreSQL</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="2786"/>
@@ -14459,41 +14991,41 @@ Van xoa?</translation>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="2786"/>
         <source>Dark mode</source>
-        <translation>Che do toi</translation>
+        <translation>Chế độ tối</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="2786"/>
         <source>Light mode</source>
-        <translation>Che do sang</translation>
+        <translation>Chế độ sáng</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="4157"/>
         <location filename="../ui/controllers/exploring_controller.py" line="884"/>
         <source>Selected features have no geometry.</source>
-        <translation>Cac doi tuong da chon khong co hinh hoc.</translation>
+        <translation>Các đối tượng đã chọn không có hình học.</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="4176"/>
         <location filename="../ui/controllers/exploring_controller.py" line="885"/>
         <source>No feature selected. Select a feature from the dropdown list.</source>
-        <translation>Chua chon doi tuong. Chon mot doi tuong tu danh sach xo xuong.</translation>
+        <translation>Chưa chọn đối tượng. Chọn một đối tượng từ danh sách thả xuống.</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="5351"/>
         <source>The selected layer is invalid or its source cannot be found.</source>
-        <translation>Lop da chon khong hop le hoac khong tim thay nguon.</translation>
+        <translation>Lớp đã chọn không hợp lệ hoặc không tìm thấy nguồn của lớp.</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="6244"/>
         <location filename="../ui/controllers/property_controller.py" line="761"/>
         <source>Negative buffer (erosion): shrinks polygons inward</source>
-        <translation>Vung dem am (xoi mon): thu nho da giac vao trong</translation>
+        <translation>Vùng đệm âm (xói mòn): thu nhỏ đa giác vào trong</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="6247"/>
         <location filename="../ui/controllers/property_controller.py" line="768"/>
         <source>Buffer value in meters (positive=expand, negative=shrink polygons)</source>
-        <translation>Gia tri vung dem tinh bang met (duong=mo rong, am=thu nho da giac)</translation>
+        <translation>Giá trị vùng đệm tính bằng mét (dương = mở rộng, âm = thu nhỏ đa giác)</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="6749"/>
@@ -14503,7 +15035,7 @@ Van xoa?</translation>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="6868"/>
         <source>Could not reload plugin automatically.</source>
-        <translation>Khong the tu dong tai lai plugin.</translation>
+        <translation>Không thể tự động tải lại plugin.</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="6873"/>
@@ -14513,7 +15045,7 @@ Van xoa?</translation>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="6948"/>
         <source>Layer properties reset to defaults</source>
-        <translation>Thuoc tinh lop da dat lai ve mac dinh</translation>
+        <translation>Đã đặt lại thuộc tính lớp về mặc định</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="6949"/>
@@ -14685,6 +15217,11 @@ Van xoa?</translation>
         <location filename="../filter_mate_dockwidget.py" line="4288"/>
         <source>The service could not be read. Please retry.</source>
         <translation>Không đọc được dịch vụ. Vui lòng thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>Không tìm thấy {0} trong số {1} đối tượng đã chọn: chúng được bỏ qua.</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
@@ -15217,22 +15754,22 @@ Loại: {1}
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="2202"/>
         <source>Use centroids instead of full geometries for source layer (faster for complex polygons)</source>
-        <translation>Su dung trong tam thay vi hinh hoc day du cho lop nguon (nhanh hon cho da giac phuc tap)</translation>
+        <translation>Dùng trọng tâm thay cho hình học đầy đủ của lớp nguồn (nhanh hơn với đa giác phức tạp)</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="2518"/>
         <source>Buffer value in meters (positive=expand, negative=shrink polygons)</source>
-        <translation>Gia tri vung dem tinh bang met (duong=mo rong, am=thu nho da giac)</translation>
+        <translation>Giá trị vùng đệm tính bằng mét (dương = mở rộng, âm = thu nhỏ đa giác)</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="2606"/>
         <source>Number of segments for buffer precision</source>
-        <translation>So doan cho do chinh xac vung dem</translation>
+        <translation>Số đoạn cho độ chính xác của vùng đệm</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3418"/>
         <source>Batch mode</source>
-        <translation>Che do hang loat</translation>
+        <translation>Chế độ hàng loạt</translation>
     </message>
 </context>
 <context>
@@ -16209,7 +16746,7 @@ Xác định từ: {1}</translation>
     <message>
         <location filename="../core/tasks/finished_handler.py" line="387"/>
         <source>Task failed</source>
-        <translation>Tac vu that bai</translation>
+        <translation>Tác vụ thất bại</translation>
     </message>
     <message>
         <location filename="../core/tasks/finished_handler.py" line="388"/>
@@ -16224,17 +16761,17 @@ Xác định từ: {1}</translation>
     <message>
         <location filename="../core/tasks/finished_handler.py" line="439"/>
         <source>Layer(s) filtered</source>
-        <translation>Lop da duoc loc</translation>
+        <translation>Đã lọc (các) lớp</translation>
     </message>
     <message>
         <location filename="../core/tasks/finished_handler.py" line="443"/>
         <source>Layer(s) filtered to precedent state</source>
-        <translation>Lop da loc ve trang thai truoc</translation>
+        <translation>Đã lọc (các) lớp về trạng thái trước</translation>
     </message>
     <message>
         <location filename="../core/tasks/finished_handler.py" line="447"/>
         <source>Layer(s) unfiltered</source>
-        <translation>Lop da bo loc</translation>
+        <translation>Đã bỏ lọc (các) lớp</translation>
     </message>
     <message>
         <location filename="../core/tasks/finished_handler.py" line="451"/>
@@ -16290,7 +16827,7 @@ Xác định từ: {1}</translation>
     <message>
         <location filename="../ui/widgets/json_view/model.py" line="12"/>
         <source>Python Menus &amp; Toolbars</source>
-        <translation>Menu va Thanh cong cu Python</translation>
+        <translation>Menu và thanh công cụ Python</translation>
     </message>
     <message>
         <location filename="../ui/widgets/json_view/model.py" line="24"/>
@@ -16396,6 +16933,16 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../core/tasks/layer_management_task.py" line="2203"/>
         <source>Exception: {0}</source>
         <translation>Ngoai le: {0}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Các lớp bị bỏ ngoài FilterMate: {0}. Dùng F5 để thử lại. Nguyên nhân: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>Không thể đọc '{0}': {1}. FilterMate đọc lại khi các lớp của nó được lọc.</translation>
     </message>
 </context>
 <context>
@@ -17525,6 +18072,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <translation>Không được lọc cùng các lớp khác vì đang chỉnh sửa: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Không được lọc cùng các lớp khác vì được bảo vệ khỏi tác tử: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Danh sách không gian</translation>
@@ -17635,6 +18187,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <translation>Đã bị một bộ lọc sau của bảng này thay thế.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Không được đọc là một lựa chọn: bộ lọc bị bỏ qua. Hãy viết một phép so sánh, chẳng hạn regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Không được đọc là một lựa chọn: bộ lọc bị bỏ qua. Hãy viết một phép so sánh, chẳng hạn starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17658,6 +18215,16 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate chưa đọc lớp {}: hãy lọc lại sau giây lát.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Không thể đọc các lớp được bảo vệ khỏi tác tử. Nhấp vào Lọc để tự thực hiện.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Tác tử không thể lọc các lớp bạn đã bảo vệ khỏi nó: {}. Nhấp vào Lọc để tự thực hiện.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18318,6 +18885,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <translation>{0}: không đọc được giá trị khóa của các đối tượng đã chọn từ dịch vụ web.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: không đọc được khóa của một số đối tượng cần liệt kê. Lớp được giữ nguyên như cũ.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>giữ bộ lọc trước đó</translation>
@@ -18326,6 +18898,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>không được lọc</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Chỉ tìm trong các đối tượng mà bộ lọc trước đó hiển thị: không thể đọc lớp này nếu không có bộ lọc đó.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -20857,12 +21434,12 @@ PDAL đọc tệp bên ngoài QGIS: 10 đến 30 giây mỗi km², và khi khôn
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>Cài đặt QFieldCloud...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>Xuất các lớp đã lọc sang QFieldCloud</translation>
     </message>
 </context>
 <context>
@@ -20870,42 +21447,42 @@ PDAL đọc tệp bên ngoài QGIS: 10 đến 30 giây mỗi km², và khi khôn
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>Xuất sang QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>Bộ lọc đang dùng</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>Không có bộ lọc đang dùng</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
         <source>Filter:</source>
-        <translation>Filter:</translation>
+        <translation>Bộ lọc:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 lớp</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>Các lớp:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>Dự án QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>Tên dự án:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20915,22 +21492,22 @@ PDAL đọc tệp bên ngoài QGIS: 10 đến 30 giây mỗi km², và khi khôn
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>Tạo mới</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>Cập nhật dự án có sẵn:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>Chế độ:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>Chế độ lớp</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20950,82 +21527,82 @@ PDAL đọc tệp bên ngoài QGIS: 10 đến 30 giây mỗi km², và khi khôn
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>{0} lớp ({1} đối tượng)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>{0} lớp (không có bộ lọc đang dùng)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>Thiếu tên</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>Vui lòng nhập tên dự án.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>Chưa kết nối</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>Chưa kết nối QFieldCloud. Vui lòng cấu hình thông tin đăng nhập trước.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>Không có lớp</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>Không có lớp hợp lệ để xuất.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>Lỗi xuất</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>Không thể xuất lớp &apos;{0}&apos;: {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>Xuất GPKG thất bại: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>Gửi hoàn tất!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>Đã gửi dự án lên QFieldCloud thành công!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>Dự án: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>Tệp: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>Thời gian: {0:.1f} giây</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21035,29 +21612,29 @@ PDAL đọc tệp bên ngoài QGIS: 10 đến 30 giây mỗi km², và khi khôn
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>Cảnh báo:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>Gửi hoàn tất</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
         <source>Error: {0}</source>
-        <translation>Error: {0}</translation>
+        <translation>Lỗi: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>Gửi thất bại</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>Gửi thất bại:
 
 {0}</translation>
     </message>
@@ -21067,12 +21644,12 @@ PDAL đọc tệp bên ngoài QGIS: 10 đến 30 giây mỗi km², và khi khôn
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>Cấu hình QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
         <source>Server</source>
-        <translation>Server</translation>
+        <translation>Máy chủ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="71"/>
@@ -21082,42 +21659,42 @@ PDAL đọc tệp bên ngoài QGIS: 10 đến 30 giây mỗi km², và khi khôn
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>Thông tin đăng nhập</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>tên người dùng</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>Tên người dùng:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>mật khẩu (cho lần đăng nhập đầu tiên)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>Mật khẩu:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>Token JWT (tự động điền sau khi đăng nhập)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>Đăng nhập</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>Đăng nhập bằng tên người dùng/mật khẩu để lấy token</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
@@ -21132,87 +21709,87 @@ PDAL đọc tệp bên ngoài QGIS: 10 đến 30 giây mỗi km², và khi khôn
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>Kiểm tra kết nối</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>Tùy chọn</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>Dự án mặc định:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>Kích hoạt đóng gói sau khi tải lên</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>Đã lưu token</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>Thiếu thông tin</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>Vui lòng điền URL, tên người dùng và mật khẩu.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>Đang đăng nhập...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>Đã đăng nhập bằng {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>Đăng nhập thất bại: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>Thiếu cấu hình</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>Vui lòng cấu hình URL và đăng nhập trước.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>Đang kiểm tra kết nối...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>Đã kết nối! (truy cập được {0} dự án)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>Kết nối thất bại: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>Thiếu URL</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>Cần có URL máy chủ.</translation>
     </message>
 </context>
 <context>
@@ -21220,37 +21797,37 @@ PDAL đọc tệp bên ngoài QGIS: 10 đến 30 giây mỗi km², và khi khôn
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="942"/>
         <source>Type to filter...</source>
-        <translation>Go de loc...</translation>
+        <translation>Gõ để lọc...</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="951"/>
         <source>Select All</source>
-        <translation>Chon tat ca</translation>
+        <translation>Chọn tất cả</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="953"/>
         <source>Select All (non subset)</source>
-        <translation>Chon tat ca (khong phai tap con)</translation>
+        <translation>Chọn tất cả (không thuộc tập con)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="955"/>
         <source>Select All (subset)</source>
-        <translation>Chon tat ca (tap con)</translation>
+        <translation>Chọn tất cả (tập con)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="957"/>
         <source>De-select All</source>
-        <translation>Bo chon tat ca</translation>
+        <translation>Bỏ chọn tất cả</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="959"/>
         <source>De-select All (non subset)</source>
-        <translation>Bo chon tat ca (khong phai tap con)</translation>
+        <translation>Bỏ chọn tất cả (không thuộc tập con)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="961"/>
         <source>De-select All (subset)</source>
-        <translation>Bo chon tat ca (tap con)</translation>
+        <translation>Bỏ chọn tất cả (tập con)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="1617"/>
@@ -21303,42 +21880,42 @@ PDAL đọc tệp bên ngoài QGIS: 10 đến 30 giây mỗi km², và khi khôn
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="357"/>
         <source>Select All</source>
-        <translation>Chon tat ca</translation>
+        <translation>Chọn tất cả</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="359"/>
         <source>De-select All</source>
-        <translation>Bo chon tat ca</translation>
+        <translation>Bỏ chọn tất cả</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="365"/>
         <source>Select all layers by geometry type (Lines)</source>
-        <translation>Chon tat ca lop theo loai hinh hoc (Duong)</translation>
+        <translation>Chọn tất cả lớp theo loại hình học (Đường)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="367"/>
         <source>De-Select all layers by geometry type (Lines)</source>
-        <translation>Bo chon tat ca lop theo loai hinh hoc (Duong)</translation>
+        <translation>Bỏ chọn tất cả lớp theo loại hình học (Đường)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="369"/>
         <source>Select all layers by geometry type (Points)</source>
-        <translation>Chon tat ca lop theo loai hinh hoc (Diem)</translation>
+        <translation>Chọn tất cả lớp theo loại hình học (Điểm)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="371"/>
         <source>De-Select all layers by geometry type (Points)</source>
-        <translation>Bo chon tat ca lop theo loai hinh hoc (Diem)</translation>
+        <translation>Bỏ chọn tất cả lớp theo loại hình học (Điểm)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="373"/>
         <source>Select all layers by geometry type (Polygons)</source>
-        <translation>Chon tat ca lop theo loai hinh hoc (Da giac)</translation>
+        <translation>Chọn tất cả lớp theo loại hình học (Đa giác)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="375"/>
         <source>De-Select all layers by geometry type (Polygons)</source>
-        <translation>Bo chon tat ca lop theo loai hinh hoc (Da giac)</translation>
+        <translation>Bỏ chọn tất cả lớp theo loại hình học (Đa giác)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/custom_widgets.py" line="394"/>
@@ -23178,12 +23755,12 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
     <message>
         <location filename="../ui/widgets/json_view/searchable_view.py" line="81"/>
         <source>Search configuration... (Ctrl+F)</source>
-        <translation>Tim kiem cau hinh... (Ctrl+F)</translation>
+        <translation>Tìm kiếm cấu hình... (Ctrl+F)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/json_view/searchable_view.py" line="196"/>
         <source>No match</source>
-        <translation>Khong co ket qua</translation>
+        <translation>Không có kết quả</translation>
     </message>
     <message>
         <location filename="../ui/widgets/json_view/searchable_view.py" line="201"/>
@@ -23491,7 +24068,7 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>Bảng điều khiển</translation>
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
@@ -25216,31 +25793,31 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
     <message>
         <location filename="../ui/dialogs/config_editor_widget.py" line="470"/>
         <source>Reset to Defaults</source>
-        <translation>Dat lai ve mac dinh</translation>
+        <translation>Đặt lại về mặc định</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/config_editor_widget.py" line="502"/>
         <source>Validation Error</source>
-        <translation>Loi xac nhan</translation>
+        <translation>Lỗi xác thực dữ liệu</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/config_editor_widget.py" line="502"/>
         <source>Please fix the following errors:
 
 </source>
-        <translation>Vui long sua cac loi sau:
+        <translation>Vui lòng sửa các lỗi sau:
 
 </translation>
     </message>
     <message>
         <location filename="../ui/dialogs/config_editor_widget.py" line="513"/>
         <source>Reset Configuration</source>
-        <translation>Dat lai cau hinh</translation>
+        <translation>Đặt lại cấu hình</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/config_editor_widget.py" line="513"/>
         <source>Reset all values to defaults?</source>
-        <translation>Dat lai tat ca gia tri ve mac dinh?</translation>
+        <translation>Đặt lại tất cả giá trị về mặc định?</translation>
     </message>
 </context>
 <context>
@@ -25255,13 +25832,18 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Vùng chọn của '{0}' không giữ lại đối tượng nào: không có gì được lọc.</translation>
     </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: không thể đọc {1} đối tượng đã chọn. Bộ lọc được tạo mà không có chúng.</translation>
+    </message>
 </context>
 <context>
     <name>SqlUtils</name>
     <message>
         <location filename="../infrastructure/database/sql_utils.py" line="243"/>
         <source>FilterMate - PostgreSQL Type Warning</source>
-        <translation>FilterMate - Canh bao kieu PostgreSQL</translation>
+        <translation>FilterMate - Cảnh báo kiểu PostgreSQL</translation>
     </message>
     <message>
         <location filename="../infrastructure/database/sql_utils.py" line="247"/>
@@ -25691,7 +26273,7 @@ Thư mục: {6}</translation>
     <message>
         <location filename="../ui/dialogs/config_editor_widget.py" line="570"/>
         <source>Reset to Defaults</source>
-        <translation>Dat lai ve mac dinh</translation>
+        <translation>Đặt lại về mặc định</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/config_editor_widget.py" line="590"/>
@@ -25740,12 +26322,12 @@ Thư mục: {6}</translation>
     <message>
         <location filename="../adapters/task_builder.py" line="942"/>
         <source>No entity selected! The selection widget lost the feature. Re-select an entity.</source>
-        <translation>Chua chon thuc the! Widget chon da mat doi tuong. Hay chon lai thuc the.</translation>
+        <translation>Chưa chọn thực thể! Widget chọn đã mất đối tượng. Hãy chọn lại một thực thể.</translation>
     </message>
     <message>
         <location filename="../adapters/task_builder.py" line="1060"/>
         <source>Selected layer is invalid or its source cannot be found. Operation cancelled.</source>
-        <translation>Lop da chon khong hop le hoac khong tim thay nguon. Thao tac da huy.</translation>
+        <translation>Lớp đã chọn không hợp lệ hoặc không tìm thấy nguồn của lớp. Thao tác đã bị hủy.</translation>
     </message>
     <message>
         <location filename="../adapters/task_builder.py" line="1075"/>
@@ -25776,12 +26358,12 @@ Thư mục: {6}</translation>
     <message>
         <location filename="../adapters/undo_redo_handler.py" line="227"/>
         <source>Cannot undo: layer invalid or source not found.</source>
-        <translation>Khong the hoan tac: lop khong hop le hoac khong tim thay nguon.</translation>
+        <translation>Không thể hoàn tác: lớp không hợp lệ hoặc không tìm thấy nguồn.</translation>
     </message>
     <message>
         <location filename="../adapters/undo_redo_handler.py" line="304"/>
         <source>Cannot redo: layer invalid or source not found.</source>
-        <translation>Khong the lam lai: lop khong hop le hoac khong tim thay nguon.</translation>
+        <translation>Không thể làm lại: lớp không hợp lệ hoặc không tìm thấy nguồn.</translation>
     </message>
     <message>
         <location filename="../adapters/undo_redo_handler.py" line="544"/>
@@ -26176,6 +26758,11 @@ Thư mục: {6}</translation>
         <translation>AGENT lọc, tạo kiểu và đưa dữ liệu vào từ một câu, với một tài khoản FilterMate Cloud. Các thuật toán Processing của FilterMate cũng cần tài khoản này. Lọc, khám phá, xuất và các bảng của bạn hoạt động mà không cần tài khoản.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>Khóa API riêng của bạn và Ollama không còn dùng được với AGENT: tài khoản thay thế chúng.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
         <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
         <translation>FilterMate trong vài bước: nút dưới mỗi bước mở phần mà bước đó nói đến. AGENT, nơi bạn đang đọc điều này, cũng thực hiện chúng từ một câu.</translation>
@@ -26221,7 +26808,7 @@ Thư mục: {6}</translation>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">Đã đổi ngôn ngữ thành &apos;{0}&apos;.</translation>
     </message>
 </context>
 <context>
@@ -26256,15 +26843,15 @@ Thư mục: {6}</translation>
     </message>
     <message>
         <source>Choose a transcription model (at most 200 characters).</source>
-        <translation>Chọn mô hình sao chép (tối đa 200 ký tự).</translation>
+        <translation>Chọn mô hình chép lời (tối đa 200 ký tự).</translation>
     </message>
     <message>
         <source>Choose a transcription service.</source>
-        <translation>Chọn dịch vụ sao chép.</translation>
+        <translation>Chọn dịch vụ chép lời.</translation>
     </message>
     <message>
         <source>Choose whether to send recorded audio to this transcription service.</source>
-        <translation>Chọn xem bạn muốn gửi âm thanh được ghi lại cho dịch vụ sao chép này hay không.</translation>
+        <translation>Chọn có gửi âm thanh đã ghi tới dịch vụ chép lời này hay không.</translation>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
@@ -26273,7 +26860,7 @@ Thư mục: {6}</translation>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>Lệnh quy định được thêm vào dự thảo. Xem lại, sau đó nhấn Send.</translation>
+        <translation>Đã thêm nội dung đọc chính tả vào bản nháp. Hãy xem lại, rồi nhấn Gửi.</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26286,12 +26873,12 @@ Thư mục: {6}</translation>
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>Máy nghe bị từ chối. Khả năng nó trong cài đặt quyền riêng tư hệ thống.</translation>
+        <translation>Quyền truy cập micrô đã bị từ chối. Hãy bật quyền này trong cài đặt quyền riêng tư của hệ thống.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
         <source>Microphone configured. Click the microphone to dictate.</source>
-        <translation>Máy nghe được thiết lập. Nhấp vào micrô để quyết định.</translation>
+        <translation>Đã thiết lập micrô. Nhấp vào micrô để đọc chính tả.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="21"/>
@@ -26301,7 +26888,7 @@ Thư mục: {6}</translation>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
-        <translation>Máy vi: {}</translation>
+        <translation>Micrô: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="222"/>
@@ -26310,20 +26897,20 @@ Thư mục: {6}</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>
-        <translation>Không có âm thanh nào được ghi lại. Kiểm tra micro và thử lại.</translation>
+        <translation>Không có âm thanh nào được ghi lại. Kiểm tra micrô và thử lại.</translation>
     </message>
     <message>
         <source>No microphone is available. Check the device in Microphone settings.</source>
-        <translation>Không có micrô nào. Kiểm tra thiết bị trong cài đặt Microphone.</translation>
+        <translation>Không có micrô nào. Kiểm tra thiết bị trong Cài đặt micrô.</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>Không có lời nói nào được nhận ra. Hãy thử quay lại một lần nữa.</translation>
+        <translation>Không nhận dạng được lời nói nào. Hãy thử ghi âm lại.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
         <source>Previously selected microphone (unavailable)</source>
-        <translation>Microphone được chọn trước đây (không có sẵn)</translation>
+        <translation>Micrô đã chọn trước đó (không khả dụng)</translation>
     </message>
     <message>
         <source>Qt Multimedia is unavailable in this QGIS installation.</source>
@@ -26332,18 +26919,18 @@ Thư mục: {6}</translation>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>Đăng âm... {} · {}</translation>
+        <translation>Đang ghi âm… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>Xóa khóa sao chép lưu trữ</translation>
+        <translation>Xóa khóa chép lời đã lưu</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>Tôi yêu cầu truy cập micro...</translation>
+        <translation>Đang yêu cầu quyền truy cập micrô…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26358,12 +26945,12 @@ Thư mục: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>
         <source>Send recorded audio to this service for transcription</source>
-        <translation>Gửi âm thanh được ghi lại cho dịch vụ này để sao chép</translation>
+        <translation>Gửi âm thanh đã ghi tới dịch vụ này để chép lời</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>Bắt đầu địa phương của bạn OpenAI-compatible máy chủ sao chép trước. Không có âm thanh nào rời khỏi máy tính này.</translation>
+        <translation>Trước tiên hãy khởi động máy chủ chép lời cục bộ tương thích OpenAI của bạn. Không có âm thanh nào rời khỏi máy tính này.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26373,7 +26960,7 @@ Thư mục: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="43"/>
         <source>System default microphone</source>
-        <translation>Microphone mặc định của hệ thống</translation>
+        <translation>Micrô mặc định của hệ thống</translation>
     </message>
     <message>
         <source>The API key contains an invalid character.</source>
@@ -26381,70 +26968,70 @@ Thư mục: {6}</translation>
     </message>
     <message>
         <source>The chat provider has no stored key for this transcription address.</source>
-        <translation>Nhà cung cấp trò chuyện không có khóa lưu trữ cho địa chỉ sao chép này.</translation>
+        <translation>Nhà cung cấp trò chuyện không có khóa đã lưu cho địa chỉ chép lời này.</translation>
     </message>
     <message>
         <source>The local transcription service must run on this computer (localhost).</source>
-        <translation>Dịch vụ sao chép địa phương phải chạy trên máy tính này (localhost).</translation>
+        <translation>Dịch vụ chép lời cục bộ phải chạy trên máy tính này (localhost).</translation>
     </message>
     <message>
         <source>The microphone audio format is not supported.</source>
-        <translation>Các định dạng âm thanh của micrô không được hỗ trợ.</translation>
+        <translation>Định dạng âm thanh của micrô không được hỗ trợ.</translation>
     </message>
     <message>
         <source>The microphone could not be started. Check permissions and audio input settings.</source>
-        <translation>Máy vi không thể khởi động được. Kiểm tra quyền và cài đặt đầu vào âm thanh.</translation>
+        <translation>Không thể khởi động micrô. Kiểm tra quyền và cài đặt đầu vào âm thanh.</translation>
     </message>
     <message>
         <source>The microphone stopped unexpectedly. Check the selected input device.</source>
-        <translation>Máy vi dừng lại bất ngờ. Kiểm tra thiết bị đầu vào được chọn.</translation>
+        <translation>Micrô đã dừng đột ngột. Kiểm tra thiết bị đầu vào đã chọn.</translation>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>Âm thanh được ghi âm là trống hoặc vượt quá giới hạn định nghĩa.</translation>
+        <translation>Âm thanh đã ghi bị trống hoặc vượt quá giới hạn đọc chính tả.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>Dịch vụ được chọn nhận âm thanh ghi lại và có thể tính phí cho bản sao. Các khóa được lưu trữ trong cơ sở dữ liệu xác thực QGIS.</translation>
+        <translation>Dịch vụ đã chọn nhận âm thanh đã ghi và có thể tính phí chép lời. Khóa được lưu trong cơ sở dữ liệu xác thực của QGIS.</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
-        <translation>Chìa khóa sao chép được lưu trữ thuộc địa chỉ dịch vụ khác.</translation>
+        <translation>Khóa chép lời đã lưu thuộc về một địa chỉ dịch vụ khác.</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>Bản ghi quá dài để đưa ra lệnh.</translation>
+        <translation>Bản chép lời quá dài cho một lần đọc chính tả.</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
-        <translation>Phản ứng sao chép quá lớn.</translation>
+        <translation>Phản hồi chép lời quá lớn.</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>Dịch vụ sao chép không thể tiếp cận được. Kiểm tra địa chỉ và kết nối.</translation>
+        <translation>Không thể kết nối tới dịch vụ chép lời. Kiểm tra địa chỉ và kết nối.</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
-        <translation>Dịch vụ sao chép đã không trả lại một bản sao JSON.</translation>
+        <translation>Dịch vụ chép lời không trả về bản chép lời dạng JSON.</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>Dịch vụ sao chép đã chuyển hướng yêu cầu. Kiểm tra địa chỉ trong cài đặt Microphone.</translation>
+        <translation>Dịch vụ chép lời đã chuyển hướng yêu cầu. Kiểm tra địa chỉ trong Cài đặt micrô.</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
-        <translation>Dịch vụ sao chép đã mất quá lâu để trả lời.</translation>
+        <translation>Dịch vụ chép lời mất quá nhiều thời gian để trả lời.</translation>
     </message>
     <message>
         <source>This transcription service needs an API key.</source>
-        <translation>Dịch vụ sao chép này cần một khóa API.</translation>
+        <translation>Dịch vụ chép lời này cần khóa API.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>Chuyển lại...</translation>
+        <translation>Đang chép lời…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26461,7 +27048,7 @@ Thư mục: {6}</translation>
     </message>
     <message>
         <source>Transcription service</source>
-        <translation>Dịch vụ sao chép</translation>
+        <translation>Dịch vụ chép lời</translation>
     </message>
     <message>
         <source>Service address</source>
@@ -26469,7 +27056,7 @@ Thư mục: {6}</translation>
     </message>
     <message>
         <source>Transcription model</source>
-        <translation>Mô hình sao chép</translation>
+        <translation>Mô hình chép lời</translation>
     </message>
     <message>
         <source>Language</source>
@@ -26477,7 +27064,7 @@ Thư mục: {6}</translation>
     </message>
     <message>
         <source>Microphone</source>
-        <translation>Microphone</translation>
+        <translation>Micrô</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>
@@ -26498,12 +27085,12 @@ Thư mục: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
         <source>Record up to 10 seconds, then test transcription with the settings above.</source>
-        <translation>Tải lên đến 10 giây, sau đó thử bản sao bằng các cài đặt ở trên.</translation>
+        <translation>Ghi âm tối đa 10 giây, rồi kiểm tra chép lời với các cài đặt ở trên.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>Cài đặt đã thay đổi. Thử lại bản sao.</translation>
+        <translation>Cài đặt đã thay đổi. Hãy kiểm tra chép lời lại.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26513,27 +27100,27 @@ Thư mục: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>Kiểm tra microphone dừng</translation>
+        <translation>Dừng kiểm tra micrô</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
         <source>Speak into the microphone… {} / 10 s</source>
-        <translation>Nói vào micro... {} / 10 s</translation>
+        <translation>Nói vào micrô… {} / 10 s</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>Đăng âm sẵn sàng. Nhấp vào Test transcription để kiểm tra dịch vụ.</translation>
+        <translation>Bản ghi âm đã sẵn sàng. Nhấp vào Kiểm tra chép lời để kiểm tra dịch vụ.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
         <source>Cancel transcription</source>
-        <translation>Tháo lại bản sao</translation>
+        <translation>Hủy chép lời</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
         <source>Transcription test succeeded.</source>
-        <translation>Thử nghiệm sao chép đã thành công.</translation>
+        <translation>Kiểm tra chép lời thành công.</translation>
     </message>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
@@ -26541,75 +27128,75 @@ Thư mục: {6}</translation>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>Hủy cài đặt</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>Chọn cách đọc chính tả. Văn bản nhận dạng được giữ trong bản nháp cho đến khi bạn gửi.</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>Nhấp vào bản nháp, rồi nhấn Windows + H để đọc chính tả. Tính năng nhập bằng giọng nói của Windows dùng dịch vụ trực tuyến; cài đặt micrô và quyền riêng tư do Windows quản lý.</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>Không thể khởi động Python cho Whisper. Hãy dùng đọc chính tả của hệ thống hoặc cấu hình máy chủ cục bộ.</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>Tải xuống và cài đặt Whisper cho FilterMate?
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+Bộ máy được tải từ PyPI và mô hình base đa ngôn ngữ từ Hugging Face (khoảng 150 MB cho mô hình, cộng thêm các gói của bộ máy). Tệp được lưu trong hồ sơ QGIS của bạn, tách biệt với các gói Python của QGIS. Sau khi cài đặt, việc nhận dạng chạy ngay trên CPU của máy và không tải âm thanh nào lên. Bạn có thể hủy cài đặt.</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>Đang tải xuống và kiểm tra mô hình Whisper…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>Bật Đọc chính tả trong Cài đặt hệ thống &gt; Bàn phím, rồi nhấp vào bản nháp và dùng phím tắt đọc chính tả hoặc phím micrô. macOS cho biết việc nhận dạng chạy trên máy Mac này hay dùng máy chủ.</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>Máy chủ cục bộ có sẵn (nâng cao)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>Cài đặt Whisper</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>Hãy cài đặt Whisper trước khi chọn chế độ đọc chính tả này.</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>Hãy cài đặt Whisper trước khi thử chuyển giọng nói thành văn bản.</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>Cài đặt Whisper…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>Cài đặt hoặc sửa chữa Whisper…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>Đã hủy cài đặt.</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>Đang cài đặt bộ máy Whisper…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>Đang cài đặt bộ máy và tải xuống mô hình…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>Đọc chính tả của hệ thống (không cần cài đặt)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26649,43 +27236,43 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     <message>
         <location filename="../core/agent/speech.py" line="108"/>
         <source>This dictation mode does not use a transcription model.</source>
-        <translation>Chế độ đọc chính tả này không dùng mô hình chuyển thành văn bản.</translation>
+        <translation>Chế độ đọc chính tả này không dùng mô hình chép lời.</translation>
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>Dùng công cụ đọc chính tả của môi trường máy tính trong bản nháp nếu đã cài. Linux không có phím tắt đọc chính tả chung cho hệ thống. Để FilterMate quản lý việc đọc chính tả, hãy chọn Whisper trên máy tính này.</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>Chờ cài đặt xong, hoặc hủy trước.</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Whisper không thể hoàn tất. Kiểm tra kết nối và dung lượng đĩa còn trống, hoặc dùng đọc chính tả của hệ thống.</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Whisper không thể chuyển thành văn bản. Mở cài đặt micrô để sửa chữa bản cài đặt.</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Whisper đã sẵn sàng. Thử micrô, rồi lưu.</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>Whisper trên máy tính này</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>Whisper trên máy tính này (ngoại tuyến sau khi cài đặt)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Whisper nhận dạng giọng nói ngay trên máy tính này, không cần khóa API hay máy chủ. Khi cài đặt, bộ máy và một mô hình đa ngôn ngữ được tải xuống (khoảng 150 MB cho mô hình, cộng thêm các gói của bộ máy). Không có âm thanh ghi lại nào được gửi đến dịch vụ.</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Whisper chạy quá lâu. Hãy thử lại hoặc dùng đọc chính tả của hệ thống.</translation>
     </message>
 </context>
 <context>
@@ -26814,7 +27401,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>Kết thúc  ⁇  sẵn sàng cho tin nhắn</translation>
+        <translation>Đã xong — sẵn sàng nhận tin nhắn</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26890,11 +27477,11 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Recording your voice</source>
-        <translation>Ngắm lại giọng nói của bạn</translation>
+        <translation>Đang ghi âm giọng nói của bạn</translation>
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>Chuyển bản ghi âm của bạn</translation>
+        <translation>Đang chép lời bản ghi âm của bạn</translation>
     </message>
 </context>
 </TS>

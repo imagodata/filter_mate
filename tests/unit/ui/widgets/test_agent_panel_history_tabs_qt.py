@@ -106,6 +106,30 @@ def test_conversations_open_a_thread_and_other_projects_are_labelled_read_only()
     assert opened == ['one', 'two']
 
 
+def test_a_conversation_or_all_of_them_can_be_deleted_from_their_tab():
+    panel = _panel()
+    entries = [{'id': 'one', 'project': 'here', 'path': '/p/current.qgz', 'title': 'First question', 'updated': 1},
+               {'id': 'two', 'project': 'other', 'path': '/p/other.qgz', 'title': 'Other question', 'updated': 2}]
+    asked = []
+    panel.conversation_delete_requested.connect(asked.append)
+    panel.conversations_clear_requested.connect(lambda: asked.append('all'))
+    one, every = panel.delete_conversation_button, panel.clear_conversations_button
+    assert not one.isVisibleTo(panel) and not every.isVisibleTo(panel)
+    panel.set_conversations(entries, 'here', 'one')
+    panel.history_tabs.setCurrentIndex(panel_module.HISTORY_CONVERSATIONS)
+    assert one.isVisibleTo(panel) and every.isVisibleTo(panel)
+    assert not one.isEnabled() and every.isEnabled()
+    panel.conversation_list.setCurrentRow(1)  # of another project: read only, and yet it is on this computer
+    one.click()
+    every.click()
+    assert asked == ['two', 'all']
+    panel.set_working(True)
+    assert not one.isEnabled() and not every.isEnabled()
+    panel.set_working(False)
+    panel.set_conversations([], 'here', 'one')
+    assert not one.isEnabled() and not every.isEnabled()
+
+
 def test_all_projects_lists_every_request_and_its_project():
     panel = _panel()
     panel.history_tabs.setCurrentIndex(panel_module.HISTORY_ALL)

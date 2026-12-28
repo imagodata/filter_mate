@@ -18,10 +18,14 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from .messages import (
     ROLE_ASSISTANT, ROLE_USER, Message, OpaquePart, TextPart, ToolCallPart, ToolResultPart, Usage,
 )
+from .tool_executor import _mask_for_model
 
 VERSION = 1
-# The stored JSON is trimmed to the newest messages that fit, whole, so a long conversation cannot fill the settings.
+# The stored JSON is trimmed to the newest requests that fit, whole, so a long conversation cannot fill the settings. A
+# last request too long alone is shortened, never dropped (``_kept``).
 MAX_STORED_CHARS = 250_000
+UNFINISHED = ("How this call ended is not known: the project was closed, or FilterMate turned off, while it ran. Check "
+              "the project before calling it again.")
 
 
 @dataclass(frozen=True)
@@ -64,7 +68,9 @@ def _part_from_dict(item: Any) -> Optional[Any]:
                                 arguments if isinstance(arguments, dict) else {},
                                 error if isinstance(error, str) or error is None else None)
         if kind == "result" and isinstance(item.get("call_id"), str) and isinstance(item.get("content"), str):
-            return ToolResultPart(item["call_id"], item["content"], bool(item.get("is_error", False)))
+            # A conversation kept by an older version may hold a secret in the words of a tool: masked when it is
+            # taken up, before it goes to the service again, and in what is kept next. Masking twice changes nothing.
+            return ToolResultPart(item["call_id"], _mask_for_model()(item["content"]), bool(item.get("is_error", False)))
         if kind == "opaque" and isinstance(item.get("provider"), str):
             data = item.get("data")
             return OpaquePart(item["provider"], data if isinstance(data, dict) else {})
@@ -134,18 +140,56 @@ def _trim(messages: List[Message], usage: Usage, summarized: int, preset: str, m
     return messages[start:]
 
 
+def _kept(messages: List[Message], writes: Sequence[str], usage: Usage, summarized: int, preset: str, model: str,
+          context: str) -> List[Message]:
+    """What ``_trim`` keeps, and never nothing when a request was made: a last request past the limit alone goes with
+    its long results taken out, as in a request too large for the service (``AgentSession.shorten``), and the requests
+    before it stay as long as they fit. Longer still by its own words: the summary the compaction writes of them all."""
+    from .compaction import compact, is_request, trim_results
+    from .session import _without_thoughts
+    kept = _trim(messages, usage, summarized, preset, model, context)
+    start = max((index for index, message in enumerate(messages) if is_request(message)), default=None)
+    if kept or start is None:
+        return kept
+    last = _without_thoughts(trim_results(messages[start:], keep=0, writes=writes)[0])
+    kept = _trim(messages[:start] + last, usage, summarized, preset, model, context)
+    if kept:
+        return kept
+    # compact() keeps the last request whole: an empty one, so that every other is summed up
+    summary = compact(messages + [Message(ROLE_USER, (TextPart(""),))], 0, writes)[0][0].parts[0]
+    return _trim([Message(ROLE_USER, (summary,))], usage, summarized, preset, model, context)
+
+
+def _answered(messages: List[Message]) -> List[Message]:
+    """Every call with its result: a conversation kept while its tools ran has calls without one, which would make every
+    later request invalid. Such a call is said not to have ended, where its result belongs: just after it."""
+    whole: List[Message] = []
+    calls: Tuple[ToolCallPart, ...] = ()
+    for message in messages + [Message(ROLE_ASSISTANT)]:  # one more turn, so that the last calls are read too
+        results = [part.call_id for part in message.parts if isinstance(part, ToolResultPart)]
+        missing = tuple(ToolResultPart(call.call_id, UNFINISHED, True) for call in calls if call.call_id not in results)
+        if missing and results:
+            message = Message(message.role, missing + message.parts)
+        elif missing:
+            whole.append(Message(ROLE_USER, missing))
+        calls = message.tool_calls if message.role == ROLE_ASSISTANT else ()
+        whole.append(message)
+    return whole[:-1]
+
+
 def dump(messages: Sequence[Message], usage: Optional[Usage] = None, summarized: int = 0,
-         preset: str = "", model: str = "", context: str = "") -> str:
-    """The conversation as JSON to keep; "" when it holds nothing to resume."""
+         preset: str = "", model: str = "", context: str = "", writes: Sequence[str] = ()) -> str:
+    """The conversation as JSON to keep; "" when it holds nothing to resume. ``writes``: the names of the tools that
+    change the project (``AgentSession.writes``): a result taken out says that its change is made, not to ask again."""
     kept = [item for item in (_message_to_dict(message) for message in messages) if item is not None]
     if not kept:
         return ""
     live = [_message_from_dict(item) for item in kept]
-    messages = tuple(item for item in live if item is not None)
+    messages = _answered([item for item in live if item is not None])
     usage = usage or Usage()
     summarized = summarized if isinstance(summarized, int) and summarized >= 0 else 0
     preset, model, context = str(preset), str(model), str(context)
-    trimmed = _trim(list(messages), usage, summarized, preset, model, context)
+    trimmed = _kept(messages, writes, usage, summarized, preset, model, context)
     if not trimmed:
         return ""
     return json.dumps({"version": VERSION, "preset": str(preset), "model": str(model),
@@ -165,7 +209,7 @@ def parse(text: str) -> Optional[SavedSession]:
     raw = data.get("messages")
     if not isinstance(raw, list):
         return None
-    messages = tuple(item for item in (_message_from_dict(entry) for entry in raw) if item is not None)
+    messages = tuple(_answered([item for item in (_message_from_dict(entry) for entry in raw) if item is not None]))
     if not messages:
         return None
     summarized = data.get("summarized")

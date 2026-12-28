@@ -96,6 +96,8 @@ def test_bulk_checking_respects_search_and_keeps_hidden_checked_sources():
     assert actions[0].text() == 'Select all visible'
     actions[0].trigger()
     assert 'osm_tiles' in dialog.chosen_sources() and 'ign_wfs' in dialog.chosen_sources()
+    menu.deleteLater()  # opened again, as by hand: the action built disabled stays so under Qt 6
+    menu, actions = _bulk_actions(dialog, _source_row(dialog, 'osm_tiles').parent())
     actions[1].trigger()
     assert dialog.chosen_sources() == ('ign_wfs',)
     menu.deleteLater()

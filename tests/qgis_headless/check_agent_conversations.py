@@ -56,8 +56,17 @@ assert not panel.open_conversation_button.isEnabled()
 panel._open_selected_conversation()
 assert opened == [other, first]
 assert QgsProject.instance().isDirty() == project_dirty
+assert not panel.delete_conversation_button.isEnabled() and not panel.clear_conversations_button.isEnabled()
+panel.set_working(False)
+asked = []
+panel.conversation_delete_requested.connect(asked.append)
+panel.conversations_clear_requested.connect(lambda: asked.append('all'))
+assert panel.delete_conversation_button.isVisible() and panel.clear_conversations_button.isVisible()
+panel.delete_conversation_button.click()
+panel.clear_conversations_button.click()
+assert asked == [first, 'all']
 from qgis.core import QgsSettings
-from filter_mate.adapters.agent.conversation_store import _migrate
+from filter_mate.adapters.agent.conversation_store import _migrate, delete
 from filter_mate.core.agent.transcript import to_json
 settings = QgsSettings()
 settings.setValue('filter_mate/agent/transcripts_index', '["legacy-key"]')
@@ -68,6 +77,34 @@ assert store.head(legacy_project)['transcript'][0]['text'] == 'Legacy thread'
 empty = store.start(legacy_project)
 _migrate(store)
 assert store.head(legacy_project)['id'] == empty and not store.head(legacy_project)['transcript']
-print(f'PASS QGIS {Qgis.QGIS_VERSION}: persisted archive, empty active thread, native history, busy guard, clean project',
+# Deleted for good: from the file and from the settings of QGIS, where the open project alone keeps its copy
+from filter_mate.adapters.agent import session_store, transcript_store
+from filter_mate.adapters.agent.conversation_store import copied, put_back, remember, set_aside
+store.save(second, project, [entry('user', 'La suite')], alias='current-project')
+transcript_store.save('current-project', [entry('user', 'La suite')])
+session_store.save('current-project', 'contexte de la suite')
+remember('current-project', second, True)
+transcript_store.save('other-project', [entry('user', 'Autre projet')])
+session_store.save('other-project', 'autre contexte')
+delete(store, first)
+assert store.get(first) is None and transcript_store.load('current-project') and copied('current-project') == second
+assert b'saved model context' not in store.path.read_bytes() and store.get(other)
+delete(store, other)
+assert not transcript_store.load('other-project') and not session_store.load('other-project')
+# What the archive could not take waits in the settings of QGIS, and goes there once it answers
+set_aside({'identifier': second, 'project': project, 'alias': 'current-project', 'path': '/maps/current.qgz', 'copy_of': '',
+           'transcript': [entry('user', 'La suite'), entry('user', 'Dit à côté \N{EARTH GLOBE EUROPE-AFRICA}')], 'session': 'à côté'})
+assert [key for key in QgsSettings().allKeys() if key.startswith('filter_mate/agent/aside/')]
+put_back(store)
+assert [item['text'] for item in store.get(second)['transcript']] == ['La suite', 'Dit à côté \N{EARTH GLOBE EUROPE-AFRICA}']
+assert store.get(second)['session'] == 'à côté'
+assert not [key for key in QgsSettings().allKeys() if key.startswith('filter_mate/agent/aside/')]
+delete(store)
+assert store.list() == [] and store.head(project) is None and store.project('current-project') == project
+assert not transcript_store.load('current-project') and not session_store.load('current-project')
+assert not [key for key in QgsSettings().allKeys() if key.startswith(('filter_mate/agent/transcripts', 'filter_mate/agent/copied'))]
+assert b'communes' not in store.path.read_bytes()
+print(f'PASS QGIS {Qgis.QGIS_VERSION}: persisted archive, empty active thread, native history, busy guard, clean project, '
+      'conversations deleted from the file and the settings, kept aside while the archive is held',
       flush=True)
 os._exit(0)

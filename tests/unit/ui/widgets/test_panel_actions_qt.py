@@ -1156,6 +1156,18 @@ def test_a_right_click_on_a_button_chooses_the_buttons_of_the_panel(world):
     assert not world.ctrl._panel_editing("module_m1")
 
 
+def test_the_agent_shows_and_hides_the_buttons_as_the_menu_does_for_both_panels_of_the_duo(world):
+    """set_module with ``margin``: several at once, one choice for the duo, forgotten when none is named."""
+    world.ctrl.save(world.actions.with_buttons(world.ctrl.modules(), "m1", {"follow": False, "layer": False}))
+    assert [module["margin"] for module in world.ctrl.modules()] == [{"follow": False, "layer": False}] * 2
+    assert world.actions.buttons("m1") == (FEATURES, ("zoom", "pick", "flash", "zone"))
+    world.actions._say(world.ctrl.tab("m1"), world.ctrl.modules()[0])
+    assert world.ctrl.tab("m1").actions.tools() == ("zoom", "pick", "flash", "zone")
+    world.ctrl.save(world.actions.with_buttons(world.ctrl.modules(), "m1", {}))
+    assert not any("margin" in module for module in world.ctrl.modules())
+    assert world.actions.buttons("m1") == (FEATURES, FEATURES)
+
+
 def test_more_opens_the_choice_of_the_buttons_as_a_right_click_does(world):
     tab = world.ctrl.tab("m1")
     tab.isVisible = lambda: True
@@ -2923,6 +2935,40 @@ def test_keep_nearby_chooses_the_features_near_the_objects_kept_and_the_one_clic
     alike.ctrl._row_changed(alike.ctrl._generation, tab, similar.with_near(alike_of(alike), 0))  # unticked
     _APP.processEvents()
     assert len(asked) == 2 and [row["chosen"] for row in kept(alike)] == [[]] and alike.said.selected == []
+
+
+@pytest.mark.parametrize("was, metres", [(0, 25), (25, 50), (25, 0)])  # those its card takes (similar_objects.NEAR)
+def test_the_agent_that_sets_keep_nearby_asks_its_passes_as_the_agent(alike, monkeypatch, was, metres):
+    """28/12/2026: chosen by a timer after its call, the features near were taken for a choice of the user: the pass
+    started in the middle of the turn and filtered the layers protected from the agent."""
+    similar = importlib.import_module(PKG + ".core.modules.similar_objects")
+    near = importlib.import_module(PKG + ".adapters.modules.near_features")
+    ctrl = alike.ctrl
+    monkeypatch.setattr(ctrl._auto_timer, "start", lambda *args: None)  # their passes wait to be started
+    monkeypatch.setattr(near, "within", lambda layer, wkts, crs, distance, context: [distance])
+    monkeypatch.setattr(alike.module.PanelActions, "layers", lambda actions, module_id: [alike.layer])
+    alike.layer.selectByIds = lambda ids: None
+
+    def changed(distance, **asked):
+        """The distance of the card, set by its form, or by set_widget with ``hold``."""
+        row = similar.with_near(alike_of(alike), distance)
+        monkeypatch.setattr(ctrl, "_prepared_widget", lambda *_args: (ctrl.modules(), row))
+        ctrl.save_widget("m1", {}, "m1.w21", **asked)
+        _APP.processEvents()
+        return [row["chosen"] for row in kept(alike)]
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))  # by its colour: found at once
+    assert changed(10) == [[10]] and changed(was) == [[was] if was else []]
+    ctrl.set_direct(True)
+    try:
+        ctrl._auto.clear()
+        ctrl.begin_turn()
+        assert changed(metres, hold=True) == [[metres] if metres else []]
+        assert list(ctrl._auto) == ["m1"] and ctrl._turn_held == ctrl._by_agent == {"m1"}
+        assert changed(10) == [[10]]  # by the user, in its form
+        assert list(ctrl._auto) == ["m1"] and not ctrl._turn_held and not ctrl._by_agent
+    finally:
+        ctrl._auto.clear()
 
 
 def test_keep_nearby_says_when_nothing_is_near(alike, monkeypatch):

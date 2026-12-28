@@ -42,6 +42,22 @@ def rows(monkeypatch):
     monkeypatch.setattr(modules_tools.rows, "create_row", create_row)
 
 
+def test_every_option_of_a_widget_says_whether_it_filters():
+    """28/12/2026: « Keep nearby » (near) and filter_source filtered a layer protected from the agent. The options are an
+    object the schema leaves free: one that filters is counted by core/modules/call_layers.py (and by changed_layers when
+    it needs no panel), before it is written here; one that only reads or shows is written below."""
+    filters = {("pick", "mode"), ("pick", "expression"), ("spatial", "mode"), ("spatial", "expression"),
+               ("spatial", "filter_source"), ("objects_alike", "near")}
+    shows = {("pick", "key"), ("record", "key"), ("record", "fields"), ("record", "subtitle"), ("record", "related"),
+             ("results", "key"), ("results", "fields"), ("results", "related"), ("results", "sort"),
+             ("results", "descending"), ("results", "lines"), ("stat", "among"), ("stat", "per"), ("stat", "look"),
+             ("values", "look"), ("spatial", "settings"), ("zone_values", "above"), ("zone_values", "quantity"),
+             ("cloud_cut", "width"), ("cloud_cut", "at"), ("clicked_object", "engine"), ("objects_alike", "likeness")}
+    assert {(kind, option) for kind, options in modules_tools.WIDGET_OPTIONS.items() for option in options} \
+        == filters | shows
+    assert set(modules_tools.LOOK_OPTIONS) == {"show_title", "folded", "height", "icon"}
+
+
 # --- the panel it opens with ---------------------------------------------------------------------------------------
 
 def test_a_panel_is_made_to_open_with_another_in_the_other_stack(dock):  # noqa: F811
@@ -590,6 +606,19 @@ def test_the_panel_made_for_a_widget_is_opened_as_the_panels_of_a_card(dock, row
     dock._fm_modules.active_id.return_value = "m2"
     run(dock, "create_widget", **RANGE)  # to the panel open: nothing more is opened
     dock._fm_sections.open_section.assert_not_called()
+
+
+def test_the_request_knows_the_panel_made_for_a_widget_not_the_one_it_was_added_to(dock, rows):  # noqa: F811
+    """What tells the chat that a plan is being built by create_widget alone (``_module_tool``)."""
+    turn = {}
+    tools = modules_tools.ModuleTools(dock, MagicMock(), turn)
+    dock._fm_modules.active_id.return_value = "m1"
+    tools.run("create_widget", dict(RANGE))
+    assert turn["panel"] == "m1" and "made" not in turn
+    turn.clear()
+    dock._fm_modules.active_id.return_value = None
+    tools.run("create_widget", dict(RANGE))
+    assert turn["made"] == turn["panel"] == "m2"
 
 
 def test_a_panel_that_waits_under_agent_is_not_told_open(dock, rows):  # noqa: F811
@@ -1293,8 +1322,9 @@ def test_a_widget_is_moved_renamed_and_folded_in_one_call(dock, rows):  # noqa: 
     assert dock.saved["modules"][0]["rows"][1]["title"] == "Per km²"
 
 
-def _layout(dock, lines, takes=True, page=False):  # noqa: F811 - the fixture
-    """A layout editor that keeps where the widgets are shown: ``lines`` of each panel, as a session left them."""
+def _layout(dock, lines, takes=True, rank=None, kept=True):  # noqa: F811 - the fixture
+    """A layout editor that keeps where the widgets are shown: ``lines`` of each panel, as a session left them;
+    ``rank``: where the page of the panels window shows the widget moved; ``kept``: the project takes the layout."""
     def place_row(row_id, index):
         line = lines[model.section_key(row_id.split(".")[0])]
         if takes:
@@ -1314,7 +1344,8 @@ def _layout(dock, lines, takes=True, page=False):  # noqa: F811 - the fixture
     dock._fm_layout_editor.place_row = place_row
     dock._fm_layout_editor.can_place = lambda row_id=None: takes and (
         row_id is None or row_id in lines.get(model.section_key(row_id.split(".")[0]), ()))
-    dock._fm_layout_editor.on_page = lambda host: page
+    dock._fm_layout_editor.page_rank = lambda row_id: rank
+    dock._fm_layout_editor.unsaved = lambda: not kept
     return lines
 
 
@@ -1368,12 +1399,23 @@ def test_spatial_filters_moved_are_said_to_apply_in_another_order(dock, rows, mo
     assert "note" not in run(dock, "create_widget", module="m1", position=0, **RANGE)  # one made says what it is
 
 
-def test_a_widget_moved_on_the_page_of_the_panels_window_is_said(dock, rows):  # noqa: F811
+def test_a_widget_the_page_of_the_panels_window_shows_elsewhere_than_asked_is_said_with_its_place(dock, rows):  # noqa: F811
     _three(dock)
-    _layout(dock, {"module_m1": ["m1.w1", "m1.w2", "m1.w3"]}, page=True)
+    _layout(dock, {"module_m1": ["m1.w1", "m1.w2", "m1.w3"]}, rank=2)
     answer = run(dock, "set_widget", widget_id="m1.w3", options={"position": 0})
-    assert "page of the panels window" in answer["note"] and order_of(dock)[0] == "m1.w3"
+    assert "it stands at rank 2 of its panel, not 0" in answer["note"] and order_of(dock)[0] == "m1.w3"
     assert "note" not in run(dock, "set_widget", widget_id="m1.w3", options={"folded": True})  # not moved: not said
+    _layout(dock, {"module_m1": ["m1.w1", "m1.w2", "m1.w3"]}, rank=0)
+    assert "note" not in run(dock, "set_widget", widget_id="m1.w3", options={"position": 0})  # where it was asked
+
+
+def test_a_layout_the_project_does_not_take_is_said(dock, rows):  # noqa: F811
+    """Left of n° 291: the project refused to write the layout, and the move was answered as done."""
+    _three(dock)
+    lines = _layout(dock, {"module_m1": ["m1.w1", "m1.w2", "m1.w3"]}, kept=False)
+    answer = run(dock, "set_widget", widget_id="m1.w3", options={"position": 0})
+    assert "refused to keep the layout" in answer["note"] and lines["module_m1"][0] == "m1.w3"  # shown so all the same
+    assert "note" not in run(dock, "set_widget", widget_id="m1.w3", options={"folded": True})  # nothing of the layout
 
 
 def test_a_widget_the_layout_cannot_move_is_said_and_the_rest_is_done(dock, rows):  # noqa: F811

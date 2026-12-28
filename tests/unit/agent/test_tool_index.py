@@ -26,8 +26,9 @@ def test_index_lists_the_tools_in_order():
 
 def test_index_of_every_tool_stays_small():
     # 5,100 until 2026-11-26, 5,500 until 2026-12-01 (show_code), 5,600 until 2026-12-13 (propose_panels), 5,700
-    # until 2026-12-23 (set_widget), 5,750 until 2026-12-26 (describe_module); show_plan the same day: 5,783
-    assert len(index_block(chat_tools())) <= MAX_INDEX == 5800
+    # until 2026-12-23 (set_widget), 5,750 until 2026-12-26 (describe_module); show_plan the same day: 5,783;
+    # propose_skill on 2026-12-27: 5,816
+    assert len(index_block(chat_tools())) <= MAX_INDEX == 5850
 
 
 def test_no_index_without_tool():

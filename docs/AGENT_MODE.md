@@ -75,6 +75,11 @@ An optional [Haiku optimization profile](HAIKU_OPTIMIZATION.md) specializes the 
 shortens the tool index and history, compacts tool-result JSON and defaults to low effort. Enable it in the Model tab
 with Claude Haiku 5.5. Permissions and tool schemas remain enforced as before.
 
+When `GET /v1/me` says `model_by_request`, « Automatic » is offered: the requests carry `X-Agent-Model: auto` beside a
+real model name, a reasoning effort is sent only when the user chose one, and `X-FilterMate-Model` names the model that
+answered. `X-FilterMate-Effort` and `X-FilterMate-Max-Tokens` say what was asked of it; a level lowered for lack of units
+is said in the thread.
+
 An adapter never touches the network. `build_request` gives URL, headers and body; `new_parser` turns the bytes of the
 response into events. The transport is the caller's: `QgsNetworkAccessManager` in the dock (it follows the proxy settings
 of QGIS), `urllib` in the bench. `AgentSession` holds no thread, so a Qt transport can drive it from signals.
@@ -99,15 +104,28 @@ Rules worth keeping:
   `identify_at` are not offered; values already written in filters
   and favorites are still sent, and the dialog says so.
 - **The session** of the account lives in the QGIS authentication database, which asks for the master password, never in a
-  settings file. It is only sent to the service that opened it, and Disconnect removes it. Its token shows in the network
-  log of QGIS if the user turns that log on. The agent has one account page (`CloudAccountWidget`), kept by the welcome
+  settings file. It is only sent to the service that opened it, and Disconnect removes it. Its access token shows in
+  the network log of QGIS if the user turns that log on: `QgsNetworkAccessManager` records a request after its
+  preprocessors, and one that took the header away would take it from the request too. The renewals and the account page
+  use private managers, which are not recorded. The agent has one account page (`CloudAccountWidget`), kept by the welcome
   (`ui/controllers/agent_welcome_cloud.py`) and lent to the settings while they are open: a sign-in goes on once they are
   closed. The same account (`Session.same_account`, the `sub` of its token) keeps its reference in the database, and with
   it the conversation; a session renewed is waited for by all who need it (`_Renewal`), the service taking each refresh
-  token once. Another account signed in to while the agent works is held in memory (`CloudLogin.hold`) until the request
-  and those queued behind it are done. A session opened and not kept in QGIS is closed at the service, unless the one kept
-  may be the same there (the `sid` of their tokens, equal or unknown). A session that lasts for weeks (`offline_access`) is
-  asked for only where the public document of the service announces it.
+  token once. It is renewed when its dates say so, and once when the service refuses it (401) while they are good (the clock
+  of the computer was put back): the turn is then sent again, at most once for a request of the user
+  (`FilterMateCloudProvider.renew_session`), once for a request of the account page and once for a dictation, whose
+  recording is sent again (`SpeechRequest`, `renewed`). A token another QGIS of the profile has renewed meanwhile is read
+  from the database and used as it is; a renewal refused reads the entry again a second later (`RENEWED_ELSEWHERE_MS`)
+  before the session is said over. Another account signed in to while the agent works is
+  held in memory (`CloudLogin.hold`) until the request and those queued behind it are done. A session opened and not kept
+  in QGIS is closed at the service, unless the one kept may be the same there (the `sid` of their tokens, equal or
+  unknown). A session that lasts for weeks (`offline_access`) is asked for only where the public document of the service
+  announces it. The same document may say `sales_open` (a boolean: any account can take a subscription now): false and
+  without a trial, `CloudLogin.confirm(creates)` asks before the browser opens; absent, nothing is asked
+  (`cloud_session.opens_no_agent`). The question of « Connect FilterMate » (`creates` false) is for who may have an account
+  already: it says so first, and Yes is the default. Without a browser to open, the sign-in waits all the same, and
+  `CloudLogin.address` is shown with « Copy » (`ui/widgets/address_row.py`), under the account and on the welcome, until the
+  browser comes back.
 - **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 920 s without a
   byte of the answer: the service gives an answer 800 s by default and 900 s at most, and a long parameter of a tool comes in one piece), not
   the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is made and ignores the one
@@ -118,9 +136,14 @@ Rules worth keeping:
 - **A failure says what happened and what to do** (`ui/controllers/agent_error_texts.py`, `ProviderError.reason`), with
   the button that helps: a silence (*took too long*, *Send it again*), a refused connection, an unknown host or a TLS
   failure (the settings), a model the service does not know (the settings), a 5xx (*not on your side*, *Send it again*), an
-  answer cut, empty or unreadable (*Send it again*). Every code the service can answer has its words. *Send it again* is
+  answer cut, empty or unreadable (*Send it again*). Every code the service can answer has its words. A text the service
+  does not hold (`agent_text_unknown`) or a 404 does not say which of the two is behind: update FilterMate if the plugin
+  manager offers it, else try later; only `plugin_update_required` asks for the update. The first may be a text this
+  conversation read (a skill), which goes with each of its requests: *Start a new conversation*. A code without words is
+  named, or « HTTP n »; the body of an answer never is (a proxy has pages of its own). *Send it again* is
   offered only where sending again can work; what only the settings fix opens them; a service out for the month, or a
   trial paused while no plan is for sale (`settings.sales_are_closed`, from what the account last read), has no button.
+  Offers with no place left are not said closed (`settings.offers_are_full`).
 - **A busy service is asked again** (`core/agent/chat_engine.py`): after a 429, a 5xx or 529, an `overloaded_error`
   or `rate_limit_error` in the stream, or a connection reset or timed out, the model turn is sent again, twice at most,
   after the whole `Retry-After` of the server, or 2 s then 6 s without one. The wait is a `QTimer`, the status line
@@ -153,15 +176,52 @@ Rules worth keeping:
   since 27/12/2026: FilterMate Cloud answers it 422 with the code `inference_refused`, not 502 as an outage, and the
   thread reads « The model did not take this request. »; a 413 makes the conversation shorter), and a
   request stopped by a session that ended or units used up, since fixing the settings starts another conversation: the
-  thread then says which steps stay. The next request follows a message of tool results: each adapter sends two
-  messages of the user in a row as one.
+  thread then says which steps stay. A request refused for what it holds after steps that changed something does not
+  come back in the line either (27/12/2026): the conversation has forgotten it, and sent again whole it would do them
+  twice. The thread says which steps stay and to ask only for what is left. The conversation keeps one note of it
+  (28/12/2026): how many changes, by which tools, that they are in place unless undone since, and to check before
+  making them again; nothing of the request itself. A skill saved by the request is in the profile of the user, which
+  the note says: Undo does not remove it. The note is no request: a summary of the conversation keeps it with the one
+  before it, and a conversation made of notes alone is not saved nor resumed. The next request follows a message of tool
+  results: each adapter sends two messages of the user in a row as one.
 - **Redirections are not followed**, since the key is in the headers.
 - **Undo this turn** captures every layer before the first change of a request and pushes one `CrossOperation` in the
   automation history: rasters and point clouds get their source back, a layer changed since is left alone, and the
   derived files of the turn stay alive. Stopping a request keeps what was done and it can still be undone.
-  A layer counts as added by the turn when it came during one of its tool calls (`TurnCheckpoint.end`, called by the
-  engine once the tool ran): a layer the user loads while the model thinks stays at undo. Who runs changes without
-  saying when they end (a recipe) is compared over the whole turn, as before.
+  A layer counts as added by the turn when the tool of one of its calls added it (`map_coherence.note_added`, read by
+  `TurnCheckpoint.end_call`, called by the engine once the tool ran): a layer the user loads while the model thinks, or
+  while a tool downloads or computes, stays at undo. Code FilterMate did not write adds what it likes: every layer that
+  came while it ran is its own, one the user loaded then included (nothing tells them apart). That is `run_pyqgis`, any
+  algorithm that holds QGIS while it runs, and in a task the scripts and the algorithms of other plugins
+  (`processing_tools._adds_no_layer`; those of QGIS, GDAL and PDAL add none). Who runs changes without saying when they end
+  is compared over the whole turn, as before.
+- **Undo never stays stuck, and says what it leaves** (27/12/2026). What can be given back is, the rest is named once and
+  the next click takes the turn before; Redo then Undo tries again what a source refused (a database that did not
+  answer). One case holds a turn: a layer whose filter or source it moved is being edited, and QGIS changes neither
+  then. Those layers are looked for before any filter or source moves; the message says which, nothing is lost by saving
+  or discarding its edits first, and `undo_agent_step` answers the model that the request waits. A layer the turn added
+  that holds edits the user did not save is not removed (the rule of `remove_layers`) and is left whole, its selection,
+  its visibility and its place in the tree included; the rest of the turn is undone. Saved, Redo then Undo removes it.
+  Each thing left carries the id of its layer and its reason (`core/agent/undo_report.py`): the words are
+  `agent_card_texts.left_as_is` for the user, `undo_report.for_model` for the model. « Changed since » is said only of
+  what was.
+  A `local_copy` of a layer of features is undone with its source: the layer reads its service again, cut to its work
+  area and filtered as it was before the turn, and Redo reads the copy again. For that the file of the copy stays in the
+  temporary data until the project closes (it counts in the 20 GB of a project), after an Undo as after `local_copy` with
+  action back. The copy an action again replaced is gone: the layer keeps the new one and is named. Edits saved in the
+  copy since keep the layer on it: they are counted as QGIS saves them (`stream_copy._hear_commits`), whoever saves, the
+  button of the agent included. The image of a web map is not kept by action back: the undo of that step names the layer,
+  which stays on its service (opened by its source alone it would no longer be known as a copy).
+  Limits, known on 28/12/2026:
+  - code that writes the file of a copy without the editing mode of QGIS is not counted as edits saved in it; a save that
+    failed and that a transaction took back (« Buffered transaction groups ») is;
+  - an error outside of the effects and of the sources (in the history itself) is not caught: the turn counts as undone,
+    Redo then Undo takes it again. Putting it back would hold every turn before it at each click;
+  - a layer a source refuses is named by each earlier turn that filtered it, and a new request empties Redo, which would
+    have tried it again;
+  - PostgreSQL may be given a filter with its casts, another text: undone, it is taken for the one asked; Redo may still
+    say « changed since » of it;
+  - the features selected on a copy have other ids on the service: the selection of before the copy is not put back there.
 - **Saving the settings** starts another conversation only when the model, the address of the service, the account or
   the consent changed: the thread is then cleared. Other sources, tools or the sending of values drop
   the engine alone (`_restart_engine`): the thread and what was allowed for the conversation stay, and the next
@@ -197,6 +257,23 @@ Rules worth keeping:
   tool call loses its result. Older tool results are trimmed first, keeping the three most recently used skill
   bodies. Repeated skill loads omit instructions still in the history; compaction names skills to reload when
   their requests are dropped. The prompt cache misses once, then holds again. The thread says so in a note.
+- **Inside a request too** (28/12/2026; `AgentSession._shorten_read_results`): when the messages of the request under
+  way alone pass the same budget, its results that the model has read, longer than 1,000 characters and older than the
+  two it read last, are replaced by the same line. Errors, answers of the user, recent skill bodies, the results of
+  tools that write (their ids are needed later) and a result read again once shortened stay whole. Only when what it
+  frees is worth a quarter of the budget and twice what must be sent again, from the first result shortened: writing
+  the cache again costs more than reading it, and a smaller gain costs units. What comes before that result, earlier
+  requests included, is sent unchanged. The reasoning after it goes, as after an image left out; no call to a real
+  model has checked that the service takes such a history.
+- **A tool that keeps failing** ends the tools of the request: the same three calls with the same errors three times
+  in a row, or one tool failing the same way in five turns in a row, whatever its arguments: the values of each call
+  are taken out of its error and the rest is compared whole. A success of any call in between starts the count again,
+  and a refusal of the user is not a failure. All tools are then taken, not the faulty one alone: the list of tools
+  comes first in the request, so changing it would write the whole cache again, and the model could try the same thing
+  through another tool. The model answers without tools.
+- **A large request is announced**: when the last request of the conversation cost a quarter or more of the units left
+  (`cloud_usage.large_request`), one line in the thread says both numbers as the next one leaves, once a conversation.
+  Nothing is estimated and nothing waits.
 - **Project notes** (`core/agent/project_notes.py`, `adapters/agent/project_notes_store.py`): `add_project_note`
   and `remove_project_note`, tools of the chat alone, keep up to 20 facts of 300
   characters in an entry of the project (`FilterMateAgent/notes`), saved in the `.qgz`. They go with each request
@@ -356,7 +433,12 @@ Rules worth keeping:
   primary button, tints the bubble so that the text keeps 7:1; a reader that fails gives the color of FilterMate,
   silently. It applies at once to the open thread, and again when the panel is shown or Qt reports a change of palette. The setting says which color the system gives. Scope: this section (bubbles, cards that hold the turn,
   primary buttons, links, the send button); the rest of the dock keeps its colors.
-- **A skill joined at once** (`core/agent/preoffer.py`) shows as the step *Skill: <name>* (it read *load skill*).
+- **A skill joined at once** (`core/agent/preoffer.py`) shows as the step *Skill: <name>* (it read *load skill*). One
+  skill, or two when the request asks for two things one after the other (`_two_parts`): the study of a trade or data
+  brought in, then a new panel; data brought in (OpenStreetMap, open data), then its colours. In the order of the
+  request, with the tools of both, and only up to `MAX_JOINED` characters of instructions together (else the first
+  alone). `basemaps`, `configuration`, `find-skills`, `pyqgis` and `qgis-interface` are joined only when no other skill
+  is, `designer` before the skills of the styles and layouts it coordinates.
 - **A source that is not ticked**: the notes of the prompt tell the model to say so and to call `show_settings_link`
   with `sources`, a button to the tab, instead of answering that it cannot.
   The `datasets` skill stays available with all external sources off, when source inspection and settings links
@@ -433,7 +515,8 @@ handlers accept, and their kind):
   a page or a tool result: a portal's resources are often on another host, and are asked), the same tools on a
   platform not ticked or of another kind, and `local_copy` (its question shows the size and the file of the copy,
   which the copy does not ask again). In doubt, (b). A remote file follows its redirects, each hop held to the rules
-  of `add_layer` (https, a public address): a source ticked that redirects elsewhere is trusted with its redirect.
+  of `add_layer` (https, a public address): in Act, a source ticked that redirects elsewhere is trusted with its
+  redirect; in Auto the rule of the sites not known, below, holds each hop.
 - **(c) the connectors** (`connector-…` loads, `mcp_…` tools) and **(d) code** (`run_pyqgis`, `run_chart_code`).
 
 | Mode (level) | Runs alone | Asked | Refused |
@@ -441,7 +524,11 @@ handlers accept, and their kind):
 | Answer (`respond`, advisor) | read | loading a connector | every change: the model is told to describe the steps |
 | Propose (`propose`, careful) | read | every change, even one allowed in the Permissions tab or for the conversation | |
 | **Act** (`act`, standard, default) | up to edit buffer, and (a) | (b), irreversible, (c), (d), the settings of FilterMate | |
-| Auto (`auto`, autonomous) | up to irreversible, (a) and (b) | (c), (d), all settings of FilterMate and source activation | |
+| Auto (`auto`, autonomous) | up to irreversible, (a) and (b) | (c), (d), all settings of FilterMate and source activation, an export of layers over a file the agent did not write, the first address `add_layer` sends to a site not known | |
+
+A source or a connector turned off (`turn_off_agent_options`) is of the irreversible class (28/12/2026): asked in Act,
+and its card says that Undo does not take it back. The setting is kept beyond the project, and no step of the history
+holds it: the user ticks the source again in the agent settings, Sources tab.
 
 - Protected layers and tools set to *Never* are refused before any mode, Auto included; *Always ask* asks in every
   mode, Auto included.
@@ -451,6 +538,32 @@ handlers accept, and their kind):
   An action already executing finishes, then the model continues under the new mode and reconsiders pending calls.
   *Send it again* and *Continue* follow a mode picked since the card appeared. A queued message keeps the mode it
   was typed in. Auto requests require Auto to still be selected.
+- **In Auto, an address for a site not known is asked first** (28/12/2026; `PermissionPolicy.unknown_site`,
+  `core/agent/sites.py`): a model that reads a hidden instruction could put data of the project in the address of an
+  `add_layer`. Known: the host of a source ticked (of any kind, connectors aside), of a layer of the project (its
+  source, or the server a downloaded file came from), or one the user said yes to in this conversation. The host alone,
+  exact: a subdomain is another site. The question names it, shows the whole address, offers Yes and No alone.
+  Addresses of the local network, shares and GDAL strings stay refused. *Always allow* set for `add_layer` in the
+  Permissions tab still lets any address through; the searches of the sources ticked send their words without a
+  question, as before. Act is unchanged.
+  - **Redirections** (`open_data.redirects_held`, `PermissionPolicy.held_to_known_sites`): one that leads to a site not
+    known is not followed. The call fails with the host alone (the address may be a signed link), and asks the model to
+    make the same call again. The policy keeps the site: that call is asked, the question names the site the address
+    leads to, and a Yes lets the address asked for through, with its citation.
+  - **Known limits.** A site is a host: a Yes for a host that many share (a storage service) covers all of them, and
+    the port is not compared (a source ticked on port 8443 makes port 443 of its host known). The layers of a project
+    received from someone else make their sites known. GDAL follows redirections itself once the address is read.
+  - **Left as they were**: `check_dataset_file`, `resource_url` and `verify_assets` follow their redirections in Auto
+    too, without this question.
+- **An export of layers over a file of the user is asked each time** (27 and 28/12/2026;
+  `PermissionPolicy.replaces_file_of_user`), in Auto too: an export replaces a file of its name, which nothing gives
+  back. *Always allow*, *Allow for this conversation* and *Never ask again* given for the exports do not cover it: its
+  card offers Yes and No alone, names the files and says why. The files are found as the export names them
+  (`card_facts.replaced_files`: style files and the single GeoPackage too, not a file the export refuses to replace). One
+  the agent wrote itself in this conversation, not changed since, is replaced as the mode says: its size and its date,
+  with those of the other files of a Shapefile and of what SQLite has not yet written in a GeoPackage
+  (`AgentOutputsController.wrote`). One question too many in two cases: no export folder is chosen yet, and the files of
+  an export of so many layers that its answer was cut (8 000 characters) are taken for those of the user.
 - What is saved (`adapters/agent/settings.read_posture` / `write_posture`) is the pair an older version reads: the
   legacy mode (`filter_mate/agent/mode`: `ask`, `plan`, `act`) and the level (`filter_mate/agent/autonomy`), the level
   being no setting of its own any more, only what tells Act from Auto. A profile of 5.1.3 migrates by what its pair did,
@@ -503,9 +616,9 @@ handlers accept, and their kind):
   its data files are never deleted) and what it does not: a layer held in memory only is lost for good; a layer with
   unsaved edits is not removed (the tool refuses it). `export_layers` and `export_layout` say the folder they write into (the export folder and the sub-folder), the
   format of each kind of layer, and whether a file is replaced: an export of layers overwrites a file of the same name
-  (the card names the files it will replace when it can tell them exactly, and says the rule otherwise: style files, a
-  zip, a single GeoPackage), an export of a layout never does (`…_2`), a zip neither. A connector
-  action shows its arguments in words, and `delete_features` the number of features that match. The third button's
+  (the card names each file it will replace, and says the rule while no export folder is chosen), an export of a layout
+  never does (`…_2`), a zip neither. The question that lists several calls names these files too. A connector action shows its arguments in words, and `delete_features` the number of
+  features that match. The third button's
   scope is written under the buttons: every file of the computer, every layer from that host, the features of that
   layer, any removal, any export, or the tool by name. The arguments of a `cross_filter` or a `point_cloud_filter`
   are words for every kind of source (`Slope ≤ 10 %`, `Aspect from 135° to 225°`, `Pixel classes 1, 3, 5`,
@@ -516,30 +629,49 @@ handlers accept, and their kind):
 - An invalid call is never asked nor refused: it runs to answer its mistake.
 - **One question for a turn** (`ChatEngine._confirm_together`, `confirm_many` of the listener): when the model calls
   several tools in one turn and two or more of them would be asked, the user gets one question listing them, all or
-  none; a recipe does the same for its steps. Code (`run_pyqgis`) keeps its own dialog, one run at a time; a listener
-  without `confirm_many` (the bench) is asked call by call. The verdicts are the same as call by call: refused calls
-  stay refused, the others run alone.
+  none; a recipe does the same for its steps. What a call does is written there to its end, a long expression in a part
+  that scrolls (`agent_thread.LongText`), on the card of one call as on this one (27/12/2026), with every argument of the
+  call: the title and the detail of a style, of labels or of a layout tell some of them, the others are written after
+  (`AgentChatController._DETAIL_TELLS`), and an edit of the selected features says so. Code (`run_pyqgis`) keeps
+  its own dialog, one run at a time; a listener without `confirm_many` (the bench) is asked call by call. The verdicts
+  are the same as call by call: refused calls stay refused, the others run alone.
 - **Exceptions by tool** (Permissions tab, `AgentSettings.tool_rules`): *As the mode says* (default), *Always ask* (at
-  every call; never allowed for a conversation), *Always allow* (not past Answer, never for code) or
+  every call; never allowed for a conversation), *Always allow* (not past Answer, never for code nor over a file of the
+  user) or
   *Never*: the tool is left out of the tools offered to the model and answered `TURNED_OFF` if it is called anyway,
   or in a recipe. The notes and `undo_agent_step` have no
   exception. A protected layer is refused before any exception.
-- **Protected layers** (`adapters/agent/protected_layers.py`, kept in the project by their ids, ticked in the Permissions
-  tab): a call that would change one (`permissions.CHANGED_LAYERS`: its filter, style, labels, features, fields, join,
-  name, or the layer itself) gets the verdict `PROTECTED`, refused in every mode, never turned into a question nor
-  allowed for a conversation; in a recipe it stops the replay; `QGISFilterMateAccessor` checks every change again on
-  the main thread. Protected layers that cannot be read refuse
-  a change (`PROTECTION_UNREADABLE`), never let it through. Reading
-  one, using it as the source of a cross filter or the table of a join, zooming, selecting or showing it stays
-  allowed. Their names go with each request. A favorite is checked on the layers applying it would change (its
-  layer, its remote layers, its clips: `operations.favorite_layers`, found as `apply_favorite` finds them); a map
+- **Protected layers** (`adapters/agent/protected_layers.py`, kept in the project by their ids, ticked in the
+  Permissions tab): a call that would change one (`permissions.CHANGED_LAYERS`: its filter, style, labels, features,
+  fields, join, name, or the layer itself) gets the verdict `PROTECTED`, refused in every mode, never turned into a
+  question nor allowed for a conversation; in a recipe it stops the replay; `QGISFilterMateAccessor` checks every change
+  again on the main thread. Protected layers that cannot be read refuse a change (`PROTECTION_UNREADABLE`), never let it
+  through. Reading one, using it as the source of a cross filter or the table of a join, zooming, selecting or showing
+  it stays allowed. **A panel is no way round it** (27/12/2026): a tool that makes, sets, splits or removes a panel or a
+  widget is refused when the call can write or take back the filter of a protected layer, now or in the pass of the
+  panel at the end of the turn (`permissions.PANEL_PASSES`, the layers found by `core/modules/call_layers.py`: those
+  named to be filtered, the source of a spatial filter that filters it too (`filter_source`), and in a panel that
+  filters directly the layers of its widgets and those « Keep nearby » filters in its duo). A widget that only shows or
+  selects a protected layer stays allowed. The pass is checked again where it writes: one asked by a call of the agent
+  does not start when it would filter a protected layer (`panel_pass.PROTECTED`, said under the panel), and leaves the
+  protected layers linked to it as they are; the agent is told with its next request (`request_context.pass_stopped`),
+  so that it does not count on a filter that is not there. The gestures of the user on the same panel (a value picked,
+  Filter, Unfilter) are never refused, a pass of the agent dropped before it ran leaves nothing behind it: a layer is
+  protected from the agent, not from its owner. **Its data are protected, not only the layer** (28/12/2026): a call that
+  edits (`permissions.DATA_WRITES`) another layer opened on the same file, table or service is refused too
+  (`ProjectProtection.same_data`; what one address does not say, such as the table of a GeoPackage, is taken for the
+  same). A filter or a style put on that other layer is not: it changes nothing of the protected one. Not seen: the same
+  server written in another way (its name and its address), a view on the table. A tool added to the catalogue must say
+  what it changes: `tests/unit/agent/test_permissions.py` reads the whole catalogue and fails for a tool that writes and
+  is in none of `CHANGED_LAYERS`, `IN_PROJECT` and `LEFT_AS_IS`, or that names a layer in an argument none of them says.
+  The names of the protected layers go with each request. A favorite is checked on the layers applying it would change
+  (its layer, its remote layers, its clips: `operations.favorite_layers`, found as `apply_favorite` finds them); a map
   theme applied on the layers whose current style or legend items it would change (`layer_tree.theme_changed_layers`,
-  compared with what QGIS records from the map now; a layer of the theme hidden now counts); removing a layer counts
-  as a change of the layers that join it (`permissions.JOINED_CHANGES`: QGIS removes the join). Editing a joined layer
-  does not (an editable join and a cascaded delete write from the layer that holds the join into the joined one);
-  relations (kept by the project, not by a layer) and virtual layers (their query stays, they can no longer read a
-  layer removed) are not counted. Not
-  covered: `run_pyqgis` (code, asked at every run).
+  compared with what QGIS records from the map now; a layer of the theme hidden now counts); removing a layer counts as
+  a change of the layers that join it (`permissions.JOINED_CHANGES`: QGIS removes the join). Editing a joined layer does
+  not (an editable join and a cascaded delete write from the layer that holds the join into the joined one); relations
+  (kept by the project, not by a layer) and virtual layers (their query stays, they can no longer read a layer removed)
+  are not counted. Not covered: `run_pyqgis` (code, asked at every run).
 - The question of a change the mode shows first (a filter in Propose) says what the tool does and its arguments; a
   tool added later without a text of its own gets the same, instead of the text of an export.
 
@@ -600,13 +732,17 @@ first and never where a rule says more of the panel: split, raster, review). `de
 layer whose values were all read the fields worth a widget, by what they hold, best first (`widget_fields`: `name`,
 `categories` with their count of values, `numbers`, `dates`), as the + button chooses them: one reading for it and
 for `avoid`, kept until the layer changes (its filter, its features, its fields by name and type, an edit, its
-data). A web service, a layer too big or one the time ran out on has no `widget_fields`: the skill then reads the
+data), and for five minutes at most (28/12/2026: nothing cheap tells that a table was changed outside QGIS with the
+same count of features; of a database layer, SAP HANA included, the key `read` says so, beside the fields to avoid
+too). The links guessed between layers are read again after the same five minutes. A web service, a layer too big or one the time ran out on has no `widget_fields`: the skill then reads the
 fields it plans with (`field_values`, `layer_statistics`). Of a filtered layer the key `read` says the fields are
 those the filter left. `show_plan` (26/12/2026, `core/agent/plan_card.py`) shows the plan of `panel-studio` on a
 card: four panels at most, each a line to tick with its widgets under it, then Build and Dismiss. The tool makes
 nothing and only reads; Build sends the order of the user as their next request (« Build these panels of the plan:
 “Sites”, “Bâti”. »), which the agent builds as any order, in the mode chosen (the Answer mode says to choose
-another, a request that runs to wait). In
+another, a request that runs to wait). A panel the agent makes closes the cards of the plans that wait, one that
+`create_widget` makes for its widget too (27/12/2026), so that Build cannot make the panels twice; a widget added to a
+panel already there leaves them. In
 English the name of the panel may stand before the noun after a possessive only (« my Sites panel »). A review
 asked as a question, and nothing after it, is offered nothing that changes.
 
@@ -661,9 +797,12 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
     its pass, and the answer says it (`row_look.STEPS_MOVED`). A session still moves on screen only. The rank is
     counted among the widgets the agent reads, in the order they are shown (`modules_tools.as_read`,
     `panel_layout.beside`): a row of FILTERING placed in the panel, or a widget of the panel shown elsewhere, shifts
-    nothing. A widget shown in another section, or a dock that is busy, moves in neither, and the note says so; on the
-    page of the panels window, which arranges its tiles itself, the note says that the widget may not stand there
-    where asked. Only the line of the panel is stored (`panel_layout.with_line`), and none where nobody arranged it.
+    nothing. A widget shown in another section, or a dock that is busy, moves in neither, and the note says so. On the
+    page of the panels window, which arranges its tiles itself, the note says the rank the widget has there when it is
+    not the one asked (`LayoutEditor.page_rank`, `row_look.on_page`). A project that refuses to write the layout, or that
+    holds the one of a newer FilterMate, shows the move until it is closed: the note says it is not kept
+    (`LayoutEditor.unsaved`, `row_look.NOT_KEPT`), for a tab moved too.
+    Only the line of the panel is stored (`panel_layout.with_line`), and none where nobody arranged it.
     The turn keeps the lines of the panels around its calls (effect `rows`, `turn_effects.py`), a panel removed
     included: undone, the widgets go back in line; moved by the user since, under a layout session, or in a panel
     left as the user has it, they stay, and it is said (`LayoutEditor.rows_back`). Without a dock (the bench), the
@@ -678,7 +817,49 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
     filter chooses, as it is chosen and after Filter). A duo follows while either of its panels says so
     (`PanelActions.follows`): the answers say it of both, and `zoom` false turns both off, as the button of the
     margin does.
+  - `icon` (2026-12-27), a word of the icons offered for a panel, `""` for the one of its kind: borne by the button of a
+    spatial filter in a panel of spatial filters alone, or turned off (`model.keyed`). A count and statistics, which have
+    none, refuse it; elsewhere it is kept and the note says that nothing shows it.
   - The bench plays the same functions on its dictionaries (`scripts/agent_eval_modules.py`).
+- The dashboard page (2026-12-27) is set by `set_module` with `dashboard`, an object, alone or with the rest of the call:
+  `on` (the panel goes there, or back to the dock, as « Placement ▸ Dashboard »), `tiles` (`{"m1.w2": {"column": 0,
+  "row": 2, "wide": 6, "high": 12}}`, what changes only: a widget, the head of a panel by its id, `map`), `map` (shown
+  among the tiles or not), `save`, `use`, `rename` (`{"Meeting": "Committee"}`) and `forget` (the page kept under a name,
+  shown again, renamed, forgotten), `show` (`dashboard` or `relations`, the tab of the window in view).
+  - `core/modules/page_state.py` checks it before anything is changed, in the words the page keeps already
+    (`core/modules/window_grid.py`: a corner, a size, on twelve columns); `adapters/agent/dashboard_page.py` does it
+    through the window (`SectionPanels.put_on_page`, `set_page`), as the user would, without taking the focus.
+  - The page arranges its tiles itself: the answer (`dashboard`) gives them as they stand, `[column, row, wide, high]`, and
+    the note names each part that is not as asked. It says too: the window that cannot open, the other panel of a duo
+    left in the dock, a panel or a tile that is not there, the page shown again in place of the columns, a window too
+    narrow for twelve columns, a window closed with the dock, a map QGIS cannot make, a page replaced under its name, a page
+    or a layout the project does not take. These notes are facts, no orders to the model. A session open refuses the call,
+    as any, and so does a pass or a question of the panels under way.
+  - Pages under a name are in an entry of their own, `FilterMate/panel_pages` (12 at most, names of 24 characters: one
+    saved again replaces the other): the layout of the panels (`ui_layout`) is written as « Edit the page » writes it, and
+    a FilterMate that does not know the entry leaves it; one of a newer FilterMate is neither read nor written. They
+    follow the panels as the page of the window does (`SectionPanels.forget_panels`, `follow_rows`): a panel deleted
+    leaves them, a widget that goes to another panel takes its tile there. Their names are in the request beside the
+    panels (`request_context.modules_part`) and in every answer of `describe_module`, which gives the whole page of a
+    panel that is on it.
+  - The tab of the relations is read as it is drawn (`relations_view.read_project`, `relations_map.facts`): `links` the
+    panels follow, `guessed` drawn and followed by nothing, `follows` the layers that follow the choice of each widget.
+    What the user does there is not given to the agent: a guessed link confirmed becomes one the panels filter by, once
+    its values are read again (the tool `relations` makes the relation of the project, with its own undo); a widget
+    is changed with `set_widget`.
+  - The turn keeps where the panels are, the page and the pages kept around its calls (effect `dashboard`,
+    `turn_effects.py`). Undone, after the panels, their tabs and their widgets, what stands as the turn left it goes back:
+    a panel to the dock, to its panel of QGIS or to its rank on the page (`page_state.taken_back`,
+    `SectionPanels.put_places`), the tab in view too. What the user moved since stays and is named; under a layout session
+    nothing moves, nor when the panels themselves could not be put back. A page that could not be read around a call that
+    set it is named among what is left. A panel put back apart floats or docks where QGIS kept its place under its name;
+    one put back in the dock is folded there, as by « Bring back to the dock »: the section open then stays open. A turn
+    that changed a panel too has the panels read again, and the one that was open is folded, as by any Undo of a panel.
+  - The card that asks says it in words (`agent_card_texts.dashboard_words`, `margin_words`), an empty `margin` too, and
+    the step done names the page kept, shown again, renamed or forgotten (`page_named`).
+- `set_module` takes `margin`, `{"zoom": false}`: the buttons its margin shows, as the menu of the margin sets them, one
+  choice for both panels of a duo (`PanelActions.with_buttons`); `{}` forgets it. The answer gives the buttons shown, the
+  note those its layers do not have, and the last one, which always shows.
 - The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: the panel builds the
   filter of a widget from the field and values it holds, and applies it through its Filter (by itself for a panel that
   applies automatically), as a step of the history of FilterMate.
@@ -758,8 +939,9 @@ and the agent's tools use the same project descriptions, controls and layer driv
   effort. The network mark (`activity_icon`) animates at `effort_speed(levels, level)`: 0.6 at the lowest level of the
   model, 1.8 at the highest (geometric), 1.0 for Automatic and for a model without an effort; it is fixed when a request
   begins (`set_working(True)`). A click on the mark opens `activity_menu` (by hand: `activity_icon.menu()` is `None`), filled by
-  `activity_entries()` when it opens, when the agent cannot look at the map (below): a request running: Stop (and Send now / take back the messages waiting); no account: connect, set up, how it
-  works; otherwise up to four requests of the welcome after at most two map improvements the controller supplies
+  `activity_entries()` when it opens, when the agent cannot look at the map (below): a request running: Stop (and Send now / take back the messages waiting); no account: connect
+  (or, connected without the agreement to send or without a model, open the settings where it is given, as the line and the
+  welcome then say: `agent_error_texts.missing_words`), set up, how it works; otherwise up to four requests of the welcome after at most two map improvements the controller supplies
   (`activity_proposals`, `_map_proposals` in the controller), and Choose sources… in a project with no layer.
 - **Look at the map, then propose** (a click on the mark at rest, `core/agent/look_turn.py`, `ui/controllers/agent_look.py`):
   a second `ChatEngine` beside the one of the chat, with its own session. Instructions of a few sentences
@@ -883,7 +1065,8 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   shows it and closes it; **Back to the conversation** too), never a window. Tabs: **This project** (Undo the last,
   Redo, Send again, Save as recipe, Compare, Undo back to here), **All projects** (Send again, Empty the list),
   **Conversations** (Open conversation; a conversation of another project is **read** in the same place, with **Back
-  to the history**, and nothing of it is replayed or sent; opening one of this project returns to the thread) and
+  to the history**, and nothing of it is replayed or sent; opening one of this project returns to the thread; Delete this
+  conversation…, Delete all conversations…) and
   **Recipes**. Each button carries its words, two to a row at 380 px; each line is read by a screen reader as one
   sentence (time, request, what it changed, applied or undone).
 - The look of every line of the thread follows one grammar (`docs/AGENT_THREAD_GRAMMAR.md`, `ui/widgets/thread_style.py`).
@@ -894,8 +1077,23 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
 - The cards of a turn that was undone say so (`↶`, dimmed, no Undo or Compare), and the transcript keeps it
   (`undone` on its entries), so a thread restored when the project reopens does not show them as applied; Redo shows
   them applied again while the session lasts.
-- The transcript (requests, actions, answers) is kept per project in the QGIS settings, keyed by the project path, and
-  shown again when the project opens. The model does not get it back: a conversation starts afresh.
+- The transcript (requests, actions, answers) and what the model was told are kept in the archive of the conversations
+  (`core/agent/conversations.py`, `agent-conversations.sqlite3` in the profile: the 200 latest of all projects), with a
+  copy of the current one of the 20 latest projects in the QGIS settings, keyed by the project path. The thread is shown
+  again when the project opens, and the model takes it up again when it can. A last request too long to keep
+  (250,000 characters) loses its long results, not its place. **Save as** gives the new file a copy of the conversation;
+  the first file keeps its own. The copies nothing was said in since are counted apart (50): they push no other
+  conversation out. A file that has its conversation keeps its identity when another project is saved over it, and its
+  thread comes back when nothing was said in that one. A project made from a template starts on an empty thread.
+- An archive that does not answer (another QGIS holds it, the disk is full, its file is damaged) stops nothing and loses
+  nothing: it is asked in one place (`AgentChatController._ask_archive`), waits two seconds at most for each action, and
+  what it could not take is said, kept aside in the settings (`conversation_store.set_aside`), and given to it first once
+  it answers, in this session of QGIS or another. What the settings hold is shown meanwhile.
+- **Deleting** a conversation, or all of them, asks first, then writes the archive again without its words (`VACUUM`) and
+  takes the copies out of the settings. When the file could not be written again it is said, and done at the next
+  opening. The one open leaves an empty thread. An identifier deleted is never written again: another QGIS that has the
+  conversation open says so, and starts a new one. The list of **All projects** is apart: it has its own Empty the list.
+- The path of a project kept in a database is written and shown without its password (`conversations.shown_path`).
 - A turn also records what it does beside the filters (`adapters/agent/turn_effects.py`): layers added or removed,
   selections, visibility in the layer tree. Undo and redo apply them with the filters. A removed layer comes back from
   its definition, same id, at its place in its group. Agent datasets in GDAL virtual memory can be restored;
@@ -907,7 +1105,8 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   keep the agent's from being undone, and QGIS writes the themes back in another order), a selection (a filter
   empties it by itself), the style of a raster (its XML follows the filter), the widgets and notes (the agent's own).
   The edits, recipes and settings check in their own way. Undo and redo go in three times: the layers added or
-  removed, then the filters (a filter needs its layer), then the rest (a filter empties a selection).
+  removed, then the filters (a filter needs its layer) with the source of a layer copied from its service, then the
+  rest (a filter empties a selection). An effect that fails, whatever the error, is named and the others go on.
 - **Steps.** The undo point takes the state of the layers before each change of a turn, and what each change did beside
   the filters (a style, a layer added, a name, a group...). The History page lists the steps of the last request that
   changed something; "Undo back to here" puts the request as it was before the chosen step (its filters and what the
@@ -918,9 +1117,13 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   Processing on a layer) is not in its effects.
 - **The action bar.** While AGENT is open, Undo and Redo of the action bar, and Ctrl+Z / Ctrl+Y, walk this history; their
   tooltip names the request. Folded, they are the dock ones again.
+- **The history of the project** (right-click on Undo or Redo, or « History… » in the menu of Compare) lists the turns
+  of the agent among the filters of the user, each under its request with its steps. Once the agent did something, the
+  box « Agent only » lists those alone; Undo and Redo are not changed by it. Nothing tells a turn apart but the history
+  that holds it, and none of it is written in the project.
 - **In the conversation.** `undo_agent_step`, a tool of the chat alone, takes back the
   last request when the user asks for it, before any other change of the request; it can be redone.
-- New conversation forgets what was kept for the project; only the 20 latest projects are kept.
+- New conversation keeps the one before in the tab Conversations, and starts an empty thread.
 
 ## Driving QGIS and open data
 
@@ -1133,7 +1336,8 @@ features of OpenStreetMap that carry given tags in an area, from an Overpass ser
   (a 200 that ends with a remark) is refused, never read as whole.
 - A busy server (429, 502, 503, 504) is the tool's to wait for, not the model's (2026-12-14: a model that read
   "busy" asked again at once, eight times in one request, reading its whole conversation again each time). The
-  request goes to the other Overpass servers the user ticked, in the chat only and never to one that is not ticked;
+  request goes to the other Overpass servers the user ticked, in the chat only and never to one that is not ticked
+  (the card of the call names them);
   once all are busy the tool waits (5, 15 then 30 s, or what `Retry-After` says) and asks again, as long as
   `osm.RETRY_WINDOW_S` (75 s) allows. Stop ends the wait. Two requests to one server are `osm.SPACING_S` (2 s)
   apart. A server that fails otherwise (silent, too slow, an error, an answer that is none) is left for the next
@@ -1749,6 +1953,15 @@ can use what you type there as soon as you save it; it asks before the first use
 off** keeps a skill without the Agent seeing it, **Remove…** puts it in the trash, and **Open folder** shows the files.
 The text of a skill goes to FilterMate Cloud with the request that uses it.
 
+**Save this conversation as a skill…**, in the same menu, or the same words typed in the chat, has the Agent write the
+method of the discussion for another project: what to look for and in what order, the tools, the traps, without the
+names and values of your data. It opens the form filled; nothing is saved until you click **Save** (Enter does not save
+it), and **Stop** closes it. It is a request like another one, and counts in your units. A skill saved this way is yours,
+used without asking again, so read it before you save it: the Agent wrote it from what it read in your project. **Undo**
+leaves the skill (it takes back the last request that changed the project); remove it in **Your skills**. The menu entry
+is greyed out, with the reason, while there is nothing to keep, no account is connected, the tool is turned off or you
+have the most skills that are read.
+
 A collection can prepare an editable message or a Processing proposal. In **Buildings and zoning study**, choose a polygon layer
 for each role and review the intersection and print layout. The picker identifies layers with the same name and shows
 missing fields when a collection requires them. Use **Save a recipe copy** in the review to keep the steps in the
@@ -1943,7 +2156,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --model claude-haiku-5-5                                         # the API of Anthropic, costs money
 
-428 cases in French and English (54 shared, 269 with the skills, 71 of the modes and permissions, 34 of coverage; 428
+443 cases in French and English (54 shared, 284 with the skills, 71 of the modes and permissions, 34 of coverage; 443
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model is good enough to offer.

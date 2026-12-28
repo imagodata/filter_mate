@@ -254,8 +254,8 @@ def main():
 
         Handler.mode = 'slow'
         result = []
-        speech_transport.SpeechRequest(transcription_request(values, wav),
-            lambda text, error: result.append((text, error)), timeout_ms=20)
+        speech_transport.SpeechRequest(transcription_request(values, wav),  # with a parent, as its caller gives it one
+            lambda text, error: result.append((text, error)), app, timeout_ms=20)
         until(lambda: bool(result))
         check('a total timeout releases the audio request', 'too long' in result[0][1])
 

@@ -410,6 +410,23 @@ class TestThread:
         plain.finish("no")  # Stop: the controller closes it
         assert plain.done and plain.result.text() == "Refused" and "Remove?\n   Refused" in thread.toPlainText()
 
+    def test_a_long_question_is_whole_in_a_zone_that_scrolls(self, thread):
+        """27/12/2026: an expression of 500 000 characters is approved on this card: read whole, the buttons in view."""
+        from PyQt5 import QtTest
+        long = '"id" IN (' + ", ".join(str(number) for number in range(4000)) + ") OR true"
+        card = thread.add_confirm_card(_CONFIRM, long, True)
+        card.restyle(importlib.import_module(f"{_PKG}.ui.styles.mockup_design").tokens(True), True)
+        _run()
+        assert isinstance(card.body, thread_module.LongText) and card.body.toPlainText() == long
+        assert card.body.isReadOnly() and card.body.verticalScrollBar().maximum() > 0
+        assert card.body.horizontalScrollBar().maximum() == 0  # wrapped, no end off to the right
+        assert card.height() < 500 and card.yes_button.isVisibleTo(thread)
+        card.body.setFocus()
+        QtTest.QTest.keyClick(card.body, Qt.Key_Escape)
+        assert card.answer == thread_module.ANSWER_NO  # the keys of the card, from its text too
+        short = thread.add_confirm_card(_CONFIRM, "Filter?", True)
+        assert not isinstance(short.body, thread_module.LongText) and short.body.text() == "Filter?"
+
     def test_a_long_answer_is_drawn_less_often(self, thread):
         thread.add_text("x" * 12000)
         assert thread._answer_timer.interval() == 12000 // thread_module.ANSWER_CHARS_PER_MS > 2 * thread_module.ANSWER_DELAY_MS
@@ -463,6 +480,21 @@ class TestQuestionCard:
         assert "? Which roads?" in plain and "Extras: Labels" in plain
         main.click()  # frozen: a click changes nothing, and nothing is emitted again
         assert len(answered) == 1 and card.selections()[0] == (["Main only (Recommended)"], "")
+
+    def test_a_long_detail_is_whole_under_its_choice(self, thread):
+        """The questions asked together (confirm_each): what each action does, whole, under its Yes."""
+        questions = importlib.import_module(f"{_PKG}.core.agent.questions")
+        long = "x" * 3000 + " the end"
+        card = thread.add_question_card(_TEXTS, [questions.Question("1/2", "Filter roads", (
+            questions.Option("Yes", long), questions.Option("No"))), questions.Question("2/2", "Filter rivers", (
+                questions.Option("Yes", "short"), questions.Option("No")))], free_other=False)
+        _run()
+        first, second = card._muted
+        assert isinstance(first, thread_module.LongText) and first.toPlainText() == long
+        assert second.text() == "short"
+        choices = [button for button, _label in card._groups[0][0]]
+        assert first.mapTo(card, QtCore.QPoint(0, 0)).x() > choices[0].x()  # still under the text of its choice
+        assert card.height() < 600
 
     def test_the_recommended_choice_is_said_in_the_language_of_the_user(self, thread):
         """26/12/2026: the model ends it with « (Recommended) », in English; the card said it so in every language."""
@@ -1008,6 +1040,27 @@ class TestSelectionAndCards:
         card = self._card_over(thread, label, monkeypatch)
         card.take_focus()
         assert card._previous_focus is None and not card.no_button.hasFocus()  # the Ctrl+C is the label's
+
+    def test_a_long_question_read_gives_way_to_the_next_card(self, thread, monkeypatch):
+        """28/12/2026: the text of a question answered kept the focus, and the next card never took it."""
+        read = thread.add_confirm_card(_CONFIRM, "x " * thread_module.LONG_TEXT, True)
+        card = self._card_over(thread, read.body, monkeypatch)
+        card.take_focus()
+        assert card._previous_focus is read.body
+        read.body.selectAll()
+        other = self._card_over(thread, read.body, monkeypatch)
+        other.take_focus()
+        assert other._previous_focus is None  # the Ctrl+C is for the text
+
+    def test_the_focus_in_the_text_of_a_card_goes_back_with_its_answer(self, thread, monkeypatch):
+        card = thread.add_confirm_card(_CONFIRM, "x " * thread_module.LONG_TEXT, True)
+        before = QtWidgets.QLineEdit(thread)
+        given = []
+        monkeypatch.setattr(before, "setFocus", lambda *_reason: given.append(before))
+        card._previous_focus = before
+        monkeypatch.setattr(card.body, "hasFocus", lambda: True)  # a click in the text, then Esc or Ctrl+Enter
+        card.finish(thread_module.ANSWER_ONCE)
+        assert given == [before]
 
     def test_a_label_without_a_selection_still_gives_way(self, thread, monkeypatch):
         thread.add_text("The roads are filtered.")

@@ -8,6 +8,7 @@ Districts, places and visits, linked as a project links them: kept in GeoPackage
 The figures are compared with those counted here, before a filter is written, after it, and on a project opened with it.
 """
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -738,6 +739,187 @@ def speed():
     check("a choice among 200 000 features is answered in a second and a half", then < 1.5 and len(bars[1]) == 3, then)
 
 
+def tasks():
+    """A long layer is read in a task: the figures are those read at once, for the filter and the data of that time."""
+    from qgis.PyQt.QtCore import QCoreApplication
+    from filter_mate.adapters.modules.long_reads import MOST_AT_ONCE, Waits
+    from filter_mate.ui.controllers.panel_facets import PanelFacets
+    project = QgsProject.instance()
+    project.clear()
+    count = MOST_AT_ONCE + 10_000
+    made = memory("long", ("id:integer", "type:string(20)", "stars:integer"),
+                  [dict(id=key, type=TYPES[key % 4], stars=key % 11) for key in range(1, count + 1)])
+    for driver, suffix in (("GPKG", ".gpkg"), ("ESRI Shapefile", ".shp"), ("SQLite", ".sqlite"), ("memory", "")):
+        layer = stored(made, driver, suffix)
+        project.addMapLayer(layer)
+        types = dict(id="w1", kind="chart", layer_id=layer.id(), field="type", on=True, mode="categories")
+        stars = dict(id="w2", kind="chart", layer_id=layer.id(), field="stars", on=True, mode="histogram")
+        panels, over = Panels([types], [stars]), []
+        panels._driver.read_over = lambda: over.append(1)
+        panels.tabs[UP].shown = {"w1": dict(values=["cafe"])}
+        facets = PanelFacets(panels)
+
+        def figures(found):
+            return found and (found.bars(UP, types), found.bars(LOW, stars), sorted(found.chosen(layer.id()) or ()))
+
+        def ask():
+            """The figures, None while a task reads them."""
+            facets.turn()
+            try:
+                with facets.in_tasks():
+                    return figures(facets.of(f"module_{UP}"))
+            except Waits:
+                return None
+
+        def beat(seconds=.0):
+            limit = time.monotonic() + seconds
+            QCoreApplication.processEvents()
+            while time.monotonic() < limit:
+                time.sleep(.002)
+                QCoreApplication.processEvents()
+
+        def read_in_task(meanwhile=lambda: None):
+            """``(the figures, how many readings were over, the longest time the event loop was held)``"""
+            facets.forget()
+            over.clear()
+            shown, told, longest, limit = ask(), 0, 0.0, time.monotonic() + 60
+            waited = shown is None
+            meanwhile()
+            while shown is None and time.monotonic() < limit:
+                before = time.monotonic()
+                beat(.005)
+                longest = max(longest, time.monotonic() - before)
+                if len(over) > told:
+                    told, shown = len(over), ask()
+            return shown, waited, longest
+
+        def same(label, meanwhile=lambda: None):
+            shown, waited, longest = read_in_task(meanwhile)
+            truth = figures(PanelFacets(panels).of(f"module_{UP}"))
+            check(f"{driver}: {label}", waited and truth is not None and shown == truth,
+                  (waited, shown and shown[:2], truth and truth[:2]))
+            print(f"METRIC {driver}, {label}: held {longest * 1000:.0f} ms at most", flush=True)
+        same("read in a task as it is at once")
+        check(f"{driver}: read once", ask() is not None and len(over) == 1, over)
+        same("a filter set while it is read", lambda: layer.setSubsetString("\"stars\" > 5"))
+        layer.setSubsetString("")
+        ask()
+        same("two filters set while it is read", lambda: (
+            beat(.05), layer.setSubsetString("\"stars\" > 5"), beat(.05), ask(), layer.setSubsetString("\"stars\" < 5")))
+        condition = "\"type\" = 'cafe'"
+        layer.setSubsetString(condition)
+        panels.applied[UP] = {layer.id(): dict(conditions=[condition], base="", print="")}
+        same("a project opened with the filter of the panel written")
+        layer.setSubsetString("")
+        panels.applied[UP] = {}
+        if driver != "SQLite" and layer.startEditing():
+            def edit():
+                panels._driver.changes += 1
+                key = next(iter(layer.getFeatures())).id()
+                layer.changeAttributeValue(key, layer.fields().indexOf("type"), "bar")
+                layer.deleteFeature(next(feature.id() for feature in layer.getFeatures() if feature.id() != key))
+            same("a feature changed and another deleted while it is read", edit)
+            layer.rollBack()
+            panels._driver.changes += 1
+        facets.forget()
+        ask()
+        over.clear()
+        facets.forget()  # the last panel closed
+        beat(1.0)
+        check(f"{driver}: a reading given up gives nothing", over and not facets.reads._found, (over, facets.reads._found))
+        ask()
+        project.removeMapLayer(layer.id())
+        beat(1.0)
+        check(f"{driver}: a layer removed while it is read", facets.reads._key is None and not facets.reads._found,
+              (facets.reads._key, facets.reads._found))
+
+
+def same_file():
+    """A long layer is read whole while another layer of its GeoPackage is given its first filter: the task opened the
+    file without its tables two times out of three, and read no feature (``long_reads.read_in``)."""
+    from qgis.PyQt.QtCore import QCoreApplication
+    from filter_mate.adapters.modules.facets import Tables
+    from filter_mate.adapters.modules.long_reads import MOST_AT_ONCE, LongReads, Waits
+    project = QgsProject.instance()
+    project.clear()
+    made = memory("long", ("id:integer", "stars:integer"),
+                  [dict(id=key, stars=key % 11) for key in range(1, MOST_AT_ONCE + 10_001)])
+    options, whole = QgsVectorFileWriter.SaveVectorOptions(), HOLD / "whole.gpkg"
+    for options.layerName in ("read", "filtered"):
+        QgsVectorFileWriter.writeAsVectorFormatV3(made, str(whole), project.transformContext(), options)
+        options.actionOnExistingFile = QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteLayer
+    found = []
+    for number in range(30):
+        path = shutil.copy(whole, HOLD / f"file{number}.gpkg")
+        layer, other = (QgsVectorLayer(f"{path}|layername={name}", name, "ogr") for name in ("read", "filtered"))
+        project.addMapLayers([layer, other])
+        tables, limit = Tables(LongReads(lambda: None)), time.monotonic() + 20
+        tables.in_tasks = True
+        table = None
+        while table is None and time.monotonic() < limit:
+            try:
+                table = tables.table(layer, (), [(False, "stars")], 1)
+            except Waits:
+                if not other.subsetString():
+                    other.setSubsetString("\"stars\" > 5")
+                time.sleep(.002)
+                QCoreApplication.processEvents()
+        found.append(table and len(table.ids))
+        project.clear()
+    check("a layer is read whole while another one of its GeoPackage is filtered", set(found) == {made.featureCount()}, found)
+
+
+def nothing_there():
+    """No feature read in a task: 0 is said of a layer whose filter leaves none and of a part of the map without one, and
+    never of a GeoPackage QGIS could not read."""
+    from qgis.core import QgsFeatureRequest, QgsRectangle
+    from qgis.PyQt.QtCore import QCoreApplication
+    from filter_mate.adapters.modules import long_reads
+    from filter_mate.adapters.qgis.async_query import submit_query
+    project = QgsProject.instance()
+    project.clear()
+    made = memory("some", ("id:integer", "stars:integer"), [dict(id=key, stars=key % 11) for key in range(1, 5_001)])
+
+    class Silent(QgsFeatureRequest):
+        """Finds no feature, wherever it looks."""
+
+        def __init__(self):
+            super().__init__()
+            self.setLimit(0)
+    away = QgsRectangle(-9e6, -9e6, -8e6, -8e6)
+
+    def read(layer, request):
+        """``(what the task found, how many times it asked for features, whether it failed)``"""
+        owner, state, file, asked = type("Owner", (), {})(), {}, long_reads.geopackage(layer), []
+
+        def compute(task):
+            features = task.features
+            task.features = lambda *given: asked.append(1) or features(*given)
+            return long_reads.read_in(task, request, lambda found: sum(1 for _feature in found), file)
+        task = submit_query(owner, "_slot", layer, "x", compute, lambda found: state.update(found=found))
+        task.when_settled(lambda: state.update(over=True))
+        limit = time.monotonic() + 30
+        while "over" not in state and time.monotonic() < limit:
+            QCoreApplication.processEvents()
+            time.sleep(.002)
+        return state.get("found"), len(asked), task.error is not None
+    for driver, suffix, times in (("GPKG", ".gpkg", 4), ("ESRI Shapefile", ".shp", 1)):
+        layer = stored(made, driver, suffix)
+        project.addMapLayer(layer)
+        check(f"{driver}: all of it", read(layer, QgsFeatureRequest()) == (5_000, 1, False))
+        found = read(layer, QgsFeatureRequest().setFilterRect(away))
+        check(f"{driver}: a part of the map without a feature", found == (0, times, False), found)
+        layer.setSubsetString("\"stars\" > 50")
+        found = read(layer, QgsFeatureRequest())
+        check(f"{driver}: a filter that leaves none", found == (0, 1, False), found)
+        if driver == "GPKG":
+            layer.setSubsetString("")
+            long_reads.QgsFeatureRequest = Silent
+            found = read(layer, QgsFeatureRequest().setFilterRect(away))
+            long_reads.QgsFeatureRequest = QgsFeatureRequest
+            check(f"{driver}: nothing, and a file that does not answer", found[0] is None and found[2], found)
+
+
 if __name__ == "__main__":
     app = QgsApplication([], False)
     app.initQgis()
@@ -747,7 +929,7 @@ if __name__ == "__main__":
             run(name, ending)
         except Exception:
             check(f"{name}: no error", False, traceback.format_exc()[-1500:])
-    for one in (edges, apart, both_ends, choosers, speed):
+    for one in (edges, apart, both_ends, choosers, speed, tasks, same_file, nothing_there):
         try:
             one()
         except Exception:

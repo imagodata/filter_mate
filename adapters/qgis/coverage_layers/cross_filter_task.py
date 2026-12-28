@@ -14,8 +14,11 @@ from qgis.core import QgsFeedback, QgsProject, QgsTask
 
 try:
     from ....filtermate_core.domain.filter_state import LayerSnapshot
+    from ....filtermate_core.domain.layer_kind import LayerKind
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_state import LayerSnapshot
+    from filtermate_core.domain.layer_kind import LayerKind
+from ..result_notes import note_result
 
 logger = logging.getLogger(__name__)
 
@@ -169,6 +172,7 @@ class CrossFilterTask(QgsTask):
                         self.changes.append((self.source_job.before, after))
                 except Exception as exc:
                     logger.warning(f"[FM5] source layer not filtered: {exc}", exc_info=True)
+            why = self.source_job.distance_note()
             for job in self.target_jobs:
                 layer = project.mapLayer(job.layer_id)
                 if layer is None:
@@ -183,6 +187,8 @@ class CrossFilterTask(QgsTask):
                         after = job.apply(layer)
                         if after is not None and not after.same_state(job.before):
                             self.changes.append((job.before, after))
+                        if why and after is not None and job.kind is LayerKind.VECTOR:
+                            note_result(layer, layer.subsetString(), why)
                     except Exception as exc:
                         logger.warning(f"[FM5] target '{job.layer_name}' not applied: {exc}", exc_info=True)
                         job.outcome.success = False

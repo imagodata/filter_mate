@@ -186,6 +186,41 @@ def test_an_output_of_another_project_is_refused(storage):
             pytest.fail('the output of another project is not written by this one')
 
 
+def test_a_project_has_one_store_and_its_store_holds_it(storage):
+    """2026-12-28: nothing kept the object ``QgsProject.instance()`` gave (the handler of ``cleared`` does not count
+    for PyQt); the next call gave another one, the same project had a second store, and the output of an algorithm was
+    refused as of another project (check_trade_skills.py in QGIS 4.4, without the plugin, which keeps one)."""
+    module, _base = storage
+
+    class Signal:
+        def __init__(self):
+            self.slots = []
+
+        def connect(self, slot):
+            self.slots.append(slot)
+
+        def disconnect(self, slot):
+            self.slots.remove(slot)
+
+    class Project:
+        def __init__(self):
+            self.cleared = Signal()
+
+        def mapLayers(self):
+            return {}
+
+    project = Project()
+    store = module.store_for(project)
+    assert store.project is project
+    assert module.store_for(project) is store
+    path = store.new_path("near.gpkg")
+    with module.store_for(project).native_outputs([path], SimpleNamespace(cancel=lambda: None)):
+        pass
+    project.cleared.slots[0]()  # the project is emptied: its store goes, and lets go of it
+    assert store.project is None and not project.cleared.slots
+    assert module.store_for(project) is not store
+
+
 def test_discard_removes_only_its_asset_and_sidecars(storage, tmp_path):
     module, base = storage
     store = module.AgentDataStore()

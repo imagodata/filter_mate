@@ -11,11 +11,13 @@ No QGIS here but the translation function: the controller looks the layers and t
 from __future__ import annotations
 
 import math
-from typing import Any, Iterable, List, Mapping, Optional, Sequence
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
 from qgis.PyQt.QtCore import QCoreApplication
 
+from ...core.agent import undo_report as report
 from ...core.agent.call_words import SEPARATOR, named_arguments, plain_number
+from ...core.modules.page_state import DASHBOARD, MAP, NAMING, RELATIONS
 from ...infrastructure.wording import labelled
 
 # Where an address of add_layer leads.
@@ -26,6 +28,9 @@ OTHER_ADDRESS = "other"  # any other https address
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("AgentChat", text)
+
+
+_WHOLE = 10 ** 6  # an expression is approved on the card, to its end
 
 
 def shorten(text: str, limit: int) -> str:
@@ -118,7 +123,7 @@ def raster_selection_words(selection: Any, yes: str = "Yes", no: str = "No") -> 
     elif mode == "classes":
         parts.insert(0, _tr("Pixel classes {}").format(readable(classes)) if classes else _tr("Pixel classes (none given)"))
     elif mode == "expression":
-        parts.insert(0, _tr("Raster calculator: {}").format(shorten(expression or "", 400)))
+        parts.insert(0, _tr("Raster calculator: {}").format(shorten(expression or "", _WHOLE)))
     else:
         parts.insert(0, _tr("Selection mode {}").format(readable(mode)))
         for name, value in (("minimum", low), ("maximum", high), ("classes", classes), ("expression", expression)):
@@ -164,7 +169,7 @@ def point_cloud_words(criteria: Any, yes: str = "Yes", no: str = "No") -> str:
     if returned is not None:
         parts.append(_tr("Return number {}").format(readable(returned)))
     if expression:
-        parts.append(_tr("Expression: {}").format(shorten(expression, 400)))
+        parts.append(_tr("Expression: {}").format(shorten(expression, _WHOLE)))
     parts.extend(_rest(rest, yes, no))
     return SEPARATOR.join(part for part in parts if part)
 
@@ -179,6 +184,61 @@ def coverage_words(value: Any, yes: str = "Yes", no: str = "No") -> str:
 def masked_source_words() -> str:
     """``filter_source`` of a raster source: its pixels outside the selection are masked."""
     return _tr("the source is masked outside the selection")
+
+
+# --- the page of the dashboard and the margin of a panel (set_module) ----------------------------------------------------
+
+def _panels_tr(text: str) -> str:
+    return QCoreApplication.translate("SectionPanels", text)  # as the window of the panels says it
+
+
+def page_named(dashboard: Any) -> List[str]:
+    """The page a call shows again, forgets, renames or keeps under a name, for the title of its step: ``Dashboard``,
+    ``Kept: Meeting``; nothing when it names none."""
+    if not isinstance(dashboard, Mapping):
+        return []
+    said = {"use": _tr("Shown: {}"), "forget": labelled(_tr("Forget"), "{}"), "save": _tr("Kept: {}")}
+    parts: List[str] = []
+    for key in NAMING:
+        name = dashboard.get(key)
+        if key == "rename" and isinstance(name, Mapping):
+            parts.extend(_tr("{} renamed {}").format(shorten(old, 40), shorten(readable(new), 40)) for old, new in name.items())
+        elif name is not None:
+            parts.append(said.get(key, "{}").format(shorten(readable(name), 40)))
+    return [_panels_tr("Dashboard"), *parts] if parts else []
+
+
+def dashboard_words(dashboard: Mapping, yes: str = "Yes", no: str = "No") -> str:
+    """What else a call sets of that page: the panel sent there or brought back, the map, the tab shown, the tiles."""
+    rest = {name: value for name, value in dashboard.items() if name not in NAMING}  # the title says them
+    tabs = {DASHBOARD: _panels_tr("Dashboard"), RELATIONS: _panels_tr("Relations")}
+    parts: List[str] = []
+    if isinstance(rest.get("on"), bool):
+        parts.append(yes if rest.pop("on") else _panels_tr("Bring back to the dock"))
+    if isinstance(rest.get(MAP), bool):
+        parts.append((_tr("Shown: {}") if rest.pop(MAP) else _tr("Hidden: {}")).format(_panels_tr("Map")))
+    if rest.get("show") in tuple(tabs):
+        parts.append(_tr("Shown: {}").format(tabs[rest.pop("show")]))
+    if isinstance(rest.get("tiles"), Mapping):
+        parts.extend("{} ({})".format(_panels_tr("Map") if name == MAP else name, ", ".join(
+            f"{part} {readable(number, yes, no)}" for part, number in cell.items())
+            if isinstance(cell, Mapping) else readable(cell, yes, no)) for name, cell in rest.pop("tiles").items())
+    parts.extend(_rest(rest, yes, no))
+    return labelled(_panels_tr("Dashboard"), ", ".join(parts)) if parts else ""
+
+
+def margin_words(margin: Mapping, yes: str = "Yes", no: str = "No") -> str:
+    """The buttons beside a panel a call shows and hides; none named: its choice is forgotten, which is said too."""
+    from .panel_actions import _tool_word  # the names of the menu of the margin
+
+    def named(shown: bool) -> str:
+        return ", ".join(_tool_word(str(name)) for name, on in margin.items() if on is shown)
+
+    parts = [words.format(names) for words, names in ((_tr("Shown: {}"), named(True)), (_tr("Hidden: {}"), named(False)))
+             if names]
+    parts.extend(_rest({name: on for name, on in margin.items() if not isinstance(on, bool)}, yes, no))
+    return labelled(QCoreApplication.translate("DockChrome", "Buttons of this panel"), ", ".join(parts) or (
+        QCoreApplication.translate("DockChrome", "As for every panel of its layers")))
 
 
 # --- add_layer ----------------------------------------------------------------------------------------------------------
@@ -197,6 +257,20 @@ def add_layer_body(kind: str, shown: str) -> str:
                "Cloud. Do you agree?").format(shown)
 
 
+def unknown_site_body(site: str, shown: str) -> str:
+    """The question of Auto before an address goes to a site for the first time; ``shown``: the address, whole."""
+    return _tr("The agent wants to add a layer from {}, a site that none of your sources or layers come from:\n{}\n\n"
+               "The whole address is sent to that site, and it can hold data of your project. What the layer holds can "
+               "be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?").format(site, shown)
+
+
+def redirected_site_body(site: str, shown: str) -> str:
+    """The same question when the address asked for, ``shown``, was seen to lead to another site."""
+    return _tr("The address of this layer leads to {}, a site that none of your sources or layers come from:\n{}\n\n"
+               "The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks "
+               "once for each site. Do you agree?").format(site, shown)
+
+
 def add_layer_undo(kind: str) -> str:
     """How reversible ``add_layer`` is: a file only joins the project; an address is also a request that went out."""
     if kind == LOCAL_FILE:
@@ -209,6 +283,36 @@ def add_layer_undo(kind: str) -> str:
 def network_undo() -> str:
     """How reversible a layer read from a server is: Undo removes the layer, not the request."""
     return _tr("↩ Undo this turn removes the layer; the request to the server cannot be taken back.")
+
+
+# --- undo and redo ------------------------------------------------------------------------------------------------------
+
+def left_as_is(left: Sequence[str], undo: Optional[bool] = None) -> str:
+    """What an undo (``undo``), a redo (False) or a go-back (None) left as it is and why (``core/agent/undo_report.py``),
+    after the words that tell what it did; "" when it left nothing. What may be put back another time says how: the other
+    way makes the turn the next one again. (A protected layer is left by the undo of the agent alone, which tells the
+    model.)"""
+    kept: Dict[str, List[str]] = {}
+    for name in left:
+        kept.setdefault(report.why(name) or report.FAILED, []).append(name)
+
+    def said(*texts) -> List[str]:
+        return [text.format(", ".join(kept[why])) for why, text in texts if why in kept]
+    parts = said((report.CHANGED, _tr("Changed since, left as is: {}.")),
+                 (report.SAVED, _tr("Left as is, edits were saved in them since: {}.")),
+                 (report.UNEDITED, _tr("Their edits cannot be applied again: {}.")),
+                 (report.GONE, _tr("Could not be put back, the file of their local copy is gone: {}.")),
+                 (report.REPLACED, _tr("Could not be put back, a newer local copy replaced the one they read: {}.")),
+                 (report.BARE, _tr("Shown without their filter, their source refused it: {}. Filter them again.")),
+                 (report.REFUSED, _tr("Could not be put back, their source refused the filter: {}.")),
+                 (report.UNOPENED, _tr("Could not be put back, their source did not open: {}.")),
+                 (report.FAILED, _tr("Could not be put back: {}.")))
+    if undo is not None and report.RETRIED & set(kept):
+        parts.append(_tr("Redo, then Undo tries again.") if undo else _tr("Undo, then Redo tries again."))
+    parts += said((report.EDITING, _tr("Being edited: {}. Save or discard the edits, then try again.")),
+                  (report.MEMORY, _tr("Held in memory only, lost for good: {}")),
+                  (report.UNSAVED, _tr("Not removed, they have unsaved edits: {}")))
+    return "".join(" " + part for part in parts)
 
 
 # --- remove_layers ------------------------------------------------------------------------------------------------------
@@ -276,8 +380,7 @@ def replaced_words(existing: Sequence[str], predicted: bool, zipped: bool) -> st
     if not predicted:  # the names could not be told exactly: the rule, not a list that may be incomplete
         return _tr("A file of the same name already in this folder is replaced.")
     if existing:
-        return _tr("These files are replaced: {}").format(", ".join(shorten(name, 80) for name in existing[:8])
-                                                          + (f" (+{len(existing) - 8})" if len(existing) > 8 else ""))
+        return _tr("These files are replaced: {}").format(", ".join(existing))
     return _tr("No file of this folder is replaced.")
 
 

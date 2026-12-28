@@ -191,6 +191,22 @@ class ChoiceFollower(QObject):
         self._asked, self._bare, self._lead_later = (host_id, layer_id), False, None
         self._timer.start()
 
+    def follow_now(self) -> bool:
+        """Filter is clicked: a choice on its way is handed over before it starts, not ``FOLLOW_MS`` later.
+
+        Returns:
+            Whether Filter may start: not when FILTERING took another layer meanwhile, whose layers to filter the user has
+            not seen, nor from the choice of before while a panel that filters by itself holds the last one (``look``).
+        """
+        shown = _id(self._dock.current_layer)
+        if self._timer.isActive() and not self._bare:
+            self._timer.stop()
+            self._follow()
+        elif self._owed and self._again.isActive() and not self._owed_bare:
+            self.look()
+        waits = bool(self._owed) and self._again.isActive() and not self._owed_bare
+        return _id(self._dock.current_layer) == shown and not waits
+
     def leads(self, host_id: str, layer_id: str) -> None:
         """The panel ``host_id`` stands above FILTERING and reads ``layer_id``: that layer is the active one and the
         source of FILTERING before anything is chosen there. The layer only: what happens to be selected in it on the

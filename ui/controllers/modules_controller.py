@@ -120,6 +120,10 @@ class ModulesController(QObject):
         # whose record then holds it (``release_turn``, ``adapters/agent/turn_checkpoint.py``; Simon, 24/12/2026)
         self._turn_held = set()
         self._turn_open = False  # between ``begin_turn`` and ``release_turn``: only then is a pass held
+        # The panels whose pass, of those asked, a call of the agent asked last: it filters no layer the user protected
+        # from it (``PanelPass``), where the user filters any. Each ask says whose it is (``_let_go``: the user's)
+        self._by_agent = set()
+        self._agent_run = None  # the panel whose pass under way, or last started by itself, was one of those
         self._owed_run = None  # the panel whose pass under way was owed: asked again, it stays owed (``_pass_done``)
         self._held = {}  # panel id -> {row id: row} changed while an operation ran: saved when it is over
         self._held_picks = {}  # panel id -> the charts clicked while an operation ran: they keep the choice they show
@@ -157,7 +161,7 @@ class ModulesController(QObject):
         self._project = QgsProject.instance()
         from .module_editors import ModuleEditors
         self._inline = ModuleEditors(self)
-        self._project.cleared.connect(self.reload)
+        self._project.cleared.connect(self._cleared)
         self._project.readProject.connect(self.reload)
         for name in ("layersAdded", "layersRemoved"):
             signal = getattr(self._project, name, None)
@@ -171,10 +175,10 @@ class ModulesController(QObject):
         from .create_menu import CreateMenu
         self.create_menu = CreateMenu(self)
         self.create_button.clicked.connect(lambda: self.open_create(self.create_button))
-        self._view = getattr(dock._fm_sections, "view", None)
+        self._view, self._criteria = getattr(dock._fm_sections, "view", None), None
         if self._view is not None:
             from .panel_criteria import PanelCriteria
-            criteria = PanelCriteria(self)
+            criteria = self._criteria = PanelCriteria(self)
             self._view.set_panels(criteria, self.create_button, self.link, open_at=self.open_create)
             self._view.on_explorer = self._explorer_chosen
             band = getattr(self._view, "band", None)
@@ -333,7 +337,11 @@ class ModulesController(QObject):
         return self._view is not None and self._view.under_agent() and self.active_id() is not None
 
     def take_action(self, command):
-        return take_module_action(self._dock, command)
+        taken = take_module_action(self._dock, command)
+        if command == "filter" and not taken:  # Filter of FILTERING: by what was just chosen in a panel
+            self._driver.select_now()
+            return not self._follower.follow_now()
+        return taken
 
     def act(self, module_id, command):
         """A button of the action bar: the panel it serves and the one it opens with act as one
@@ -691,7 +699,10 @@ class ModulesController(QObject):
             self._auto.pop(name, None)  # in the order asked
             self._auto[name] = lot
             self._owed.add(name)
+        agents = self._by_agent.intersection(released)
         self._let_go(released)
+        self._by_agent |= agents  # it waited for the end of the session: still not a choice of the user
+        self._forget_asks()
         if self._auto:
             self._auto_timer.start(0)
 
@@ -743,6 +754,7 @@ class ModulesController(QObject):
         self._auto.pop(module_id, None)
         self._following.discard(module_id)
         self._owed.discard(module_id)
+        self._forget_asks()
         self._held.pop(module_id, None)
         self._held_picks.pop(module_id, None)
         self._slow.pop(module_id, None)
@@ -754,7 +766,12 @@ class ModulesController(QObject):
         tab.hide()
         tab.retire()
 
-    def reload(self, *_args):
+    def _cleared(self, *_args):
+        self.reload(cleared=True)
+
+    def reload(self, *_args, cleared=False):
+        """The panels of the project as it is now. ``cleared``: QGIS emptied it, and reads the one it opens next, if
+        any."""
         if self._closed:
             return
         editor = getattr(self._dock, "_fm_layout_editor", None)
@@ -769,6 +786,7 @@ class ModulesController(QObject):
         self._gone.clear()
         self._owed.clear()
         self._turn_held.clear()
+        self._by_agent.clear()
         self._turn_open = False
         self._owed_run = None
         self._held.clear()
@@ -800,7 +818,7 @@ class ModulesController(QObject):
             self._needs_select = True
             self._action_timer.start()
             if editor is not None:
-                editor.project_reloaded()
+                editor.project_reloaded(cleared)
         self._say_splits(self.modules())  # nothing was proposed while the project was read
         for module_id in list(self._tabs):
             # No pass of this session explains the sources of the project read: worked out from what it holds
@@ -1405,9 +1423,9 @@ class ModulesController(QObject):
             self.ask_after_save(modules, module_id, hold=hold)
         was = old is not None and old.get("kind") == SIMILAR_OBJECTS and bool(old.get("near"))
         if was and not row.get("near"):  # another photo, another kind: what « Keep nearby » chose goes
-            self._margin.near_soon(module_id, cleared=True)
+            self._margin.near_soon(module_id, cleared=True, hold=hold)
         elif row.get("kind") == SIMILAR_OBJECTS and similar_objects.near_moved(old if was else None, row):
-            self._margin.near_soon(module_id)
+            self._margin.near_soon(module_id, hold=hold)
         return row
 
     def widget_command(self, generation, tab, command, row_id):
@@ -1465,12 +1483,13 @@ class ModulesController(QObject):
         beside = [name for name in self._duos.of(module_id, modules) if name != module_id]
         return [row for module in modules if module["id"] in beside for row in module["rows"]]
 
-    def _row_changed(self, generation, tab, row, ask=True):
+    def _row_changed(self, generation, tab, row, ask=True, hold=False):
         """Save a row its tab changed; for a panel that applies by itself, a choice that changes what it writes asks
         for its pass (``_auto_apply``).
 
         Args:
             ask: False for a choice saved without asking for a pass (held during a pass that was canceled).
+            hold: A call of the agent made this choice (« Keep nearby », ``PanelActions.near``), not the user.
         """
         if self._closed or self._loading or generation != self._generation or self._tabs.get(tab.module_id()) is not tab:
             return
@@ -1545,7 +1564,10 @@ class ModulesController(QObject):
             self._tries.pop(name, None)
             self._auto[name] = lot
             self._auto_timer.start(0)
-        self._let_go(names)
+        if hold:
+            self._hold(names)
+        else:
+            self._let_go(names)
         if not before.get("auto"):  # it waits for Filter: the map shows what it would keep
             self._driver.select_waiting(tab.host_id(), store.layer_of(row))
         else:  # it filters by itself: what the other panels wait for is selected with its new choice
@@ -1656,8 +1678,9 @@ class ModulesController(QObject):
             if module_id in self._turn_held:
                 continue  # asked by a call of the agent: at the end of its turn (``release_turn``)
             lot = self._auto.pop(module_id)
-            owed = module_id in self._owed
+            owed, agent = module_id in self._owed, module_id in self._by_agent
             self._owed.discard(module_id)
+            self._forget_asks()
             module = next((item for item in self.modules() if item["id"] == module_id), None)
             if self._tabs.get(module_id) is None or module is None or not module.get("auto"):
                 continue
@@ -1671,6 +1694,8 @@ class ModulesController(QObject):
                 if owed:  # a session opened before the pass a move or a split asked: at its end (``_resume_auto``)
                     self._deferred[module_id] = (*self._deferred.pop(module_id, ()), module_id)
                     behind = True
+                    if agent:
+                        self._by_agent.add(module_id)
                 continue
             following = module_id in self._following
             self._following.discard(module_id)
@@ -1684,11 +1709,16 @@ class ModulesController(QObject):
                 # the same step of Undo (``apply_plan.follows``, as Filter of the bar runs them, ``DuoActions``)
                 lot = {} if lot is None else lot
                 for name in followers:
+                    if not agent:
+                        self._by_agent.discard(name)
+                    elif name not in self._auto:  # else asked already, by who asked it
+                        self._by_agent.add(name)
                     self._auto.pop(name, None)
                     self._auto[name] = lot
                     self._following.add(name)
                     self._turn_held.discard(name)  # with the pass it follows, even one the agent asked
             self._owed_run = module_id if owed else None  # asked again when not ready, it stays owed
+            self._agent_run = module_id if agent else None  # and the agent's
             self.run(module_id, "filter", auto=True, lot=lot)
 
     def _followers(self, module_id):
@@ -1766,6 +1796,10 @@ class ModulesController(QObject):
             # With what a split, a merge or a move of the session asked first, at its end, in this order
             # Once each: the form of a widget asks again after each pause in typing
             _queue(self._deferred, asked, lambda name: tuple(dict.fromkeys((*self._deferred.get(name, ()), name))))
+            if hold:
+                self._by_agent.update(asked)
+            else:
+                self._by_agent.difference_update(asked)
             return
         # With the steps of a gesture still waiting, when there is one, as a choice that asks several passes
         lot = next((self._auto[name] for name in asked if self._auto.get(name) is not None),
@@ -1774,21 +1808,34 @@ class ModulesController(QObject):
             self._tries.pop(name, None)
             self._owed.add(name)
         _queue(self._auto, asked, lambda _name: lot)
-        if hold and self._turn_open:
-            self._turn_held.update(asked)
+        if hold:
+            self._hold(asked)
         else:
             self._let_go(asked)
         self._auto_timer.start(APPLY_DELAY_MS)
+
+    def _hold(self, names):
+        """A call of the agent asks the passes of ``names``: at the end of its turn, and none of them filters a layer
+        protected from it."""
+        self._by_agent.update(names)
+        if self._turn_open:
+            self._turn_held.update(names)
 
     def _let_go(self, names):
         """The user asks the passes of ``names``: at once, though a call of the agent asked them before (``hold``), with
         those held that wait before them. The panel a widget left passes before the one it went to (``ask_moved``): a
         choice in the second one alone made it pass first, and the condition moved was lost (review of 24/12/2026)."""
+        self._by_agent.difference_update(names)
         if self._turn_held.isdisjoint(names):
             return
         order = list(self._auto)
         last = max((order.index(name) for name in names if name in self._auto), default=-1)
         self._turn_held.difference_update(names, order[:last + 1])
+
+    def _forget_asks(self):
+        """A pass that waits no more, done or dropped, leaves nothing of who asked it: the next one of its panel, asked
+        by the user, was refused the layers protected from the agent."""
+        self._by_agent.intersection_update({*self._auto, *self._deferred})
 
     def settle_choices(self):
         """The choices of the user whose pause is not over, written now, as their timers would in an instant: a turn of
@@ -1815,6 +1862,7 @@ class ModulesController(QObject):
             for name in held:
                 del self._auto[name]
                 self._owed.discard(name)
+            self._forget_asks()
             return False
         if held and not (self._closed or self._loading):
             self._auto_timer.start(0)
@@ -1972,6 +2020,7 @@ class ModulesController(QObject):
                         start = editor.module_at_start(module_id) or {"rows": ()}  # made since, it applied nothing
                         asked = [(row_id, settings(start)) for row_id in (left & _row_ids(start)) - _row_ids(module)]
                     self._deferred[module["id"]] = (*self._deferred.get(module["id"], ()), *asked)
+                    self._by_agent.discard(module["id"])
                 else:
                     self._auto[module["id"]] = None
                     self._owed.add(module["id"])
@@ -2369,6 +2418,7 @@ class ModulesController(QObject):
                 self._slow.pop(name, None)  # Filter is clicked again as before: no word of its own
                 self._auto.pop(name, None)  # a pass that waited its turn: its choice waits for Filter now
                 self._owed.discard(name)
+                self._forget_asks()
         if on and not quiet:
             held = {module["id"]: module for module in self.modules()}
             waiting = [name for name in names if self._tabs.get(name) is not None and self._duos._waits(held[name])]
@@ -2386,8 +2436,8 @@ class ModulesController(QObject):
                 self._tries.pop(name, None)
                 self._auto.pop(name, None)  # asked again, in this order
                 self._auto[name] = lot
-            if hold and self._turn_open:
-                self._turn_held.update(waiting)
+            if hold:
+                self._hold(waiting)
             else:
                 self._let_go(waiting)
             if waiting:
@@ -2598,6 +2648,8 @@ class ModulesController(QObject):
                     text, quiet = told[0], False
                 elif told is not None:
                     del self._told[module["id"]]
+                elif self._driver.loads(tab.host_id()) is True:  # a task reads its layers: it shows those of before
+                    text, quiet = QCoreApplication.translate("FilterMateDockWidget", "Loading values…"), False
                 tab.set_status(text, quiet=quiet and not left)
                 # Without a criterion, the band names nothing to apply: the panel says that a filter waits to go
                 elsewhere = (model.section_key(module["id"]) in said and not left
@@ -2678,6 +2730,7 @@ class ModulesController(QObject):
         # What the controls held is in this operation: no pass of its own after it (an Undo is not undone by one).
         self._auto.pop(module_id, None)
         self._owed.discard(module_id)
+        self._forget_asks()
         if command == "filter" and not tab.is_valid():
             return None
         module = next(item for item in self.modules() if item["id"] == module_id)
@@ -2872,6 +2925,7 @@ class ModulesController(QObject):
                 self._auto.pop(name, None)
                 self._owed.discard(name)
             self._following.clear()
+        self._forget_asks()
         for module_id in list(self._held_picks):  # charts clicked meanwhile that its own result did not take
             del self._held_picks[module_id]
             if not canceled and module_id in self._tabs:
@@ -2964,10 +3018,10 @@ class ModulesController(QObject):
                         self._tries.pop(module["id"], None)
                         self._auto[module["id"]] = lot
                         self._let_go((module["id"],))
-        from ...adapters.modules.panel_pass import CANCELED, LINKED_EDITED, REFUSED, TOO_MANY_KEYS
+        from ...adapters.modules.panel_pass import CANCELED, LINKED_EDITED, LINKED_PROTECTED, REFUSED, TOO_MANY_KEYS
         left = [name for name, reason in report.skipped.items() if reason not in built_on]
         linked = {reason: [name for name, why in report.skipped.items() if why == reason]
-                  for reason in (TOO_MANY_KEYS, LINKED_EDITED)}
+                  for reason in (TOO_MANY_KEYS, LINKED_EDITED, LINKED_PROTECTED)}
         text, reason = report.error, getattr(report, "reason", None) or (report.error,)
         if text and text.startswith(REFUSED):  # the reasons are the provider's
             text = _tr("The filter was refused: {reasons}").format(reasons=text[len(REFUSED):])
@@ -2976,7 +3030,8 @@ class ModulesController(QObject):
         for said, names in (
                 (_tr("Left as they are: {names}"), [name for name in left if name not in sum(linked.values(), [])]),
                 (_tr("Too many linked features to filter these layers with the others: {names}"), linked[TOO_MANY_KEYS]),
-                (_tr("Not filtered with the others, being edited: {names}"), linked[LINKED_EDITED])):
+                (_tr("Not filtered with the others, being edited: {names}"), linked[LINKED_EDITED]),
+                (_tr("Not filtered with the others, protected from the agent: {names}"), linked[LINKED_PROTECTED])):
             if names:
                 text = (text + " " if text else "") + said.format(names=", ".join(names))
         # A cancel (the user's: Cancel, the dialog of the layers in edit mode) is said, not as an error.
@@ -3016,6 +3071,8 @@ class ModulesController(QObject):
             panel_pass.LAYERS_CHANGED: _tr("The project layers changed during filtering."),
             panel_pass.EDITING: _tr("Save or discard the edits of these layers before filtering: {}"),
             panel_pass.NOT_READY: _tr("FilterMate has not read the layer {} yet: filter again in a moment."),
+            panel_pass.PROTECTED: _tr(
+                "The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself."),
             panel_pass.WEB_SERVICE_SOURCE: QCoreApplication.translate("Modules", panel_pass.WEB_SERVICE_SOURCE),
             panel_pass.KEEPS_NOTHING: QCoreApplication.translate("SourceSelection", panel_pass.KEEPS_NOTHING),
             panel_pass.NO_KEY: QCoreApplication.translate("VectorTargetJob", panel_pass.NO_KEY),
@@ -3039,6 +3096,7 @@ class ModulesController(QObject):
             rows_before: The rows as the panel holds them, when ``module`` has its charts' choices (``_picked``).
             lot: The steps of the passes the same gesture asked (``DuoActions.asked``).
         """
+        from ...adapters.agent.protected_layers import read_ids
         from ...adapters.modules import panel_pass
         if self._filtering_busy():  # run_native_filter would cancel the task of FILTERING
             tab.set_status(_tr("Wait for filtering to finish."), True)
@@ -3049,11 +3107,19 @@ class ModulesController(QObject):
         self._duos.asked(module_id, lot)  # read when the pass is over (``_release``), started or not
         try:
             links, unlinked = self._facets.links_of(module_id)
+            protected = frozenset()
+            if auto and self._agent_run == module_id:
+                try:
+                    protected = frozenset(read_ids(self._project, strict=True))
+                except ValueError as exc:  # an entry that cannot be read: nothing is filtered
+                    self._tell_agent(module["title"], [])
+                    raise ValueError(_tr("The layers protected from the agent could not be read. Click Filter to do it "
+                                         "yourself.")) from exc
             run = panel_pass.PanelPass(
                 module, project=self._project, launch=self._launch, environment=self._environment,
                 on_done=lambda report: self._pass_done(run, generation, module_id, tab, report, auto, ran=module),
                 order=self._displayed_order(module), rows_before=rows_before, links=links, unlinked=unlinked,
-                said=self._said_filter(module))
+                said=self._said_filter(module), protected=protected)
             self._pass = run
             self._hold_beside(module_id)
             self._feedback.canceled.connect(lambda: self._cancel_pass(run))
@@ -3070,6 +3136,14 @@ class ModulesController(QObject):
             tab.set_status(error or _tr("Wait for filtering to finish."), error is not None)
         return None
 
+    def _tell_agent(self, title, layers, whole=True):
+        """A pass a call of the agent asked, that a layer protected from it stopped: said under the panel to the user,
+        and to the agent with their next request (``request_context.pass_stopped``)."""
+        from ...core.agent.request_context import pass_stopped
+        chat = getattr(self._dock, "_agent_chat", None)
+        if chat is not None:
+            chat._settings_outcomes.append(pass_stopped(title, layers, whole))
+
     def _cancel_pass(self, run):
         run.cancel()
         if run.running:  # waiting for its task: it ends the pass when it is over
@@ -3085,7 +3159,7 @@ class ModulesController(QObject):
             ran: The panel as the pass ran it (« Follow the choice » goes to that of its last spatial filter).
         """
         from ...adapters.modules import runner
-        from ...adapters.modules.panel_pass import CANCELED, CHANGED, NOT_READY
+        from ...adapters.modules.panel_pass import CANCELED, CHANGED, LINKED_PROTECTED, NOT_READY, PROTECTED
         if self._pass is not run:
             return
         owed = self._owed_run == module_id
@@ -3097,6 +3171,12 @@ class ModulesController(QObject):
         lot = self._duos.lot(module_id)  # asked again, it stays a pass of the same gesture
         try:
             if not (self._closed or generation != self._generation or self.tab(module_id) is not tab):
+                if reason == PROTECTED:  # a pass of the agent: one of the user is given no protected layer
+                    self._tell_agent(ran["title"], report.reason[1:])
+                elif not report.error:
+                    left = [name for name, why in report.skipped.items() if why == LINKED_PROTECTED]
+                    if left:
+                        self._tell_agent(ran["title"], left, whole=False)
                 if not report.error:
                     self._stages[module_id] = dict(getattr(report, "stages", None) or {})
                     handed = True
@@ -3120,6 +3200,8 @@ class ModulesController(QObject):
                 self._auto = {module_id: lot, **self._auto}
                 if owed:
                     self._owed.add(module_id)
+                if self._agent_run == module_id:
+                    self._by_agent.add(module_id)
                 self._auto_timer.start(AUTO_RETRY_MS)
         if handed:
             self._hand_stages(module_id, self._stages.get(module_id))
@@ -3293,6 +3375,7 @@ class ModulesController(QObject):
         # Open: the queue of the panels window waits for the answer (ui/layout/panels_banner.py, _running).
         self._confirming = module_id
         menu.aboutToHide.connect(closed)
+        menu.aboutToHide.connect(lambda: self._drop_menu(menu))
         confirm.clicked.connect(accepted)
         cancel.clicked.connect(menu.close)
         self._menus.append(menu)
@@ -3405,17 +3488,18 @@ class ModulesController(QObject):
             field.returnPressed.connect(accepted)
             field.textChanged.connect(lambda text: confirm.setEnabled(bool(text.strip())))
         self._menus.append(menu)
-
-        def closed():
-            if menu in self._menus:
-                self._menus.remove(menu)
-            menu.deleteLater()
-        menu.aboutToHide.connect(closed)
+        menu.aboutToHide.connect(lambda: self._drop_menu(menu))
         from ..widgets.bubble_menu import CURSOR, bubble
         bubble(menu, CURSOR)
         menu.popup(QCursor.pos())
         if field is not None:
             field.setFocus()
+
+    def _drop_menu(self, menu):
+        """A question closed: the menu that held it goes."""
+        if menu in self._menus:
+            self._menus.remove(menu)
+        menu.deleteLater()
 
     def teardown(self):
         if self._closed:
@@ -3431,28 +3515,39 @@ class ModulesController(QObject):
         self.twins.shutdown()
         self._driver.facets = None
         self._facets.forget()
+        if self._criteria is not None:
+            self._criteria.forget_files()
         self._margin.teardown()
         self._follower.forget()
-        self._driver.worked.disconnect(self._follower.chosen)
+        try:  # none of what follows may be skipped for a signal already cut
+            self._driver.worked.disconnect(self._follower.chosen)
+        except (RuntimeError, TypeError):
+            pass
         room = getattr(self._dock._fm_sections, "room", None)
         if room is not None:
             try:
                 room.project_changed()  # a handle just dragged is written
             except RuntimeError:  # the dock went first: the rest is undone all the same
                 logger.debug("The splitter was gone before the panels", exc_info=True)
-        self._application.focusChanged.disconnect(self._focus_changed)
+        try:
+            self._application.focusChanged.disconnect(self._focus_changed)
+        except (RuntimeError, TypeError):
+            pass
         self._end_pass(restore=True)
         self.cancel()
         self._stages.clear()
         self._status_timer.stop()
         self._generation += 1
-        self._driver.layer_changed.disconnect(self._layer_changed)
+        try:
+            self._driver.layer_changed.disconnect(self._layer_changed)
+        except (RuntimeError, TypeError):
+            pass
         self._close_menus()
         for module_id in list(self._tabs):
             self._remove(module_id)
-        for name in ("cleared", "readProject"):
+        for name, slot in (("cleared", self._cleared), ("readProject", self.reload)):
             try:
-                getattr(self._project, name).disconnect(self.reload)
+                getattr(self._project, name).disconnect(slot)
             except (RuntimeError, TypeError):
                 pass
         for name in ("layersAdded", "layersRemoved"):

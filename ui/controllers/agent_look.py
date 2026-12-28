@@ -214,9 +214,15 @@ class LookTurn:
             except RuntimeError:  # the panel is gone
                 pass
 
+    def _unloaded(self) -> bool:
+        """The plugin was turned off while a read of the turn waited: its panel is gone."""
+        return getattr(self._host, "_unloaded", False) is True
+
     def _end(self) -> None:
         self._engine = self._renewing = None
         host = self._host
+        if self._unloaded():
+            return
         host.panel.set_working(False)
         host.panel.clear_steps()
         host.panel.set_status("")
@@ -229,7 +235,7 @@ class LookTurn:
         return None
 
     def on_tool_start(self, call: ToolCallPart) -> None:
-        if call.name == look_turn.PROPOSE_ACTIONS:
+        if call.name == look_turn.PROPOSE_ACTIONS or self._unloaded():
             return
         host = self._host
         label = host.describe_call(call)
@@ -237,7 +243,7 @@ class LookTurn:
         host.panel.add_step(label)
 
     def on_tool_end(self, call: ToolCallPart, result: ToolResultPart) -> None:
-        if call.name != look_turn.PROPOSE_ACTIONS:
+        if call.name != look_turn.PROPOSE_ACTIONS and not self._unloaded():
             self._host.panel.finish_steps(not result.is_error)
 
     def confirm(self, call: ToolCallPart) -> bool:

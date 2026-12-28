@@ -35,27 +35,28 @@ _CONNECTION_LOST_MARKERS = (
     'could not receive data from server',
     'could not send data to server',
 )
-# Secrets an error line can carry: an URL token or key (passwords: mask_sensitive_text)
+# Secrets an error line can carry: an URL token or key. Wider than the mask of the messages (key=ABCD, secret=word): a
+# provider error is no expression the user reads back.
 _URL_SECRET = re.compile(r'(?i)\b((?:access_)?token|api_?key|key|sig|signature|secret)=([^&\s\'"]+)')
 _MAX_REASON = 300
 
 
 def _first_line(text: str) -> str:
     stripped = (text or '').strip()
-    line = stripped.splitlines()[0].strip() if stripped else ''
+    return stripped.splitlines()[0].strip() if stripped else ''
+
+
+def _cut(line: str) -> str:
+    """Cut after the masking: a password cut before its closing quote or its "@" is no longer recognised."""
     return line if len(line) <= _MAX_REASON else line[:_MAX_REASON - 1] + '…'
 
 
 def _masked(text: str) -> str:
-    text = _URL_SECRET.sub(lambda match: f'{match.group(1)}=***', text)
     try:
         from ...infrastructure.logging.redaction import mask_sensitive_text
     except (ImportError, ValueError):  # loaded outside the plugin package (unit tests)
-        try:
-            from infrastructure.logging.redaction import mask_sensitive_text
-        except Exception:  # catch-all safety net: no redaction module, the URL secrets are masked
-            return text
-    return mask_sensitive_text(text)
+        from infrastructure.logging.redaction import mask_sensitive_text
+    return _URL_SECRET.sub(lambda match: f'{match.group(1)}=***', mask_sensitive_text(text))
 
 
 def _says_connection_lost(lines: List[str], no_result) -> bool:
@@ -76,9 +77,9 @@ def failure_reason(layer_error: str, server_error: str, provider_errors: List[st
         no_result_texts: "no result buffer" and its translation in the running QGIS.
     """
     if server_error:
-        return server_error
+        return _masked(server_error)
     if layer_error and layer_error.strip():
-        return _masked(_first_line(layer_error))
+        return _cut(_masked(_first_line(layer_error)))
     no_result = {text.strip().lower() for text in no_result_texts if text}
     lines = [_first_line(error) for error in provider_errors]
     lines = [line for line in lines if line]
@@ -86,7 +87,7 @@ def failure_reason(layer_error: str, server_error: str, provider_errors: List[st
         return translate(CONNECTION_LOST)
     for line in lines:
         if line.lower() not in no_result:
-            return _masked(line)
+            return _cut(_masked(line))
     return translate(NO_REASON)
 
 

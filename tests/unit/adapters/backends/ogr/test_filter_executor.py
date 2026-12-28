@@ -178,6 +178,7 @@ class TestBuildOgrSimpleFilter:
         assert build_ogr_simple_filter("id", [], is_numeric=True) == ""
 
     def test_single_id(self):
+        assert build_ogr_simple_filter('a"b', [42], is_numeric=True) == '"a""b" IN (42)'  # 2026-12-28
         result = build_ogr_simple_filter("fid", [42], is_numeric=True)
         assert result == '"fid" IN (42)'
 
@@ -458,6 +459,112 @@ class TestDetermineSourceMode:
         )
         mode, data = determine_source_mode(ctx)
         assert mode == "SUBSET"
+
+
+def _refusal_module(monkeypatch):
+    """The real adapters/backends/source_refusal.py, under the name the executor imports it, its texts in English."""
+    monkeypatch.setattr(sys.modules["qgis.PyQt.QtCore"], "QCoreApplication",
+                        types.SimpleNamespace(translate=lambda context, text: text))
+    name = "filter_mate.adapters.backends.source_refusal"
+    package = types.ModuleType("filter_mate.adapters.backends")
+    package.__path__ = []
+    monkeypatch.setitem(sys.modules, "filter_mate.adapters.backends", package)
+    path = os.path.join(os.path.dirname(_executor_path), "..", "source_refusal.py")
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, name, module)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _readable():
+    feature = MagicMock()
+    feature.hasGeometry.return_value = True
+    feature.geometry.return_value.isEmpty.return_value = False
+    return feature
+
+
+def _deleted():
+    """A QgsFeature whose C++ object is gone, as PyQt answers."""
+    feature, gone = MagicMock(), RuntimeError("wrapped C/C++ object of type QgsFeature has been deleted")
+    feature.hasGeometry.side_effect = feature.__eq__.side_effect = gone
+    return feature
+
+
+class TestUnreadFeaturesAreSaid:
+    """2026-12-27: a selected feature that QGIS can no longer read stopped the filter on a technical error."""
+
+    @staticmethod
+    def _context(features, fids=(), recovered=()):
+        layer = MagicMock()
+        layer.name.return_value = "communes"
+        layer.subsetString.return_value = ""
+        layer.selectedFeatureCount.return_value = 0
+        layer.getFeatures.return_value = iter(recovered)
+        said = []
+        feedback = types.SimpleNamespace(_note_result=lambda why, warn: said.append(why) if warn else None)
+        parameters = {"task": {"features": features, "feature_fids": list(fids)}}
+        return OGRSourceContext(source_layer=layer, task_parameters=parameters, feedback=feedback), said
+
+    def test_the_count_is_said(self, monkeypatch):
+        _refusal_module(monkeypatch)
+        context, said = self._context([_readable(), _deleted(), _deleted()])
+        mode, features = determine_source_mode(context)
+        assert mode == "TASK_PARAMS" and len(features) == 1
+        (text,) = said
+        assert text.startswith("communes: 2 ") and "could not be read" in text
+
+    def test_a_feature_without_geometry_is_not_one_of_them(self):
+        bare = MagicMock()
+        bare.hasGeometry.return_value = False
+        context, said = self._context([_readable(), bare])
+        assert determine_source_mode(context)[0] == "TASK_PARAMS" and said == []
+
+    def test_read_again_by_their_ids_nothing_is_missing(self, monkeypatch):
+        _refusal_module(monkeypatch)
+        context, said = self._context([_deleted(), _deleted()], fids=[4, 9], recovered=[_readable(), _readable()])
+        mode, features = determine_source_mode(context)
+        assert mode == "TASK_PARAMS" and len(features) == 2 and said == []
+
+    @pytest.mark.parametrize("recovered, said_count", [(1, 0), (0, 1)])
+    def test_some_of_them_only_are_read_again_too(self, monkeypatch, recovered, said_count):
+        """2026-12-28: the source of a target of a file; that of SpatiaLite and PostgreSQL say the same."""
+        _refusal_module(monkeypatch)
+        read = _readable()
+        read.id.return_value = 4
+        gone = _deleted()
+        gone.id.side_effect = RuntimeError("deleted")
+        context, said = self._context([read, gone], fids=[4, 9], recovered=[_readable()] * recovered)
+        requested = []
+        request = types.SimpleNamespace(setFilterFids=lambda fids: requested.append(fids))
+        monkeypatch.setattr(sys.modules["qgis.core"], "QgsFeatureRequest", lambda: request)
+        _mode, features = determine_source_mode(context)
+        assert requested == [[9]], "only the missing one is asked for"
+        assert len(features) == 1 + recovered and len(said) == said_count
+
+    @pytest.mark.parametrize("fids", [[4], []])
+    def test_none_read_never_means_the_whole_layer(self, monkeypatch, fids):
+        """Left aside one by one, they would leave the mode DIRECT: every feature of the source layer."""
+        refusal = _refusal_module(monkeypatch)
+        context, _said = self._context([_deleted()], fids=fids)
+        with pytest.raises(refusal.SourceSelectionError, match="communes"):
+            determine_source_mode(context)
+
+    def test_features_without_geometry_never_mean_the_whole_layer(self, monkeypatch):
+        """2026-12-28: refused without their ids too: they left the mode DIRECT."""
+        refusal = _refusal_module(monkeypatch)
+        bare = MagicMock()
+        bare.hasGeometry.return_value = False
+        context, _said = self._context([bare, bare])
+        with pytest.raises(refusal.SourceSelectionError, match="communes"):
+            determine_source_mode(context)
+
+    def test_the_rows_of_a_view_are_not_read_again_by_their_numbers(self, monkeypatch):
+        """2026-12-28: through a filter, the number 4 of a view of a GeoPackage is another feature."""
+        refusal = _refusal_module(monkeypatch)
+        monkeypatch.setattr(refusal, "ids_may_change", lambda layer: True)
+        context, said = self._context([_readable(), _deleted()], fids=[4, 9], recovered=[_readable()])
+        assert len(determine_source_mode(context)[1]) == 1 and len(said) == 1
 
 
 # ===========================================================================

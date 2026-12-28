@@ -152,6 +152,7 @@ class SourceGeometryPreparer:
         project=None,
         geom_cache=None,
         geometry_to_wkt_fn=None,
+        note_result_fn=None,
         get_optimization_thresholds_fn=None,
         param_buffer_segments=8,
         param_buffer_type=0,
@@ -182,6 +183,7 @@ class SourceGeometryPreparer:
             selection_reads_whole_layer: The source filter replaces the old
                 subset or ORs it (2026-11-12): the selection is read without it.
             get_optimization_thresholds_fn: Callback for optimization thresholds.
+            note_result_fn: FilterEngineTask._note_result: what the result lacks, said to the user (2026-12-28).
 
         Returns:
             dict: Result with keys:
@@ -217,6 +219,7 @@ class SourceGeometryPreparer:
             geom_cache=geom_cache,
             geometry_to_wkt=geometry_to_wkt_fn,
             get_optimization_thresholds=get_optimization_thresholds_fn,
+            note_result=note_result_fn,
             predicates=predicates,
             selection_reads_whole_layer=selection_reads_whole_layer,
         )

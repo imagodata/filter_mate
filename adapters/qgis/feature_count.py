@@ -76,6 +76,7 @@ COUNT_BUDGET = 1.0  # seconds of the calling thread one count may take
 CLOCK_EVERY = 64  # features read between two looks at the clock (every feature costs no more: measured)
 CACHE_SIZE = 64
 _CACHE: 'OrderedDict[tuple, int]' = OrderedDict()
+_LOCK = threading.Lock()  # a task counts too (``long_reads.read_in``): what is kept is read and changed under it
 # Counts made on a copy of a layer under a filter about to be set on it: (path, table, index, subset) -> (count,
 # when). See ``note_trial``.
 TRIAL_WINDOW = 3.0  # seconds such a count stays good for the layer the same filter is then set on
@@ -141,21 +142,38 @@ def count_in_file(layer: Any, allowed: float) -> Optional[int]:
     if path is None or _QUERY.match(subset) or _NO_NUMBER.search(subset):
         return None
     key = _cache_key(path, table, index, subset)
-    if key is not None and key in _CACHE:
-        _CACHE.move_to_end(key)
-        return _CACHE[key]
+    known = _remembered(key)
+    if known is not None:
+        return known
     if edited and key is not None and _SPENT.get(key, -1.0) >= allowed:
         return None  # each edit would read it again, for as long and for nothing: the file is the same
     count = _read_count(path, table, index, subset, allowed)
     if count is None and key is not None:
-        _SPENT[key] = max(allowed, _SPENT.pop(key, allowed))
-        while len(_SPENT) > CACHE_SIZE:
-            _SPENT.popitem(last=False)
+        with _LOCK:
+            _SPENT[key] = max(allowed, _SPENT.pop(key, allowed))
+            while len(_SPENT) > CACHE_SIZE:
+                _SPENT.popitem(last=False)
     if count is not None and key is not None:
+        _remember(key, count)
+    return count
+
+
+def _remembered(key: Optional[tuple]) -> Optional[int]:
+    """The count kept under ``key`` (``_cache_key``), the last one to go from now on; None without one."""
+    with _LOCK:
+        count = _CACHE.get(key) if key is not None else None
+        if count is not None:
+            _CACHE.move_to_end(key)
+    return count
+
+
+def _remember(key: tuple, count: int) -> None:
+    """``count`` is kept under ``key``, the last of the ``CACHE_SIZE`` that are."""
+    with _LOCK:
         _CACHE[key] = count
+        _CACHE.move_to_end(key)
         while len(_CACHE) > CACHE_SIZE:
             _CACHE.popitem(last=False)
-    return count
 
 
 def counted_before(layer: Any) -> Optional[int]:
@@ -334,9 +352,9 @@ def count_table(where: Tuple[str, str, int], again: bool = True) -> Optional[int
     """
     global _table_seconds, _tries
     key = _cache_key(*where, '')
-    if key is not None and key in _CACHE:
-        _CACHE.move_to_end(key)
-        return _CACHE[key]
+    known = _remembered(key)
+    if known is not None:
+        return known
     failed = _FAILED.get(where)
     if failed is not None and not (again and failed.again(key)):
         return None
@@ -358,9 +376,7 @@ def count_table(where: Tuple[str, str, int], again: bool = True) -> Optional[int
         return None
     _FAILED.pop(where, None)
     if key is not None:  # the number of GDAL too: the panels ask twice a second, not opening the file each time
-        _CACHE[key] = counted
-        while len(_CACHE) > CACHE_SIZE:
-            _CACHE.popitem(last=False)
+        _remember(key, counted)
     return counted
 
 
@@ -658,10 +674,7 @@ def adopt_trial(layer: Any) -> None:
         return
     key = _cache_key(*table)
     if key is not None:
-        _CACHE[key] = found[0]
-        _CACHE.move_to_end(key)
-        while len(_CACHE) > CACHE_SIZE:
-            _CACHE.popitem(last=False)
+        _remember(key, found[0])
 
 
 def features_to_read(layer: Any, budget: Optional[float] = None) -> int:
@@ -838,6 +851,23 @@ class Estimate(int):
     estimated = True
 
 
+class Approximate(Estimate):
+    """The features a layer shows, counted, when its filter does not keep exactly what was asked (result_notes.py): said
+    « ≈ » too. ``counted``: unlike what PostgreSQL estimates, it can be compared with another count of the layer."""
+
+    __slots__ = ()
+    counted = True
+
+
+def of_result(layer: Any, count: Optional[int]) -> Optional[int]:
+    """``count``, that of the features ``layer`` shows, as it is written for the user: ``Approximate`` when a note says
+    why its filter is not exactly the one asked (main thread, 2026-12-28)."""
+    from .result_notes import result_note
+    if count is None or isinstance(count, Estimate) or not result_note(layer):
+        return count
+    return Approximate(count)
+
+
 class EstimatedRatio(float):
     """A ratio computed from an ``Estimate``, said « ≈ » as it is (a figure « per » of the panels)."""
 
@@ -1008,7 +1038,20 @@ def _is_geopackage(layer: Any) -> bool:
 
 
 def _read_count(path: str, table: str, index: int, subset: str, budget: float) -> Optional[int]:
-    """The features GDAL reads from the layer of ``path`` under ``subset``; None past ``budget`` or on an error."""
+    """The features GDAL reads from the layer of ``path`` under ``subset``; None past ``budget`` or on an error.
+
+    In a task, without the lock of SQLite: setting a filter on a layer of the file waits for it, with the interface held
+    for the rest of the count (0.34 s of the 0.4 s of 360 000 features in QGIS 4.4, 2026-12-28). QGIS reads its own
+    layers so. Nothing found, or no number, is read again with it: another program may have been writing the file."""
+    if threading.current_thread() is threading.main_thread():
+        return _read_file(path, table, index, subset, budget)
+    deadline = _clock() + budget
+    return _read_file(path, table, index, subset, budget, open_options=['NOLOCK=YES']) \
+        or _read_file(path, table, index, subset, deadline - _clock())
+
+
+def _read_file(path: str, table: str, index: int, subset: str, budget: float, **options: Any) -> Optional[int]:
+    """``_read_count``, the file opened with ``options``."""
     if budget <= 0:
         return None
     try:
@@ -1025,7 +1068,7 @@ def _read_count(path: str, table: str, index: int, subset: str, budget: float) -
     dataset = layer = feature = None
     try:
         gdal.ErrorReset()
-        dataset = gdal.OpenEx(path, gdal.OF_VECTOR | gdal.OF_READONLY, allowed_drivers=['GPKG'])
+        dataset = gdal.OpenEx(path, gdal.OF_VECTOR | gdal.OF_READONLY, allowed_drivers=['GPKG'], **options)
         layer = None if dataset is None else (dataset.GetLayerByName(table) if table else dataset.GetLayer(index))
         if layer is None or layer.SetAttributeFilter(subset) != 0 or _failed(gdal):
             return None

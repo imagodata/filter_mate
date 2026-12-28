@@ -21,8 +21,10 @@ import logging
 from typing import List, Optional, Tuple, Any
 
 try:
+    from ...filtermate_core.domain.cross_filter import quote_identifier
     from ...filtermate_core.domain.layer_facts import name_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.cross_filter import quote_identifier
     from filtermate_core.domain.layer_facts import name_of, source_of
 
 logger = logging.getLogger("FilterMate")
@@ -200,10 +202,10 @@ def build_source_filter_inline(
 
     if source_table_name:
         # Use qualified column name: "table"."column"
-        return f'"{source_table_name}"."{pk_field}" IN ({fids_str})'
+        return f'"{source_table_name}".{quote_identifier(pk_field)} IN ({fids_str})'
     else:
         # Fallback: unqualified (may still be ambiguous)
-        return f'"{pk_field}" IN ({fids_str})'
+        return f'{quote_identifier(pk_field)} IN ({fids_str})'
 
 
 def build_source_filter_with_mv(
@@ -224,7 +226,7 @@ def build_source_filter_with_mv(
     Returns:
         str: SQL filter expression using MV reference
     """
-    return f'"{source_table_name}"."{pk_field}" IN (SELECT pk FROM {mv_ref})'  # nosec B608
+    return f'"{source_table_name}".{quote_identifier(pk_field)} IN (SELECT pk FROM {mv_ref})'  # nosec B608
 
 
 def get_visible_feature_ids(layer, pk_field: str) -> List[Any]:

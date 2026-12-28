@@ -237,8 +237,9 @@ def dock(monkeypatch):
 
     in_dock = {'__package__': PACKAGE, 'Qt': Qt, 'QgsExpression': _QgsExpression, 'show_warning': MagicMock()}
     for name in ('get_current_features', '_fallback_get_current_features', '_key_index', '_known_by_id',
-                 '_features_of_keys'):
+                 '_features_of_keys', '_say_missing'):
         setattr(dock, name, MethodType(_method('filter_mate_dockwidget.py', 'FilterMateDockWidget', name, **in_dock), dock))
+    dock.tr = lambda text: text
     dock._controller_integration = SimpleNamespace(delegate_get_current_features=controller.get_current_features)
     # updatingCheckedItemList is connected to the dock's exploring_features_changed, which hands it to the controller.
     dock.choice = _Choice(layer, controller.exploring_features_changed)
@@ -408,7 +409,7 @@ def test_what_is_kept_by_its_key_is_not_read_as_an_id(dock, monkeypatch, made, c
     layer, copies = _Shapefile(**made), []
     choice = types.ModuleType(f'{PACKAGE}.adapters.native_filter.choice')
     choice.key_expression = lambda name, keys, _numeric: (name, tuple(keys))
-    choice.features_matching = lambda read, expression: read.of_keys(expression[1])
+    choice.features_matching = lambda read, expression, *_listed: read.of_keys(expression[1])
     whole = types.ModuleType(f'{PACKAGE}.ui.controllers.whole_choices')
     layer.isEditable = lambda: not copy
     choices = SimpleNamespace(_copy=lambda _layer: copies.append(True) or _Shapefile())

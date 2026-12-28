@@ -100,7 +100,7 @@ def _hrefs(block):
 
 @pytest.mark.unit
 def test_every_page_links_the_tokens_then_the_sheet():
-    assert len(PAGES) == 31
+    assert len(PAGES) == 33
     for page in PAGES:
         source = page.read_text(encoding="utf-8")
         assert ('    <link rel="stylesheet" href="assets/fm-tokens.css">\n'

@@ -1740,10 +1740,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
                             request = QgsFeatureRequest().setFilterFids(fids)
                         elif pk_name and pk_values:
                             # QGIS expression literals (backslashes escaped), one shared formatter
-                            from ...filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
-                            in_list = ", ".join(format_key_literal(v, bool(pk_is_numeric), QGIS_EXPRESSION)
-                                                for v in pk_values)
-                            qgs_expr = QgsExpression(f'"{pk_name}" IN ({in_list})')
+                            from ...adapters.native_filter.choice import key_expression
+                            qgs_expr = QgsExpression(key_expression(pk_name, pk_values, pk_is_numeric))
                             if qgs_expr.isValid():
                                 request = QgsFeatureRequest(qgs_expr)
                         if request is not None:
@@ -2440,20 +2438,12 @@ class ExploringController(BaseController, LayerSelectionMixin):
                         features = [input]
                 else:
                     # UNIVERSAL FALLBACK: If we can't get the primary key value, use $id
-                    provider_type = layer_props["infos"].get("layer_provider_type", "")
                     feature_id = input.id()
 
                     # Use $id as universal fallback - works for all providers
                     from ...adapters.native_filter.choice import key_expression
                     expression = key_expression(None, [feature_id], True, single=True)
                     logger.debug(f"pk_value not found, using universal $id fallback: {expression}")
-
-                    # For OGR layers, also try "fid" field as alternative
-                    if provider_type == 'ogr':
-                        fid_idx = self._dockwidget.current_layer.fields().indexFromName('fid')
-                        if fid_idx >= 0:
-                            expression = f'"fid" = {feature_id}'
-                            logger.debug(f"OGR layer fallback: using fid field expression: {expression}")
 
                     # Reload feature from layer by ID for geometry
                     try:
@@ -2575,7 +2565,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 if expression:
                     try:
                         from ...adapters.native_filter.choice import features_matching
-                        features = features_matching(self._choice_layer(), expression)
+                        features = features_matching(self._choice_layer(), expression, pk_name,
+                                                     feature_ids if pk_name is None else pk_values_list)
                         logger.debug(f"Reloaded {len(features)} features from expression")
                     except Exception as e:
                         logger.warning(f"Could not reload features from expression: {e}")
@@ -3077,8 +3068,13 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 elif not custom_invalid and self._multiple_filter(multiple_widget):
                     multiple_widget.setFilterExpression('', layer_props)
 
+                try:
+                    from ...filtermate_core.filter.expression_combiner import closable
+                except ImportError:  # loaded outside the plugin package (unit tests)
+                    from filtermate_core.filter.expression_combiner import closable
+
                 def _within_custom(other):
-                    return f"({custom_filter}) AND ({other})" if custom_filter is not None else other
+                    return f"({closable(custom_filter)}) AND ({closable(other)})" if custom_filter is not None else other
 
                 checked = multiple_widget.stillTicked()
                 if expression is not None:

@@ -15,6 +15,7 @@ from typing import Any, Callable, Dict
 from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent import tour
+from .agent_error_texts import missing_words
 
 logger = logging.getLogger("FilterMate")
 
@@ -69,7 +70,8 @@ def whats_new(agent: bool = True, tabs: bool = True, exporting: bool = True) -> 
         lines += [told[tour.SETTINGS],
                   _tr("AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. "
                       "The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels "
-                      "work without an account.")]
+                      "work without an account."),
+                  _tr("An API key of your own and Ollama no longer work with AGENT: the account takes their place.")]
     else:
         lines.append(_tr("CONFIGURATION starts with the language, the theme, the layout and the sections."))
     first = "" if not tabs else _tr(
@@ -83,8 +85,8 @@ def whats_new(agent: bool = True, tabs: bool = True, exporting: bool = True) -> 
     return f"{head}<ul style='margin-left:10px; font-size:12px;'>{items}</ul>"
 
 
-def _links() -> Dict[str, str]:
-    """The words of the button of each step."""
+def _links(missing: str) -> Dict[str, str]:
+    """The words of the button of each step; ``missing``: what the agent lacks once the account is connected."""
     return {
         tour.CHOOSE: _tr("Open {}").format("EXPLORING + FILTERING"),
         tour.CHOOSE_ALONE: _tr("Open {}").format("EXPLORING"),
@@ -93,7 +95,7 @@ def _links() -> Dict[str, str]:
         tour.WINDOW: QCoreApplication.translate("SectionPanels", "Open all panels in the panels window"),
         tour.EXPORT: _tr("Open {}").format("EXPORTING"),
         tour.SETTINGS: _tr("Set up FilterMate"),
-        "connect": _tr("Connect to FilterMate Cloud"),
+        "connect": missing or _tr("Connect to FilterMate Cloud"),
     }
 
 
@@ -128,6 +130,15 @@ class WelcomeTour:
             ready = False
         return tour.DockFacts(off=off, panels=modules is not None, made=made, model_ready=ready)
 
+    @staticmethod
+    def _missing() -> str:
+        from ...adapters.agent.settings import load_settings
+        try:
+            values = load_settings()
+            return missing_words(values) if values.has_key else ""
+        except Exception:
+            return ""
+
     def show(self) -> bool:
         """Tell it in the thread. False while a request runs: its answer is being written there."""
         from .setup_wizard import wait_for_chat
@@ -135,7 +146,7 @@ class WelcomeTour:
         if wait_for_chat(chat):
             return False
         facts = self.facts()
-        texts, labels = _texts(", ".join(key.upper() for key in facts.off)), _links()
+        texts, labels = _texts(", ".join(key.upper() for key in facts.off)), _links(self._missing())
         runs: Dict[str, Callable[[], Any]] = {
             tour.CHOOSE: lambda: self._open("exploring", "filtering"), tour.CHOOSE_ALONE: lambda: self._open("exploring"),
             tour.PANELS: self._ready_duos, tour.WINDOW: self._window, tour.EXPORT: lambda: self._open("exporting"),

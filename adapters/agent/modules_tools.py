@@ -4,8 +4,8 @@ import logging
 from ...core.agent.tool_executor import ToolFailure
 from ...core.modules.clicked_object import ENGINES
 from ...core.modules.similar_objects import LEAST, MOST, NEAR
-from ...core.modules import (duos, icon_choice, icons, kinds, model, panel_layout, panel_review, profile, roles, row_look,
-                             split, twins, widget_fit)
+from ...core.modules import (duos, icon_choice, icons, kinds, margin_tools, model, page_state, panel_layout, panel_review,
+                             profile, roles, row_look, split, twins, widget_fit)
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.ready_duos import ABOVE, DASHBOARD, DUO, FORMS, SINGLE, explained, there
@@ -13,6 +13,7 @@ from ...core.modules import choosers
 from ...core.modules.spatial import MAX_EXPRESSION, MODES, SETTING_KEYS, fits as setting_fits, is_display_expression
 from ..modules import rows, runner, store, twins_store
 from ..public_api.panel_options import row_lines, tab_order
+from . import dashboard_page
 
 logger = logging.getLogger("FilterMate.agent")
 EDITING_REFUSAL = ("The user is rearranging the panels of FilterMate: the custom tabs cannot change until they finish "
@@ -56,13 +57,14 @@ WIDGET_PANELS_FULL = ("There are already {count} panels and no custom panel is o
                       "or remove a panel first.")
 WIDGET_PANEL_FULL = ("The custom panel {title} ({id}) holds {count} widgets already: name another panel with module, "
                      "or remove a widget first.")
+PAGE_BUSY = "The panels are filtering, or wait for an answer of the user: the dashboard page changes once they are done."
 UNSCOPED_WIDGET = "A widget id names its custom panel (m1.w1): see the custom tabs of the project."
 HIDDEN_ROW = "{id} is the choice drawn on the map of its panel, not a widget: set_widget does not change it."
 SET_NOTHING = ("Give what changes: title alone renames the widget; options of its look alone (show_title, folded, "
-               "height, card, position) change how and where it shows; kind and layer with the settings remake it.")
+               "height, icon, card, position) change how and where it shows; kind and layer with the settings remake it.")
 SET_WHOLE = ("set_widget renames with title alone, and changes how and where the widget shows with the options of its "
-             "look alone (show_title, folded, height, card, position). To change anything else, give the widget whole as "
-             "create_widget takes it, kind and layer included (missing: {missing}); its place, size and, on the same "
+             "look alone (show_title, folded, height, icon, card, position). To change anything else, give the widget "
+             "whole as create_widget takes it, kind and layer included (missing: {missing}); its place, size and, on the same "
              "field, what is chosen stay.")
 # split_module without parts, on a panel a dock shows whole, or in a project that can take no panel more.
 SPLIT_SMALL = ("The custom panel {title} ({id}) holds {count} widgets: a dock shows about {size} without scrolling, so "
@@ -242,9 +244,9 @@ def as_read(dock, modules):
     return out
 
 
-def summary(modules, share_values=True, direct=None):
+def summary(modules, share_values=True, direct=None, page=()):
     """What the agent is told of the panels. ``direct``: « Filter directly » of the dock, what each panel does (its own
-    ``auto`` otherwise)."""
+    ``auto`` otherwise). ``page``: the panels on the dashboard page of the panels window."""
     # A panel that filters by itself opens alone, whatever link the project keeps for it (core/modules/roles.py)
     mates = {**duos.both_ways(model.duos(modules)), **dict.fromkeys(roles.explorers(modules), duos.FILTERING)}
     # The map follows the choice of a duo when either of its panels says so (PanelActions.follows)
@@ -253,6 +255,7 @@ def summary(modules, share_values=True, direct=None):
                  **({"icon": word} if (word := icon_choice.word_of(tab.get("icon"))) else {}),
                  auto=(tab.get("auto") if direct is None else direct) is True,
                  **({"zoom": True} if {tab["id"], mates.get(tab["id"])} & follow else {}),
+                 **({"dashboard": True} if tab["id"] in page else {}),
                  **({"duo": mates[tab["id"]]} if tab["id"] in mates else {}), rows=[
         dict({key: row.get(key, True if key == "on" else "") for key in
               ("id", "kind", "title", "layer_name", "on")},
@@ -394,11 +397,37 @@ class ModuleTools:
             if widget_id not in line or not editor.place_row(
                     widget_id, panel_layout.beside(line, read, widget_id, place)):
                 return row_look.NOT_MOVED
-            on_page = getattr(editor, "on_page", None)
-            return row_look.ON_PAGE if callable(on_page) and on_page(host) else ""
+            rank = getattr(editor, "page_rank", None)
+            on_page = row_look.on_page(rank(widget_id) if callable(rank) else None, place, len({widget_id, *read}))
+            return " ".join(word for word in (on_page, self._unkept()) if word)
         except Exception:  # noqa: BLE001
             logger.warning("The widget %s was not put at its place", widget_id, exc_info=True)
             return row_look.NOT_MOVED
+
+    def _unkept(self):
+        """``row_look.NOT_KEPT`` when the project did not take the layout of the dock just changed; "" otherwise."""
+        unsaved = getattr(getattr(self.dock, "_fm_layout_editor", None), "unsaved", None)
+        return row_look.NOT_KEPT if callable(unsaved) and unsaved() is True else ""
+
+    def _working(self):
+        """Whether a pass, an Undo or a question of the panels is under way (``ModulesController.working``)."""
+        working = getattr(getattr(self.dock, "_fm_modules", None), "working", None)
+        return callable(working) and working() is True
+
+    def _with_margin(self, modules, module_id, wanted):
+        """``modules`` with the buttons ``wanted`` (``margin_tools.asked``) shows or hides in the margin of the panel, as
+        the menu of the margin does (``PanelActions.with_buttons``)."""
+        change = getattr(getattr(getattr(self.dock, "_fm_modules", None), "_margin", None), "with_buttons", None)
+        if not callable(change):
+            raise ToolFailure("The custom tabs of the dock are unavailable.")
+        return change(modules, module_id, wanted)
+
+    def _margin_shown(self, module_id, wanted):
+        """``(the buttons the margin of the panel shows now, a word for the model when they are not as wanted)``."""
+        margin = self.dock._fm_modules._margin
+        margin.refresh()
+        available, visible = margin.buttons(module_id)
+        return list(visible), margin_tools.unmet(wanted, available, visible) if visible else margin_tools.NO_MARGIN
 
     @staticmethod
     def _applies_otherwise(before, modules, module_id):
@@ -747,7 +776,8 @@ class ModuleTools:
             raise ToolFailure(NEWER_FORMAT)
         module_id = self._panel(modules, arguments.get("module_id", arguments.get("module", "")))
         read = as_read(self.dock, modules)
-        told = {tab["id"]: tab for tab in summary(read, share_values, self._direct())}
+        page = dashboard_page.shown(self.dock)
+        told = {tab["id"]: tab for tab in summary(read, share_values, self._direct(), page)}
         tab = next(tab for tab in read if tab["id"] == module_id)
         mate = next((other for other in read if other["id"] == told[module_id].get("duo")), None)
         states = {store.GONE: set(), store.UNREAD: set()}
@@ -776,6 +806,9 @@ class ModuleTools:
                                                  targets[store.GONE], targets[store.UNREAD],
                                                  others[store.GONE], others[store.UNREAD],
                                                  project_profile.widget_misfits(model.widget_rows(tab["rows"])))
+        page = dashboard_page.told(self.dock, tiles=module_id in page)
+        if page:
+            answer["dashboard"] = page
         return answer
 
     def run(self, name, arguments, share_values=True):
@@ -810,6 +843,7 @@ class ModuleTools:
         if name in ("remove_widget", "set_widget") and "." not in str(arguments.get("widget_id", "")):
             raise ToolFailure(UNSCOPED_WIDGET)
         made, created, found, flaw, fit, note, reason, saved = None, None, None, "", "", "", "", False
+        page, buttons = None, None  # what set_module asks of the dashboard page, of the margin of the panel
         try:
             if new_panel:
                 # Above FILTERING, as a panel made by create_module without place nor duo: a panel that cannot be
@@ -844,10 +878,18 @@ class ModuleTools:
                     if beside:
                         modules = model.with_duo(modules, module_id, beside)
             elif name == "set_module":
+                if arguments.get("dashboard") is not None:
+                    page = dashboard_page.checked(arguments["dashboard"], modules)
+                    if self._working():  # as its menu, greyed out then
+                        raise ToolFailure(PAGE_BUSY)
+                    saved = set(arguments) <= {"module_id", "module", "dashboard"}  # nothing of the panel itself changes
+                if arguments.get("margin") is not None:
+                    buttons = margin_tools.asked(arguments["margin"])
                 if "position" in arguments:
                     modules = as_shown(self.dock, modules)  # the list the agent read
                 modules = model.changed_module(modules, module_id, **{
-                    key: value for key, value in arguments.items() if key not in ("module_id", "duo", "auto")})
+                    key: value for key, value in arguments.items()
+                    if key not in ("module_id", "duo", "auto", "dashboard", "margin")})
                 if "duo" in arguments:
                     beside = self._mate(modules, arguments["duo"]) if arguments["duo"] else ""
                     modules = model.with_duo(modules, module_id, beside)
@@ -859,6 +901,8 @@ class ModuleTools:
                     # Neither panel of the duo moves the map any more, as its button of the margin leaves them: the
                     # map follows while either says so (PanelActions.follows)
                     modules = model.changed_module(modules, mate, zoom=False)
+                if buttons is not None:  # once with the panel it opens with: one choice for the duo
+                    modules = self._with_margin(modules, module_id, buttons)
             elif name == "remove_module":
                 self._release(next(tab for tab in modules if tab["id"] == module_id))
                 modules = model.without_module(modules, module_id)
@@ -931,8 +975,12 @@ class ModuleTools:
                 saved, modules = saved and picked == modules, picked
             if not saved:
                 self._save(modules)
-            if created or name == "set_module" and "position" in arguments:  # those split off go after their panel
+            ranked = created or name == "set_module" and "position" in arguments  # those split off go after their panel
+            if ranked:
                 self._move_tabs(modules)
+            said = dashboard_page.set_page(self.dock, modules, module_id, page) if page is not None else []
+            if ranked or page is not None:
+                note = " ".join(word for word in (note, *said, self._unkept()) if word)
             if name in ("create_widget", "set_widget"):
                 # Its place among the widgets shown, once the panel holds it: the layout of the dock keeps it. Then
                 # what of its look is kept and shows nothing where it stands now (a card joins neighbours)
@@ -952,12 +1000,17 @@ class ModuleTools:
                 self._ask_passes(before, module_id, *(created or ()))
         except (WidgetError, model.ModuleError, ValueError) as exc:
             raise ToolFailure(str(exc)) from None
-        descriptions = summary(as_read(self.dock, modules), share_values, self._direct())
+        descriptions = summary(as_read(self.dock, modules), share_values, self._direct(), dashboard_page.shown(self.dock))
         answer = {"modules": descriptions}
         if name != "remove_module":
             answer["module"] = next(tab for tab in descriptions if tab["id"] == module_id)
         if made is not None:  # the row this call made: with a position it is not the last of its panel
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
+        if page is not None:
+            answer["dashboard"] = dashboard_page.told(self.dock, relations=page.get("show") == page_state.RELATIONS)
+        if buttons is not None:
+            answer["margin"], unmet = self._margin_shown(module_id, buttons)
+            note = " ".join(word for word in (note, unmet) if word)
         if flaw:
             answer["flaw"] = flaw
         elif fit:
@@ -992,5 +1045,6 @@ class ModuleTools:
         if place:
             self.turn["panel"] = module_id  # the next widgets of the request without a panel go there too
             if new_panel:
+                self.turn["made"] = module_id  # the last panel create_widget made by itself
                 self._show(module_id)
         return answer
