@@ -916,6 +916,7 @@ class AgentPanel(QFrame):
     options_requested = pyqtSignal()
     source_toggled = pyqtSignal(str, bool)
     model_chosen = pyqtSignal(str)
+    more_power_picked = pyqtSignal(bool)
     settings_tab_requested = pyqtSignal(str)
     resend_requested = pyqtSignal(str)
     history_clear_requested = pyqtSignal()  # the list of the tab "All projects" emptied
@@ -2398,8 +2399,17 @@ class AgentPanel(QFrame):
                 "medium": _tr("Medium"), "high": _tr("High"), "xhigh": _tr("Very high"),
                 "max": _tr("Maximum")}.get(value, _tr("Automatic"))
 
-    def set_effort_options(self, levels, current: str = "") -> None:
-        """Show only this model's supported controls; opening the menu never changes its default."""
+    @staticmethod
+    def _model_of_effort(level: str) -> str:
+        """What a level says of the model that answers, while the service chooses it."""
+        if level in ("", "medium"):
+            return _tr("FilterMate Cloud chooses the model for each request.")
+        return _tr("The smaller model answers.") if level in ("none", "low") else _tr(
+            "The larger model answers, as long as your units cover it.")
+
+    def set_effort_options(self, levels, current: str = "", picks_model: bool = False) -> None:
+        """Show only this model's supported controls; opening the menu never changes its default. ``picks_model``: the
+        service chooses the model, and follows the level to do so: each one says which."""
         known = {"none", "low", "medium", "high", "xhigh", "max"}
         self._effort_levels = tuple(dict.fromkeys(level for level in levels if level in known))
         self._effort = current if current in self._effort_levels else ""
@@ -2408,10 +2418,13 @@ class AgentPanel(QFrame):
         self._effort_action_group = QActionGroup(menu)
         self._effort_action_group.setExclusive(True)
         self._effort_actions = {}
+        menu.setToolTipsVisible(picks_model)
         for level in ("",) + self._effort_levels:
             action = menu.addAction(self._effort_label(level))
             action.setCheckable(True)
             self._effort_action_group.addAction(action)
+            if picks_model:
+                action.setToolTip(self._model_of_effort(level))
             action.triggered.connect(lambda _checked=False, chosen=level: self._pick_effort(chosen))
             self._effort_actions[level] = action
         previous = self.effort_button.menu()
@@ -2459,10 +2472,12 @@ class AgentPanel(QFrame):
         if before != value:
             self.effort_changed.emit(value)
 
-    def fill_options(self, sources, models, elsewhere=(), automatic=None) -> None:
+    def fill_options(self, sources, models, elsewhere=(), automatic=None, more_power=None) -> None:
         """The menu of the button "\u22ef" opens: ``sources`` ``[(source id, name)]``, the ones ticked (the whole catalog
         is in the settings), ``models`` ``[(name, current)]``, ``elsewhere`` ``[(name, plan)]``, those only another plan
-        gives: in sight, greyed. ``automatic``: whether the service chooses the model, None when it cannot."""
+        gives: in sight, greyed. ``automatic``: whether the service chooses the model, None when it cannot.
+        ``more_power``: whether more power is asked for the next request, None when it cannot be; when it can, the model
+        follows the reasoning effort too, and each level says so."""
         for submenu in self._option_menus:  # clear() leaves the submenus alive: they would pile up
             submenu.deleteLater()
         self._option_menus = []
@@ -2478,6 +2493,7 @@ class AgentPanel(QFrame):
         self.sources_menu.addAction(_tr("Choose sources\u2026")).triggered.connect(
             lambda: self.settings_tab_requested.emit("sources"))
         self.models_menu.clear()
+        self.models_menu.setToolTipsVisible(more_power is not None)
         if automatic is not None:
             action = self.models_menu.addAction(_tr("Automatic"))
             action.setCheckable(True)
@@ -2486,6 +2502,12 @@ class AgentPanel(QFrame):
                 action.triggered.connect(lambda checked, action=action: action.setChecked(True))
             else:
                 action.triggered.connect(lambda checked: self.model_chosen.emit(AUTOMATIC_MODEL))
+        if more_power is not None:
+            action = self.models_menu.addAction(_tr("More power for the next request"))
+            action.setCheckable(True)
+            action.setChecked(more_power)
+            action.setToolTip(_tr("The larger model answers your next request only, as long as your units cover it."))
+            action.triggered.connect(lambda checked: self.more_power_picked.emit(checked))
         for name, current in models:
             action = self.models_menu.addAction(name.replace("&", "&&"))
             action.setCheckable(True)
@@ -2500,6 +2522,7 @@ class AgentPanel(QFrame):
             self.models_menu.addSeparator()
             effort = self.models_menu.addMenu(_tr("Reasoning effort"))
             effort.setEnabled(not self._working)
+            effort.setToolTipsVisible(more_power is not None)
             self._option_menus.append(effort)
             for level in ("",) + self._effort_levels:
                 action = effort.addAction(self._effort_label(level))
@@ -2508,6 +2531,8 @@ class AgentPanel(QFrame):
                 level_icon = render_icon(effort_icon_key(level), self._dark())
                 if level_icon is not None:
                     action.setIcon(level_icon)
+                if more_power is not None:
+                    action.setToolTip(self._model_of_effort(level))
                 action.triggered.connect(lambda _checked=False, chosen=level: self._pick_effort(chosen))
         self.models_menu.addSeparator()
         self.models_menu.addAction(_tr("Settings\u2026")).triggered.connect(
@@ -2552,11 +2577,14 @@ class AgentPanel(QFrame):
                 self._examples_on_screen()  # the welcome may be there: its requests come in sight
         self.set_destination(destination if ready else "")
 
-    def set_destination(self, destination: str) -> None:
-        """Where the requests go, said under the line of the chat; "" says nothing."""
+    def set_destination(self, destination: str, why: str = "") -> None:
+        """Where the requests go, said under the line of the chat; "" says nothing. ``why``: why the model that answered
+        did, said by its tooltip."""
         if hasattr(self, "destination"):
             text = _tr("Sent to: {}").format(destination) if destination else ""
             self.destination.set_full_text(text)
+            if text and why:
+                self.destination.setToolTip(plain_tooltip(f"{text}\n{why}"))
             self.destination.setAccessibleName(text)
             self.destination.setVisible(bool(destination))
 

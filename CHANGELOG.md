@@ -7,6 +7,10 @@ All notable changes to FilterMate will be documented in this file.
 - **A request is no longer lost to the reasoning of the ones before it**: what the model thought came back to it with the
   tools or the instructions of another request, which the newest Claude models refuse. That reasoning now leaves the
   conversation when they change, and a request FilterMate Cloud says was refused for it is sent again once without it.
+- **More power for one request**: when FilterMate Cloud says it takes it and « Automatic » is chosen, the menu of the
+  models has « More power for the next request »: the larger model answers that request, as long as your units cover it,
+  and the tick goes with it. « Send again » of the history then asks the same thing of the larger model. The levels of
+  « Reasoning effort » say which model they give, and the name of the model that answered says why, in their tooltips.
 - **A widget moved in a layout session moves in its panel too**: Move up, Move down or a drag changed only what was
   shown. Two spatial filters swapped gave another result at the next Filter while the panel said nothing, and the
   agent or an export read the order of before. Once the session is done, the project keeps the order shown; the panel

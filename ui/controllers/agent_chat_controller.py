@@ -91,7 +91,7 @@ from ...core.agent.providers.effort import LEVELS as EFFORT_LEVELS
 from ...core.agent.providers import create_provider
 from ...adapters.agent.settings import (
     account_first_payment, account_state, account_units, chooses_model, effort_choices, models_offered, offers_are_full,
-    offers_automatic, output_limit, read_effort, sales_are_closed, write_effort,
+    offers_automatic, offers_more_power, output_limit, read_effort, sales_are_closed, write_effort,
 )
 from ...core.agent.conversations import shown_path
 from ...core.agent.providers.base import without_credentials
@@ -317,6 +317,24 @@ def destination_text(model: str, automatic: bool = False, answered: str = "") ->
     return " · ".join(["FilterMate Cloud"] + [name for name in names if name])
 
 
+def model_why_text(why: str) -> str:
+    """Why the service chose the model that answered (``cloud_usage.MODEL_REASONS``), in one sentence; "" without a
+    reason."""
+    if why == "simple":
+        return _tr("This request needs no more than the smaller model.")
+    if why in ("skill", "tool"):
+        return _tr("This request uses a skill or a tool that asks for the larger model.")
+    if why == "level":
+        return _tr("The reasoning effort you chose decides the model.")
+    if why == "more":
+        return _tr("You asked for more power for this request.")
+    if why == "stuck":
+        return _tr("The smaller model kept failing: the larger one took over.")
+    if why in ("balance", "budget"):
+        return _tr("The units left, or the budget of the service for this month, do not cover the larger model.")
+    return ""
+
+
 def agent_enabled(config_data) -> bool:
     """``APP.OPTIONS.AGENT.enabled``; on when the section is absent, as in the default configuration."""
     try:
@@ -466,6 +484,8 @@ class AgentChatController(QObject):
         self._action_cards = []  # (card, its line of the transcript): both say when its turn is undone
         self._starter_card = None  # the offer of three sources to start with, while it waits for an answer
         self._request_id = ""  # of the request of the user under way, or the last one (core/agent/request_kind.py)
+        self._more_power = False  # ticked in the menu for the next request (_on_more_power_picked)
+        self._request_power = False  # the request under way, or the last one, asked for it
         self._look = LookTurn(self)  # "look at the map, then propose": a click on the network mark (agent_look.py)
         self._last_request = ""
         self._request_rules = ()  # the rules of core/agent/preoffer.py the last request called for (_on_send)
@@ -549,6 +569,7 @@ class AgentChatController(QObject):
         self.panel.options_requested.connect(self._fill_options)
         self.panel.source_toggled.connect(self._on_source_toggled)
         self.panel.model_chosen.connect(self._on_model_chosen)
+        self.panel.more_power_picked.connect(self._on_more_power_picked)
         self.panel.settings_tab_requested.connect(lambda tab: self.open_settings(tab=tab))
         self.panel.setup_requested.connect(self.start_setup)
         self._welcome_cloud = None  # « Try it on this project » (agent_welcome_cloud.py): nothing of it before a click
@@ -738,19 +759,23 @@ class AgentChatController(QObject):
     def _refresh_ready(self) -> None:
         """Whether the agent can answer, without opening the key store (it may ask for the master password)."""
         values = load_settings()
-        destination = self._destination(values)
+        destination, why = self._destination(values), self._why_this_model(values) if values.ready else ""
         if self._header_label is not None:
             try:
                 from ..styles.mockup_design import tokens
                 muted = tokens(bool(getattr(getattr(self._parent_widget, "_icon_manager", None), "is_dark_mode", False)))
                 self._header_label.setStyleSheet(f"color: {muted['fm_text_muted']}; font-weight: normal; font-size: 11px;")
                 self._header_label.setText(destination if values.ready else "")
+                self._header_label.setToolTip(why)
             except RuntimeError:  # the header is gone with its dock
                 self._header_label = None
         self.panel.set_ready(values.ready, "" if self._header_label is not None else destination,
                              missing_words(values) if values.has_key else "")
+        if why and self._header_label is None:
+            self.panel.set_destination(destination, why)
         self.panel.set_by_hand(self._panels() is not None)
-        self.panel.set_effort_options(effort_choices(values) if values.ready else (), read_effort(values))
+        self.panel.set_effort_options(effort_choices(values) if values.ready else (), read_effort(values),
+                                      **({"picks_model": True} if offers_more_power(values) else {}))
         self._show_units(values)
 
     def _destination(self, values) -> str:
@@ -760,6 +785,10 @@ class AgentChatController(QObject):
             destination += " · " + QCoreApplication.translate("AgentPanel", "Auto")
         return destination
 
+    def _why_this_model(self, values) -> str:
+        """Why the service chose the model said by ``_destination``, for its tooltip; "" when it does not say."""
+        return model_why_text(getattr(self, "_served_why", "")) if offers_more_power(values) else ""
+
     def _answered_by(self, model: str, why: str = "") -> None:
         """The model the service chose for an answer, or for a refusal, and why: said where the model is shown."""
         values = load_settings()
@@ -768,10 +797,12 @@ class AgentChatController(QObject):
             return
         self._served_model, self._served_why = model, why
         if self._header_label is None:
-            self.panel.set_destination(self._destination(values))
+            words = self._why_this_model(values)
+            self.panel.set_destination(self._destination(values), *((words,) if words else ()))
             return
         try:
             self._header_label.setText(self._destination(values))
+            self._header_label.setToolTip(self._why_this_model(values))
         except RuntimeError:  # the header is gone with its dock
             self._header_label = None
 
@@ -2269,6 +2300,8 @@ class AgentChatController(QObject):
         models, elsewhere = models_offered(values, MODEL_SUGGESTIONS) if values.ready else ([], [])
         automatic = chooses_model(values)
         offered = {"automatic": automatic} if models and offers_automatic(values) else {}
+        if offered and offers_more_power(values):
+            offered["more_power"] = self._more_power
         self.panel.fill_options(sources, [(model, model == values.model and not automatic) for model in models],
                                 elsewhere=elsewhere, **offered)
         try:
@@ -2298,6 +2331,11 @@ class AgentChatController(QObject):
         """Another model of FilterMate Cloud, from the menu."""
         from ...core.agent.agent_options import Change
         self._click_option(Change(model=model))
+
+    def _on_more_power_picked(self, on: bool) -> None:
+        """More power for the next request, ticked or unticked in the menu: it goes with that request (``_on_send``), and
+        is no setting."""
+        self._more_power = bool(on)
 
     def _options_sources(self, values: AgentSettings):
         return list(all_sources(custom_from_json(values.custom_sources))) + list(qgis_databases())
@@ -4525,7 +4563,13 @@ class AgentChatController(QObject):
         from_line = not queued and self.panel.input.text().strip() == text.strip()
         # A dictation of FilterMate Cloud opened this request already; a Continue or a Send it again is the same one.
         opened = self.panel.take_request(text, queued) if queued or from_line else ""
-        self._request_id = (self._request_id if continues else opened) or str(uuid.uuid4())
+        # More power, ticked, goes with this request alone, whatever becomes of it. The service chooses the model at the
+        # first call of a request and keeps it: one gone on with that did not have it is another one for the service.
+        offered = offers_more_power(values)
+        ticked, self._more_power = offered and self._more_power, False
+        same = continues and (self._request_power or not ticked)
+        self._request_id = (self._request_id if same else opened) or str(uuid.uuid4())
+        self._request_power = ticked or (same and offered and self._request_power)
         if from_line:
             self.panel.clear_input()
         self.panel.show_thread()
@@ -4549,7 +4593,8 @@ class AgentChatController(QObject):
         joined = self._preoffer(text, self._request_posture, rules) if preoffer else ()
         self._say_large_request()
         self._engine.send(text, lambda full: "\n\n".join(part for part in (self._project_context(full), recap) if part),
-                          preload=joined, request_id=self._request_id)
+                          preload=joined, request_id=self._request_id,
+                          **({"more_power": True} if self._request_power else {}))
         self._show_undo_state()  # Undo of the action bar and Ctrl+Z wait for the end of the turn
         if self._engine.summarized > summarized:
             note = _tr("The oldest requests of this conversation are now summed up in a few lines, to keep it short.")

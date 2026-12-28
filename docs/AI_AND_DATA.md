@@ -55,6 +55,7 @@ In detail:
 | What a Python code prints and returns, and its error: 6 000 characters of each at most, your home folder written `~` | Only in the expert mode, off at first, and only for a code you accepted. Whatever it holds, even if attribute values are not allowed |
 | An identifier of your request, the same for all its calls, and its kind: one of twelve (a filter, a style, a layout…), read from the tools the agent used, never from your words | Every request, and a dictation through FilterMate Cloud |
 | An identifier of the conversation with the model, drawn at random when it starts or is taken up again: it is made from nothing you write, nor from your account or your project | Every request |
+| That you asked for more power | That request only |
 
 FilterMate Cloud sends each request on to Anthropic; the terms of Anthropic for its API apply to what it receives.
 
