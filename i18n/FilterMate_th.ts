@@ -1886,6 +1886,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>โมเดลที่เลือกไม่รวมอยู่ในแพ็กเกจของคุณ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>คำขอนี้ใช้เพียงโมเดลที่เล็กกว่าก็พอ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>คำขอนี้ใช้สกิลหรือเครื่องมือที่ต้องใช้โมเดลที่ใหญ่กว่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>ความพยายามในการใช้เหตุผลที่คุณเลือกเป็นตัวกำหนดโมเดล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>คุณขอเพิ่มกำลังสำหรับคำขอนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>โมเดลที่เล็กกว่าล้มเหลวซ้ำหลายครั้ง โมเดลที่ใหญ่กว่าจึงรับช่วงต่อ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>หน่วยที่เหลือ หรืองบประมาณของบริการสำหรับเดือนนี้ ไม่พอสำหรับโมเดลที่ใหญ่กว่า</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
         <source>FilterMate Cloud has reached its limit for this month.</source>
         <translation>FilterMate Cloud ถึงขีดจำกัดของเดือนนี้แล้ว</translation>
@@ -5558,6 +5588,16 @@ Use Auto?</source>
         <translation>อัตโนมัติ</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>เพิ่มกำลังสำหรับคำขอถัดไป</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>โมเดลที่ใหญ่กว่าจะตอบเฉพาะคำขอถัดไปของคุณ ตราบที่หน่วยของคุณเพียงพอ</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>ทำซ้ำรอบล่าสุดที่เลิกทำ</translation>
@@ -5602,6 +5642,21 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>ความพยายามที่มากขึ้นอาจใช้เวลาและโทเค็นมากขึ้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>FilterMate Cloud เลือกโมเดลให้สำหรับแต่ละคำขอ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>โมเดลที่เล็กกว่าเป็นผู้ตอบ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>โมเดลที่ใหญ่กว่าเป็นผู้ตอบ ตราบที่หน่วยของคุณเพียงพอ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>

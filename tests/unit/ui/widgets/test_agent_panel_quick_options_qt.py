@@ -338,3 +338,64 @@ def test_automatic_heads_the_models_only_when_it_can_be_chosen():
     assert first.isChecked()  # as the menu opens
     first.trigger()  # chosen again: it stays the one in use
     assert first.isChecked() and chosen == ["auto"]
+
+
+POWER = "More power for the next request"
+
+
+def _entry(menu, text):
+    return next(action for action in menu.actions() if action.text() == text)
+
+
+def test_more_power_is_under_automatic_only_when_it_is_offered():
+    panel = panel_module.AgentPanel()
+    panel.set_effort_options(("low", "medium", "high"), "")
+    panel.fill_options(SOURCES, MODELS, automatic=True)
+    before = _texts(panel.models_menu)
+    assert POWER not in before and not panel.models_menu.toolTipsVisible()
+    panel.fill_options(SOURCES, MODELS, automatic=True, more_power=False)
+    assert _texts(panel.models_menu) == ["Automatic", POWER] + before[1:]
+    action = _entry(panel.models_menu, POWER)
+    assert action.isCheckable() and not action.isChecked()
+    assert panel.models_menu.toolTipsVisible() and "next request only" in action.toolTip()
+    picked = []
+    panel.more_power_picked.connect(picked.append)
+    action.trigger()
+    assert picked == [True]
+    panel.fill_options(SOURCES, MODELS, automatic=True, more_power=True)  # the menu opened again
+    assert picked == [True]  # filling the menu picks nothing
+    action = _entry(panel.models_menu, POWER)
+    assert action.isChecked()
+    action.trigger()
+    assert picked == [True, False]
+
+
+@pytest.mark.parametrize("picks_model", [False, True])
+def test_each_level_says_which_model_answers_where_it_is_offered(picks_model):
+    panel = panel_module.AgentPanel()
+    panel.set_effort_options(("low", "medium", "high", "xhigh"), "", **({"picks_model": True} if picks_model else {}))
+    panel.fill_options(SOURCES, MODELS, automatic=True, **({"more_power": False} if picks_model else {}))
+    submenu = _entry(panel.models_menu, "Reasoning effort").menu()
+    for menu in (submenu, panel.effort_button.menu()):
+        assert menu.toolTipsVisible() is picks_model
+        said = [action.toolTip() for action in menu.actions()]
+        if not picks_model:  # the text of the action, which Qt gives and no menu shows
+            assert said == [action.text() for action in menu.actions()]
+            continue
+        chosen, smaller, larger = said[0], said[1], said[3]
+        assert said == [chosen, smaller, chosen, larger, larger] and len({chosen, smaller, larger}) == 3
+        assert "each request" in chosen and "smaller" in smaller and "larger" in larger
+        assert not any("claude" in words or "haiku" in words or "sonnet" in words for words in said)
+
+
+def test_the_name_of_the_model_says_why_it_answered_in_its_tooltip():
+    panel = panel_module.AgentPanel()
+    panel.set_destination("FilterMate Cloud · Automatic · sonnet-5-6")
+    plain = panel.destination.toolTip()
+    panel.set_destination("FilterMate Cloud · Automatic · sonnet-5-6", "You asked for more power for this request.")
+    assert panel.destination.full_text() == "Sent to: FilterMate Cloud · Automatic · sonnet-5-6"
+    assert "You asked for more power" in panel.destination.toolTip() and "sonnet-5-6" in panel.destination.toolTip()
+    panel.set_destination("FilterMate Cloud · Automatic · sonnet-5-6")
+    assert panel.destination.toolTip() == plain
+    panel.set_destination("", "a reason without a model")
+    assert panel.destination.toolTip() == ""

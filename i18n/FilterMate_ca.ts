@@ -1886,6 +1886,36 @@ Les seves eines només veuran del vostre projecte allò que l'agent els envia, i
         <translation>El model triat no és al vostre pla.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>Aquesta petició no necessita més que el model petit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>Aquesta petició fa servir una habilitat o una eina que demana el model gran.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>L'esforç de raonament que heu triat decideix el model.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>Heu demanat més potència per a aquesta petició.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>El model petit fallava repetidament: el gran ha agafat el relleu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>Les unitats restants, o el pressupost del servei per a aquest mes, no cobreixen el model gran.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
         <source>FilterMate Cloud has reached its limit for this month.</source>
         <translation>FilterMate Cloud ha arribat al seu límit d'aquest mes.</translation>
@@ -5558,6 +5588,16 @@ Vols utilitzar Auto?</translation>
         <translation>Automàtic</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>Més potència per a la petició següent</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>El model gran respon només a la vostra petició següent, mentre les vostres unitats el cobreixin.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>Refés l'últim torn desfet</translation>
@@ -5602,6 +5642,21 @@ Vols utilitzar Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>Més esforç pot trigar més i consumir més tokens.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>FilterMate Cloud tria el model per a cada petició.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>Respon el model petit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>Respon el model gran, mentre les vostres unitats el cobreixin.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>

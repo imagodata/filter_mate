@@ -1886,6 +1886,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Το μοντέλο που επιλέξατε δεν περιλαμβάνεται στο πακέτο σας.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>Αυτό το αίτημα δεν χρειάζεται κάτι περισσότερο από το μικρότερο μοντέλο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>Αυτό το αίτημα χρησιμοποιεί μια δεξιότητα ή ένα εργαλείο που απαιτεί το μεγαλύτερο μοντέλο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>Η προσπάθεια συλλογισμού που επιλέξατε καθορίζει το μοντέλο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>Ζητήσατε περισσότερη ισχύ για αυτό το αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>Το μικρότερο μοντέλο αποτύγχανε επανειλημμένα: ανέλαβε το μεγαλύτερο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>Οι μονάδες που απομένουν, ή ο προϋπολογισμός της υπηρεσίας για αυτόν τον μήνα, δεν καλύπτουν το μεγαλύτερο μοντέλο.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
         <source>FilterMate Cloud has reached its limit for this month.</source>
         <translation>Το FilterMate Cloud έφτασε το όριό του για αυτόν τον μήνα.</translation>
@@ -5558,6 +5588,16 @@ Use Auto?</source>
         <translation>Αυτόματο</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>Περισσότερη ισχύς για το επόμενο αίτημα</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>Το μεγαλύτερο μοντέλο απαντά μόνο στο επόμενο αίτημά σας, εφόσον το καλύπτουν οι μονάδες σας.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>Επανάληψη του τελευταίου αναιρεμένου γύρου</translation>
@@ -5602,6 +5642,21 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>Μεγαλύτερη προσπάθεια μπορεί να πάρει περισσότερο χρόνο και να χρησιμοποιήσει περισσότερα tokens.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>Το FilterMate Cloud επιλέγει το μοντέλο για κάθε αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>Απαντά το μικρότερο μοντέλο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>Απαντά το μεγαλύτερο μοντέλο, εφόσον το καλύπτουν οι μονάδες σας.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>

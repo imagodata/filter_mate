@@ -1886,6 +1886,36 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
         <translation>Wala sa iyong plano ang napiling model.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>Sapat na ang mas maliit na model para sa kahilingang ito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>Gumagamit ang kahilingang ito ng kasanayan o tool na nangangailangan ng mas malaking model.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>Ang pinili mong pagsisikap sa pangangatwiran ang nagtatakda ng model.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>Humiling ka ng dagdag na lakas para sa kahilingang ito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>Paulit-ulit na nabigo ang mas maliit na model: ang mas malaki ang pumalit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>Hindi sapat ang natitirang mga unit, o ang budget ng serbisyo para sa buwang ito, para sa mas malaking model.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
         <source>FilterMate Cloud has reached its limit for this month.</source>
         <translation>Naabot na ng FilterMate Cloud ang limitasyon nito para sa buwang ito.</translation>
@@ -5558,6 +5588,16 @@ Gamitin ang Auto?</translation>
         <translation>Awtomatiko</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>Mas malakas na sagot para sa susunod na kahilingan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>Ang mas malaking model ang sasagot sa susunod mong kahilingan lang, hangga't sapat ang iyong mga unit.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>Ulitin ang huling na-undo na turn</translation>
@@ -5602,6 +5642,21 @@ Gamitin ang Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>Maaaring mas tumagal at gumamit ng mas maraming token ang mas malaking pagsisikap.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>Pinipili ng FilterMate Cloud ang model para sa bawat kahilingan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>Ang mas maliit na model ang sumasagot.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>Ang mas malaking model ang sumasagot, hangga't sapat ang iyong mga unit.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>

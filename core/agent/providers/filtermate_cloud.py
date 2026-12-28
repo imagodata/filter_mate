@@ -9,7 +9,7 @@ import hashlib
 import uuid
 
 from .anthropic_messages import AnthropicProvider
-from .base import HttpRequest, header, served_model
+from .base import HttpRequest, header, served_model, served_why
 from .. import served
 from ..cloud_session import DEFAULT_URL as CLOUD_URL
 from ..cloud_usage import AUTOMATIC_MODEL
@@ -24,8 +24,14 @@ AGENT_ROUTE = "/v1/agent/messages"
 # The request of the user a call belongs to, and its kind (core/agent/request_kind.py): for the usage of the account.
 REQUEST_HEADER = "X-Agent-Request"
 KIND_HEADER = "X-Agent-Request-Kind"
+# The conversation with the model a call belongs to, so that the service keeps to one level of effort along it: another
+# level writes its whole cache again.
+CONVERSATION_HEADER = "X-Agent-Conversation"
 # « Automatic »: the service chooses the model. It names the one it chose in X-FilterMate-Model.
 MODEL_HEADER = "X-Agent-Model"
+# ... and the user asked for more power for this request: all its calls say it.
+POWER_HEADER = "X-Agent-Power"
+MORE_POWER = "more"
 # The service reads no larger request (``max_body_bytes`` of the service, and of the web server before it).
 MAX_REQUEST_BYTES = 2_000_000
 # The largest image of the map it is sent, in characters of base64: three of them leave room for the text of a request.
@@ -40,6 +46,9 @@ class FilterMateCloudProvider:
 
     def __init__(self, config):
         self._namespace = uuid.uuid4()
+        # A provider is made with each conversation (a new one, one taken up again, the engine started again). Drawn at
+        # random: never made from what is said, the account or the project.
+        self._conversation = str(uuid.uuid4())
         self._access_token_source = None
         self._answering = False  # the answer of the try under way has started to arrive
         self._try = None  # the last try: one before it may still wait for its session, and end after
@@ -48,6 +57,7 @@ class FilterMateCloudProvider:
         self._renewed = False  # done once for the request of the user under way
         self._belongs = {}  # the headers that say the request of the user (``belongs_to``)
         self._chooses = config.model_by_service
+        self._more_power = False  # asked by the user for the request under way (``begin_request``)
         # Never the address AnthropicProvider goes to without one: the session of the account is for the service alone.
         self._provider = AnthropicProvider(replace(config, base_url=config.base_url or CLOUD_URL, api_key='',
                                                    extra_headers={'Authorization': 'Bearer ' + config.api_key}))
@@ -55,10 +65,11 @@ class FilterMateCloudProvider:
     def set_access_token_source(self, source):
         self._access_token_source = source
 
-    def begin_request(self):
+    def begin_request(self, more_power=False):
         # A deliberate new user request is distinct from an automatic transport retry.
         self._namespace = uuid.uuid4()
         self._refused_token, self._renewed = '', False
+        self._more_power = more_power
 
     def belongs_to(self, request_id, kind):
         """The request of the user the next calls are part of, and its kind so far. Never a word of it."""
@@ -71,9 +82,12 @@ class FilterMateCloudProvider:
             raise RequestNotSent(ProviderError(ERROR_BAD_REQUEST, REQUEST_TOO_LARGE, status=413, code=REQUEST_TOO_LARGE))
         # A transport retry of the same serialized request must not run a second paid generation.
         request_id = str(uuid.uuid5(self._namespace, hashlib.sha256(request.body).hexdigest()))
-        headers = dict(request.headers, **{'X-Request-ID': request_id}, **self._belongs)
+        headers = dict(request.headers, **{'X-Request-ID': request_id, CONVERSATION_HEADER: self._conversation},
+                       **self._belongs)
         if self._chooses:
             headers[MODEL_HEADER] = AUTOMATIC_MODEL
+            if self._more_power:  # the model the user chose by name answers, whatever is asked beside it
+                headers[POWER_HEADER] = MORE_POWER
         if self._access_token_source is not None:
             headers['Authorization'] = 'Bearer ' + self._access_token()
         url = request.url
@@ -142,7 +156,7 @@ class FilterMateCloudProvider:
                 # Left to choose, a service that names no model has that said too: the name shown before goes.
                 if not level and not model and longest is None and not parent._chooses:
                     return []
-                return [Served(model, level, longest, effort, tokens)]
+                return [Served(model, level, longest, effort, tokens, served_why(headers))]
 
             def feed(self, chunk):
                 if chunk:
