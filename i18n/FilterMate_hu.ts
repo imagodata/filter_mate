@@ -14291,6 +14291,11 @@ Első attribútum: {1}</translation>
         <translation>A felhasználói útmutató megnyitása</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>Nézze meg, mi változott a(z) {0} verzióban</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>
         <source>This expression cannot be evaluated safely for a service.</source>
         <translation>Ez a kifejezés nem értékelhető ki biztonságosan egy szolgáltatáshoz.</translation>

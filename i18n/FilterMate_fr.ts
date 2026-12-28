@@ -14093,6 +14093,11 @@ Premier attribut : {1}</translation>
         <translation>Ouvrir le guide utilisateur</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>Voir ce qui change dans la {0}</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>
         <source>This expression cannot be evaluated safely for a service.</source>
         <translation>Cette expression ne peut pas être évaluée en toute sécurité pour un service.</translation>

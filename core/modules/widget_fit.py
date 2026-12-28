@@ -143,8 +143,8 @@ def _said(row: Mapping[str, Any], field: profile.FieldProfile, layer: profile.La
     if whole and field.kind == profile.TEXT and not field.capped and field.distinct > PIE_VALUES and (
             field.distinct >= profile.LABEL_UNIQUE * (layer.feature_count or 0)):
         return CHART_NAMES.format(**words)
-    if field.distinct > MAX_VALUES:
-        return CHART_LONG.format(**words)
+    if field.distinct > MAX_VALUES:  # beside the widget that chooses the field, it may stay: no removal advised
+        return CHART_LONG.format(**dict(words, find="" if chosen else find)).rstrip()
     return PIE_LONG.format(most=PIE_VALUES, **words) if shape == PIE and field.distinct > PIE_VALUES else ""
 
 

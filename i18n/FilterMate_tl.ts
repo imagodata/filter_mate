@@ -14291,6 +14291,11 @@ Unang attribute: {1}</translation>
         <translation>Buksan ang gabay ng gumagamit</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>Tingnan ang nagbago sa {0}</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>
         <source>This expression cannot be evaluated safely for a service.</source>
         <translation>Hindi ligtas na masusuri ang expression na ito para sa isang serbisyo.</translation>

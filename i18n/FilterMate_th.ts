@@ -14291,6 +14291,11 @@ First attribute: {1}</source>
         <translation>เปิดคู่มือผู้ใช้</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>ดูสิ่งที่เปลี่ยนแปลงใน {0}</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>
         <source>This expression cannot be evaluated safely for a service.</source>
         <translation>ไม่สามารถประเมินนิพจน์นี้สำหรับบริการได้อย่างปลอดภัย</translation>
