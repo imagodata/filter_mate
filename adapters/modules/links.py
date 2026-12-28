@@ -23,6 +23,7 @@ RELATION, DATABASE, FORM, JOIN = "relation", "database", "form", "join"
 # server is asked once. Not their sources: that of PostgreSQL holds the filter, which changes at each click.
 _FOUND: Dict[FrozenSet[str], Tuple[Tuple[Link, ...], FrozenSet[Pair]]] = {}
 MOST_SETS = 30
+MOST_ASKED = 40  # the layers whose databases are asked for the links of one (``around``)
 # QgsFields.FieldOrigin of a field the source holds, the same number from 3.28 to 4.4: the only one a filter can name
 _PROVIDER_ORIGIN = 1
 
@@ -168,15 +169,14 @@ def forget() -> None:
     _FOUND.clear()
 
 
-def origins(layers: Iterable[QgsVectorLayer], project: Optional[QgsProject] = None) -> Dict[Link, str]:
-    """The links ``between`` ``layers``, in its order, and what says each: ``RELATION`` a relation of the project,
-    ``DATABASE`` a foreign key, ``FORM`` the form of a field, ``JOIN`` a join."""
+def _said(layers: Iterable[QgsVectorLayer], project: Optional[QgsProject], most: Optional[int]) -> Dict[Link, str]:
+    """``origins``, the databases of the first ``most`` layers alone asked for theirs (None: of all of them)."""
     layers = list(layers)
     names = {layer.id(): layer for layer in layers}
     if len(names) < 2:
         return {}
     project = QgsProject.instance() if project is None else project
-    keys, joined = _of_database(layers)
+    keys, joined = _of_database(layers[:most])
     found: Dict[Link, str] = {}
     for origin, links in ((RELATION, declared(project)), (DATABASE, keys)):
         for link in links:
@@ -184,6 +184,21 @@ def origins(layers: Iterable[QgsVectorLayer], project: Optional[QgsProject] = No
                 found.setdefault(link, origin)
     found.update(_stated(names, joined | _joined(project.relationManager().relations().values())))
     return found
+
+
+def origins(layers: Iterable[QgsVectorLayer], project: Optional[QgsProject] = None) -> Dict[Link, str]:
+    """The links ``between`` ``layers``, in its order, and what says each: ``RELATION`` a relation of the project,
+    ``DATABASE`` a foreign key, ``FORM`` the form of a field, ``JOIN`` a join."""
+    return _said(layers, project, None)
+
+
+def around(layer: QgsVectorLayer, project: Optional[QgsProject] = None) -> Dict[Link, str]:
+    """``origins`` of the links ``layer`` has with the other layers of ``project``."""
+    project = QgsProject.instance() if project is None else project
+    others = [other for other in project.mapLayers().values()
+              if isinstance(other, QgsVectorLayer) and other.isValid() and other.id() != layer.id()]
+    return {link: origin for link, origin in _said([layer, *others], project, MOST_ASKED).items()
+            if layer.id() in (link.parent, link.child)}
 
 
 def between(layers: Iterable[QgsVectorLayer], project: Optional[QgsProject] = None) -> List[Link]:

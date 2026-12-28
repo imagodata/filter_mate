@@ -407,12 +407,15 @@ Rules worth keeping:
 - **The map context** (`core/agent/project_summary.py`) goes with each request of the user, after it in the same
   message, so the cached prefix does not change. Three levels:
   - always: the project CRS, the scale, the visible extent, the active layer; up to 30 layers in the order of the layer
-    tree with kind, feature count, CRS when it is not the project's, group, hidden, filter; the selections;
+    tree with kind, feature count, CRS when it is not the project's, group, hidden, filter; the links between these
+    layers, up to 12, as the panels follow them (`adapters/modules/links.py`): `parent.field ← child.field` and what says
+    it (`relation`, `database`, `form`, `join`), sent again only when they change; the selections;
   - what changed since the last answer, when something did: layers added or removed, filters, visibility, selections,
     active layer, view. The project is read when an answer ends and compared at the next request, so these are changes
     made outside the conversation;
   - on demand, `describe_layer`: place in the tree, extent, style (renderer, its field, how many classes, labels,
-    opacity, scale range), joins and relations. No attribute value is in the style: class values and labels stay out,
+    opacity, scale range), joins and relations (a link no relation of the project declares has its `origin`:
+    `database`, `form`, `join`). No attribute value is in the style: class values and labels stay out,
     as `field_values` does when values are not shared. The extent of a web service is not read.
 - **What a request took** shows under the thread when it ends: *Took 14 s*, and *· 12 740 tokens* (read and written,
   as the service counted them: `messages.request_usage`) when it counted; nothing of tokens when it counted none. The

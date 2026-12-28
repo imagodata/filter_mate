@@ -267,3 +267,20 @@ def test_a_layer_deleted_meanwhile_hides_the_link_of_no_other(world, monkeypatch
     monkeypatch.setattr(gone, "fields", deleted)
     monkeypatch.setattr(gone, "vectorJoins", deleted)
     assert links.between([gone, *world.layers], world.project) == [Link("towns", "code", "streets", "town")]
+
+
+def test_the_links_around_a_layer_are_its_own_with_every_layer_that_can_be_read(world, monkeypatch):
+    world.plots.shows("town", world.towns)
+    world.streets.joins = [("towns", "code", "town")]
+    by_street = Link("towns", "code", "streets", "town")
+    assert links.around(world.towns, world.project) == {HELD: links.FORM, by_street: links.JOIN}
+    assert links.around(world.streets, world.project) == {by_street: links.JOIN}
+    world.streets.valid = False
+    assert links.around(world.towns, world.project) == {HELD: links.FORM}
+    # Its forms and joins with all of them, the databases of the first ones only: a catalogue is a request each
+    world.streets.valid = True
+    world.asked.clear()
+    links.forget()
+    monkeypatch.setattr(links, "MOST_ASKED", 2)
+    assert links.around(world.streets, world.project) == {by_street: links.JOIN}
+    assert world.asked == [["streets", "towns"]]

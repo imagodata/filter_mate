@@ -11,25 +11,29 @@ What it holds, for each:
 - « + » offers the duo that follows it, with nothing to confirm; a district chosen there, then Filter, keeps the places
   of that district, counted one by one, and Undo gives them back;
 - the card of a district takes its linked places, and counts them;
-- the map of the relations draws it as a link the panels follow.
+- the map of the relations draws it as a link the panels follow;
+- the agent is told of it: ``describe_layer`` from both sides, and the state of the project sent with a request, which
+  says it again only once it changed.
 
 Then what is no proof of a link, on real layers (several keys in a field, one table for several lists, an expression, an
-alias, a virtual field, a date, the labels moved by hand); and the time ``links.between`` takes on 30 layers of 40
-fields.
+alias, a virtual field, a date, the labels moved by hand); a foreign key of a GeoPackage; and the time
+``links.between`` takes on 30 layers of 40 fields.
 """
 import faulthandler
 import json
 import os
 from pathlib import Path
 import random
+import sqlite3
 import statistics
 import sys
 import time
 import traceback
 
+from osgeo import gdal
 from qgis.core import (
     Qgis, QgsApplication, QgsEditorWidgetSetup, QgsFeature, QgsField, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle,
-    QgsRelation, QgsVectorFileWriter, QgsVectorLayer, QgsVectorLayerJoinInfo,
+    QgsRelation, QgsRelationManager, QgsVectorFileWriter, QgsVectorLayer, QgsVectorLayerJoinInfo,
 )
 from qgis.gui import QgsGui
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
@@ -236,6 +240,40 @@ def no_proof():
     project.removeMapLayers([lists.id(), cables.id()])
 
 
+def of_the_database():
+    """A foreign key of a GeoPackage is a link its database says, before what a form says of the same two tables."""
+    from filter_mate.adapters.modules import links
+    from filter_mate.adapters.public_api.introspection import describe_layer
+    path = str(WORK / "foreign_key.gpkg")
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.layerName = "GPKG", "types"
+    QgsVectorFileWriter.writeAsVectorFormatV3(memory("types", ("code:integer", "nom:string(20)"), [
+        dict(code=1, nom="Café"), dict(code=2, nom="Bar")]), path, QgsProject.instance().transformContext(), options)
+    base = sqlite3.connect(path)
+    base.executescript("""
+        CREATE TABLE visites (fid INTEGER PRIMARY KEY, type INTEGER REFERENCES types(fid), autre INTEGER);
+        INSERT INTO visites (type, autre) VALUES (1, 2), (2, 1), (1, 1);
+        INSERT INTO gpkg_contents (table_name, data_type, identifier) VALUES ('visites', 'attributes', 'visites');""")
+    base.close()
+    types, visits = (QgsVectorLayer(f"{path}|layername={name}", name, "ogr") for name in ("types", "visites"))
+    require("the tables of a GeoPackage open", types.isValid() and visits.isValid())
+    project = QgsProject.instance()
+    project.addMapLayers([types, visits])
+    shows(visits, "autre", types, "fid", "nom")
+    links.forget()
+    # Without the relations of GDAL 3.6, QGIS finds no key in a GeoPackage (3.28 here): the form is all that says a link
+    read = len(QgsRelationManager.discoverRelations([], [types, visits]))
+    note(f"foreign keys QGIS finds in a GeoPackage: {read} (GDAL {gdal.VersionInfo('RELEASE_NAME')})")
+    check("QGIS finds the key where GDAL reads it", read == (int(gdal.VersionInfo()) >= 3060000), read)
+    field, says = ("type", "database") if read else ("autre", "form")
+    found = {(link.child_field, link.parent_field): origin for link, origin in links.origins([types, visits], project).items()}
+    check(f"of a foreign key and the form of another field, one link: the {says}", found == {(field, "fid"): says}, found)
+    relations = describe_layer(visits.id())["relations"]
+    check("and describe_layer says so", relations == [dict(role="child", layer="types", origin=says, fields=[
+        dict(field=field, other_field="fid")])], relations)
+    project.removeMapLayers([types.id(), visits.id()])
+
+
 def speed():
     """``links.between`` on 30 layers of 40 fields, a form in each of 29, 10 fields with a form of another kind."""
     from filter_mate.adapters.modules import links
@@ -303,6 +341,8 @@ def main():
     QTest.qWait(2500)
     modules, sections = dock._fm_modules, dock._fm_sections
     from filter_mate.adapters.modules import links, ready_duos, store
+    from filter_mate.adapters.public_api.introspection import describe_layer
+    from filter_mate.core.agent import project_summary
     from filter_mate.core.modules import model
     from filter_mate.core.modules.ready_duos import KEYS
     from filter_mate.ui.layout import relations_view
@@ -335,11 +375,32 @@ def main():
         return next(modules.tab(module["id"]).control(row["id"]) for module in store.read_modules(project)
                     for row in module["rows"] if row["kind"] == kind and row["layer_id"] == districts.id())
 
+    def told_to_the_agent(tag, origin):
+        said = dict(name="Quartiers_Lieux") if origin == links.RELATION else dict(origin=origin)
+        ways = [(places, dict(said, role="child", layer="Quartiers", fields=[dict(field="zone", other_field="id")])),
+                (districts, dict(said, role="parent", layer="Lieux", fields=[dict(field="id", other_field="zone")]))]
+        for layer, wanted in ways:
+            relations = describe_layer(layer.id())["relations"]
+            check(f"{tag}: describe_layer says it of {layer.name()}, once", relations == [wanted], relations)
+        chat, line = dock._agent_chat, f"- Quartiers.id ← Lieux.zone ({origin})"
+        state = chat._project_context(full=True)
+        note(state)
+        lines = state.splitlines()
+        check(f"{tag}: the state of the project says it after the layers", line in lines
+              and lines.index(line) == lines.index(project_summary.LINKS_HEADER) + 1 > 2 + lines.index(
+                  project_summary.LAYERS_HEADER) and state.count("←") == 2, state)
+        chat._remember_project()  # the answer ends
+        chat._context_memory.sent()
+        again = chat._project_context(full=False)
+        check(f"{tag}: and not again while it stays the same", project_summary.UNCHANGED in again and "←" not in again,
+              again)
+
     def scene(tag, origin):
         """A project whose link is said by ``origin``: read, offered, followed, drawn."""
         link = Link(districts.id(), "id", places.id(), "zone")
         found = links.origins([districts, places], project)
         check(f"{tag}: the link is read once, and says where from", found == {link: origin}, found)
+        told_to_the_agent(tag, origin)
         relations = len(project.relationManager().relations())
         offers = ready_duos.offers(project, places.id(), modules=[])
         first = offers[0] if offers else None
@@ -405,9 +466,19 @@ def main():
 
     # --- a form alone
     check("nothing said, nothing linked", links.between([districts, places], project) == [])
+    chat = dock._agent_chat
+    state = chat._project_context(full=True)
+    check("and nothing told to the agent", project_summary.LAYERS_HEADER in state and "←" not in state
+          and describe_layer(places.id())["relations"] == [], state)
+    chat._remember_project()
+    chat._context_memory.sent()
     shows(places, "zone", districts, "id", "nom")
     iface.setActiveLayer(places)
     settle(900)
+    state = chat._project_context(full=False)
+    note(state)
+    check("a form said since the last answer is told", state.count("- Quartiers.id ← Lieux.zone (form)") == 1
+          and "- Lieux" not in state, state)
     scene("form", links.FORM)
 
     # --- a join alone
@@ -430,6 +501,7 @@ def main():
     iface.newProject(False)
     settle(900)
     no_proof()
+    of_the_database()
     speed()
     check("no unexpected exception", not ERRORS, ERRORS[-1][-700:] if ERRORS else "")
 

@@ -359,7 +359,8 @@ def _joins(layer) -> List[Dict[str, Any]]:
 
 
 def _relations(layer) -> List[Dict[str, Any]]:
-    """The relations of the project this layer takes part in, as the child (it holds the key) or the parent."""
+    """The relations of the project this layer takes part in, as the child (it holds the key) or the parent; then its
+    other links the panels follow, with the ``origin`` that says each (``adapters/modules/links.py``)."""
     from qgis.core import QgsProject
     manager = _safe(QgsProject.instance().relationManager)
     if manager is None:
@@ -374,7 +375,28 @@ def _relations(layer) -> List[Dict[str, Any]]:
                 'name': _safe(relation.name, '') or '', 'role': role, 'layer': other.name() if other is not None else '',
                 'fields': [{'field': child if role == 'child' else parent,
                             'other_field': parent if role == 'child' else child} for child, parent in pairs.items()]})
-    return relations[:MAX_RELATIONS]
+    return (relations + _other_links(layer))[:MAX_RELATIONS]
+
+
+def _other_links(layer) -> List[Dict[str, Any]]:
+    """The links of ``layer`` no relation of the project declares, as ``_relations`` gives them: a foreign key of its
+    ``database``, the ``form`` of a field, a ``join``. [] when they cannot be read."""
+    from qgis.core import QgsProject
+    try:
+        from ..modules import links
+        project = QgsProject.instance()
+        rows = []
+        for link, origin in links.around(layer, project).items():
+            if origin == links.RELATION:
+                continue
+            role, other, field, other_field = (
+                ('child', link.parent, link.child_field, link.parent_field) if link.child == layer.id()
+                else ('parent', link.child, link.parent_field, link.child_field))
+            rows.append({'role': role, 'layer': project.mapLayer(other).name(),
+                         'fields': [{'field': field, 'other_field': other_field}], 'origin': origin})
+        return rows
+    except Exception:  # nosec B110 - a link not read leaves the relations as they are
+        return []
 
 
 # OGR files whose filter is run by SQLite rather than by the OGR SQL engine.

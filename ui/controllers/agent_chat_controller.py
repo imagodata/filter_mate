@@ -96,7 +96,7 @@ from ...adapters.agent.settings import (
 from ...core.agent.conversations import shown_path
 from ...core.agent.providers.base import without_credentials
 from ...core.agent.providers.filtermate_cloud import MAX_IMAGE_CHARS
-from ...core.agent.project_summary import project_state, project_summary, project_update
+from ...core.agent.project_summary import MAX_LAYERS, project_state, project_summary, project_update
 from ...core.agent.request_context import (
     ContextMemory, ContextParts, compose, decided_part, modules_part, protected_part,
 )
@@ -4583,7 +4583,22 @@ class AgentChatController(QObject):
             view["custom_order"] = bool(QgsProject.instance().layerTreeRoot().hasCustomLayerOrder())
         except Exception:  # noqa: BLE001
             view["custom_order"] = False
+        view["links"] = self._layer_links(layers[:MAX_LAYERS])
         return layers, view.get("selections") or [], view
+
+    @staticmethod
+    def _layer_links(rows) -> Optional[list]:
+        """The links between the layers of ``rows`` (those the state lists), with what says each, as the panels follow
+        them (adapters/modules/links.py): no value of a layer is read. None when they cannot be read."""
+        try:
+            from ...adapters.modules import links
+            project = QgsProject.instance()
+            layers = [project.mapLayer(row["layer_id"]) for row in rows if row["layer_kind"] == LayerKind.VECTOR.value]
+            found = links.origins([layer for layer in layers if layer is not None], project)
+            return [dict(link._asdict(), origin=origin) for link, origin in found.items()]
+        except Exception:
+            logger.debug("Agent: links between the layers not read", exc_info=True)
+            return None
 
     @staticmethod
     def _active_fields(layer_id) -> list:

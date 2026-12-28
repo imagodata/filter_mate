@@ -475,3 +475,56 @@ def test_the_fields_not_listed_are_counted_and_named(monkeypatch):
 def test_virtual_and_joined_fields_are_marked_and_no_other(monkeypatch):
     fields = _described(monkeypatch, _OriginFields(_named_fields(4), {1: 2, 2: 4, 3: 3}))["fields"]
     assert [field.get("origin") for field in fields] == [None, "joined", "virtual", None]
+
+
+# --- the links of a layer (28/12/2026): its relations as before, then those the project says without one
+
+
+@pytest.fixture
+def linked(monkeypatch):
+    """Plots of a town (a relation of the project), named by a street in their form, joined to their owners."""
+    from collections import namedtuple
+    Link = namedtuple("Link", "parent parent_field child child_field")
+    layers = {name: types.SimpleNamespace(id=lambda name=name: name, name=name.title)
+              for name in ("towns", "plots", "streets", "owners")}
+    relation = types.SimpleNamespace(name=lambda: "of_town", fieldPairs=lambda: {"town": "code"},
+                                     referencedLayer=lambda: layers["towns"], referencingLayer=lambda: layers["plots"])
+    manager = types.SimpleNamespace(
+        referencingRelations=lambda layer: [relation] if layer is layers["plots"] else [],
+        referencedRelations=lambda layer: [relation] if layer is layers["towns"] else [])
+    project = types.SimpleNamespace(relationManager=lambda: manager, mapLayer=layers.get)
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsProject", types.SimpleNamespace(instance=lambda: project))
+    said = {Link("towns", "code", "plots", "town"): "relation", Link("streets", "id", "plots", "street"): "form",
+            Link("plots", "owner", "owners", "id"): "join"}
+    package = types.ModuleType(_PKG + ".adapters.modules")
+    package.links = types.SimpleNamespace(RELATION="relation", around=lambda layer, _project: {
+        link: origin for link, origin in said.items() if layer.id() in (link.parent, link.child)})
+    monkeypatch.setitem(sys.modules, _PKG + ".adapters.modules", package)
+    return types.SimpleNamespace(layers=layers, said=said, links=package.links, Link=Link)
+
+
+OF_TOWN = {"name": "of_town", "role": "child", "layer": "Towns", "fields": [{"field": "town", "other_field": "code"}]}
+
+
+def test_a_layer_says_its_relations_as_before_then_its_other_links_and_what_says_them(linked):
+    assert introspection._relations(linked.layers["plots"]) == [
+        OF_TOWN,  # once, and not a key more
+        {"role": "child", "layer": "Streets", "fields": [{"field": "street", "other_field": "id"}], "origin": "form"},
+        {"role": "parent", "layer": "Owners", "fields": [{"field": "owner", "other_field": "id"}], "origin": "join"}]
+    assert introspection._relations(linked.layers["owners"]) == [
+        {"role": "child", "layer": "Plots", "fields": [{"field": "id", "other_field": "owner"}], "origin": "join"}]
+    assert introspection._relations(linked.layers["towns"]) == [
+        {"name": "of_town", "role": "parent", "layer": "Plots", "fields": [{"field": "code", "other_field": "town"}]}]
+
+
+def test_the_links_of_a_layer_are_twenty_at_most_its_relations_first(linked):
+    linked.said.update({linked.Link("streets", f"f{number}", "plots", "street"): "form" for number in range(40)})
+    rows = introspection._relations(linked.layers["plots"])
+    assert len(rows) == introspection.MAX_RELATIONS == 20 and rows[0] == OF_TOWN
+
+
+def test_links_that_cannot_be_read_leave_the_relations_as_before(linked, monkeypatch):
+    def failing(_layer, _project):
+        raise RuntimeError("wrapped C/C++ object of type QgsVectorLayer has been deleted")
+    monkeypatch.setattr(linked.links, "around", failing)
+    assert introspection._relations(linked.layers["plots"]) == [OF_TOWN]

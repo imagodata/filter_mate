@@ -4,7 +4,8 @@ import json
 import pytest
 
 from core.agent.project_summary import (
-    CHANGES_HEADER, CUSTOM_ORDER_HEADER, HEADER, LAYERS_HEADER, MAX_LAYERS, project_changes, project_state, project_summary)
+    CHANGES_HEADER, CUSTOM_ORDER_HEADER, HEADER, LAYERS_HEADER, LINKS_HEADER, MAX_LAYERS, MAX_LINKS, NOW_HEADER, UNCHANGED,
+    project_changes, project_state, project_summary, project_update)
 from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import AgentSession
@@ -336,6 +337,54 @@ def test_a_custom_order_of_drawing_is_not_called_the_order_of_the_map():
     custom = project_summary(rows, view={"custom_order": True}).splitlines()
     assert CUSTOM_ORDER_HEADER in custom and LAYERS_HEADER not in custom
     assert LAYERS_HEADER in project_summary(rows, view={"custom_order": False}).splitlines()
+
+
+TOWNS = [{"layer_id": "p", "name": "Plots"}, {"layer_id": "t", "name": "Towns"}]
+
+
+def _linked(*links):
+    return {"links": [dict(zip(("parent", "parent_field", "child", "child_field", "origin"), link)) for link in links]}
+
+
+OF_TOWN, OF_OWNER = ("t", "code", "p", "town", "form"), ("t", "id", "p", "owner", "relation")
+
+
+def test_the_links_between_the_layers_come_after_them_by_their_names():
+    """28/12/2026: the agent knew the layers, not what links them, before a call of describe_layer for each."""
+    lines = project_summary(TOWNS, view=_linked(OF_TOWN, OF_OWNER)).splitlines()
+    assert lines == [HEADER, LAYERS_HEADER, "- Plots (layer)", "- Towns (layer)", LINKS_HEADER,
+                     "- Towns.code ← Plots.town (form)", "- Towns.id ← Plots.owner (relation)", "Selected: nothing"]
+    # Not a character more without a link, or when they were not read
+    assert project_summary(TOWNS, view={"links": []}) == project_summary(TOWNS, view={"links": None}) == project_summary(
+        TOWNS)
+
+
+def test_the_links_are_twelve_at_most_and_their_names_are_cut():
+    many = [("t", f"key{number}" + "x" * 200, "p", "town", "form") for number in range(MAX_LINKS + 3)]
+    lines = project_summary([TOWNS[0], dict(TOWNS[1], name="T" * 300)], view=_linked(*many)).splitlines()
+    first = lines.index(LINKS_HEADER) + 1
+    assert MAX_LINKS == 12 and lines[first + MAX_LINKS] == "- and 3 more links"
+    assert all(line.startswith("- TTT") and len(line) < 160 for line in lines[first:first + MAX_LINKS])
+
+
+def test_the_links_are_sent_again_only_when_they_change():
+    seen = project_state(TOWNS, [], _linked(OF_TOWN, OF_OWNER))
+    assert project_update(TOWNS, [], _linked(OF_TOWN, OF_OWNER), before=seen) == UNCHANGED
+    assert project_update(TOWNS, [], _linked(OF_OWNER, OF_TOWN), before=seen) == UNCHANGED
+    assert project_update(TOWNS, [], _linked(OF_TOWN), before=seen).splitlines() == [
+        CHANGES_HEADER, NOW_HEADER, LINKS_HEADER, "- Towns.code ← Plots.town (form)"]
+    assert project_update(TOWNS, [], _linked(), before=seen).splitlines()[-1] == "Links between the layers: none"
+    renamed = [TOWNS[0], dict(TOWNS[1], name="Communes")]  # the line of the layer says it
+    assert LINKS_HEADER not in project_update(renamed, [], _linked(OF_TOWN, OF_OWNER), before=seen)
+    first = project_state(TOWNS, [], _linked())
+    assert "- Towns.id ← Plots.owner (relation)" in project_update(TOWNS, [], _linked(OF_OWNER), before=first)
+
+
+def test_links_not_read_once_are_those_told_before():
+    seen = project_state(TOWNS, [], _linked(OF_TOWN))
+    assert project_update(TOWNS, [], {"links": None}, before=seen) == UNCHANGED
+    kept = project_state(TOWNS, [], {"links": None}, previous=seen)  # the answer ended on such a reading
+    assert project_update(TOWNS, [], _linked(OF_TOWN), before=kept) == UNCHANGED
 
 
 def test_the_units_of_a_project_in_feet_are_said_and_so_is_a_change_of_them():
