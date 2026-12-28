@@ -45,7 +45,7 @@ from ...core.agent.example_prompts import (
 )
 from ...core.agent.example_places import Place, draw_places
 from ...infrastructure.wording import labelled
-from ...core.agent.mentions import mention_rows
+from ...core.agent.mentions import called_for, mention_rows, panel_rows
 from ...core.agent.skill_commands import completion_prefix, matching
 from ...core.agent.tool_catalog import SETTINGS_TAB_ALIASES
 from ...core.agent.cloud_usage import AUTOMATIC_MODEL
@@ -360,7 +360,8 @@ class AgentInput(QPlainTextEdit):
     """The line to ask (2026-11-24: several lines). It grows with what is typed, up to MAX_LINES; Enter sends,
     Ctrl+Enter pushes into a running request, Shift+Enter goes to the line; the arrows give the previous requests
     from its first and last line; Escape stops;
-    "@" offers project layers; "/" at the start offers skills and inserts an editable command.
+    "@" offers project layers, then custom panels and their widgets; "/" at the start offers skills and inserts an
+    editable command.
 
     The API of the QLineEdit it replaced is kept (``text``, ``setText``, ``insert``, ``returnPressed``): the panel,
     the benches and the takes of the site use it.
@@ -385,6 +386,9 @@ class AgentInput(QPlainTextEdit):
         self._draft = ""
         # (id, name, qualifier) of the layers, for "@" rows that tell homonyms apart; the panel sets it.
         self.layer_rows: Callable[[], Sequence[tuple]] = lambda: ()
+        self.panels: Callable[[], Sequence] = lambda: ()  # the custom panels of the project; the panel sets it
+        self.panel_written: Optional[Callable[[str, str], str]] = None  # (title, id) of a panel as a request names it
+        self._panel_rows: Tuple[int, list] = (-1, [])  # (place of the "@" they were read for, mentions.panel_rows)
         self.skill_rows: Callable[[], Sequence[tuple]] = lambda: ()
         self.skill_family: Callable[[str], str] = lambda name: ""  # the heading a skill is listed under after a lone "/"
         self.skill_titled: Callable[[Any], bool] = lambda chosen: True  # whether its line says what it is (``matching``)
@@ -404,6 +408,8 @@ class AgentInput(QPlainTextEdit):
         self.completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self.completer.setFilterMode(Qt.MatchFlag.MatchContains)
         self.completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+        # What the completer filters: the label of a layer; what was typed for a panel, found by its title already
+        self.completer.setCompletionRole(Qt.ItemDataRole.UserRole)
         self.completer.popup().installEventFilter(self)  # after that of the completer: this one is asked first
         self._mention_rows: list = []  # (label shown, text written) of the "@" popup, in its order
         self.completer.activated[QModelIndex].connect(self._insert_row)
@@ -607,6 +613,9 @@ class AgentInput(QPlainTextEdit):
                 else mention_rows(self.layer_rows())
         except Exception:  # a project closing
             rows = []
+        layers = len(rows)
+        if skill is None:
+            rows = rows + self._panels_called_for(typed)
         if not rows:
             self.completer.popup().hide()
             return
@@ -614,7 +623,8 @@ class AgentInput(QPlainTextEdit):
             rows = matching(typed, rows, self.skill_titled)  # by the names, then by the words of the titles: the completer filters nothing
         self._mention_rows = rows
         self._completion_kind = 'skill' if skill is not None else 'layer'
-        self._fill_names(rows, self.skill_family if skill is not None and not typed else None)
+        self._fill_names(rows, self.skill_family if skill is not None and not typed else None,
+                         typed if skill is None else None, layers)
         self.completer.setMaxVisibleItems(self.MOST_SKILLS if skill is not None else self.MOST_LAYERS)
         self.completer.setCompletionPrefix(typed if skill is None else "")
         if self.completer.completionCount() == 0:
@@ -630,11 +640,25 @@ class AgentInput(QPlainTextEdit):
         if skill is not None:
             self.completer.popup().setCurrentIndex(self._first_choice())
 
-    def _fill_names(self, rows: Sequence[tuple], heading: Optional[Callable[[str], str]] = None) -> None:
-        """The labels of ``rows``, under the headings ``heading`` gives the skills (a row no one can choose)."""
+    def _panels_called_for(self, typed: str) -> list:
+        """The rows of the panels and widgets for ``typed``. The project is read once for an "@": when its list opens,
+        not at each letter typed after it."""
+        cursor = self.textCursor()
+        place = cursor.position() - len(typed)
+        if not typed or self._panel_rows[0] != place:
+            try:
+                self._panel_rows = (place, panel_rows(self.panels(), self.panel_written))
+            except Exception:  # a project closing: the layers are offered all the same
+                self._panel_rows = (-1, [])
+        return called_for(typed, self._panel_rows[1])
+
+    def _fill_names(self, rows: Sequence[tuple], heading: Optional[Callable[[str], str]] = None,
+                    typed: Optional[str] = None, layers: int = 0) -> None:
+        """The labels of ``rows``, under the headings ``heading`` gives the skills (a row no one can choose). The rows
+        after the first ``layers`` of a "@" list are kept for ``typed`` whatever their label says."""
         self._names_model.clear()
         last = ""
-        for label, chosen in rows:
+        for number, (label, chosen) in enumerate(rows):
             family = heading(chosen) if heading is not None and isinstance(chosen, str) else ""
             if family and family != last:
                 title = QStandardItem(family)
@@ -642,10 +666,12 @@ class AgentInput(QPlainTextEdit):
                 font.setBold(True)
                 title.setFont(font)
                 title.setFlags(Qt.ItemFlag.NoItemFlags)
+                title.setData(family, Qt.ItemDataRole.UserRole)
                 self._names_model.appendRow(title)
                 last = family
             item = QStandardItem(label)
             item.setEditable(False)
+            item.setData(label if typed is None or number < layers else typed, Qt.ItemDataRole.UserRole)
             item.setToolTip(plain_tooltip(label))
             self._names_model.appendRow(item)
 
@@ -684,12 +710,19 @@ class AgentInput(QPlainTextEdit):
         return True
 
     def _insert_row(self, index: QModelIndex) -> None:
-        """The "@..." typed becomes the row chosen: a name, or the id of one layer among homonyms."""
+        """The "@..." typed becomes the row chosen: a name, the id of one layer among homonyms, or the title and the id
+        of a panel or of a widget."""
         if not index.isValid():
             return
         # QCompleter emits an index of its filtered completion model, whose row is not the row of
         # _mention_rows: choosing the first "tron..." completion inserted the first layer, "batiment".
         selected = index.data(Qt.ItemDataRole.DisplayRole)
+        if self._completion_kind == 'layer':
+            panel = next((text for _title, label, _id, text in self._panel_rows[1] if label == selected), None)
+            if panel is not None:
+                after = self.text()[self.textCursor().position():]
+                self._insert_name(panel + ('' if after and after[0].isspace() else ' '))
+                return
         for label, inserted in self._mention_rows:
             if label == selected:
                 if self._completion_kind == 'skill':
@@ -1061,6 +1094,8 @@ class AgentPanel(QFrame):
         self.input.alternate_send_pressed.connect(lambda: self._on_send(alternate=True))
         self.input.layer_rows = lambda: self._layer_rows()  # (id, name, qualifier): the controller sets the layers
         self.mention_source: Callable[[], Sequence] = lambda: ()  # the controller sets it: the layers "@" offers
+        self.panel_source: Callable[[], Sequence] = lambda: ()  # the controller sets it: the panels "@" offers after
+        self.input.panels = lambda: self.panel_source()
         self.input.escape_pressed.connect(self._on_escape)
 
         self.send_button = QToolButton(self)
@@ -3552,7 +3587,9 @@ class AgentSettingsDialog(QDialog):
             label.setWordWrap(True)
             notice.addWidget(label)
         from ...adapters.agent.cloud_account import LegalLinks
-        self.legal_links = LegalLinks(self)  # the terms the first sentence names, when the service says where they are
+        # The terms the first sentence names, when the service says where they are; a link asks it before a sign-in did
+        self.legal_links = LegalLinks(self, ask=self._ask_legal)
+        self._legal_asked: dict = {}  # by address: what came of that link (LegalLinks.show_links)
         notice.addWidget(self.legal_links)
         self.consent = QCheckBox(_tr("I agree to send this data to {}").format("FilterMate Cloud"), self)
         consent_note = QLabel(_tr("Choosing another address asks for this agreement again."), self)
@@ -3577,7 +3614,7 @@ class AgentSettingsDialog(QDialog):
         cloud_account.account_read.connect(self._fill_models)
         cloud_account.account_read.connect(self._show_legal)
         cloud_account.account_changed.connect(self._show_legal)
-        cloud_account.login.described.connect(self._show_legal)  # a sign-in that starts reads where they are
+        cloud_account.login.described.connect(self._on_described)  # a sign-in that starts reads where they are
         if cloud_library is not None:
             self.cloud_account.enable_library(*cloud_library)
         self.cloud_link = QPushButton(_tr('Cloud account…'), self)
@@ -4585,7 +4622,34 @@ class AgentSettingsDialog(QDialog):
 
     def _show_legal(self) -> None:
         from ...adapters.agent.settings import legal_links
-        self.legal_links.show_links(legal_links(self.chosen_target()))
+        target = self.chosen_target()
+        self.legal_links.show_links(legal_links(target), self._legal_asked.get(target, ""))
+
+    def _on_described(self) -> None:
+        """A sign-in read the public document: it names pages, or it is known to name none."""
+        from ...adapters.agent.settings import legal_links
+        origin = self.cloud_account.login.origin
+        self._legal_asked[origin] = "" if legal_links(origin) else "none"
+        self._show_legal()
+
+    def _ask_legal(self) -> None:
+        """The click under the agreement: where the legal pages are, asked of the service, and nothing else."""
+        from ...adapters.agent.cloud_usage_reader import read_legal
+        target, login = self.chosen_target(), self.cloud_account.login
+        if login.active and login.flow is None and login.origin == target.rstrip("/"):
+            return  # the sign-in under way is reading that document: ``_on_described`` follows
+        self._legal_asked[target] = "reading"
+        self._show_legal()
+        read_legal(target, lambda read: self._on_legal_read(target, read))
+
+    def _on_legal_read(self, target: str, read: bool) -> None:
+        from ...adapters.agent.settings import legal_links
+        self._legal_asked[target] = ("" if legal_links(target) else "none") if read else "failed"
+        try:
+            self._show_legal()
+            self.cloud_account._show_legal()  # the account page links them too
+        except RuntimeError:  # the settings were closed while the document was on its way
+            pass
 
     def chosen_target(self) -> str:
         return self._target_of(self.base_url.text())

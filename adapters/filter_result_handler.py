@@ -1024,6 +1024,13 @@ class FilterResultHandler:
                     "v3.0.19: ✅ Combobox protection ENDED - signals reconnected, filtering flag reset",
                     "FilterMate", Qgis.MessageLevel.Info
                 )
+            except RuntimeError as e:
+                # The dock went away before this deferred call (QGIS closing, FilterMate turned off): nothing is left
+                # to unblock, and it is no error (seen in a bench on 28/12/2026). Any other RuntimeError is one.
+                if 'has been deleted' in str(e):
+                    logger.debug(f"Combobox protection: the dock is gone: {e}")
+                else:
+                    logger.error(f"v3.0.19: Error reconnecting combobox: {e}")
             except Exception as e:
                 logger.error(f"v3.0.19: Error reconnecting combobox: {e}")
 

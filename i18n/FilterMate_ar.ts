@@ -1836,6 +1836,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>نفدت وحدات هذه الفترة من اشتراكك.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>المحادثة الجديدة تتطلب أقل.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>المحادثة الجديدة أو Claude Haiku يتطلبان أقل.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>أصبحت المحادثة أخف الآن: أعد المحاولة. المحادثة الجديدة تتطلب أقل من ذلك.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>أصبحت المحادثة أخف الآن: أعد المحاولة. المحادثة الجديدة أو Claude Haiku يتطلبان أقل من ذلك.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>يتطلب هذا الطلب وحدات أكثر مما تبقى في تجربتك (المطلوب: {0}، المتبقي: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>يتطلب هذا الطلب وحدات أكثر مما تبقى في هذه الفترة (المطلوب: {0}، المتبقي: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>تعود مع الفترة التالية من اشتراكك.</translation>
@@ -6215,6 +6245,16 @@ Use Auto?</source>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Legal notice</source>
         <translation>إشعار قانوني</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>لا تذكر هذه الخدمة أي صفحة قانونية.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>اقرأ شروط هذه الخدمة</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
@@ -14259,6 +14299,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1782"/>
         <source>Open the user guide</source>
         <translation>فتح دليل المستخدم</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>اطّلع على ما تغيّر في {0}</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>

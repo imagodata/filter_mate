@@ -236,6 +236,9 @@ def get(settings: Sequence[Setting], path: str) -> Dict[str, Any]:
 # The settings of the AGENT itself: an agent never widens what it may reach (platforms allowed, the section shown).
 # The user changes them in the configuration tree; the agent tells them where.
 AGENT_SECTION = "APP.OPTIONS.AGENT"
+# A setting that makes FilterMate delete what it finds in a database when it closes: only the hand of the user turns it
+# on, never a change the agent proposes, even asked first.
+BY_HAND = frozenset({"APP.OPTIONS.POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE"})
 # How the panel looks: what the autonomous level changes without asking. Every other change is asked first.
 DISPLAY_SECTION = "APP.DOCKWIDGET"
 # Applied at once by the panel (ConfigModelManager.apply_settings); the others are read at their next use.
@@ -271,6 +274,9 @@ def refusal(setting: Setting) -> str:
                 f"tree ({setting.where}). Tell them where; do not change it another way.")
     if setting.private:
         return f"{setting.path} holds a name or a path of this machine: only the user sets it ({setting.where})."
+    if setting.path in BY_HAND:
+        return (f"{setting.path} makes FilterMate delete views and tables of a database when it closes: only the user "
+                f"turns it on or off, in the configuration tree ({setting.where}). Tell them where and what it does.")
     return ""
 
 

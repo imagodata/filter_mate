@@ -112,10 +112,12 @@ def _app():
         setattr(app, name, types.MethodType(namespace[name], app))
     app._project_filename_slot = lambda: app.save_project_variables()
     project.projectSaved = _Signal()
-    app._on_project_named, app._on_project_saved = MagicMock(), MagicMock()
+    app._on_project_named, app._on_project_saved, app._note_saved_views = MagicMock(), MagicMock(), MagicMock()
     project.fileNameChanged.connect(app._project_filename_slot)
     project.fileNameChanged.connect(app._on_project_named)
     project.projectSaved.connect(app._on_project_saved)
+    project.projectSaved.connect(app._note_saved_views)
+    app.session_id, app.app_postgresql_temp_schema, app.db_file_path = "ab12cd34", "filter_mate_temp", "/db"
     return app, project
 
 
@@ -125,6 +127,30 @@ def test_the_unloaded_app_no_longer_saves_on_file_name_changes():
     assert project.fileNameChanged.slots == project.projectSaved.slots == []
     app.save_project_variables()  # a late call: nothing saved
     app._database_manager.save_project_variables.assert_not_called()
+
+
+def test_every_save_of_the_project_is_noted_for_the_end_of_the_session():
+    """2026-12-27: what keeps the PostgreSQL views a saved project reads when the session ends. Without the
+    connection made in __init__, nothing fails but the bench on a real PostGIS."""
+    tree = ast.parse((ROOT / "filter_mate_app.py").read_text(encoding="utf-8"))
+    cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FilterMateApp")
+    init = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == "__init__")
+    calls = {ast.unparse(node) for node in ast.walk(init) if isinstance(node, ast.Call)}
+    assert "self.PROJECT.projectSaved.connect(self._note_saved_views)" in calls
+    namespace = _extract("filter_mate_app.py", "FilterMateApp", ["_note_saved_views"], {})
+    service = MagicMock()
+    app = types.SimpleNamespace(PROJECT=object(), _get_layer_lifecycle_service=lambda: service)
+    namespace["_note_saved_views"](app)
+    service.note_project_saved.assert_called_once_with(app.PROJECT)
+
+
+def test_the_cleanup_of_the_session_knows_the_database_of_the_favorites():
+    """2026-12-27: a favorite may read a PostgreSQL view of the session."""
+    app, project = _app()
+    service = MagicMock()
+    app._get_layer_lifecycle_service = lambda: service
+    app.cleanup()
+    assert service.cleanup.call_args.kwargs["db_file_path"] == "/db"
 
 
 def test_cleanup_thaws_the_canvas_a_canceled_filter_froze():

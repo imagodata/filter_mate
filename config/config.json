@@ -594,6 +594,11 @@
           "description": "When all project layers are PostgreSQL, always use PostgreSQL backend even for small datasets (ensures consistent behavior and leverages server-side processing)"
         }
       },
+      "POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE": {
+        "value": false,
+        "choices": [true, false],
+        "description": "PostgreSQL: when QGIS quits or FilterMate is turned off, drop from the server the views and buffer tables this session made, unless a layer of the open project, a project saved during the session or a favorite reads them. It can break a reader FilterMate does not see: a filtered layer saved as a .qlr file or pasted into another QGIS, a favorite exported to a file then deleted, or another QGIS on the same profile applying its favorite. Off: nothing is dropped at closing"
+      },
       "AUTO_OPTIMIZATION": {
         "description": "Intelligent automatic optimization based on layer characteristics (v2.7.0). Recommends and applies optimizations for distant layers, large datasets, and complex geometries.",
         "centroid_threshold_distant": {
