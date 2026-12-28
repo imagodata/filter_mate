@@ -16587,6 +16587,16 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <source>Exception: {0}</source>
         <translation>Undtagelse: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Lag udeladt af FilterMate: {0}. Brug F5 for at prøve igen. Årsag: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}' kunne ikke læses: {1}. FilterMate læser den igen, når dens lag filtreres.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17823,6 +17833,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="919"/>
         <source>Replaced by a later filter of this panel.</source>
         <translation>Erstattet af et senere filter i dette panel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Læses ikke som en markering: filteret springes over. Skriv en sammenligning, f.eks. regexp_match(&quot;name&quot;, '^A').</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>

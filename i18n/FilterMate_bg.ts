@@ -16587,6 +16587,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Exception: {0}</source>
         <translation>Изключение: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Слоеве, останали извън FilterMate: {0}. Използвайте F5, за да опитате отново. Причина: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>„{0}“ не можа да се прочете: {1}. FilterMate го чете отново, когато слоевете му се филтрират.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17823,6 +17833,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="919"/>
         <source>Replaced by a later filter of this panel.</source>
         <translation>Заменен от по-късен филтър на този панел.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Не е прочетено като селекция: филтърът се пропуска. Напишете сравнение, например regexp_match(&quot;name&quot;, '^A').</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>

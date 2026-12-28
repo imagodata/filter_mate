@@ -16587,6 +16587,16 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <source>Exception: {0}</source>
         <translation>Ngoai le: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Các lớp bị bỏ ngoài FilterMate: {0}. Dùng F5 để thử lại. Nguyên nhân: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>Không thể đọc '{0}': {1}. FilterMate đọc lại khi các lớp của nó được lọc.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17823,6 +17833,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="919"/>
         <source>Replaced by a later filter of this panel.</source>
         <translation>Đã bị một bộ lọc sau của bảng này thay thế.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Không được đọc là một lựa chọn: bộ lọc bị bỏ qua. Hãy viết một phép so sánh, chẳng hạn regexp_match(&quot;name&quot;, '^A').</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>

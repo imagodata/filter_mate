@@ -16587,6 +16587,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Exception: {0}</source>
         <translation>ข้อยกเว้น: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>เลเยอร์ที่ไม่ได้รวมอยู่ใน FilterMate: {0} ใช้ F5 เพื่อลองอีกครั้ง สาเหตุ: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>ไม่สามารถอ่าน '{0}': {1} FilterMate จะอ่านอีกครั้งเมื่อมีการกรองเลเยอร์ของไฟล์นี้</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17823,6 +17833,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="919"/>
         <source>Replaced by a later filter of this panel.</source>
         <translation>ถูกแทนที่โดยตัวกรองถัดมาของแผงนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>ไม่ได้อ่านเป็นการเลือก: ข้ามตัวกรองนี้ เขียนการเปรียบเทียบ เช่น regexp_match(&quot;name&quot;, '^A')</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>

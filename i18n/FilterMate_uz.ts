@@ -16587,6 +16587,16 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <source>Exception: {0}</source>
         <translation>Istisno: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>FilterMate'dan tashqarida qolgan qatlamlar: {0}. Qayta urinish uchun F5 tugmasini bosing. Sababi: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}' faylini o'qib bo'lmadi: {1}. Qatlamlari filtrlanganda FilterMate uni qayta o'qiydi.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17823,6 +17833,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/controllers/modules_controller.py" line="919"/>
         <source>Replaced by a later filter of this panel.</source>
         <translation>Ushbu panelning keyingi filtri bilan almashtirildi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Tanlov sifatida o‘qilmadi: filtr o‘tkazib yuboriladi. regexp_match(&quot;name&quot;, '^A') kabi taqqoslash yozing.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
