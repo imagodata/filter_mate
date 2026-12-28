@@ -177,6 +177,10 @@
 <section id="interface">
     <h2><span class="num">3</span>Le panneau en un coup d'œil</h2>
     <p>FilterMate est un panneau ancrable. Par défaut il s'ouvre à droite de la fenêtre QGIS et se déplace, se détache ou se redimensionne comme n'importe quel panneau QGIS.</p>
+    <figure>
+        <img src="img/guide/qgis-window.png" alt="QGIS 4.2 avec un petit projet BD TOPO, le panneau Couches à gauche et le panneau FilterMate ancré à droite" loading="lazy" width="1600" height="800">
+        <figcaption>QGIS 4.2 avec le panneau FilterMate ancré à droite ; la couche courante est celle des routes.</figcaption>
+    </figure>
     <p>Le panneau se compose de ces zones, de haut en bas :</p>
     <div class="fig-aside">
         <figure class="narrow">
@@ -205,12 +209,20 @@
         Un onglet ouvre ses deux panneaux, de part et d'autre d'une poignée que vous pouvez faire glisser. EXPLORING et FILTERING s'ouvrent ensemble, et chacun a une ligne avec son nom, son menu et une flèche qui le replie.
         CONFIGURATION est aussi dans le panneau, et AGENT se masque dans l'onglet <a href="#configuration">Configuration</a>.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/dock-overview.png" alt="Le panneau FilterMate complet : la rangée d'onglets, EXPLORING sur les bâtiments, le bandeau qui dit Nothing chosen, FILTERING et le bouton Filter" loading="lazy" width="620" height="1104">
+        <figcaption>Le panneau complet : la rangée d'onglets, EXPLORING en haut, FILTERING en bas, rien de choisi pour l'instant.</figcaption>
+    </figure>
     <h3 id="panels">Un seul panneau : les sections qui vous servent, disposées à votre façon <small>(5.1.1)</small></h3>
     <p>
         Une installation neuve montre FilterMate en un seul panneau, avec toutes ses sections, listées dans la rangée d'onglets. Deux autres présentations restent, à choisir sous <em>Section headers</em> dans l'onglet Configuration ou dans la configuration guidée :
         deux rangées de pastilles, une au-dessus de chaque moitié du panneau, comme en 5.1 (<code>SECTION_HEADERS = rails</code>), ou les en-têtes les uns au-dessus des autres (<code>SECTION_HEADERS = stacked</code>).
         Avec l'une ou l'autre, FILTERING garde son ancienne forme, une ligne par réglage, activée ou désactivée par les boutons à sa gauche.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/panels-stacked.png" alt="Le panneau FilterMate avec un en-tête par section, AGENT, EXPLORING, FILTERING, EXPORTING et CONFIGURATION, les uns au-dessus des autres" loading="lazy" width="620" height="1074">
+        <figcaption>Les en-têtes les uns au-dessus des autres (<code>SECTION_HEADERS = stacked</code>).</figcaption>
+    </figure>
     <p>
         <strong>Seulement les sections qui vous servent.</strong> Rien n'oblige à garder toutes les sections. <em>Configurer FilterMate</em> (<a href="#agent">section 15</a>) demande quelles sections vous utilisez et sur quelles données vous travaillez ;
         chaque réponse est aussi un réglage de l'onglet <a href="#configuration">Configuration</a> (<code>FILTERING</code>, <code>EXPORTING</code>, <code>AGENT</code>, <code>RASTER</code> et <code>POINT_CLOUD</code>, chacun avec <code>enabled</code>).
@@ -220,15 +232,33 @@
         <small>(5.2)</small> Les boutons du rail d'EXPLORING se choisissent aussi, pour chaque type de couche (vecteur, raster, nuage de points) : dans <em>Configurer FilterMate</em>, dans l'onglet Configuration (<code>EXPLORING_TOOLS</code>),
         ou par un clic droit sur le rail, <em>Tools shown for this type of layer</em>. Son bouton <strong>&#8943;</strong> reste toujours.
     </p>
+    <div class="fig-row">
+        <figure class="narrow">
+            <img src="img/guide/panels-sections-off.png" alt="Le panneau FilterMate avec EXPORTING désactivé : EXPLORING et FILTERING, et pas d'onglet d'export dans la rangée d'onglets" loading="lazy" width="620" height="1074">
+            <figcaption>EXPORTING désactivé : son onglet a disparu, le panneau reste en un seul morceau.</figcaption>
+        </figure>
+        <figure class="narrow">
+            <img src="img/guide/panels-exploring-alone.png" alt="Le panneau FilterMate avec FILTERING et EXPORTING désactivés : EXPLORING seul avec sa liste de couches, Several choisi et rien de choisi dedans pour l'instant" loading="lazy" width="620" height="1074">
+            <figcaption>FILTERING désactivé aussi : EXPLORING choisit lui-même sa couche, et le panneau parcourt ses entités.</figcaption>
+        </figure>
+    </div>
     <p>
         <strong>Des sections en panneaux de QGIS, quand un seul panneau ne vous convient pas.</strong> Un onglet tiré hors du panneau FilterMate emporte ses panneaux, et un clic droit sur un onglet donne leurs menus.
         Hors de FilterMate, ce sont des panneaux de QGIS, que vous déplacez à côté de la carte, mettez en onglet avec le panneau Couches ou faites flotter sur un autre écran. QGIS remet chacun là où vous l'avez laissé.
         Les dispositions qui les placent par leur nom, <em>Classic</em>, <em>Hybrid</em> et <em>Separate panels</em>, sont décrites en <a href="#panel-layouts">section 8</a>.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/panels-chip-menu.png" alt="Le menu du panneau FILTERING : Edit panel layout, Filter directly, Open FILTERING in its own panel, Take every section out of FilterMate" loading="lazy" width="620" height="267">
+        <figcaption>Le menu de FILTERING : l'ouvrir dans son propre panneau, ou sortir toutes les sections.</figcaption>
+    </figure>
     <p>
         <em>Comment fonctionne FilterMate</em>, sur l'accueil d'AGENT, dans son menu <strong>&#8943;</strong> et dans <em>Vecteur &gt; FilterMate</em>, reprend tout cela dans le panneau, avec des liens qui le font.
     </p>
 
+    <figure class="medium">
+        <img src="img/guide/panels-section-buttons.png" alt="Côte à côte, FILTERING avec Filter, Undo, Redo, Unfilter et Compare dessous, et EXPORTING avec Export dessous" loading="lazy" width="1254" height="888">
+        <figcaption>Les boutons sous chaque section : FILTERING montre ses boutons de filtre, EXPORTING son bouton Export (les deux sections sont montrées côte à côte).</figcaption>
+    </figure>
     <div class="callout tip">
         <strong>Astuce</strong> Le panneau suit le thème de QGIS (Default, Night Mapping, Blend of Gray). Vous pouvez forcer un aspect clair ou sombre
         dans l'onglet <a href="#configuration">Configuration</a>, et placer la barre d'actions en haut, à gauche ou à droite du panneau, ou sous chaque section.
@@ -256,6 +286,10 @@
         FilterMate détecte automatiquement un champ de nom pertinent (name, label, id&hellip;) mais vous pouvez saisir n'importe quelle expression QGIS,
         par exemple <code>"code" || ' - ' || "nom"</code>. Les flèches bleues passent à l'entité précédente ou suivante.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/exploring-single.png" alt="One : une route choisie par son nom dans EXPLORING, et le bandeau qui la nomme" loading="lazy" width="602" height="485">
+        <figcaption>Une entité : la route est choisie par son nom ; le bandeau sous la carte nomme ce qui est choisi.</figcaption>
+    </figure>
 
     <h3>Plusieurs entités (<em>Plusieurs</em>)</h3>
     <p>
@@ -268,6 +302,10 @@
         Écrivez une expression QGIS ; chaque entité qu'elle retient entre dans la géométrie de référence. C'est le mode à utiliser pour
         « toutes les entités » : une expression toujours vraie comme <code>1</code> ou <code>TRUE</code> prend toute la couche source.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/exploring-custom.png" alt="Expression : "importance" IN ('3', '4') dans EXPLORING, et le bandeau qui dit 36 features" loading="lazy" width="602" height="524">
+        <figcaption>Une expression, ici les routes d'importance 3 ou 4 : le bandeau compte 36 entités.</figcaption>
+    </figure>
 
     <h3>La colonne de boutons Exploring</h3>
     <p>Les boutons verticaux à gauche des blocs de sélection, de haut en bas. Rasters et nuages de points gardent le même cadre : Zoom et l'aperçu en tête, leurs outils de carte ensuite, puis le lien et More.</p>
@@ -287,6 +325,10 @@
         Chaque couche mémorise ses propres réglages d'exploration dans le projet : changer de couche puis y revenir restaure votre sélection. <small>(5.1.2)</small> Une fois le projet enregistré, ces réglages sont dans son fichier .qgz et voyagent avec lui (<a href="#project-settings">détails</a>).
     </p>
     <p><small>(5.2)</small> Un clic droit sur la colonne choisit les boutons qu'elle montre : <em>More</em> reste toujours, la colonne n'est donc jamais vide. Le choix se garde pour chaque type de couche, et <em>Configurer FilterMate</em> le demande aussi.</p>
+    <figure class="narrow">
+        <img src="img/guide/exploring-tools-menu.png" alt="Le menu de la colonne d'EXPLORING, Tools shown for this type of layer : une ligne par outil, ceux qui sont montrés sont surlignés" loading="lazy" width="602" height="800">
+        <figcaption>Clic droit sur la colonne pour choisir ses boutons. Une couche vecteur, un raster et un nuage de points gardent chacun leur choix.</figcaption>
+    </figure>
 </section>
 
 <!-- 5 ------------------------------------------------------------------ -->
@@ -314,9 +356,13 @@
         <tr><td><strong>Plus d'options</strong><br>troisième carte, repliée</td><td>Les centroïdes à la place des contours, pour les cibles ou pour ce qui est choisi ; les extrémités du tampon (<em>Round</em>, <em>Flat</em>, <em>Square</em>) et ses segments par quart de cercle (8 par défaut ; moins est plus rapide sur des géométries très complexes) ; la distance par une expression QGIS, par exemple <code>"width" * 2</code>.</td></tr>
     </table>
     </div>
+    <figure class="narrow">
+        <img src="img/guide/filtering-rows.png" alt="FILTERING : la carte Layers to filter avec haie et batiment, la carte With the filter already set sur Refine, et More options repliée" loading="lazy" width="610" height="438">
+        <figcaption>Les trois cartes de FILTERING, ici avec deux couches à filtrer et <em>Refine</em>.</figcaption>
+    </figure>
     <p>Avec les en-têtes en deux rangées ou empilés (<a href="#panels">section 3</a>), FILTERING garde une ligne pour chacun de ces réglages, avec à sa gauche un bouton qui l'active, et deux listes déroulantes pour <code>AND</code>, <code>OR</code> et <code>AND NOT</code>, sur la source et sur les cibles.</p>
 
-    <h3>Les huit prédicats</h3>
+    <h3>Les neuf prédicats</h3>
     <div class="table-wrap">
     <table>
         <tr><th>Prédicat</th><th>Conserve une entité cible quand&hellip;</th><th>Usage typique</th></tr>
@@ -328,8 +374,13 @@
         <tr><td><strong>Cross</strong></td><td>elle croise la source (une ligne à travers un polygone, deux lignes qui se croisent).</td><td>Routes qui franchissent une rivière.</td></tr>
         <tr><td><strong>Equal</strong></td><td>sa géométrie est identique à la source.</td><td>Repérer des doublons entre couches.</td></tr>
         <tr><td><strong>Disjoint</strong></td><td>elle n'a aucun point commun avec la source.</td><td>Tout ce qui est <em>hors</em> d'une zone. Avec un tampon, pour des anneaux d'exclusion.</td></tr>
+        <tr><td><strong>BBOX</strong></td><td>son rectangle englobant rencontre celui d'un élément source, après son tampon.</td><td>Un premier tri rapide et grossier sur une très grande couche : les formes elles-mêmes ne sont pas comparées.</td></tr>
     </table>
     </div>
+    <figure class="narrow">
+        <img src="img/guide/filtering-predicates.png" alt="La liste des relations spatiales déroulée, avec Intersect, Contain et Are within cochés" loading="lazy" width="610" height="464">
+        <figcaption>La liste des relations, trois cochées : une cible est gardée dès qu'elle en remplit une.</figcaption>
+    </figure>
 
     <h3>Tampons</h3>
     <ul>
@@ -357,21 +408,45 @@
     <ol class="steps">
         <li>
             <strong>Choisir la couche source.</strong> Chargez vos couches et ouvrez FilterMate. Dans le panneau Couches, cliquez sur la couche de <strong>routes</strong> : elle devient la couche source (FilterMate suit la couche active par défaut) et la zone Exploring bascule dessus.
+            <figure>
+                <img src="img/guide/tuto-01.png" alt="Étape 1 : la couche de routes est active dans le panneau Couches et est la couche courante de FilterMate" loading="lazy" width="1600" height="945">
+                <figcaption>Étape 1. La couche de routes est la couche courante, nommée en haut d'EXPLORING.</figcaption>
+            </figure>
         </li>
         <li>
             <strong>Choisir la route de référence.</strong> Dans la zone Exploring, gardez <strong>Une</strong> et choisissez une route dans la liste. Le canevas la sélectionne (en jaune). Si la liste affiche des identifiants plutôt que des noms, changez le champ d'affichage dans la ligne en dessous.
+            <figure>
+                <img src="img/guide/tuto-02.png" alt="Étape 2 : R DE LA SOLEDRA est choisie dans EXPLORING et sélectionnée sur la carte" loading="lazy" width="1600" height="945">
+                <figcaption>Étape 2. La route est choisie et sélectionnée sur la carte ; bâtiments et haies sont encore tous visibles.</figcaption>
+            </figure>
         </li>
         <li>
             <strong>Choisir les couches cibles.</strong> Dans FILTERING, ouvrez le champ de la carte <strong>Couches à filtrer</strong> et cochez <em>batiment</em> et <em>haie</em> dans la liste.
+            <figure>
+                <img src="img/guide/tuto-03.png" alt="Étape 3 : la carte Layers to filter liste haie et batiment" loading="lazy" width="1600" height="945">
+                <figcaption>Étape 3. Les deux couches à filtrer sont cochées.</figcaption>
+            </figure>
         </li>
         <li>
             <strong>Choisir la relation.</strong> Dans le bandeau au-dessus de la poignée, vérifiez qu'<em>Intersect</em> est choisi.
+            <figure>
+                <img src="img/guide/tuto-04.png" alt="Étape 4 : Intersect choisi dans le bandeau, avec une distance de 0 m et 0 matching" loading="lazy" width="1600" height="945">
+                <figcaption>Étape 4. Intersect est choisi. Sans distance pour l'instant, le bandeau compte 0 matching.</figcaption>
+            </figure>
         </li>
         <li>
             <strong>Ajouter un tampon.</strong> Dans le bandeau, saisissez <code>50</code> comme distance. Les extrémités et les segments du tampon (Round, 8 segments, sous <em>Plus d'options</em>) peuvent rester tels quels.
+            <figure>
+                <img src="img/guide/tuto-05.png" alt="Étape 5 : une distance de 50 m dans le bandeau, qui dit maintenant 27 matching" loading="lazy" width="1600" height="945">
+                <figcaption>Étape 5. Avec 50 m, le bandeau compte 27 matching. Rien n'est encore filtré sur la carte.</figcaption>
+            </figure>
         </li>
         <li>
             <strong>Lancer le filtre.</strong> Appuyez sur le bouton <strong>Filter</strong> (à gauche de la barre d'actions). Le canevas est gelé le temps de la tâche et redessiné une seule fois à la fin.
+            <figure>
+                <img src="img/guide/tuto-06.png" alt="Étape 6 : la carte après le filtre, avec les seuls bâtiments et haies à moins de 50 m de la route" loading="lazy" width="1600" height="945">
+                <figcaption>Étape 6. Seuls les bâtiments et les haies à moins de 50 m de la route restent, et Undo est maintenant actif.</figcaption>
+            </figure>
         </li>
     </ol>
     <p>Ce que FilterMate a généré pour la couche de bâtiments GeoPackage, tel qu'on le lit dans <em>Propriétés de la couche &rarr; Source &rarr; Filtre d'entités du fournisseur</em> :</p>
@@ -394,6 +469,10 @@ AND ST_Intersects("geom",
 <!-- 7 ------------------------------------------------------------------ -->
 <section id="actions">
     <h2><span class="num">7</span>Barre d'actions, annulation et historique</h2>
+    <figure class="narrow">
+        <img src="img/guide/action-bar.png" alt="La barre d'actions : le bouton Filter, puis Undo, Redo, Compare et Unfilter" loading="lazy" width="614" height="77">
+        <figcaption>De gauche à droite : Filter, Undo, Redo, Compare, Unfilter.</figcaption>
+    </figure>
     <div class="table-wrap">
     <table>
         <tr><th>Bouton</th><th>Action</th></tr>
@@ -432,6 +511,10 @@ AND ST_Intersects("geom",
     </ol>
     <p>Dans un panneau, <strong>Ajouter un widget</strong> en met un autre. Les panneaux ne lisent pas une couche d'un service web : faites-en d'abord une copie locale.</p>
 
+    <figure class="tiny">
+        <img src="img/guide/panels-add-menu.png" alt="Le menu du bouton + : Explore batiment, Filter batiment by, Figures of batiment, Panels proposed for the project, Empty panel, Ask the agent" loading="lazy" width="377" height="201">
+        <figcaption>Le menu <strong>+</strong>, ici avec les bâtiments comme couche active.</figcaption>
+    </figure>
     <h3 id="panel-widgets">Les widgets</h3>
     <div class="table-wrap">
     <table>
@@ -460,6 +543,14 @@ AND ST_Intersects("geom",
         EXPLORING ne filtre pas de lui-même sur un raster ou un nuage de points, et rien ne filtre tout seul pendant qu'une disposition est modifiée.
     </p>
 
+    <figure>
+        <img src="img/guide/panels-choice-window.png" alt="QGIS avec deux panneaux ouverts : Résidentiel est choisi, le bandeau dit 132 of 373 batiment chosen et les entités sont sélectionnées sur la carte" loading="lazy" width="2250" height="1350">
+        <figcaption>Un choix sélectionne : 132 bâtiments sur 373 sont choisis et sélectionnés sur la carte, tous encore affichés.</figcaption>
+    </figure>
+    <figure>
+        <img src="img/guide/panels-filtered-window.png" alt="Le même après Filter : la carte ne montre que les bâtiments résidentiels, et le bandeau dit 132 of 373 batiment kept" loading="lazy" width="2250" height="1350">
+        <figcaption>Filter filtre : la carte garde les 132 bâtiments choisis.</figcaption>
+    </figure>
     <h3 id="panel-duos">Les duos</h3>
     <p>
         Deux panneaux peuvent s'ouvrir ensemble, un de chaque côté de la séparation : celui du haut pour choisir, celui du bas pour filtrer ou montrer. Faites un clic droit sur l'onglet d'un panneau :
@@ -467,6 +558,16 @@ AND ST_Intersects("geom",
         Filter, Undo, Redo et Unfilter agissent sur les deux panneaux d'un duo ensemble, en une seule étape.
     </p>
 
+    <div class="fig-row">
+        <figure class="narrow">
+            <img src="img/guide/panels-duo.png" alt="Un duo : en haut le panneau Figures avec un compte de 373 et un graphique des usages, en bas l'usage et la hauteur" loading="lazy" width="620" height="1104">
+            <figcaption>Un duo : les chiffres en haut, ce qui filtre en bas.</figcaption>
+        </figure>
+        <figure class="narrow">
+            <img src="img/guide/panels-menu.png" alt="Le menu d'un panneau : Role, Placement, Icon, Edit panel layout, ouverture dans son propre panneau ou dans la fenêtre des panneaux, Rename, Delete, Duo with, Filter directly" loading="lazy" width="413" height="441">
+            <figcaption>Le menu d'un panneau, par un clic droit sur son onglet.</figcaption>
+        </figure>
+    </div>
     <h3 id="panel-window">La fenêtre des panneaux</h3>
     <p>
         Le bouton après <strong>+</strong> dans la rangée d'onglets ouvre les panneaux dans une fenêtre à part, dès que le projet en a. Elle a deux onglets.
@@ -476,6 +577,14 @@ AND ST_Intersects("geom",
         <li><strong>Relations.</strong> Dessine les couches que lisent les panneaux et quel widget choisit, et quelles couches suivent. Faites glisser un widget vers un autre panneau, ou un champ sur un panneau pour en faire un widget.</li>
     </ul>
 
+    <figure>
+        <img src="img/guide/panels-window.png" alt="La fenêtre des panneaux, Dashboard : le compte, les graphiques des usages et des hauteurs, et une carte des bâtiments filtrés" loading="lazy" width="1770" height="1140">
+        <figcaption><em>Dashboard</em>, avec <em>Grid</em> et <em>Map</em> : les widgets et la carte filtrée.</figcaption>
+    </figure>
+    <figure>
+        <img src="img/guide/panels-relations.png" alt="La fenêtre des panneaux, Relations : les widgets de deux panneaux reliés aux champs usage_1 et hauteur de batiment" loading="lazy" width="1770" height="1140">
+        <figcaption><em>Relations</em> : quel widget choisit sur quel champ, et ce qui suit.</figcaption>
+    </figure>
     <h3 id="panel-layouts">Dispositions et édition par glisser</h3>
     <p>
         <em>Disposition &#9656;</em>, dans la liste de la rangée d'onglets, propose <strong>Classique</strong> (le défaut : toutes les sections dans le dock, une rangée d'onglets, une barre de boutons), <strong>Hybride</strong> (chaque section avec ses boutons dans sa marge)
@@ -486,6 +595,10 @@ AND ST_Intersects("geom",
         <em>Abandonner</em> demande avant de perdre des changements. Tab parcourt un panneau dans l'ordre affiché, les graphiques prennent les flèches, et <strong>Ctrl+PgUp / Ctrl+PgDown</strong> changent d'onglet.
     </p>
 
+    <figure class="narrow">
+        <img src="img/guide/panels-layout-edit.png" alt="L'édition de la disposition d'un duo : Discard et Done en haut, chaque widget sur une ligne avec ses poignées, moitié haute et moitié basse" loading="lazy" width="620" height="895">
+        <figcaption>Le mode édition : chaque widget sur sa ligne, à déplacer, à régler ou à supprimer.</figcaption>
+    </figure>
     <h3 id="panel-agent">Avec l'agent</h3>
     <p>Avec un <a href="#cloud-account">compte FilterMate Cloud</a>, AGENT travaille aussi sur les panneaux :</p>
     <ul>
@@ -576,6 +689,10 @@ AND ST_Intersects("geom",
         L'onglet Exporting écrit sur disque les <strong>entités actuellement visibles</strong> des couches choisies, filtres compris.
         Elle est faite de cartes : les couches à exporter, le format et la destination. Avec les en-têtes en deux rangées ou empilés, c'est une ligne par réglage, activée par son bouton de colonne.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/export-tab.png" alt="EXPORTING : les cartes Layers to export, Format et Destination" loading="lazy" width="610" height="762">
+        <figcaption>EXPORTING : les couches, le format (format de sortie, projection, styles) et la destination (dossier, mode batch, ZIP).</figcaption>
+    </figure>
     <div class="table-wrap">
     <table>
         <tr><th>Ligne</th><th>Signification</th></tr>
@@ -612,6 +729,10 @@ AND ST_Intersects("geom",
     <p>
         <strong>Barre de recherche.</strong> L'onglet a une barre de recherche. Saisissez une partie du nom d'un réglage : FilterMate ouvre sa branche et le sélectionne. Ctrl+F amène à la barre quand l'onglet est ouvert, Échap l'efface.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/configuration-tab.png" alt="CONFIGURATION, la carte Common settings : Language, Theme, Layout et les sections affichées" loading="lazy" width="600" height="396">
+        <figcaption>Les réglages courants en haut de CONFIGURATION : langue, thème, disposition et sections.</figcaption>
+    </figure>
     <div class="table-wrap">
     <table>
         <tr><th>Réglage</th><th>Valeurs</th><th>Notes</th></tr>
@@ -758,6 +879,16 @@ processing.run("filtermate:batch_filter", {
         avec ses prédicats géométriques et son tampon. Quand la couche courante est un raster ou un nuage de points, les groupes vecteur d'EXPLORING laissent la place
         au panneau de ce type ; la sélection devient une <em>géométrie source</em> (pixels retenus vectorisés, ou empreinte des points retenus).
     </p>
+    <div class="fig-row">
+        <figure class="narrow">
+            <img src="img/guide/fm5_raster_exploring.png" alt="Un raster dans EXPLORING : valeur des pixels, plage avec histogramme ; FILTERING dessous avec ses couches à filtrer" loading="lazy" width="660" height="1179">
+            <figcaption>Raster : une plage de valeurs sur l'histogramme, des couches vecteur à filtrer.</figcaption>
+        </figure>
+        <figure class="narrow">
+            <img src="img/guide/fm5_pointcloud_exploring.png" alt="Un nuage de points dans EXPLORING : les classes du nuage, avec les onglets Attributes et Expression à côté" loading="lazy" width="660" height="1179">
+            <figcaption>Nuage de points : ses classes, ici avec Building choisi dans le bandeau.</figcaption>
+        </figure>
+    </div>
     <h3>Raster</h3>
     <ul>
         <li><strong>Bandes</strong> : une ligne par bande avec son rôle de couleur (R, V, B, PIR, lu dans le rendu ou deviné), la bande active et les bandes que la pipette compare ; raccourcis RVB, IRC et RVB + PIR.</li>
@@ -874,7 +1005,7 @@ processing.run("filtermate:batch_filter", {
     <p>
         La source (la couche courante) et les cibles peuvent être de n'importe quel type. FILTERING garde sa forme : couches à filtrer, le sort du filtre déjà posé
         (<em>Remplacer</em>, <em>Affiner</em>, <em>Ajouter</em>, <em>Exclure</em>), relation, tampon et centroïdes. Un réglage est nouveau : la
-        <strong>couverture minimale</strong> (%) des polygones par la géométrie source. <strong>Disjoint</strong>, déjà l'un des huit prédicats, garde ce qui se trouve
+        <strong>couverture minimale</strong> (%) des polygones par la géométrie source. <strong>Disjoint</strong>, déjà l'un des neuf prédicats, garde ce qui se trouve
         à l'extérieur de la géométrie source, quel que soit le type de cible. Chaque case renvoie à un cas d'usage détaillé avec les réglages à reproduire.
     </p>
     <div class="table-wrap">
@@ -900,6 +1031,16 @@ processing.run("filtermate:batch_filter", {
         Une dixième source se passe de couche : une géométrie fixe (WKT ou emprise) donnée à l'API Python, ou à l'algorithme <code>cross_filter_from_geometry</code>.
         Une cible identique à la source est refusée, comme les couches sans géométrie.
     </p>
+    <div class="fig-row">
+        <figure class="narrow">
+            <img src="img/guide/fm5_filtering_targets.png" alt="FILTERING depuis un bâtiment : le nuage de points lhd et le raster mnt figurent parmi les couches à filtrer" loading="lazy" width="660" height="1179">
+            <figcaption>FILTERING depuis une couche vecteur : un nuage de points et un raster sont les couches à filtrer.</figcaption>
+        </figure>
+        <figure class="narrow">
+            <img src="img/guide/fm5_export_tab.png" alt="EXPORTING avec un nuage de points, une couche vecteur et un raster cochés : To export: lhd, 918 batiment, mnt" loading="lazy" width="660" height="1179">
+            <figcaption>EXPORTING : un raster, un nuage de points et une couche vecteur dans le même export.</figcaption>
+        </figure>
+    </div>
     <h3>Résultats sur la carte</h3>
     <div class="fig-row">
         <figure>

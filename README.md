@@ -18,7 +18,7 @@ exports from a typed or dictated request, with a FilterMate Cloud account.
 <p align="center">
   <img src="https://www.filtermate.cloud/img/guide/fm5_filtering_targets.png?v=1" alt="FilterMate panel with a vector layer: a building chosen, then the layers to filter, a LiDAR point cloud and a DTM among them" width="260">
   &nbsp;
-  <img src="https://www.filtermate.cloud/img/guide/fm5_raster_exploring.png?v=4" alt="FilterMate panel with a raster layer: band, value range and histogram, then the layers to filter" width="260">
+  <img src="https://www.filtermate.cloud/img/guide/fm5_raster_exploring.png?v=4" alt="FilterMate panel with a raster layer: value range and histogram, then the layers to filter" width="260">
   &nbsp;
   <img src="https://www.filtermate.cloud/img/guide/fm5_pointcloud_exploring.png?v=4" alt="FilterMate panel with a LiDAR point cloud: classes and attribute ranges" width="260">
 </p>
