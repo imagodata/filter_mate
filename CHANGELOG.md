@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **A widget moved in a layout session moves in its panel too**: Move up, Move down or a drag changed only what was
+  shown. Two spatial filters swapped gave another result at the next Filter while the panel said nothing, and the
+  agent or an export read the order of before. Once the session is done, the project keeps the order shown; the panel
+  says it has changes to apply, and one that filters by itself filters again. Discard changes nothing. The Undo of an
+  agent's request still works after you reordered the widgets, and keeps your order, unless the panel filtered again.
 - **The agent knows which fields of a large layer were not read**: the values of the first 40 fields of a layer are
   read to tell what each is worth; past them nothing was, and nothing said it. The description of a layer now counts
   them and says from which field, and past 500 fields it counts and names those it does not list. No more values are

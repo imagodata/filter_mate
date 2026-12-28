@@ -812,7 +812,8 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
     (`ModuleTools._rank`): the pass of a panel runs in the order shown (`ModulesController._displayed_order`), while
     what the panel is said to apply follows the order of its rows (`apply_plan.settings`). Moved in both, spatial
     filters that change order leave the panel with something else to apply, a panel that applies by itself is asked
-    its pass, and the answer says it (`row_look.STEPS_MOVED`). A session still moves on screen only. The rank is
+    its pass, and the answer says it (`row_look.STEPS_MOVED`). A widget moved in a layout
+    session is moved in the project too once the session is done (`LayoutEditor._order_panels`, below). The rank is
     counted among the widgets the agent reads, in the order they are shown (`modules_tools.as_read`,
     `panel_layout.beside`): a row of FILTERING placed in the panel, or a widget of the panel shown elsewhere, shifts
     nothing. A widget shown in another section, or a dock that is busy, moves in neither, and the note says so. On the
@@ -821,6 +822,13 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
     holds the one of a newer FilterMate, shows the move until it is closed: the note says it is not kept
     (`LayoutEditor.unsaved`, `row_look.NOT_KEPT`), for a tab moved too.
     Only the line of the panel is stored (`panel_layout.with_line`), and none where nobody arranged it.
+    A layout session moves widgets on screen while it is open; once it keeps its changes (Done, or ended because
+    another panel went), the rows of each panel where a widget was moved by hand follow the order shown in the
+    project, counted as above (`panel_layout.in_turn`, as `as_read`). Spatial filters that changed order leave the
+    panel with something else to apply, and one that filters by itself is asked its pass. Discard, and a session that
+    moves nothing, write nothing. The Undo of a turn still takes back what the turn did to a panel whose widgets the
+    user only reordered since, and keeps their order (`turn_panels.taken_back`); a panel that filtered again since is
+    left, as after any Filter.
     The turn keeps the lines of the panels around its calls (effect `rows`, `turn_effects.py`), a panel removed
     included: undone, the widgets go back in line; moved by the user since, under a layout session, or in a panel
     left as the user has it, they stay, and it is said (`LayoutEditor.rows_back`). Without a dock (the bench), the
