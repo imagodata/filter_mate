@@ -42,6 +42,7 @@ from ..filter.source_filter_builder import (
     get_source_wkt_and_srid,
     get_source_feature_count,
 )
+from ..filter.expression_builder import _own_reading
 
 
 def _compute_layer_schema_signature(layer) -> Optional[str]:
@@ -374,7 +375,7 @@ class BackendExpressionBuilder:
                 logger.warning("   ⚠️ Could not determine primary key field for source layer")
                 return None
 
-            visible_fids = get_visible_feature_ids(self.source_layer, pk_field)
+            visible_fids = get_visible_feature_ids(_own_reading(self.source_layer), pk_field)
             if not visible_fids:
                 logger.warning("   ⚠️ No visible features found in source layer!")
                 return None
@@ -441,7 +442,7 @@ class BackendExpressionBuilder:
 
             # Get feature IDs from source layer (respects active subsetString)
             all_fids = []
-            for feature in self.source_layer.getFeatures():
+            for feature in _own_reading(self.source_layer).getFeatures():
                 try:
                     fid = feature[pk_field]
                     if fid is not None:

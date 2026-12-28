@@ -124,12 +124,12 @@ def test_a_task_reads_its_layers_when_it_is_created_and_gives_them_back_when_it_
 
 
 def test_a_filter_reads_its_own_facts_first_and_what_its_distance_is_drawn_around_when_it_is_created():
-    """2026-12-28: the facts of a later task (a layer registered meanwhile) were read first, without the copies of the
+    """2026-12-28: the facts of a later task (a layer registered meanwhile) were read first, without the features of the
     memory layers; and the extent of a table is a query, on the layer of the project."""
     methods = _methods("core/tasks/filter_task.py", "FilterEngineTask")
     made = [call for call in ast.walk(methods["__init__"]) if isinstance(call, ast.Call)
             and getattr(call.func, "id", "") == "capture_layer_facts"]
-    assert [word.arg for call in made for word in call.keywords] == ["unfiltered"]
+    assert [word.arg for call in made for word in call.keywords] == ["read"]
     work = [block for block in ast.walk(methods["run"]) if isinstance(block, ast.With)
             and "execute_task_run" in set().union(*map(_calls, block.body))]
     assert len(work) == 1 and "read_first" in set().union(*(_calls(item.context_expr) for item in work[0].items))

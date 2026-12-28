@@ -628,6 +628,15 @@ def test_a_copy_is_made_once_while_another_layer_is_read(tables, tasks, copied):
     assert len(copied.ask().ids) == 40 and len(copied.made) == 2
 
 
+def test_a_copy_that_looks_into_a_memory_layer_is_read_where_it_lives(tables, tasks, copied, monkeypatch):
+    """2026-12-28: the source of the copy too goes through main_thread_reads.worker_source."""
+    given = []
+    monkeypatch.setattr(facets, "worker_source", lambda source, layer: given.append((source, layer)) or source)
+    assert copied.ask() is None and len(tasks) == 1
+    tasks[0].run()
+    assert len(copied.ask().ids) == 40 and [layer.key for _source, layer in given] == ["copy"]
+
+
 def test_a_long_file_is_opened_by_the_task_that_reads_it(tables, tasks, copied, monkeypatch):
     monkeypatch.setattr(facets, "long_file", lambda _layer: ("/tmp/file.geojson", "", 0, 1, 1))
     assert copied.ask() is None and copied.ask() is None

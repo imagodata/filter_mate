@@ -37,6 +37,10 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import pyqtSignal, QObject
 
+try:
+    from ...filtermate_core.domain.layer_facts import canceled_with
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import canceled_with
 from ...infrastructure.logging import get_logger
 
 logger = get_logger(__name__)
@@ -199,6 +203,9 @@ class ExpressionEvaluationTask(QgsTask):
                 provider = self.layer.dataProvider()
                 if provider:
                     self._feature_source = provider.featureSource()
+                    if self.layer.providerType() in ('virtual', 'memory'):  # its query or its subset may look into another
+                        from ...adapters.qgis.main_thread_reads import worker_source
+                        self._feature_source = worker_source(self._feature_source, self.layer)
                     self._total_count = provider.featureCount()
                     self._fields = self.layer.fields()
                     self._prepare_context(provider)
@@ -281,7 +288,8 @@ class ExpressionEvaluationTask(QgsTask):
                 return False
 
             # Iterate features and collect results
-            success = self._iterate_features(request)
+            with canceled_with(self.isCanceled):
+                success = self._iterate_features(request)
 
             if success:
                 elapsed = time.time() - self._start_time

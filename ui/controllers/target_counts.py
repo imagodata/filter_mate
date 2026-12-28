@@ -27,6 +27,7 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.filter.expression_combiner import closable
 from ...adapters.qgis import target_matches as reads
+from ...adapters.qgis.main_thread_reads import worker_source
 from ...adapters.qgis.whole_layer import among
 from ..layout.native_filtering import TARGETS, TARGETS_KEY, number
 from .whole_choices import choice_layer
@@ -366,7 +367,7 @@ class TargetCounts(QObject):
         for target in targets:
             provider = provider_key_of(target)
             snapshots.append(reads.Target(
-                target.id(), QgsVectorLayerFeatureSource(target), self._unfiltered(target),
+                target.id(), worker_source(QgsVectorLayerFeatureSource(target), target), self._unfiltered(target),
                 None, target.id() in centroids, reads_rectangles_by_box(provider), provider == "postgres"))
         # What ``metric_crs_for`` asks of the layer, that is not for a worker
         extent, kind = None if is_metric_crs(crs) or not relation.distance else layer.extent(), layer.geometryType()
@@ -405,7 +406,7 @@ class TargetCounts(QObject):
         if known is None or known[0] != layer.source():
             copy = unfiltered_copy(layer)
             known = self._bare[layer.id()] = (
-                layer.source(), QgsVectorLayerFeatureSource(copy) if copy is not None else None)
+                layer.source(), worker_source(QgsVectorLayerFeatureSource(copy), copy) if copy is not None else None)
         return known[1]
 
     def _targets(self) -> List[Any]:

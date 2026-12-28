@@ -28,6 +28,7 @@ from ...core.modules.facets import Criterion, Facets, Follow, Link, ancestors, c
 from ...core.modules.selection_summary import selected_counts
 from ...core.agent.widgets import category_bars, histogram_bars, label_bars, read_range
 from ..agent import agent_widgets
+from ..qgis.main_thread_reads import worker_source
 from ..qgis.whole_layer import keeps_ids
 from .long_reads import LongReads, Unread, Waits, apart, geopackage, is_long, long_file, read_in, to_read
 
@@ -330,7 +331,7 @@ def _in_task(planned, layer, copy=None, base: Optional[str] = None
     """What a task runs to read ``layer`` as it was ``planned`` (``LongReads``): the values, the features they are of, and
     those it shows when they are read elsewhere: on a ``copy`` of it, or on one the task opens, filtered by ``base``."""
     request, gather = planned
-    source = None if copy is None else QgsVectorLayerFeatureSource(copy)
+    source = None if copy is None else worker_source(QgsVectorLayerFeatureSource(copy), copy)
     shown_in, file = geopackage(layer), None if base is None else apart(layer)
     read_from = shown_in if copy is None else geopackage(copy)
 

@@ -199,6 +199,9 @@ class _Expression:
         importance = context.feature["importance"]
         return {"1": 300, "2": 250, None: None}.get(importance, 100)
 
+    def hasEvalError(self):
+        return False
+
 
 class _Context:
     feature = None
@@ -238,6 +241,9 @@ def qgis(monkeypatch):
     core.QgsFeatureRequest = MagicMock(return_value=request)
     monkeypatch.setitem(sys.modules, "qgis", types.SimpleNamespace(core=core))
     monkeypatch.setitem(sys.modules, "qgis.core", core)
+    # The distances are evaluated by the real module
+    monkeypatch.setitem(sys.modules, f"{ROOT}.adapters.qgis.main_thread_reads", _load(
+        f"{ROOT}.adapters.qgis.main_thread_reads", PLUGIN_ROOT / "adapters" / "qgis" / "main_thread_reads.py", {}))
     return core
 
 

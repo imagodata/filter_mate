@@ -10,7 +10,7 @@ from ...core.modules.shared_choice import lists
 from ...core.modules.spatial import chooses
 from ...core.modules.widget_types import CHART
 from ..agent import agent_widgets
-from . import runner
+from . import pick_expression, runner
 from .chart_selection import quote_field, quote_value
 from .result_zoom import choice_expression
 
@@ -56,6 +56,9 @@ def waiting(module, layer, pointed=False):
         elif kind.role in kinds.FILTERS and kind.condition is not None:
             written = kind.condition(row, agent_widgets.quote_field, agent_widgets.value_quoter(layer))
             if not written or set(runner._parts([written])) <= held:
+                continue
+            # A joined or virtual field: the layer holds the list of the features, not these words (pick_expression)
+            if done and standing and pick_expression.beyond_source(layer, written):
                 continue
             expression = kind.condition(row, quote_field, quote_value)
         else:

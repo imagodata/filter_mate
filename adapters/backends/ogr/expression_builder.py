@@ -321,10 +321,10 @@ except ImportError:
 
 try:
     from ....filtermate_core.domain.filter_options import BBOX, PREDICATES, box_expression, reads_rectangles_by_box
-    from ....filtermate_core.domain.layer_facts import id_of, provider_key_of
+    from ....filtermate_core.domain.layer_facts import id_of, in_a_worker, provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_options import BBOX, PREDICATES, box_expression, reads_rectangles_by_box
-    from filtermate_core.domain.layer_facts import id_of, provider_key_of
+    from filtermate_core.domain.layer_facts import id_of, in_a_worker, provider_key_of
 
 # BBOX as apply_filter() names the predicates (lower case, no "st_"): the box of the target meets
 # the box of ONE source element, after its buffer.
@@ -662,7 +662,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
 
             target = self._unfiltered_target(layer, old_subset, combine_operator)
             through_old = target is layer
-            if through_old and provider_key_of(layer) == 'memory':
+            if through_old and in_a_worker():
                 from ..source_refusal import own_reading
                 target = own_reading(layer)
             self._key_beside_geometry = self._get_primary_key(layer) if self._renumbers_ids(layer) else None
@@ -1736,6 +1736,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
         from qgis.core import (
             QgsExpression, QgsExpressionContext, QgsExpressionContextUtils, QgsFeature, QgsFeatureRequest,
         )
+        from ...qgis.main_thread_reads import evaluated, needs_main_thread
 
         params = self.task_params if isinstance(self.task_params, dict) else {}
         segments = int(params.get('buffer_segments', 8) or 8)
@@ -1760,16 +1761,14 @@ class OGRExpressionBuilder(GeometricFilterPort):
             return None
         context = QgsExpressionContext()
         context.appendScopes(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
-        expression.prepare(context)
 
         buffered = []
         distances = set()
         skipped = 0
-        for feature in layer.getFeatures(QgsFeatureRequest()):
-            if not feature.hasGeometry() or feature.geometry().isEmpty():
-                continue
-            context.setFeature(feature)
-            value = expression.evaluate(context)
+        shapes = (feature for feature in layer.getFeatures(QgsFeatureRequest())
+                  if feature.hasGeometry() and not feature.geometry().isEmpty())
+        for feature, value, _error in evaluated(expression, context, shapes,
+                                                needs_main_thread(buffer_expression, layer.id())):
             try:
                 distance = float(value) if value is not None else None
             except (TypeError, ValueError):

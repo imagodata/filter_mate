@@ -79,6 +79,9 @@ class _Layer:
         self._fields = _Fields(fields)
         self.reads = []
 
+    def id(self):
+        return self._name + "_id"
+
     def name(self):
         return self._name
 
@@ -109,8 +112,8 @@ class _Layer:
 
 class _Expression:
     def __init__(self, text):
-        self.text = text
-        self.columns, self.functions, self.variables, self.value = EXPRESSIONS[text]
+        self.text = getattr(text, "text", text)  # QGIS copies one too
+        self.columns, self.functions, self.variables, self.value = EXPRESSIONS[self.text]
 
     def hasParserError(self):
         return False
@@ -182,6 +185,10 @@ def translation(monkeypatch):
         layer.name(), len(layer._rows))
     monkeypatch.setitem(sys.modules, _PACKAGE, package)
     monkeypatch.setitem(sys.modules, _PACKAGE + ".source_capability_probe", probe)
+    spec = importlib.util.spec_from_file_location(_PACKAGE + ".main_thread_reads", _PATH.with_name("main_thread_reads.py"))
+    reads = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reads)
+    monkeypatch.setitem(sys.modules, _PACKAGE + ".main_thread_reads", reads)
     spec = importlib.util.spec_from_file_location(_PACKAGE + ".native_filter_translation", _PATH)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -193,6 +200,7 @@ def translation(monkeypatch):
     monkeypatch.setattr(core, "QgsFeatureRequest", _Request, raising=False)
     module.dialect = module.SQLITE
     monkeypatch.setattr(module, "native_dialect_for_layer", lambda layer: module.dialect)
+    monkeypatch.setattr(module, "_own_reading", lambda layer: layer)  # the layers of the tests live in their thread
     module.copies = []
     module.probe = probe
     return module
