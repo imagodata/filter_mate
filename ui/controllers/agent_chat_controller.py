@@ -485,7 +485,9 @@ class AgentChatController(QObject):
         self._starter_card = None  # the offer of three sources to start with, while it waits for an answer
         self._request_id = ""  # of the request of the user under way, or the last one (core/agent/request_kind.py)
         self._more_power = False  # ticked in the menu for the next request (_on_more_power_picked)
-        self._request_power = False  # the request under way, or the last one, asked for it
+        self._took_tick = False  # the request under way, or the last one, took the tick with it
+        self._queued_before_tick = ()  # the messages that waited already when it was ticked
+        self._request_powers = {}  # request identifier -> whether it asked for it; none while the service took no call of it
         self._look = LookTurn(self)  # "look at the map, then propose": a click on the network mark (agent_look.py)
         self._last_request = ""
         self._request_rules = ()  # the rules of core/agent/preoffer.py the last request called for (_on_send)
@@ -2334,8 +2336,8 @@ class AgentChatController(QObject):
 
     def _on_more_power_picked(self, on: bool) -> None:
         """More power for the next request, ticked or unticked in the menu: it goes with that request (``_on_send``), and
-        is no setting."""
-        self._more_power = bool(on)
+        is no setting. The messages that wait already were sent without it."""
+        self._more_power, self._queued_before_tick = bool(on), self.panel.queued_texts
 
     def _options_sources(self, values: AgentSettings):
         return list(all_sources(custom_from_json(values.custom_sources))) + list(qgis_databases())
@@ -4340,6 +4342,8 @@ class AgentChatController(QObject):
         # The look at the map goes with the thread: its proposals would come into the next one (audit of 2026-11-30).
         self._look.cancel()
         self._restart_engine()
+        # The tick was for the conversation left, and so was the power of a request it gave back in the line
+        self._more_power, self._request_powers = False, dict.fromkeys(self._request_powers, False)
         self._effort_said = False  # another thread: its note may be said again
         session_store.save(self._transcript_key, "")  # a reset must not resurrect the conversation just saved
         self._kept_session, self._deleted, self._unread, self._said = "", False, False, False
@@ -4561,15 +4565,20 @@ class AgentChatController(QObject):
         self._exploring_offered = False
         self._checkpoint.label = text
         from_line = not queued and self.panel.input.text().strip() == text.strip()
-        # A dictation of FilterMate Cloud opened this request already; a Continue or a Send it again is the same one.
+        # A dictation of FilterMate Cloud opened this request already, or it failed and came back in the line; a Continue or
+        # a Send it again is the same one.
         opened = self.panel.take_request(text, queued) if queued or from_line else ""
-        # More power, ticked, goes with this request alone, whatever becomes of it. The service chooses the model at the
-        # first call of a request and keeps it: one gone on with that did not have it is another one for the service.
+        earlier = self._request_id if continues else opened
+        # More power, ticked, goes with this request alone, whatever becomes of it, unless it waited before the tick. The
+        # service chooses the model at the first call of a request and keeps it: one gone on with that did not have it is
+        # another one for the service.
         offered = offers_more_power(values)
-        ticked, self._more_power = offered and self._more_power, False
-        same = continues and (self._request_power or not ticked)
-        self._request_id = (self._request_id if same else opened) or str(uuid.uuid4())
-        self._request_power = ticked or (same and offered and self._request_power)
+        ticked = offered and self._more_power
+        self._took_tick = ticked and not (queued and text in self._queued_before_tick)
+        self._more_power = ticked and not self._took_tick
+        had = self._request_powers.get(earlier)
+        self._request_id = str(uuid.uuid4()) if not earlier or (self._took_tick and had is False) else earlier
+        more_power = self._request_powers[self._request_id] = self._took_tick or (offered and had is True)
         if from_line:
             self.panel.clear_input()
         self.panel.show_thread()
@@ -4594,7 +4603,7 @@ class AgentChatController(QObject):
         self._say_large_request()
         self._engine.send(text, lambda full: "\n\n".join(part for part in (self._project_context(full), recap) if part),
                           preload=joined, request_id=self._request_id,
-                          **({"more_power": True} if self._request_power else {}))
+                          **({"more_power": True} if more_power else {}))
         self._show_undo_state()  # Undo of the action bar and Ctrl+Z wait for the end of the turn
         if self._engine.summarized > summarized:
             note = _tr("The oldest requests of this conversation are now summed up in a few lines, to keep it short.")
@@ -6675,6 +6684,9 @@ class AgentChatController(QObject):
         self._took_line = None  # the words of the status line the cost completes, when the request ends with them
         if outcome.error is not None and outcome.error.model and not abandoned:
             self._answered_by(outcome.error.model, outcome.error.model_why)  # a refusal names the model the service chose
+        if outcome.unsent and self._took_tick:  # the tick waits for the request that leaves
+            self._more_power, self._took_tick = True, False
+            del self._request_powers[self._request_id]
         if getattr(self, "_other_model_answered", False) and not abandoned and self._engine is not None:
             # The conversation is kept under the named model, which may be asked next: it must not be sent the
             # reasoning another one signed. Once the request is over, so that none stays behind a message that changed.

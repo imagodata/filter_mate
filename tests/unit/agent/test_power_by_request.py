@@ -134,6 +134,56 @@ def test_the_engine_hands_the_power_of_the_request():
     assert [request.headers.get(POWER) for request, _event, _handle in transport.starts] == ["more"] * 3 + [None]
 
 
+def _signed_in(answers):
+    """The engine of a conversation whose session is read as ``answers`` say, one a call: its token, or why it has none."""
+    session = cloud()
+    session._provider.set_access_token_source(lambda *_refused: answers.pop(0)())
+    transport, listener = Transport(), Listener()
+    engine = ChatEngine(session, ToolExecutor([READ], {"read": lambda arguments: {}}), transport, listener, Checkpoint())
+    return engine, transport, listener
+
+
+def _token():
+    return "token"
+
+
+def _no_session(sign_in_again):
+    def refuse():
+        error = ValueError("Your session expired. Sign in again.")
+        error.sign_in_again = sign_in_again
+        raise error
+    return refuse
+
+
+REFUSED = StreamFailure(ProviderError("auth", "Session expired or invalid", status=401))
+READS = turn(STOP_TOOL_USE, ToolCallPart("c1", "read", {}))
+
+
+@pytest.mark.parametrize("answers, events, unsent", [
+    ([_no_session(True)], [], True),  # the session is over
+    ([_no_session(False)], [], True),  # the password of QGIS was not given
+    ([_token, _no_session(True)], [REFUSED], True),  # refused at the door, and over once renewed
+    ([_token, _token], [REFUSED, REFUSED], True),  # refused again: only signing in again helps
+    ([_token], [StreamFailure(ProviderError("server", "inference_unavailable", status=502))], False),
+    ([_token], [StreamFailure(ProviderError("network", "cut"))], False),  # it may have arrived
+    ([_token, _no_session(True)], [READS], False)])  # over on the way: the service has chosen its model
+def test_a_request_the_service_took_no_call_of_says_so(answers, events, unsent):
+    engine, transport, listener = _signed_in(list(answers))
+    engine.send("hello", more_power=True)
+    for event in events:
+        transport.emit(event)
+    assert [(outcome.status, outcome.unsent) for outcome in listener.outcomes] == [("failed", unsent)]
+
+
+def test_a_request_answered_or_stopped_is_none_of_those():
+    engine, transport, listener = _signed_in([_token, _token])
+    engine.send("hello")
+    transport.emit(turn(STOP_END, TextPart("done")))
+    engine.send("again")
+    engine.cancel()
+    assert [(outcome.status, outcome.unsent) for outcome in listener.outcomes] == [("done", False), ("cancelled", False)]
+
+
 def test_a_provider_of_before_is_told_nothing_new():
     """A double, or another provider, whose ``begin_request`` takes nothing: as it was without more power."""
     class Plain:

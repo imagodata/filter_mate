@@ -3231,6 +3231,11 @@ class AgentPanel(QFrame):
     def queued(self) -> str:
         return "\n".join(text for text, _posture in self._queue)
 
+    @property
+    def queued_texts(self) -> Tuple[str, ...]:
+        """The messages waiting, each whole, in their order."""
+        return tuple(text for text, _posture in self._queue)
+
     def queue_message(self, text: str, posture: str, first: bool = False) -> None:
         entry = (text, posture_or_default(posture))
         if first:

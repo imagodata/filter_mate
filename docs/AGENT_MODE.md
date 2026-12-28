@@ -82,8 +82,11 @@ answered, `X-FilterMate-Model-Why` the reason of the choice (`cloud_usage.MODEL_
 the thread. Every request carries `X-Agent-Conversation`, a random identifier made with the provider, so with each
 conversation with the model: the service keeps to one level of effort along it. When the service also says `power_more`, a
 request of the user may ask for more power (`begin_request(more_power=True)`): all its calls carry `X-Agent-Power: more`,
-and the next request does not. « More power for the next request » of the models menu asks for it (`_on_send` takes the
-tick): the service chooses at the first call of a request, so a « Continue » ticked on the way opens another identifier.
+and the next request does not. « More power for the next request » of the models menu asks for it. The tick goes with the
+next request that leaves (`_on_send`), not with a message that waited already; a request of which the service took no call
+gives it back (`ChatOutcome.unsent`: a session to open again), and another conversation, project or account drops it
+(`_reset_view`). A request sent again after a failure, from its card or with Enter, keeps its identifier and its power. The
+service chooses at the first call of a request, so one sent without the tick, then ticked, opens another identifier.
 
 An adapter never touches the network. `build_request` gives URL, headers and body; `new_parser` turns the bytes of the
 response into events. The transport is the caller's: `QgsNetworkAccessManager` in the dock (it follows the proxy settings

@@ -252,7 +252,7 @@ def test_the_request_of_a_dictation_waits_in_the_pile_with_its_message(panel):
     panel._on_send()
     panel.input.setText('typed')
     panel._on_send()
-    assert [text for text, _posture in panel._queue] == ['dictated', 'typed'] and panel.draft_request == ''
+    assert panel.queued_texts == ('dictated', 'typed') and panel.draft_request == ''
     assert panel.take_request('typed', queued=True) == '' and panel.take_request('dictated', queued=True) == 'd1'
     panel.input.setText('again')
     panel.draft_request = 'd2'

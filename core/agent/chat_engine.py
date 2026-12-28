@@ -83,6 +83,8 @@ class ChatOutcome:
     # Refused for want of units while some are left: the conversation lost its images or long results, so that the
     # next request asks for fewer.
     lightened: bool = False
+    # Failed before the service took any call of it: none could be sent (``RequestNotSent``), or its session was refused.
+    unsent: bool = False
 
 
 class StreamHandle(Protocol):
@@ -170,6 +172,7 @@ class ChatEngine:
         self._generation = 0  # an event of an earlier request, or of a response tried again, is stale
         self._handle: Optional[StreamHandle] = None
         self._tries = 0  # new tries of the current model turn
+        self._reached = False  # the service took a call of the request under way, or may have (``ChatOutcome.unsent``)
         self._streamed = False  # text of the current model turn was shown
         self._pushed: list[str] = []
         self._context_update = ""
@@ -221,7 +224,7 @@ class ChatEngine:
         if self._busy or not text.strip():
             return False
         self._busy, self._cancelled = True, False
-        self._tries = 0
+        self._tries, self._reached = 0, False
         self._generation += 1
         self._history_layer = ""
         try:
@@ -232,7 +235,8 @@ class ChatEngine:
             # would refuse every later request. Nothing was added to the conversation (the message goes in last), so
             # it ends as a request that could not be sent, and the interface gives it back.
             logger.exception("Agent request could not be prepared")
-            self._finish(ChatOutcome(OUTCOME_FAILED, error=ProviderError(ERROR_STREAM, "The request could not be sent.")))
+            self._finish(ChatOutcome(OUTCOME_FAILED, error=ProviderError(ERROR_STREAM, "The request could not be sent."),
+                                     unsent=True))
             return True
         if self._layer_names is not None and "processing_history" in requested_read_tools(text):
             try:
@@ -387,6 +391,8 @@ class ChatEngine:
     def _on_event(self, generation: int, event: StreamEvent) -> None:
         if not self._busy or generation != self._generation or self._context_update:
             return
+        if not isinstance(event, StreamFailure) or event.error.status != 401:  # a session is refused at the door
+            self._reached = True
         if isinstance(event, TextDelta):
             self._streamed = True
             self._partial_answer.append(event.text)
@@ -640,7 +646,8 @@ class ChatEngine:
             lightened = self._session.shorten() is True
         elif kept and error is not None and error.status == 413:
             self._session.shorten()
-        self._finish(ChatOutcome(status, error=error, kept_steps=kept, lightened=lightened))
+        self._finish(ChatOutcome(status, error=error, kept_steps=kept, lightened=lightened,
+                                 unsent=error is not None and not self._reached))
 
     def _finish(self, outcome: ChatOutcome) -> None:
         """End the request. With a checkpoint that settles (``Checkpoint.settle``), what its turn owes runs first and
