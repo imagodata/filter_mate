@@ -1219,6 +1219,7 @@ def layout_editor(host, monkeypatch, request):
     entries = {}
     project.readEntry = lambda scope, key, default="": (entries.get((scope, key), default), (scope, key) in entries)
     project.writeEntry = lambda scope, key, text: (entries.__setitem__((scope, key), text) or True)
+    project.removeEntry = lambda scope, key: entries.pop((scope, key), None) is not None
     monkeypatch.setattr(editor_module, "QgsProject", types.SimpleNamespace(instance=lambda: project))
     dock.dockWidgetContents = QtWidgets.QWidget(dock)
     outer = QtWidgets.QVBoxLayout(dock.dockWidgetContents)
@@ -1714,6 +1715,7 @@ def test_failed_discard_ends_the_session_and_retry_saves_the_restored_layout(lay
     shown = []
     feedback = importlib.import_module(PKG + ".infrastructure.feedback")
     monkeypatch.setattr(feedback, "show_warning_with_action", lambda *args, **_kw: shown.append(args) or object())
+    editor._write()  # a project with a layout of its own: without one, Discard has nothing to write
     editor.begin()
     editor.move_row("filtering.buffer", "exporting", 0)
     saved = entries.copy()
