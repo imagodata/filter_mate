@@ -1836,6 +1836,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Одиниці за цей період вашої підписки вичерпано.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>Новій розмові потрібно менше.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>Новій розмові або Claude Haiku потрібно менше.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>Розмова стала легшою: спробуйте ще раз. Новій розмові потрібно ще менше.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>Розмова стала легшою: спробуйте ще раз. Новій розмові або Claude Haiku потрібно ще менше.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>Цьому запиту потрібно більше одиниць, ніж залишилося в пробному періоді (потрібно: {0}, залишилося: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>Цьому запиту потрібно більше одиниць, ніж залишилося в цьому періоді (потрібно: {0}, залишилося: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>Вони повернуться з наступним періодом вашої підписки.</translation>

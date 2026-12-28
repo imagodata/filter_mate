@@ -1197,6 +1197,53 @@ def test_a_request_too_large_does_not_block_the_ones_after_it():
     assert "rrrr" not in body and "taken out to save room: call read again" in body
 
 
+def _short(code="quota_exhausted"):
+    return StreamFailure(ProviderError("quota", code, status=402, code=code, left_micro_usd=42_000,
+                                       needed_micro_usd=188_000))
+
+
+def _read_then_ask(engine, transport):
+    """A first request that leaves a long result in the conversation."""
+    engine._executor._handlers["read"] = lambda a: {"rows": "r" * 5000}
+    engine.send("list the parks")
+    transport.emit(turn(STOP_TOOL_USE, call("read", "1")))
+    transport.emit(turn(STOP_END, TextPart("There they are.")))
+
+
+@pytest.mark.parametrize("steps", [0, 1])
+def test_units_that_do_not_cover_a_request_make_the_conversation_lighter(steps):
+    """Forgotten or kept for its steps, the next request carries what came before: that is what gets lighter."""
+    engine, session, transport, listener, _ = _engine(_cloud())
+    shortened = []
+    session.shorten = lambda: shortened.append(True) or AgentSession.shorten(session)
+    _read_then_ask(engine, transport)
+    engine.send("add the parks")
+    if steps:
+        transport.emit(turn(STOP_TOOL_USE, call("write", "2")))
+    transport.emit(_short())
+    outcome = listener.outcomes[-1]
+    assert (outcome.kept_steps, outcome.lightened, shortened) == (steps, True, [True])
+    engine.send("go on")
+    body = transport.starts[-1][0].body.decode()
+    assert "rrrr" not in body and "list the parks" in body and "There they are." in body
+
+
+def test_a_conversation_with_nothing_to_leave_is_not_said_lighter():
+    engine, session, transport, listener, _ = _engine(_cloud())
+    engine.send("add the parks")
+    transport.emit(_short())
+    assert listener.outcomes[-1].lightened is False and session.messages == ()
+
+
+def test_units_used_up_leave_the_conversation_as_it_was():
+    engine, session, transport, listener, _ = _engine(_cloud())
+    _read_then_ask(engine, transport)
+    before = session.messages
+    engine.send("add the parks")
+    transport.emit(StreamFailure(ProviderError("quota", "quota_exhausted", status=402, code="quota_exhausted")))
+    assert listener.outcomes[-1].lightened is False and session.messages == before
+
+
 def _large_images(engine, size):
     """The reading tool answers with an image of ``size`` characters, another one each time."""
     from core.agent.tool_executor import WithImages

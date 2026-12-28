@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **The last units of a period can be used**: when what is left does not cover a request, the panel no longer says that
+  the units are used up. It says how many this request needs and how many are left, takes the images and the long
+  results out of the conversation, and offers to send the request again: a lighter one asks for fewer. A new
+  conversation or Claude Haiku ask for less too. The units reserved for a request do not change.
 - **The skills name algorithms the agent can find**: searched in a French QGIS, « overlap analysis », « k-means » and
   « join attributes by location with a summary » found nothing, and the agent cannot run « aggregate » nor the nearest
   neighbour analysis in any language. The skills now give words that find them, the sums per larger area come from the

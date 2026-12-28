@@ -143,6 +143,16 @@ class ProviderError:
     code: str = ""
     # The model a refusal of FilterMate Cloud names (``X-FilterMate-Model``), when the service chose it; "" otherwise.
     model: str = ""
+    # What FilterMate Cloud says of units that do not cover a request: what is left of the period, and the smallest
+    # reservation that would have passed, in micro-USD; None when it does not say.
+    left_micro_usd: Optional[int] = None
+    needed_micro_usd: Optional[int] = None
+
+    @property
+    def short_of_units(self) -> bool:
+        """Units are left and do not cover this request: a lighter one may pass (``AgentSession.shorten``)."""
+        return (self.code in ("quota_exhausted", "trial_exhausted") and self.left_micro_usd is not None
+                and self.needed_micro_usd is not None and 0 < self.left_micro_usd < self.needed_micro_usd)
 
     @property
     def about_content(self) -> bool:

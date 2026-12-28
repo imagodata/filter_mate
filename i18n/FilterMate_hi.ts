@@ -1836,6 +1836,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>आपकी सदस्यता की इस अवधि की यूनिट समाप्त हो गई हैं।</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>नई बातचीत को कम चाहिए।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>नई बातचीत या Claude Haiku को कम चाहिए।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>बातचीत अब हल्की है: फिर कोशिश करें। नई बातचीत को और भी कम चाहिए।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>बातचीत अब हल्की है: फिर कोशिश करें। नई बातचीत या Claude Haiku को और भी कम चाहिए।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>इस अनुरोध के लिए आपके ट्रायल में बची यूनिट से अधिक यूनिट चाहिए (आवश्यक: {0}, शेष: {1})।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>इस अनुरोध के लिए इस अवधि में बची यूनिट से अधिक यूनिट चाहिए (आवश्यक: {0}, शेष: {1})।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>वे आपकी सदस्यता की अगली अवधि के साथ लौट आती हैं।</translation>

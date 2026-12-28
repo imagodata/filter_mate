@@ -1836,6 +1836,36 @@ Jego narzędzia zobaczą z projektu tylko to, co wyśle im agent, a ich odpowied
         <translation>Jednostki z tego okresu Twojej subskrypcji zostały wyczerpane.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>Nowa rozmowa wymaga mniej.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>Nowa rozmowa lub Claude Haiku wymagają mniej.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>Rozmowa jest teraz lżejsza: spróbuj ponownie. Nowa rozmowa wymaga jeszcze mniej.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>Rozmowa jest teraz lżejsza: spróbuj ponownie. Nowa rozmowa lub Claude Haiku wymagają jeszcze mniej.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>To żądanie wymaga więcej jednostek, niż pozostało w okresie próbnym (potrzeba: {0}, pozostało: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>To żądanie wymaga więcej jednostek, niż pozostało w tym okresie (potrzeba: {0}, pozostało: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>Wrócą wraz z kolejnym okresem Twojej subskrypcji.</translation>
