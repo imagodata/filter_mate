@@ -10417,6 +10417,11 @@ Auto ይጠቀም?</translation>
         <translation>{0}: {1} የተመረጡ ባህሪያት፣ ወደ የድር አገልግሎት ከሚላኩት {2} በላይ። ምርጫውን ያጥሩ ወይም የባህሪ ማጣሪያ ይጠቀሙ።</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: {1} የተመረጡ ባህሪያት፣ ይህ ዓይነቱ ንብርብር በማጣሪያው ውስጥ ሊዘረዝራቸው ከሚችላቸው {2} በላይ። ምርጫውን ያጥሩ፣ የባህሪ ማጣሪያ ይጠቀሙ ወይም ንብርብሩን ወደ GeoPackage ያስቀምጡ።</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}: {1} የተመረጡ ባህሪያት፣ የዚህ ፋይል ቅርጸት ማጣሪያ ሊዘረዝራቸው ከሚችሉት {2} በላይ። ንብርብሩን ወደ GeoPackage ይቀይሩ፣ ከዚያ እንደገና ያጣሩ።</translation>

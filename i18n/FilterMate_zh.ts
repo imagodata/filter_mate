@@ -10417,6 +10417,11 @@ Use Auto?</source>
         <translation>{0}：所选要素有 {1} 个，超过了可发送到 Web 服务的 {2} 个上限。请缩小选择范围或使用属性过滤。</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}：所选要素有 {1} 个，超过了此类图层可在其过滤器中列出的 {2} 个上限。请缩小选择范围、使用属性过滤，或将图层保存到 GeoPackage。</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}：所选要素有 {1} 个，超过了此文件格式的过滤器可列出的 {2} 个上限。请将图层转换为 GeoPackage，然后重新过滤。</translation>

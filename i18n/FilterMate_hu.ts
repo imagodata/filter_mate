@@ -10417,6 +10417,11 @@ Használja az Autót?</translation>
         <translation>{0}: {1} kijelölt objektum, több mint a webszolgáltatásnak küldhető {2}. Szűkítse a kijelölést, vagy használjon attribútumszűrőt.</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: {1} kijelölt objektum, több mint az a {2}, amennyit az ilyen réteg a szűrőjében felsorolhat. Szűkítse a kijelölést, használjon attribútumszűrőt, vagy mentse a réteget GeoPackage-be.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}: {1} kijelölt objektum, több mint a {2}, amennyit ennek a fájlformátumnak a szűrője fel tud sorolni. Alakítsa át a réteget GeoPackage formátumra, majd szűrjön újra.</translation>

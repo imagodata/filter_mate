@@ -10417,6 +10417,11 @@ Użyć Auto?</translation>
         <translation>{0}: wybrano {1} obiektów, więcej niż {2} wysyłanych do usługi sieciowej. Zawęź wybór lub użyj filtra atrybutów.</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: wybrano {1} obiektów, więcej niż {2}, które warstwa tego rodzaju może wyliczyć w swoim filtrze. Zawęź wybór, użyj filtra atrybutów lub zapisz warstwę do GeoPackage.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}: wybrano {1} obiektów, więcej niż {2}, które może wylistować filtr tego formatu pliku. Przekonwertuj warstwę do formatu GeoPackage, a potem filtruj ponownie.</translation>

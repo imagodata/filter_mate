@@ -10417,6 +10417,11 @@ Auto इस्तेमाल करें?</translation>
         <translation>{0}: {1} चयनित फ़ीचर, जो वेब सेवा को भेजे जाने वाले {2} से अधिक हैं। चयन सीमित करें या एट्रिब्यूट फ़िल्टर का उपयोग करें।</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: {1} चयनित फ़ीचर, जो इस प्रकार की परत अपने फ़िल्टर में गिना सकने वाले {2} से अधिक हैं। चयन सीमित करें, एट्रिब्यूट फ़िल्टर का उपयोग करें या परत को GeoPackage में सहेजें।</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}: {1} चयनित फ़ीचर, जो इस फ़ाइल फ़ॉर्मेट के फ़िल्टर में सूचीबद्ध हो सकने वाले {2} से अधिक हैं। परत को GeoPackage में बदलें, फिर दोबारा फ़िल्टर करें।</translation>

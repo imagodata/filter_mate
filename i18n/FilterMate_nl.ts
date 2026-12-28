@@ -10417,6 +10417,11 @@ Auto gebruiken?</translation>
         <translation>{0}: {1} geselecteerde objecten, meer dan de {2} die naar een webdienst worden gestuurd. Beperk de selectie of gebruik een attribuutfilter.</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: {1} geselecteerde objecten, meer dan de {2} die dit soort laag in zijn filter kan opsommen. Beperk de selectie, gebruik een attribuutfilter of sla de laag op in een GeoPackage.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}: {1} geselecteerde objecten, meer dan de {2} die het filter van dit bestandsformaat kan opnemen. Zet de laag om naar GeoPackage en filter daarna opnieuw.</translation>
