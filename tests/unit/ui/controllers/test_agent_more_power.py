@@ -358,6 +358,17 @@ def test_another_conversation_project_or_account_drops_the_tick(sending, ctrl_mo
     assert [more for _text, more, _id in sent] == [True, False, True] and sent[1][2] != sent[2][2]
 
 
+def test_ticked_in_another_conversation_the_request_in_the_line_is_another_one_too(sending, ctrl_module):  # noqa: F811
+    """It keeps its identifier there, and the service the smaller model it chose for it."""
+    chat, sent, _offered = sending  # noqa: F811
+    enter(chat, "easy")
+    ended(chat, ctrl_module, "failed")
+    chat.new_conversation()
+    chat._on_more_power_picked(True)
+    enter(chat, "easy")
+    assert [more for _text, more, _id in sent] == [False, True] and sent[0][2] != sent[1][2]
+
+
 def test_a_message_that_waited_before_the_tick_goes_without_it(sending):
     chat, sent, _offered = sending  # noqa: F811
     chat.panel.queued_texts, chat.panel.queued_requests = ("waiting",), {"waiting": "dictated"}

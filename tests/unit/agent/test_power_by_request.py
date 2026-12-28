@@ -176,12 +176,14 @@ def test_a_request_the_service_took_no_call_of_says_so(answers, events, unsent):
 
 
 def test_a_request_answered_or_stopped_is_none_of_those():
-    engine, transport, listener = _signed_in([_token, _token])
+    engine, transport, listener = _signed_in([_token, _token, _no_session(True)])
     engine.send("hello")
     transport.emit(turn(STOP_END, TextPart("done")))
     engine.send("again")
     engine.cancel()
-    assert [(outcome.status, outcome.unsent) for outcome in listener.outcomes] == [("done", False), ("cancelled", False)]
+    engine.send("once more")  # each request says it of itself
+    assert [(outcome.status, outcome.unsent) for outcome in listener.outcomes] == [
+        ("done", False), ("cancelled", False), ("failed", True)]
 
 
 def test_a_provider_of_before_is_told_nothing_new():

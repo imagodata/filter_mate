@@ -362,8 +362,8 @@ def test_a_later_turn_refused_for_its_own_new_block_is_asked_again_too_twice_a_r
     for count in (1, 2):  # the next request has its own two
         engine.send("hello")
         starts = len(transport.starts)
-        for number in (1, 2):
-            transport.emit(thinking_turn(number))
+        for number, name in ((1, "read"), (2, "write")):  # three reads alike in a row would end it for another reason
+            transport.emit(thinking_turn(number, name))
             transport.emit(StreamFailure(MISMATCH))
         assert len(transport.starts) == starts + 4 and len(listener.outcomes) == count - 1
         assert signatures(asked(transport)) == []
