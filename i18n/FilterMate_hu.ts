@@ -1886,6 +1886,36 @@ Az eszközei a projektjéből csak azt látják, amit az ügynök küld nekik, �
         <translation>A kiválasztott modell nincs benne a csomagjában.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>Ehhez a kéréshez elég a kisebb modell.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>Ez a kérés olyan készséget vagy eszközt használ, amelyhez a nagyobb modell kell.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>A modellt az Ön által választott gondolkodási erőfeszítés dönti el.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>Több teljesítményt kért ehhez a kéréshez.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>A kisebb modell ismételten hibázott: a nagyobb vette át a feladatot.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>A megmaradt egységek vagy a szolgáltatás e havi kerete nem fedezi a nagyobb modellt.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
         <source>FilterMate Cloud has reached its limit for this month.</source>
         <translation>A FilterMate Cloud elérte a havi korlátját.</translation>
@@ -5558,6 +5588,16 @@ Használja az Autót?</translation>
         <translation>Automatikus</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>Több teljesítmény a következő kéréshez</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>A nagyobb modell csak a következő kérésére válaszol, amíg az egységei fedezik.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>A legutóbb visszavont kör megismétlése</translation>
@@ -5602,6 +5642,21 @@ Használja az Autót?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>A nagyobb erőfeszítés tovább tarthat és több tokent használhat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>A FilterMate Cloud minden kéréshez kiválasztja a modellt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>A kisebb modell válaszol.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>A nagyobb modell válaszol, amíg az egységei fedezik.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>

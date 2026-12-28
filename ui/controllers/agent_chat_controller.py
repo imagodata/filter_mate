@@ -91,7 +91,7 @@ from ...core.agent.providers.effort import LEVELS as EFFORT_LEVELS
 from ...core.agent.providers import create_provider
 from ...adapters.agent.settings import (
     account_first_payment, account_state, account_units, chooses_model, effort_choices, models_offered, offers_are_full,
-    offers_automatic, output_limit, read_effort, sales_are_closed, write_effort,
+    offers_automatic, offers_more_power, output_limit, read_effort, sales_are_closed, write_effort,
 )
 from ...core.agent.conversations import shown_path
 from ...core.agent.providers.base import without_credentials
@@ -317,6 +317,24 @@ def destination_text(model: str, automatic: bool = False, answered: str = "") ->
     return " · ".join(["FilterMate Cloud"] + [name for name in names if name])
 
 
+def model_why_text(why: str) -> str:
+    """Why the service chose the model that answered (``cloud_usage.MODEL_REASONS``), in one sentence; "" without a
+    reason."""
+    if why == "simple":
+        return _tr("This request needs no more than the smaller model.")
+    if why in ("skill", "tool"):
+        return _tr("This request uses a skill or a tool that asks for the larger model.")
+    if why == "level":
+        return _tr("The reasoning effort you chose decides the model.")
+    if why == "more":
+        return _tr("You asked for more power for this request.")
+    if why == "stuck":
+        return _tr("The smaller model kept failing: the larger one took over.")
+    if why in ("balance", "budget"):
+        return _tr("The units left, or the budget of the service for this month, do not cover the larger model.")
+    return ""
+
+
 def agent_enabled(config_data) -> bool:
     """``APP.OPTIONS.AGENT.enabled``; on when the section is absent, as in the default configuration."""
     try:
@@ -466,6 +484,10 @@ class AgentChatController(QObject):
         self._action_cards = []  # (card, its line of the transcript): both say when its turn is undone
         self._starter_card = None  # the offer of three sources to start with, while it waits for an answer
         self._request_id = ""  # of the request of the user under way, or the last one (core/agent/request_kind.py)
+        self._more_power = False  # ticked in the menu for the next request (_on_more_power_picked)
+        self._took_tick = False  # the request under way, or the last one, took the tick with it
+        self._queued_before_tick = ()  # the messages that waited already when it was ticked
+        self._request_powers = {}  # request identifier -> whether it asked for it; none while the service took no call of it
         self._look = LookTurn(self)  # "look at the map, then propose": a click on the network mark (agent_look.py)
         self._last_request = ""
         self._request_rules = ()  # the rules of core/agent/preoffer.py the last request called for (_on_send)
@@ -549,6 +571,7 @@ class AgentChatController(QObject):
         self.panel.options_requested.connect(self._fill_options)
         self.panel.source_toggled.connect(self._on_source_toggled)
         self.panel.model_chosen.connect(self._on_model_chosen)
+        self.panel.more_power_picked.connect(self._on_more_power_picked)
         self.panel.settings_tab_requested.connect(lambda tab: self.open_settings(tab=tab))
         self.panel.setup_requested.connect(self.start_setup)
         self._welcome_cloud = None  # « Try it on this project » (agent_welcome_cloud.py): nothing of it before a click
@@ -738,19 +761,23 @@ class AgentChatController(QObject):
     def _refresh_ready(self) -> None:
         """Whether the agent can answer, without opening the key store (it may ask for the master password)."""
         values = load_settings()
-        destination = self._destination(values)
+        destination, why = self._destination(values), self._why_this_model(values) if values.ready else ""
         if self._header_label is not None:
             try:
                 from ..styles.mockup_design import tokens
                 muted = tokens(bool(getattr(getattr(self._parent_widget, "_icon_manager", None), "is_dark_mode", False)))
                 self._header_label.setStyleSheet(f"color: {muted['fm_text_muted']}; font-weight: normal; font-size: 11px;")
                 self._header_label.setText(destination if values.ready else "")
+                self._header_label.setToolTip(why)
             except RuntimeError:  # the header is gone with its dock
                 self._header_label = None
         self.panel.set_ready(values.ready, "" if self._header_label is not None else destination,
                              missing_words(values) if values.has_key else "")
+        if why and self._header_label is None:
+            self.panel.set_destination(destination, why)
         self.panel.set_by_hand(self._panels() is not None)
-        self.panel.set_effort_options(effort_choices(values) if values.ready else (), read_effort(values))
+        self.panel.set_effort_options(effort_choices(values) if values.ready else (), read_effort(values),
+                                      **({"picks_model": True} if offers_more_power(values) else {}))
         self._show_units(values)
 
     def _destination(self, values) -> str:
@@ -760,17 +787,24 @@ class AgentChatController(QObject):
             destination += " · " + QCoreApplication.translate("AgentPanel", "Auto")
         return destination
 
-    def _answered_by(self, model: str) -> None:
-        """The model the service chose for an answer, or for a refusal: said where the model is shown."""
+    def _why_this_model(self, values) -> str:
+        """Why the service chose the model said by ``_destination``, for its tooltip; "" when it does not say."""
+        return model_why_text(getattr(self, "_served_why", "")) if offers_more_power(values) else ""
+
+    def _answered_by(self, model: str, why: str = "") -> None:
+        """The model the service chose for an answer, or for a refusal, and why: said where the model is shown."""
         values = load_settings()
-        if model == getattr(self, "_served_model", "") or not chooses_model(values):
+        if (model, why) == (getattr(self, "_served_model", ""), getattr(self, "_served_why", "")) \
+                or not chooses_model(values):
             return
-        self._served_model = model
+        self._served_model, self._served_why = model, why
         if self._header_label is None:
-            self.panel.set_destination(self._destination(values))
+            words = self._why_this_model(values)
+            self.panel.set_destination(self._destination(values), *((words,) if words else ()))
             return
         try:
             self._header_label.setText(self._destination(values))
+            self._header_label.setToolTip(self._why_this_model(values))
         except RuntimeError:  # the header is gone with its dock
             self._header_label = None
 
@@ -778,7 +812,7 @@ class AgentChatController(QObject):
         """What the service says it asked of the model for the answer that begins (the engine's listener)."""
         if self._abandoned:
             return
-        self._answered_by(served.model)
+        self._answered_by(served.model, served.why)
         if served.model and served.model != load_settings().model:
             self._other_model_answered = True  # its reasoning is not kept for the named one (``on_finished``)
         self._say_lower_effort(served)
@@ -2268,6 +2302,8 @@ class AgentChatController(QObject):
         models, elsewhere = models_offered(values, MODEL_SUGGESTIONS) if values.ready else ([], [])
         automatic = chooses_model(values)
         offered = {"automatic": automatic} if models and offers_automatic(values) else {}
+        if offered and offers_more_power(values):
+            offered["more_power"] = self._more_power
         self.panel.fill_options(sources, [(model, model == values.model and not automatic) for model in models],
                                 elsewhere=elsewhere, **offered)
         try:
@@ -2297,6 +2333,11 @@ class AgentChatController(QObject):
         """Another model of FilterMate Cloud, from the menu."""
         from ...core.agent.agent_options import Change
         self._click_option(Change(model=model))
+
+    def _on_more_power_picked(self, on: bool) -> None:
+        """More power for the next request, ticked or unticked in the menu: it goes with that request (``_on_send``), and
+        is no setting. The messages that wait already were sent without it."""
+        self._more_power, self._queued_before_tick = bool(on), self.panel.queued_texts
 
     def _options_sources(self, values: AgentSettings):
         return list(all_sources(custom_from_json(values.custom_sources))) + list(qgis_databases())
@@ -4261,7 +4302,8 @@ class AgentChatController(QObject):
         turn. Until it ends, what it reports is not shown (_abandoned).
         """
         self._tuning_offered = set()  # the model of the next conversation has not been told
-        self._served_model, self._other_model_answered = "", False  # nothing of the next one is known yet
+        self._served_model = self._served_why = ""  # nothing of the next one is known yet
+        self._other_model_answered = False
         engine = self._engine
         if engine is not None and engine.busy:
             engine.cancel()
@@ -4300,6 +4342,8 @@ class AgentChatController(QObject):
         # The look at the map goes with the thread: its proposals would come into the next one (audit of 2026-11-30).
         self._look.cancel()
         self._restart_engine()
+        # The tick was for the conversation left, and so was the power of a request it gave back in the line
+        self._more_power, self._request_powers = False, dict.fromkeys(self._request_powers, False)
         self._effort_said = False  # another thread: its note may be said again
         session_store.save(self._transcript_key, "")  # a reset must not resurrect the conversation just saved
         self._kept_session, self._deleted, self._unread, self._said = "", False, False, False
@@ -4521,9 +4565,20 @@ class AgentChatController(QObject):
         self._exploring_offered = False
         self._checkpoint.label = text
         from_line = not queued and self.panel.input.text().strip() == text.strip()
-        # A dictation of FilterMate Cloud opened this request already; a Continue or a Send it again is the same one.
+        # A dictation of FilterMate Cloud opened this request already, or it failed and came back in the line; a Continue or
+        # a Send it again is the same one.
         opened = self.panel.take_request(text, queued) if queued or from_line else ""
-        self._request_id = (self._request_id if continues else opened) or str(uuid.uuid4())
+        earlier = self._request_id if continues else opened
+        # More power, ticked, goes with this request alone, whatever becomes of it, unless it waited before the tick. The
+        # service chooses the model at the first call of a request and keeps it: one gone on with that did not have it is
+        # another one for the service.
+        offered = offers_more_power(values)
+        ticked = offered and self._more_power
+        self._took_tick = ticked and not (queued and text in self._queued_before_tick)
+        self._more_power = ticked and not self._took_tick
+        had = self._request_powers.get(earlier)
+        self._request_id = str(uuid.uuid4()) if not earlier or (self._took_tick and had is False) else earlier
+        more_power = self._request_powers[self._request_id] = self._took_tick or (offered and had is True)
         if from_line:
             self.panel.clear_input()
         self.panel.show_thread()
@@ -4547,7 +4602,8 @@ class AgentChatController(QObject):
         joined = self._preoffer(text, self._request_posture, rules) if preoffer else ()
         self._say_large_request()
         self._engine.send(text, lambda full: "\n\n".join(part for part in (self._project_context(full), recap) if part),
-                          preload=joined, request_id=self._request_id)
+                          preload=joined, request_id=self._request_id,
+                          **({"more_power": True} if more_power else {}))
         self._show_undo_state()  # Undo of the action bar and Ctrl+Z wait for the end of the turn
         if self._engine.summarized > summarized:
             note = _tr("The oldest requests of this conversation are now summed up in a few lines, to keep it short.")
@@ -6627,7 +6683,10 @@ class AgentChatController(QObject):
             self._interface_handoffs = []
         self._took_line = None  # the words of the status line the cost completes, when the request ends with them
         if outcome.error is not None and outcome.error.model and not abandoned:
-            self._answered_by(outcome.error.model)  # a refusal names the model the service chose
+            self._answered_by(outcome.error.model, outcome.error.model_why)  # a refusal names the model the service chose
+        if outcome.unsent and self._took_tick:  # the tick waits for the request that leaves
+            self._more_power, self._took_tick = True, False
+            del self._request_powers[self._request_id]
         if getattr(self, "_other_model_answered", False) and not abandoned and self._engine is not None:
             # The conversation is kept under the named model, which may be asked next: it must not be sent the
             # reasoning another one signed. Once the request is over, so that none stays behind a message that changed.
@@ -7182,15 +7241,17 @@ class AgentChatController(QObject):
 
     def _log_failure(self, error: ProviderError) -> None:
         """A failed request in filtermate.log: its kind, status, code, reason and model, and the first words of the
-        refusal. The panel says it on the screen alone, and the history keeps « failed »: without this line, a refusal
+        refusal; when the service says them, why the model refused and why it was the one asked, each a word of a closed
+        list. The panel says it on the screen alone, and the history keeps « failed »: without this line, a refusal
         of the service leaves nothing to read afterwards (28/12/2026). Never the words of the request."""
         try:
             model = error.model or load_settings().model
         except Exception:  # noqa: BLE001 - the line is written without the model rather than not at all
             model = error.model
-        logger.warning("Agent: request failed: %s, status %s, code %s, reason %s, model %s: %s", error.kind,
+        logger.warning("Agent: request failed: %s, status %s, code %s%s, reason %s, model %s%s: %s", error.kind,
                        error.status if error.status is not None else "none", error.code or "none",
-                       error.reason or "none", model or "unknown", str(error.message or "")[:200])
+                       f", because {error.because}" if error.because else "", error.reason or "none", model or "unknown",
+                       f", chosen for {error.model_why}" if error.model_why else "", str(error.message or "")[:200])
 
     def _error_words(self, error: ProviderError, lighter: Optional[bool] = None):
         """What the panel says of a failure of the service, with the model and the address the settings hold now."""
