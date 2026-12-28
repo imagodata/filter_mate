@@ -136,6 +136,9 @@ class _Layer:
     def id(self):
         return "routes_id"
 
+    def providerType(self):
+        return "ogr"
+
     def subsetString(self):
         return ""
 
@@ -328,6 +331,113 @@ def test_the_fallbacks_read_the_selection_in_the_variables_of_the_layer(qgis):
         ogr.validate_ogr_result_layer = validate
     filtered = [request for request in layer.requests if getattr(request, "args", None)]
     assert filtered and all(request.context == ('context', 'global', 'project', 'routes') for request in filtered)
+
+
+# ---------------------------------------------------------------------------
+# The features chosen that cannot be read (2026-12-28: said in the message bar only, the counts were written as exact ones)
+# ---------------------------------------------------------------------------
+
+def _chosen(shape):
+    """A feature of the task: with a geometry, without one ("none"), with an empty one, or that cannot be read."""
+    feature = MagicMock()
+    feature.hasGeometry.return_value = shape != "none"
+    feature.geometry.return_value.isEmpty.return_value = shape == "empty"
+    box = feature.geometry.return_value.boundingBox.return_value
+    for corner in ("xMinimum", "yMinimum", "xMaximum", "yMaximum"):
+        getattr(box, corner).return_value = 1.0
+    if shape == "unreadable":
+        feature.hasGeometry.side_effect = feature.id.side_effect = RuntimeError("deleted")
+    return feature
+
+
+UNREAD = "routes: {} selected feature(s) could not be read. The filter was made without them."
+
+
+@pytest.mark.parametrize("engine", ["ogr", "spatialite"])
+@pytest.mark.parametrize("shapes, again, said", [
+    (["ok", "none", "empty", "unreadable"], [], [UNREAD.format(1)]),
+    (["ok", "none", "empty"], [], []),  # nothing meets them: the result without them is the same
+    (["ok", "unreadable"], ["ok"], []),  # read again by its id
+    (["unreadable", "unreadable"], ["ok", "ok"], []),
+    (["unreadable", "unreadable"], ["ok"], [UNREAD.format(1)])],
+    ids=["one", "without a geometry", "one read again", "all read again", "all read again but one"])
+def test_the_features_that_cannot_be_read_are_said_once_by_the_entry_of_the_counts(
+        qgis, monkeypatch, engine, shapes, again, said):
+    mod = _load(f"adapters.backends.{engine}.filter_executor", f"adapters/backends/{engine}/filter_executor.py")
+    _load("adapters.backends.source_refusal", "adapters/backends/source_refusal.py")
+    noted, features = [], [_chosen(shape) for shape in shapes]
+    task = SimpleNamespace(_note_result=lambda why, layer_ids=None, warn=False: noted.append((why, layer_ids, warn)),
+                           _store_warning_message=lambda message: noted.append(message))
+    task_parameters = {"task": {"features": features, "feature_fids": [1, 2]}}
+    if engine == "ogr":
+        monkeypatch.setattr(mod, "recover_features_from_fids", lambda *_args: [_chosen(shape) for shape in again])
+        mod.determine_source_mode(mod.OGRSourceContext(
+            source_layer=_Layer(), task_parameters=task_parameters, feedback=task))
+    else:
+        monkeypatch.setattr(mod, "recover_spatialite_features_from_fids", lambda *_args: [_chosen(shape) for shape in again])
+        context = mod.SpatialiteSourceContext(
+            source_layer=_Layer(), task_parameters=task_parameters, note_result=task._note_result)
+        mod.resolve_spatialite_features(context, mod.SourceMode.TASK_PARAMS, {
+            "task_features": features, "feature_fids": [1, 2]})
+    assert noted == [(why, None, True) for why in said]  # in the message bar and beside the counts of every layer
+
+
+# ---------------------------------------------------------------------------
+# A memory layer read where the main thread edits it (2026-12-28)
+# ---------------------------------------------------------------------------
+
+class _Memory(_Layer):
+    def __init__(self, subset="", kept=()):
+        super().__init__(kept)
+        self.subset = subset
+
+    def subsetString(self):
+        return self.subset
+
+    def providerType(self):
+        return "memory"
+
+    def isValid(self):
+        return True
+
+    def setCustomProperty(self, key, value):
+        self.marked = key
+
+
+@pytest.fixture
+def second(qgis, monkeypatch):
+    """The second layer ``own_reading`` gives of a memory layer."""
+    refusal = _load("adapters.backends.source_refusal", "adapters/backends/source_refusal.py")
+    copy = _Memory(kept=[MagicMock(name="kept")])
+    monkeypatch.setattr(refusal, "own_reading", lambda layer: copy)
+    return copy
+
+
+@pytest.mark.parametrize("subset, field, expression", [
+    ('"class" = 1', None, None), ("", (True, "class"), None), ("", None, '"class" = 1'), ("", None, None)],
+    ids=["through its filter", "by a field", "by an expression", "whole"])
+def test_ogr_reads_a_memory_source_out_of_the_layer_of_the_project(second, monkeypatch, subset, field, expression):
+    mod = _load("adapters.backends.ogr.filter_executor", "adapters/backends/ogr/filter_executor.py")
+    monkeypatch.setattr(mod, "validate_ogr_result_layer", lambda layer: (True, None))
+    source, read = _Memory(subset), []
+    context = _ogr_context(mod, source, expression, lambda features, crs, name: read.append("features") or second)
+    context.is_field_expression = field
+    context.copy_filtered_layer_to_memory = lambda layer, name: read.append(layer) or layer
+    assert mod.prepare_ogr_source_geom(context) is second
+    assert source.requests == [] and read == ([second] if subset or field else ["features"] if expression else [])
+    assert not hasattr(source, "marked")  # as a layer of FilterMate's own, taken out of the project once read
+
+
+@pytest.mark.parametrize("subset, expression", [('"class" = 1', None), ("", None), ("", '"class" = 1')],
+                         ids=["through its filter", "whole", "by an expression"])
+def test_spatialite_reads_a_memory_source_out_of_the_layer_of_the_project(second, subset, expression):
+    mod = _load("adapters.backends.spatialite.filter_executor", "adapters/backends/spatialite/filter_executor.py")
+    source = _Memory(subset)
+    context = _spatialite_context(mod, source, expression)
+    mode, metadata = mod.determine_spatialite_source_mode(context)
+    features, _ = mod.resolve_spatialite_features(context, mode, metadata)
+    assert source.requests == [] and len(second.requests) == 1
+    assert len(features) == (1 if expression else 12)
 
 
 # ---------------------------------------------------------------------------

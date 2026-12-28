@@ -1090,6 +1090,17 @@ class TestCaptureDetails:
         assert report.details["layers"]["batiment"]["resampled"] is True
         assert report.details["layers"]["batiment"]["capture_grid"] == "128x128"
 
+    @pytest.mark.parametrize("why", ["Approximate distance: 100 m measured in EPSG:3857 are 71 m on the ground here.", ""])
+    def test_why_what_is_kept_is_not_exact_reaches_the_caller(self, vector_world, monkeypatch, why):
+        """2026-12-28: the number of features kept was answered as an exact one."""
+        notes = importlib.import_module(operations.__name__.rsplit(".public_api.", 1)[0] + ".qgis.result_notes")
+        monkeypatch.setattr(notes, "result_note", lambda layer: why if layer.id() == "T" else "of the source")
+        monkeypatch.setattr(_Layer, "subsetString", lambda self: "", raising=False)
+        report = operations.cross_filter(vector_world.source, ["batiment"], project=vector_world.project,
+                                         service=_Service(_CrossTask("S", ["T"])))
+        layer = report.details["layers"]["batiment"]
+        assert layer["kept"] == 1 and layer.get("approximate", "") == why and ("approximate" in layer) is bool(why)
+
     def test_pixels_or_points_kept_survive_collection_apart_from_features(self, vector_world):
         """2026-11-30 (audit P11): what a raster or a point cloud keeps reaches the caller in its own unit."""
         task = _CrossTask("S", ["T"])

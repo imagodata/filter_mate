@@ -320,10 +320,10 @@ except ImportError:
 
 try:
     from ....filtermate_core.domain.filter_options import BBOX, PREDICATES, box_expression, reads_rectangles_by_box
-    from ....filtermate_core.domain.layer_facts import provider_key_of
+    from ....filtermate_core.domain.layer_facts import id_of, provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_options import BBOX, PREDICATES, box_expression, reads_rectangles_by_box
-    from filtermate_core.domain.layer_facts import provider_key_of
+    from filtermate_core.domain.layer_facts import id_of, provider_key_of
 
 # BBOX as apply_filter() names the predicates (lower case, no "st_"): the box of the target meets
 # the box of ONE source element, after its buffer.
@@ -660,6 +660,10 @@ class OGRExpressionBuilder(GeometricFilterPort):
             self.log_info(f"  - Source: {source_layer.name()} ({source_layer.featureCount()} features)")
 
             target = self._unfiltered_target(layer, old_subset, combine_operator)
+            through_old = target is layer
+            if through_old and provider_key_of(layer) == 'memory':
+                from ..source_refusal import own_reading
+                target = own_reading(layer)
             self._key_beside_geometry = self._get_primary_key(layer) if self._renumbers_ids(layer) else None
             # BBOX: by the rectangle of each source element, never against their union.
             box_ids = None
@@ -723,7 +727,6 @@ class OGRExpressionBuilder(GeometricFilterPort):
                 return False
 
             # 2026-11-12: the keys of a previous step kept by the combination count too
-            through_old = target is layer
             listed = self._listed_keys(layer, old_subset, combine_operator, len(selected_ids), through_old, complement)
             if listed > PLAIN_KEY_LIST_WARNING and self._rescans_key_lists(layer):
                 if listed > PLAIN_KEY_LIST_MAX:
@@ -971,6 +974,12 @@ class OGRExpressionBuilder(GeometricFilterPort):
             f"  ⚠️ {layer.name()} ({provider_key_of(layer)}) cannot be read without its current filter: "
             "the new filter is computed inside it"
         )
+        note_result = getattr((self.task_params or {}).get('_parent_task'), '_note_result', None)
+        if note_result is not None:
+            note_result(translate(
+                "OGRExpressionBuilder",
+                "Only the features the previous filter showed were searched: this layer cannot be read without it."
+            ), [id_of(layer)])  # 2026-12-28
         return layer
 
     @staticmethod

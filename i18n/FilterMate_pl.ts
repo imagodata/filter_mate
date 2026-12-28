@@ -12147,6 +12147,11 @@ Użyć Auto?</translation>
         <translation>{count} pasujących</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Przybliżona odległość: 100 m mierzone w {0} to tutaj {1} m w terenie.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} pokazanych</translation>
@@ -14337,6 +14342,11 @@ Pierwszy atrybut: {1}</translation>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>Odzyskano {0} osieroconych ulubionych: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>Inny projekt został zapisany w miejscu {0}: ustawienia i ulubione FilterMate poprzedniego projektu przepadły.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18848,6 +18858,11 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>pozostaje niefiltrowana</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Przeszukano tylko obiekty pokazywane przez poprzedni filtr: tej warstwy nie można bez niego odczytać.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>

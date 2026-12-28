@@ -502,7 +502,7 @@ class TestUnreadFeaturesAreSaid:
         layer.selectedFeatureCount.return_value = 0
         layer.getFeatures.return_value = iter(recovered)
         said = []
-        feedback = types.SimpleNamespace(_store_warning_message=said.append)
+        feedback = types.SimpleNamespace(_note_result=lambda why, warn: said.append(why) if warn else None)
         parameters = {"task": {"features": features, "feature_fids": list(fids)}}
         return OGRSourceContext(source_layer=layer, task_parameters=parameters, feedback=feedback), said
 

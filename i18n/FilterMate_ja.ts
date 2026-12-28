@@ -12147,6 +12147,11 @@ Auto を使用しますか?</translation>
         <translation>{count} 件が該当</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>おおよその距離：{0} で測った 100 m は、ここでは地上の {1} m です。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} 個を表示</translation>
@@ -14337,6 +14342,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0}個の孤立お気に入りを回復: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>別のプロジェクトが {0} に上書き保存されました。元のプロジェクトの FilterMate の設定とお気に入りは失われました。</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18848,6 +18858,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>はフィルタされないままです</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>以前のフィルタが表示していた地物だけを検索しました。このレイヤは、そのフィルタなしでは読み取れません。</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>

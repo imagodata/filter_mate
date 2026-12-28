@@ -959,8 +959,10 @@ def test_bbox_reads_a_file_by_the_bounds_of_its_features(qgis):
 
 
 @pytest.mark.parametrize("provider", ["memory", "postgres", "spatialite"])
-def test_bbox_reads_a_provider_that_compares_boxes_by_rectangle(qgis, provider):
+def test_bbox_reads_a_provider_that_compares_boxes_by_rectangle(qgis, monkeypatch, provider):
     """Their rectangle filter uses the index and compares boxes: no need to read the whole layer."""
+    monkeypatch.setitem(sys.modules, f"{ROOT}.adapters.backends.source_refusal",
+                        types.SimpleNamespace(own_reading=lambda layer: layer))
     subset, target = _apply_boxes(qgis, ["BBOX"], squares=SQUARES[:1], provider=provider)
     assert subset == "fid IN (1, 2)"
     (request,) = target.requests
@@ -1447,3 +1449,34 @@ def test_unfiltered_memory_layer_is_read_from_its_copy(qgis, monkeypatch, opened
     layer = _ServiceLayer("points", subset="\"type\" = 'cafe'", provider="memory", source="Point?crs=EPSG:2154")
     target = builder._unfiltered_target(layer)
     assert target is (copy if opened else layer) and (target in builder._temp_layers_keep_alive) is opened
+
+
+@pytest.mark.parametrize("subset, old_subset, operator, expected", [
+    ("", None, None, "fid IN (1, 2, 3, 5, 6)"),
+    ('"fid" IN (1, 3, 4)', '"fid" IN (1, 3, 4)', "AND", "fid IN (1, 3)")], ids=["whole", "through its filter"])
+def test_a_memory_target_is_not_read_where_it_is_edited(qgis, monkeypatch, subset, old_subset, operator, expected):
+    """2026-12-28: the worker read the features of the layer of the project, that the main thread changes as the edits of
+    the layer are saved. The result is the same, the filter of before too: the new keys alone."""
+    layer, shown = _roads(subset=subset), _roads(visible={1, 3, 4} if subset else None, subset=subset)
+    layer.provider = shown.provider = "memory"
+    monkeypatch.setitem(sys.modules, f"{ROOT}.adapters.backends.source_refusal", types.SimpleNamespace(
+        own_reading=lambda given: shown if given is layer else given))
+    found, _ = _apply(qgis, "ST_Intersects", roads=layer, old_subset=old_subset, operator=operator)
+    assert found == expected and layer.requests == [] and len(shown.requests) == 1
+
+
+@pytest.mark.parametrize("operator, old_subset, said", [
+    (None, None, True), ("OR", "\"type\" = 'cafe'", True), ("AND NOT", "\"type\" = 'cafe'", False)])
+def test_a_target_searched_within_its_filter_is_said_beside_its_count(qgis, monkeypatch, operator, old_subset, said):
+    """2026-12-28: « Replace » or « Add » on a layer that cannot be read without its filter leaves out what the filter
+    hides: only a line of the log said it. « Exclude » finds the same features either way."""
+    monkeypatch.setattr(ogr_builder, "translate", lambda _context, text: text)
+    notes = []
+    task = types.SimpleNamespace(_note_result=lambda why, layer_ids=None: notes.append((why, layer_ids)))
+    monkeypatch.setitem(sys.modules, f"{ROOT}.adapters.backends.source_refusal",
+                        types.SimpleNamespace(memory_copy=lambda layer: None))
+    builder = ogr_builder.OGRExpressionBuilder(task_params={"_parent_task": task})
+    layer = _ServiceLayer("points", subset="\"type\" = 'cafe'", provider="memory", source="Point?crs=EPSG:2154")
+    assert builder._unfiltered_target(layer, old_subset, operator) is layer
+    assert notes == ([("Only the features the previous filter showed were searched: this layer cannot be read without it.",
+                       [layer.id()])] if said else [])

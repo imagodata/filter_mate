@@ -12147,6 +12147,11 @@ Auto इस्तेमाल करें?</translation>
         <translation>{count} मेल खाते</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>अनुमानित दूरी: {0} में मापे गए 100 मी यहाँ ज़मीन पर {1} मी हैं।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} दिखाए गए</translation>
@@ -14337,6 +14342,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0} अनाथ पसंदीदा पुनर्प्राप्त किए: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>{0} के ऊपर दूसरा प्रोजेक्ट सहेजा गया: उसमें जो प्रोजेक्ट था, उसकी FilterMate सेटिंग्स और पसंदीदा अब नहीं हैं।</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18848,6 +18858,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>बिना फ़िल्टर के छोड़ दी गई है</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>केवल पिछले फ़िल्टर द्वारा दिखाए गए फ़ीचर खोजे गए: यह परत उसके बिना पढ़ी नहीं जा सकती।</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>

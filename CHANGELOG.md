@@ -190,6 +190,23 @@ All notable changes to FilterMate will be documented in this file.
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,
   no longer twice a second for ever.
+- **A distance around features of a layer of a continent**: in a layer in degrees wider than 12°, 100 m around a feature
+  were 71 m on the ground at 45° of latitude, 50 m at 60°. They are 100 m now, around features near each other (one town,
+  one region). Around features far apart, or a shape with a very long edge, the distance stays approximate. So for a layer
+  in degrees wider than 12°, a filter with a distance can keep more features than in 5.1.4. The zoom of a panel to what it
+  chooses follows the same distance.
+- **A result that is not exactly what was asked is said**: the numbers of the layers it filtered are written « ≈ », with
+  the reason under the mouse. A distance more than 2 % away from the one asked, as one drawn in Web Mercator far from the
+  equator (« 100 m measured in EPSG:3857 are 71 m on the ground here »), before Filter and after; chosen features that
+  QGIS could no longer read; a layer that cannot be read without the filter it has. FILTERING, EXPORTING and the panels
+  say it, AGENT is given the reason beside the number, and the project keeps it.
+- A temporary layer whose edits are saved while a filter runs: the filter could read it half written, with features missing.
+  It now reads what the layer held as Filter was clicked. Not yet for a source layer that was being edited then, or that
+  has joined or calculated fields, for a temporary layer that only an expression reads, nor in QGIS 4 for one that was
+  given a spatial index.
+- The projection chosen in EXPORTING is kept when QGIS is started with the project: that of the project took its place.
+- When another project is saved over a file, and QGIS keeps no backup of the one it held (a `.qgz`), what FilterMate kept
+  of that one goes with it, its settings and its favorites. That is as before; FilterMate now says it, once.
 - **Undo of AGENT no longer stays stuck on a local copy**: once a web layer cut to an area was copied, each click on
   « Undo » said « Changed since, left as is » and the requests before it were out of reach. The layer now reads its
   service again, with its area and its filter, and Redo reads the copy again. The copy of a layer without an area,

@@ -204,6 +204,7 @@ def test_saved_over_a_project_known_its_row_goes(computer, place):
     computer.saves_as(place)
     copy = computer.manager.project_uuid
     assert len(computer.projects()) == 2 and computer.favorites(old) == [] and computer.favorites(copy) == [("kept", 0)]
+    assert computer.manager.forgotten == (computer.name_of(place),)  # to be said (2026-12-28)
     assert computer.sql("SELECT project_uuid FROM fm_favorites_project_files") == [(copy,)]
     assert computer.opens(place).project_uuid == copy and computer.held(copy)[0] == "one"
 
@@ -398,6 +399,7 @@ def qgis_of(computer, monkeypatch):
             computer.path, isolation_level=None)
         followed = [saved.identity for _first, saved in manager.follow_saved_before(copies, favorite_ids)]
         assert manager._project_uuid is None and manager.bound_file is None  # bound as any project, after this
+        project.forgotten = manager.forgotten
         return manager.project_file().identity in followed, computer.opens(project.path).project_uuid
 
     project.reads, project.saves, project.opens, project.named, project.news = reads, saves, opens, named, news
@@ -510,9 +512,10 @@ def test_a_project_never_seen_saved_over_one_known_starts_with_nothing(computer,
     assert now != known and computer.held(now) == (None, [], []) and computer.favorites(now) == []
     if place.endswith(".qgs"):  # what was kept is that of its backup, which holds it
         assert computer.held(known) == ("of b", ["of b"], ["of b"]) and computer.favorites(known) == [("of b", 0)]
-        assert computer.projects()[1:] == ["/work/b.qgs", "/work/b.qgs~"]
+        assert computer.projects()[1:] == ["/work/b.qgs", "/work/b.qgs~"] and qgis.forgotten == ()
     else:
         assert computer.favorites(known) == [] and len(computer.projects()) == 2
+        assert qgis.forgotten == (computer.name_of(place),)  # to be said (2026-12-28)
 
 
 def test_a_project_known_written_over_and_left_starts_with_nothing_too(computer, qgis):

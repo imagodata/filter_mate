@@ -36,6 +36,7 @@ logger = setup_logger(
 
 # CRS utilities (migrated to core/geometry)
 from ..geometry.crs_utils import (
+    extent_of,
     get_layer_crs_info,
     metric_crs_for,
 )
@@ -144,7 +145,59 @@ class InitializationHandler:
 
         return result
 
-    def configure_metric_crs(self, source_crs, source_layer, project, source_layer_crs_authid):
+    @staticmethod
+    def chosen_shapes(task_parameters, source_layer) -> list:
+        """The geometries of the source features the user chose; empty when the task reads the source layer itself.
+
+        Those of the task; else, as the engines read them (``determine_source_mode``), those of the ids it was given
+        with features that cannot be read, or the ones selected in a layer without a filter. A web service is not asked
+        again: the main thread would wait for it."""
+        from qgis.core import QgsExpression, QgsFeatureRequest
+        try:
+            from ...filtermate_core.domain.source_capability import classify_layer
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import classify_layer
+        task = task_parameters.get("task", {})
+        chosen = task.get("features") or ()
+        shapes = [feature.geometry() for feature in chosen if hasattr(feature, "hasGeometry") and feature.hasGeometry()]
+        if shapes or classify_layer(source_layer).is_remote_service:
+            return shapes
+        ids = (task.get("feature_fids") or task_parameters.get("feature_fids")) if chosen else None
+        if not ids and not source_layer.subsetString() and not QgsExpression(task.get("expression") or "").isField():
+            ids = source_layer.selectedFeatureIds()
+        if not ids:
+            return []
+        request = QgsFeatureRequest().setFilterFids(ids).setNoAttributes()
+        return [feature.geometry() for feature in source_layer.getFeatures(request) if feature.hasGeometry()]
+
+    @staticmethod
+    def asked_distance(task_parameters) -> float:
+        """The distance around the source features, in metres; 0 without one. 1 for a distance an expression gives
+        feature by feature: its size is not known here, that it is drawn is."""
+        filtering = (task_parameters or {}).get("filtering", {})
+        if not filtering.get("has_buffer_value"):
+            return 0.0
+        try:
+            from ...filtermate_core.services.source_subset_buffer_builder import build_source_subset_buffer_config
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.services.source_subset_buffer_builder import build_source_subset_buffer_config
+        config = build_source_subset_buffer_config(task_parameters, expression="", old_subset="")
+        return 1.0 if config.buffer_expression else config.buffer_value
+
+    def drawn_around(self, task_parameters, source_layer) -> tuple:
+        """What the distance of a filter is drawn around: ``(the distance, the geometries chosen, their extent)``, in the
+        CRS of the source layer; ``(0.0, [], None)`` without a distance.
+
+        Main thread, when the task is created (2026-12-28): the extent of a table of PostgreSQL is a query, on the
+        layer of the project.
+        """
+        distance = self.asked_distance(task_parameters)
+        if not distance:
+            return 0.0, [], None
+        shapes = self.chosen_shapes(task_parameters, source_layer)
+        return distance, shapes, extent_of(shapes) if shapes else source_layer.extent()
+
+    def configure_metric_crs(self, source_crs, source_layer, project, source_layer_crs_authid, shapes=(), distance=0.0):
         """Configure CRS for metric calculations, reprojecting if necessary.
 
         IMPROVED v2.5.7: Uses crs_utils module for better CRS detection and
@@ -155,6 +208,7 @@ class InitializationHandler:
             source_layer: QgsVectorLayer (needed for extent).
             project: QgsProject instance.
             source_layer_crs_authid: Current CRS authid string.
+            shapes, distance: What drawn_around() read of the features chosen and the distance around them.
 
         Returns:
             dict: Result with keys:
@@ -167,7 +221,7 @@ class InitializationHandler:
         }
 
         # CRS handling via crs_utils: the rule the numbers said before Filter follow too
-        metric_crs = metric_crs_for(source_crs, source_layer)
+        metric_crs = metric_crs_for(source_crs, source_layer, shapes, distance)
 
         if metric_crs is not None:
             result['has_to_reproject'] = True

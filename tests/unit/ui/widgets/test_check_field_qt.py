@@ -312,6 +312,158 @@ def test_what_is_said_of_a_layer_is_at_its_right_and_in_the_tooltip(layers):
     assert field.grab().width() > 0 and field.popup.grab().width() > 0  # both are painted
 
 
+def test_why_a_number_is_not_exact_is_under_the_mouse(layers, monkeypatch):
+    """2026-12-27: « ≈ 12 shown », and the distance that was measured short: on the row, and on the closed field."""
+    combo, field = layers
+    why = "Approximate distance: 100 m measured in EPSG:3857 are 71 m on the ground here."
+    combo.setItemCheckState(1, Qt.CheckState.Checked)
+    combo.setItemCheckState(2, Qt.CheckState.Checked)
+    field.list.set_figures({"lieux": "≈ 12 shown", "quartiers": "≈ 3 shown"}, {"lieux": why, "quartiers": why})
+    settled()
+    assert field.toolTip() == f"Lieux: ≈ 12 shown\nQuartiers: ≈ 3 shown\n{why}"  # once for both
+    said = []
+    monkeypatch.setattr(layer_list, "QToolTip", types.SimpleNamespace(showText=lambda _at, text, _view: said.append(text)))
+    delegate, model = field.list.itemDelegate(), field.list.model()
+
+    def hovered(row):
+        event = QtGui.QHelpEvent(QtCore.QEvent.Type.ToolTip, QtCore.QPoint(5, 5), QtCore.QPoint(5, 5))
+        return delegate.helpEvent(event, field.list, QtWidgets.QStyleOptionViewItem(), model.index(row, 0))
+    model.item(1).setToolTip("")
+    assert hovered(1) and said == [why]
+    model.item(2).setToolTip("Quartiers")
+    assert hovered(2) and said[1:] == [f"Quartiers\n{why}"]
+    hovered(0)  # nothing to say of it: what QStyledItemDelegate does
+    assert len(said) == 2
+    field.list.set_figures({"lieux": "12 shown"})
+    settled()
+    assert field.toolTip() == "Lieux: 12 shown\nQuartiers"
+
+
+class _Noted:
+    """A layer with its filter, and what result_notes keeps in it."""
+
+    def __init__(self, name, subset=""):
+        self.name = self.id = lambda: name
+        self.source, self.isModified, self.subset, self.kept = (lambda: name + ".gpkg"), (lambda: False), subset, {}
+
+    def subsetString(self):  # noqa: N802 - QGIS name
+        return self.subset
+
+    def customProperty(self, key):  # noqa: N802 - QGIS name
+        return self.kept.get(key)
+
+    def setCustomProperty(self, key, value):  # noqa: N802 - QGIS name
+        self.kept[key] = value
+
+
+def _target_counts(monkeypatch, layers, way="replace", shown=(), **known):
+    """``(the module, TargetCounts of these layers with the numbers of one question, chosen in the first)``. ``shown``:
+    ``{layer: the features it shows}``."""
+    targets = importlib.import_module(f"{_PKG}.ui.controllers.target_counts")
+    monkeypatch.setattr(targets, "_tr", lambda text: text)
+    monkeypatch.setattr(targets, "QgsVectorLayer", _Noted)
+    monkeypatch.setattr(targets, "QgsProject", types.SimpleNamespace(
+        instance=lambda: types.SimpleNamespace(mapLayer=layers.get)))
+    names = list(layers)
+    counts = types.SimpleNamespace(
+        _key=("asked", tuple((name, name + ".gpkg") for name in names[1:]), names[0] + ".gpkg"), _about="",
+        pending=lambda: True, _said_for=(names[0], way), _chosen_count=targets.Chosen(2, 2),
+        _dock=types.SimpleNamespace(**{targets.TARGETS: types.SimpleNamespace(
+            _items=lambda: names[1:] + [None], _item_layer_id=lambda item: item)}))
+    counts._answered = counts._key
+    counts._native = types.SimpleNamespace(shown=types.SimpleNamespace(
+        of=lambda given: {one.id(): shown[one.id()] for one in given}))
+    counts._why = lambda *given: targets.TargetCounts._why(counts, *given)
+    counts.reasons = lambda: targets.TargetCounts.reasons(counts)
+    counts.__dict__.update(known)
+    return targets, counts
+
+
+def test_the_numbers_of_an_approximate_distance_are_said_about(monkeypatch):
+    """Before Filter: « ≈ 33 matching », « 45 → ≈ 12 » (2026-12-27). Not the layer chosen in, whose own number is exact."""
+    targets, counts = _target_counts(
+        monkeypatch, {name: _Noted(name) for name in ("places", "shops")}, _about="short",
+        shown={"places": 5, "shops": 45}, _found={"shops": types.SimpleNamespace(count=33, ids={1, 2}, everywhere=33)})
+    assert targets.TargetCounts.total(counts) == "≈\u00a033 matching"
+    assert targets.TargetCounts.figures(counts)["shops"] == "≈\u00a033 matching"
+    said = targets.TargetCounts.outcomes(counts)["replace"]
+    assert native_filtering.told(said) == "places: 5 → 2\nshops: 45 → ≈\u00a02"
+    counts._about = ""
+    assert targets.TargetCounts.total(counts) == targets.TargetCounts.figures(counts)["shops"] == "33 matching"
+    assert native_filtering.told(targets.TargetCounts.outcomes(counts)["replace"]) == "places: 5 → 2\nshops: 45 → 2"
+
+
+@pytest.mark.parametrize("way, about", [("replace", ""), ("refine", "≈\u00a0"), ("add", "≈\u00a0"), ("exclude", "≈\u00a0")])
+def test_a_count_made_from_what_an_approximate_filter_shows_is_about_too(monkeypatch, way, about):
+    """2026-12-28: the distance asked now is right. That of the filter the layer holds was not, and every word but
+    « Replace » starts from what it shows."""
+    shops = _Noted("shops", "old")
+    targets, counts = _target_counts(monkeypatch, {"places": _Noted("places"), "shops": shops}, way=way,
+                                     _found={"shops": types.SimpleNamespace(count=33, ids={1, 2}, everywhere=33)})
+    importlib.import_module(f"{_PKG}.adapters.qgis.result_notes").note_result(shops, "old", "set before")
+    assert targets.TargetCounts.figures(counts) == {"shops": f"{about}33 matching"}
+    assert targets.TargetCounts.total(counts) == f"{about}33 matching"
+    assert counts.reasons() == ({"shops": "set before"} if about else {})
+
+
+def test_a_layer_that_holds_an_approximate_filter_is_counted_about(monkeypatch):
+    """After Filter: « ≈ 33 shown » and « ≈ 33 kept », as long as the layer holds that filter."""
+    targets = importlib.import_module(f"{_PKG}.ui.controllers.target_counts")
+    feature_count = importlib.import_module(f"{_PKG}.adapters.qgis.feature_count")
+    probe = importlib.import_module(f"{_PKG}.adapters.qgis.source_capability_probe")
+    notes = importlib.import_module(f"{_PKG}.adapters.qgis.result_notes")
+    monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: 33)
+    monkeypatch.setattr(feature_count, "exact_feature_count", lambda layer, budget=None, again=True: 33)
+    layer = _Noted("shops", "new")
+    shown = targets.ShownCounts()
+    assert not isinstance(shown.of([layer])["shops"], feature_count.Estimate)
+    notes.note_result(layer, "new", "short")
+    assert isinstance(shown.of(iter([layer]))["shops"], feature_count.Estimate) and shown.of([layer]) == {"shops": 33}
+    layer.subset = "another"
+    assert not isinstance(shown.of([layer])["shops"], feature_count.Estimate)
+
+
+def test_why_the_total_is_about_is_said_once(monkeypatch):
+    notes = importlib.import_module(f"{_PKG}.adapters.qgis.result_notes")
+    layers = {name: _Noted(name, "filter of " + name) for name in ("places", "shops", "roads", "parks", "zones")}
+    state = types.SimpleNamespace(pending=True)
+    targets, counts = _target_counts(
+        monkeypatch, layers, _about="short", pending=lambda: state.pending,
+        _found={name: types.SimpleNamespace(count=1) for name in ("shops", "roads")})
+    notes.note_result(layers["parks"], "filter of parks", "set before")
+    assert counts.reasons() == {"shops": "short", "roads": "short", "parks": "set before"}
+    assert targets.TargetCounts.why(counts) == "short"
+    notes.note_result(layers["roads"], "filter of roads", "read in part\nshort")
+    counts._said_for = "places", "refine"
+    assert counts.reasons()["roads"] == "short\nread in part"  # that of the question, then that of its filter, each once
+    state.pending = False  # filtered: what is noted of each filter
+    assert counts.reasons() == {"roads": "read in part\nshort", "parks": "set before"}
+    assert targets.TargetCounts.why(counts) == "read in part\nshort"
+
+
+def test_the_band_of_exporting_says_why_a_count_is_about(monkeypatch):
+    """2026-12-28: « ≈ » was written there too, without its reason."""
+    core = types.SimpleNamespace(QgsVectorLayer=_Noted, QgsProject=None)
+    monkeypatch.setitem(sys.modules, "qgis.core", core)
+    notes = importlib.import_module(f"{_PKG}.adapters.qgis.result_notes")
+    layers = {name: _Noted(name, "filter of " + name) for name in ("shops", "roads")}
+    core.QgsProject = types.SimpleNamespace(instance=lambda: types.SimpleNamespace(mapLayer=layers.get))
+    dock = types.SimpleNamespace(
+        _fm_native=types.SimpleNamespace(shown=types.SimpleNamespace(of=lambda given: {one.id(): 3 for one in given})),
+        **{export_band.LAYERS: types.SimpleNamespace(
+            _items=lambda: [types.SimpleNamespace(name=name, checkState=lambda: Qt.CheckState.Checked) for name in layers],
+            _item_layer_id=lambda item: item.name)})
+    band = export_band.ExportBand(dock, None)
+    band._read()
+    said = band.label.full_text()
+    assert band.label.toolTip() == said and "shops" in said and "roads" in said
+    for name in layers:
+        notes.note_result(layers[name], "filter of " + name, "short")
+    band._read()
+    assert band.label.toolTip() == f"{said}\nshort"  # once for both
+    band.deleteLater()
+
+
 def test_each_word_of_the_segments_has_its_room():
     """Four equal parts cut « Remplacer » in a dock of 325 px."""
     words = ("Remplacer", "Affiner", "Ajouter", "Exclure")
@@ -1011,9 +1163,10 @@ def test_under_a_panel_filtering_is_the_one_of_the_duo_of_the_dock():
 def test_under_a_panel_the_layers_to_filter_are_counted_and_its_choice_is_not_the_one_of_exploring():
     asked, chosen = [], []
     cards = types.SimpleNamespace(holder=lambda: "band", joined=False, sync=lambda: None,
-                                  list=types.SimpleNamespace(set_figures=chosen.append),
+                                  list=types.SimpleNamespace(set_figures=lambda *said: chosen.append(said)),
                                   say_outcomes=lambda outcomes: None)
-    counts = types.SimpleNamespace(figures=lambda: {}, outcomes=lambda: {}, follow_select=lambda: None,
+    counts = types.SimpleNamespace(figures=lambda: {}, reasons=lambda: {}, outcomes=lambda: {},
+                                   follow_select=lambda: None,
                                    schedule=lambda: asked.append("counted"))
     duo = types.SimpleNamespace(choice=types.SimpleNamespace(sync=lambda: None), _dock=types.SimpleNamespace(),
                                 sync_export_keys=lambda: None, filtering=cards, counts=counts)
@@ -1056,7 +1209,8 @@ def test_the_band_of_the_panels_says_the_numbers_of_filtering_it_holds():
                                   outcomes_of=lambda way: [("shops", 48, 29), ("trees", 48, 12)] if way == "replace"
                                   else [])
     shops = types.SimpleNamespace(id=lambda: "S")
-    duo = types.SimpleNamespace(filtering=cards, counts=types.SimpleNamespace(total=lambda: "12 matching"),
+    counts = types.SimpleNamespace(total=lambda: "12 matching", why=lambda: "")
+    duo = types.SimpleNamespace(filtering=cards, counts=counts,
                                 _dock=types.SimpleNamespace(current_layer=shops))
     duo.lends_to_panels = lambda: native_duo.NativeDuo.lends_to_panels(duo)
     duo.nearer = lambda: None  # something matches: no distance to try
@@ -1153,6 +1307,23 @@ def test_the_distance_proposed_around_a_layer_comes_from_its_features_read_once_
     assert criteria._near_metres(amenities, 50) == 150.0 and read == ["A", "A"]
     broken = types.SimpleNamespace(id=lambda: "broken", source=lambda: "c", featureCount=lambda: 9)
     assert criteria._near_metres(broken, 50) == 50.0, "its size cannot be told: the distance of before"
+
+
+def test_a_panel_says_about_what_its_layer_shows_through_an_approximate_filter(monkeypatch):
+    """2026-12-28: the panel said « 33 » of a layer FILTERING said « ≈ 33 » of. What is selected is counted, not kept."""
+    base = native_duo.__name__.rsplit(".ui.", 1)[0]
+    panel_criteria = importlib.import_module(base + ".ui.controllers.panel_criteria")
+    notes = importlib.import_module(base + ".adapters.qgis.result_notes")
+    monkeypatch.setattr(panel_criteria, "is_raster_layer", lambda layer: False)
+    shops = _Noted("shops", "new")
+    shops.isValid, shops.featureCount, shops.selectedFeatureCount = (lambda: True), (lambda: 33), (lambda: 4)
+    criteria = types.SimpleNamespace(_shows=lambda layer, guess: (33, False), _of=lambda layer, how, count: None)
+
+    def said(how):
+        return [entry.count for entry in panel_criteria.PanelCriteria._counted(criteria, [shops], how)]
+    exact = said("featureCount")
+    notes.note_result(shops, "new", "short")
+    assert said("featureCount") == ["≈\u00a0" + exact[0]] and "≈" not in said("selectedFeatureCount")[0]
 
 
 def test_the_relation_of_a_duo_is_the_one_of_the_spatial_filter_of_its_lower_panel():

@@ -159,13 +159,18 @@ class _Parent:
 
     def __init__(self, operator):
         self.operator = operator
-        self.warning_messages = []
+        self.warning_messages, self.notes = [], []
 
     def _get_combine_operator(self):
         return self.operator
 
     def _store_warning_message(self, message):
         self.warning_messages.append(message)
+
+    def _note_result(self, why, layer_ids=None, warn=False):  # beside the counts, and in the message bar when asked
+        self.notes.append(why)
+        if warn:
+            self._store_warning_message(why)
 
 
 def spatial(layer, operator=None, wkt=ZONE):
@@ -714,6 +719,7 @@ def unread_features(work):
             mode, found = files_executor.determine_source_mode(context)
         except SourceSelectionError as refusal:
             return None, [str(refusal)]
+        check(f"Files, {gone} gone, ids {list(fids)}: said beside the counts too", task.notes == task.warning_messages, task.notes)
         return (sorted(feature['name'] for feature in found) if mode == 'TASK_PARAMS' else mode), task.warning_messages
 
     for label, arguments, kept, count in (
@@ -737,13 +743,14 @@ def unread_features(work):
     sip.delete(features[0])
     task = _Parent(None)
     try:
-        context = sqlite_executor.SpatialiteSourceContext(source_layer=layer, store_warning=task._store_warning_message)
-    except TypeError:  # before 2026-12-27: nothing to say it with
+        context = sqlite_executor.SpatialiteSourceContext(source_layer=layer, note_result=task._note_result)
+    except TypeError:  # before 2026-12-28: nothing to say it with
         context = sqlite_executor.SpatialiteSourceContext(source_layer=layer)
     found, _again = sqlite_executor.resolve_spatialite_features(
         context, sqlite_executor.SourceMode.TASK_PARAMS, {'task_features': features})
     check("GeoPackage, one source feature gone", len(found) == 3 and len(task.warning_messages) == 1
-          and '1' in task.warning_messages[0], f"{len(found)} read, says {task.warning_messages}")
+          and '1' in task.warning_messages[0] and task.notes == task.warning_messages,
+          f"{len(found)} read, says {task.warning_messages}, beside the counts {task.notes}")
 
 
 def main():

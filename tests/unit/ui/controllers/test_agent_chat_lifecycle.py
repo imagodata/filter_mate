@@ -1383,13 +1383,16 @@ def test_the_summary_does_not_count_a_web_service(ctrl_module, controller, monke
     _module(monkeypatch, ".adapters.qgis.source_capability_probe", counts_cheaply=lambda layer: not layer.remote)
     _module(monkeypatch, ".adapters.qgis.feature_count", COUNT_BUDGET=1.0,
             exact_feature_count=lambda layer, budget, again: 7 if budget > 0 and again == "may try" else None,
-            may_try=lambda: "may try", table_seconds=lambda: 0.0)
+            may_try=lambda: "may try", table_seconds=lambda: 0.0,
+            of_result=lambda layer, count: about(count) if layer is local else count)
+    about = type("Approximate", (int,), {"estimated": True})  # of a filter that is not exactly what was asked
     rows = controller._layer_rows()
     assert wfs.counted == 0  # featureCount() of a web service can be a request to its server
     # The count of a filtered GeoPackage can be the count of its whole table (feature_count.py): not read.
     assert local.counted == 0
     assert [(row["name"], row["feature_count"], row["active_filter_expression"], row["group"], row["visible"])
             for row in rows] == [("LOCAL", 7, "a > 1", "", True), ("WFS", -1, "", "Base", False)]
+    assert isinstance(rows[0]["feature_count"], about)  # said « ≈ » to the agent as in the dock (2026-12-28)
     assert {row["style"] for row in rows} == {"single #2a78d6"}  # how each layer is drawn, in a few words
 
 

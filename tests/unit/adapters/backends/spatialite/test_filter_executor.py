@@ -278,6 +278,9 @@ class _FakeSubsetLayer:
     def subsetString(self):
         return "ROWID IN (1, 2)"
 
+    def providerType(self):
+        return "ogr"
+
 
 def test_the_features_that_cannot_be_read_are_said(monkeypatch):
     """2026-12-27: they were left out of the source with one line in the log."""
@@ -300,7 +303,8 @@ def test_the_features_that_cannot_be_read_are_said(monkeypatch):
     deleted.hasGeometry.side_effect = RuntimeError("wrapped C/C++ object of type QgsFeature has been deleted")
     bare.hasGeometry.return_value = False
     layer.name.return_value = "communes"
-    context = SpatialiteSourceContext(source_layer=layer, task_parameters={}, store_warning=said.append)
+    context = SpatialiteSourceContext(source_layer=layer, task_parameters={},
+                                      note_result=lambda why, warn: said.append(why) if warn else None)
 
     def resolve(features):
         return _mod.resolve_spatialite_features(context, SourceMode.TASK_PARAMS, {"task_features": features})[0]

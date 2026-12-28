@@ -123,9 +123,9 @@ class SpatialiteSourceContext:
     geom_cache: Any = None
 
     # Helper method callbacks (dependency injection)
-    store_warning: Optional[Callable] = None  # _store_warning_message
     geometry_to_wkt: Optional[Callable] = None  # _geometry_to_wkt
     get_optimization_thresholds: Optional[Callable] = None  # _get_optimization_thresholds
+    note_result: Optional[Callable] = None  # _note_result
 
 
 @dataclass
@@ -276,6 +276,14 @@ def validate_spatialite_features(
     return valid_features, validation_errors, skipped_no_geometry
 
 
+def _own_reading(layer):
+    """source_refusal.own_reading of a memory layer; any other is read as it is."""
+    if provider_key_of(layer) != 'memory':
+        return layer
+    from ..source_refusal import own_reading
+    return own_reading(layer)
+
+
 def _geometry_only_features(layer) -> List:
     """Materialise the layer's current features WITHOUT attributes.
 
@@ -289,6 +297,7 @@ def _geometry_only_features(layer) -> List:
     worker thread with ``featureCount() == -1`` while the canvas showed it).
     """
     from qgis.core import QgsFeatureRequest
+    layer = _own_reading(layer)
     request = QgsFeatureRequest()
     request.setNoAttributes()
     features = list(layer.getFeatures(request))
@@ -453,9 +462,9 @@ def resolve_spatialite_features(
             features = features + again
             unread_count = max(0, validation_errors - len(again))
 
-        if unread_count and features and context.store_warning:
+        if unread_count and features and context.note_result:
             from ..source_refusal import unread_features_warning
-            context.store_warning(unread_features_warning(name_of(source_layer), unread_count))
+            context.note_result(unread_features_warning(name_of(source_layer), unread_count), warn=True)
 
     elif mode == SourceMode.SUBSET:
         logger.info("[Spatialite] === resolve_spatialite_features (FILTERED MODE) ===")
@@ -539,7 +548,8 @@ def _features_matching(layer, expression: str, source_layer=None, task_parameter
     try:
         # the layer's variables: the QGIS text of a native subset may read @variables
         request = selection_request(expr, source_layer or layer, (task_parameters or {}).get(SOURCE_CONTEXT_KEY))
-        features = list(layer.getFeatures(request))
+        read = _own_reading(layer)
+        features = list(read.getFeatures(request))
     except Exception as e:
         logger.error(f"[Spatialite] Source expression failed: {e}")
         raise source_selection_refusal(name_of(layer), unreadable=True) from e
@@ -962,10 +972,10 @@ except ImportError:  # imported from the repository root (tests)
 
 try:
     from ....filtermate_core.domain.cross_filter import quote_identifier
-    from ....filtermate_core.domain.layer_facts import id_of, name_of, source_of
+    from ....filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.cross_filter import quote_identifier
-    from filtermate_core.domain.layer_facts import id_of, name_of, source_of
+    from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
 
 
 def build_spatialite_query(

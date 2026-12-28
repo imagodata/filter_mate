@@ -51,6 +51,19 @@ def test_vector_details_keep_default_field_keys_for_api_clients(monkeypatch):
         {"name": "total", "type": "Real", "alias": "Total", "filterable": False}]
 
 
+def test_vector_details_say_why_a_count_is_not_that_of_what_was_asked(monkeypatch):
+    """2026-12-28: the dock said « ≈ 33 », the agent told 33 as an exact number."""
+    from unittest.mock import MagicMock
+    monkeypatch.setattr(introspection, "exact_feature_count", lambda layer: 33)
+    monkeypatch.setattr(introspection, "sql_dialect", lambda layer: "ogr_sql")
+    why = "Approximate distance: 100 m measured in EPSG:3857 are 71 m on the ground here."
+    monkeypatch.setattr(introspection, "result_note", lambda layer: why)
+    details = introspection._vector_details(MagicMock())
+    assert details["feature_count"] == 33 and details["approximate"] == why
+    monkeypatch.setattr(introspection, "result_note", lambda layer: "")
+    assert "approximate" not in introspection._vector_details(MagicMock())
+
+
 def test_vector_details_tell_the_fields_worth_a_widget_and_those_worth_none_from_one_reading(monkeypatch):
     """Review of 26/12/2026: no test read ``widget_fields`` where describe_layer takes it; and the layer was read
     once for ``avoid`` and once more for it when the time ran out."""

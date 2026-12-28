@@ -3426,7 +3426,19 @@ class FilterMateApp:
                         follows.follow_saved_file(*names)
                 except Exception as e:  # the rest follows
                     logger.warning(f"FilterMate: {type(follows).__name__} did not follow the project saved: {e}")
+        self._say_forgotten()
         return followed
+
+    def _say_forgotten(self):
+        """What FilterMate kept of a project went with its file, written over: QGIS has no backup of a .qgz, nor of a
+        file saved twice since (DatabaseManager.forgotten, 2026-12-28)."""
+        manager = self._database_manager
+        names, manager.forgotten = manager.forgotten, ()
+        if names:
+            show_info(QCoreApplication.translate(
+                "FilterMateApp",
+                "Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone."
+            ).format(", ".join(names)))
 
     def _follow_saved_before(self):
         """Projects were saved under another name before FilterMate was opened: each copy starts with what FilterMate
@@ -3447,6 +3459,7 @@ class FilterMateApp:
         now have what was kept of another one: what the settings of QGIS keep for each project follows."""
         try:
             followed = follow(self.favorites_manager.file_favorite_ids())
+            self._say_forgotten()
             if not followed:
                 return
             question = self._layer_settings_question_service()

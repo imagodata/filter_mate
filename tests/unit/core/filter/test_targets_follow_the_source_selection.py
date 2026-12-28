@@ -429,7 +429,7 @@ def test_the_features_left_out_of_the_list_are_said(monkeypatch, refusal):
     layer, _requests = _source_layer(kept=[])
     layer.name.return_value = "communes"
     parameters = {"task": {"features": []}, "param_source_table": "src", "primary_key_name": "id",
-                  "_parent_task": MagicMock(_store_warning_message=said.append)}
+                  "_parent_task": MagicMock(_note_result=lambda why, warn: said.append(why) if warn else None)}
     builder = ExpressionBuilder(task_parameters=parameters, source_layer=layer, current_predicates={})
     monkeypatch.setattr(builder, "_detect_primary_key_field", lambda: 'a"b')
     monkeypatch.setattr(builder, "_format_pk_values_for_sql", lambda fids, field: ", ".join(map(str, fids)))
