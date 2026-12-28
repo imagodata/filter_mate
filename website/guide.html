@@ -1174,7 +1174,7 @@ processing.run("filtermate:batch_filter", {
         <tr><td><strong>Answer</strong></td><td>Reading the project</td><td>Nothing changes: the agent says how it would do it</td></tr>
         <tr><td><strong>Propose</strong></td><td>Reading the project</td><td>Every change, one by one</td></tr>
         <tr><td><strong>Act</strong> (default)</td><td>Filters, styles, layers, layouts, edits in the edit buffer, and the data of the sources you ticked (OpenStreetMap, basemaps, relief, population, a service or a database ticked, a file on the very host of a data source ticked)</td><td>Files written, layers removed, features deleted, a local copy of a web layer, any other address, Python code, the settings of FilterMate, connectors</td></tr>
-        <tr><td><strong>Auto</strong></td><td>All of Act, plus any address, exports, removals and deletions</td><td>Python code, the settings of FilterMate, connectors</td></tr>
+        <tr><td><strong>Auto</strong></td><td>All of Act, plus addresses of the web sites you know, exports, removals and deletions</td><td>Python code, the settings of FilterMate, connectors, an address for a new site, a file of yours to replace</td></tr>
     </table>
     <p>Auto is never picked for you: only from the menu of the button, and a request sent again after you left it runs in the mode picked now. A layer you protected and a tool you turned off stay refused in every mode; a tool set to <em>Always ask</em> in the Tools tab is asked in Auto too. Up to 5.1.3 a level of autonomy in the settings did this: a profile at the autonomous level opens in Auto, careful in Propose, advisor in Answer.</p>
 

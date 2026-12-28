@@ -208,6 +208,13 @@ def unknown_site_body(site: str, shown: str) -> str:
                "be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?").format(site, shown)
 
 
+def redirected_site_body(site: str, shown: str) -> str:
+    """The same question when the address asked for, ``shown``, was seen to lead to another site."""
+    return _tr("The address of this layer leads to {}, a site that none of your sources or layers come from:\n{}\n\n"
+               "The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks "
+               "once for each site. Do you agree?").format(site, shown)
+
+
 def add_layer_undo(kind: str) -> str:
     """How reversible ``add_layer`` is: a file only joins the project; an address is also a request that went out."""
     if kind == LOCAL_FILE:

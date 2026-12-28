@@ -37,10 +37,12 @@ class CloudCost:
         self._closed = False
         self._last: Optional[RequestCost] = None  # the last request of the conversation the service has counted
         self._warned = False
+        self._conversation = self._read_of = 0
 
     def new_conversation(self) -> None:
-        """Another conversation: what its last request cost says nothing of the next one."""
-        self.stop()
+        """Another conversation: what its last request cost says nothing of the next one. A reading under way goes to
+        its end, for the units left."""
+        self._conversation += 1
         self._last, self._warned = None, False
 
     def large_next(self) -> Optional[Tuple[RequestCost, Balance]]:
@@ -59,6 +61,7 @@ class CloudCost:
         self.stop()
         if self._closed or not request_id:
             return
+        self._read_of = self._conversation
         self._follow(self._turn, values, request_id, took, tokens, 0)
 
     def stop(self) -> None:
@@ -101,7 +104,7 @@ class CloudCost:
         again = cost is not None and not cost.settled and tries + 1 < len(DELAYS)
         if cost is not None and not cost.settled:
             cost = None  # what a call under way holds is far over what it will cost: it is not said
-        if cost is not None:
+        if cost is not None and self._read_of == self._conversation:
             self._last = cost
         words = self._panel.set_units(left, cost) if usage is not None else ""
         # Another request, a message: the line is no longer the one of this request

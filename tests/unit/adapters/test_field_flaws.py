@@ -395,3 +395,27 @@ def test_the_fields_of_a_database_layer_say_that_they_may_be_late(read_here, pro
     layer.providerType = lambda: provider
     fits = duos.layer_told(layer, project=object())[1]
     assert fits and (duos.MAY_BE_LATE in fits.get("read", "")) is late
+
+
+@pytest.mark.parametrize("provider", ["hana", "oracle"])
+def test_a_database_layer_with_only_fields_to_avoid_says_that_they_may_be_late(read_here, provider):
+    layer = Layer(["fid"], [(n, ) for n in range(40)])
+    layer.providerType = lambda: provider
+    flaws, fits = duos.layer_told(layer, project=object())
+    assert flaws and fits == {"read": duos.MAY_BE_LATE}
+
+
+def test_the_links_guessed_between_layers_are_read_again_after_five_minutes(monkeypatch):
+    read = []
+    monkeypatch.setattr(duos, "_GUESSED", {})
+    monkeypatch.setattr(duos, "_GUESSED_AT", {})
+    monkeypatch.setattr(duos, "_state", lambda layer: layer.id())
+    monkeypatch.setattr(duos, "_readable", lambda layer: True)
+    monkeypatch.setattr(duos, "_guessing", lambda *args, **kwargs: (None, None, None, None, read.append(1) or ()))
+    layers = [Layer([], [], name="A"), Layer([], [], name="B")]
+    ticks = [0.0]
+    for now, reads in ((0.0, 1), (299.0, 1), (301.0, 2), (302.0, 2)):
+        ticks[0] = now
+        duos.guessed_between(layers, project=object(), clock=lambda: ticks[0])
+        assert len(read) == reads, now
+    assert duos.next_retry(clock=lambda: ticks[0]) is None

@@ -465,6 +465,7 @@ class PermissionPolicy:
         self.known_sites: frozenset = frozenset()
         self.layer_sites: Optional[Callable[[], Iterable[str]]] = None
         self._agreed: Set[str] = set()
+        self._redirects: Dict[str, str] = {}  # the address of an add_layer -> the site not known it led to
         # What the user allowed beyond a yes (2026-11-30): for the request under way, and for good (the chat only).
         self._rest = False
         self._rest_keys: Set[str] = set()
@@ -599,6 +600,8 @@ class PermissionPolicy:
             return REFUSE if self.level == ADVISOR and risk > READ else ASK
         if rule == RULE_ALLOW and spec.name not in CODE_TOOLS and not (self.level == ADVISOR and risk > READ):
             return RUN
+        if self.unknown_site(spec.name, arguments):  # a yes given for another site of this call does not cover it
+            return ASK
         if risk <= _RUNS_ALONE[self.level] and spec.name not in CODE_TOOLS:
             return RUN
         if self.level == ADVISOR:
@@ -638,7 +641,7 @@ class PermissionPolicy:
         if risk != OUTSIDE or spec.name not in NETWORK_TOOLS:
             return False
         if self.posture == "auto" and self.level == AUTONOMOUS:
-            return not (spec.name == "add_layer" and self._new_site((arguments or {}).get("source")))
+            return True
         return self.level in (STANDARD, AUTONOMOUS) and self.from_enabled_source(spec, arguments)
 
     def from_enabled_source(self, spec, arguments: Optional[Dict[str, Any]]) -> bool:
@@ -672,27 +675,35 @@ class PermissionPolicy:
             return False
 
     def _new_site(self, source: Any) -> str:
+        """The site not known that ``source`` goes to: its own, else the one it was seen to lead to."""
         site = site_of(source)
-        return site if site and not self.knows_site(site) else ""
+        if not site:
+            return ""
+        if not self.knows_site(site):
+            return site
+        led = self._redirects.get(source, "")
+        return led if led and not self.knows_site(led) else ""
 
     def unknown_site(self, name: str, arguments: Optional[Dict[str, Any]] = None) -> str:
         """The site a call of Auto would send an address to for the first time, which its question names; "" for any
         other call, and when a rule of the Tools tab decides."""
-        if name != "add_layer" or self.posture != "auto" or self.level != AUTONOMOUS or self._tool_rule(name):
+        if name != "add_layer" or self.posture != "auto" or self.level != AUTONOMOUS \
+                or self._tool_rule(name) in (RULE_ALLOW, RULE_NEVER):
             return ""
         return self._new_site((arguments if isinstance(arguments, dict) else {}).get("source"))
 
     def accept(self, name: str, arguments: Optional[Dict[str, Any]] = None) -> None:
         """The user said yes to this call: the site it sends to is not asked about again in this conversation."""
         if name == "add_layer":
-            site = site_of((arguments if isinstance(arguments, dict) else {}).get("source"))
-            if site:
+            source = (arguments if isinstance(arguments, dict) else {}).get("source")
+            site = self._new_site(source)
+            if site and (site == site_of(source) or self.posture == "auto"):  # a site it led to is named in Auto only
                 self._agreed.add(site)
 
     def held_to_known_sites(self, handler: Callable[[Dict[str, Any]], Any]) -> Callable[[Dict[str, Any]], Any]:
         """``handler`` of add_layer, which in Auto follows no redirection to a site the conversation does not know: the
-        server of a known one could send the address, and what it carries, anywhere. A rule "Always allow" is the
-        user's own word for any address."""
+        server of a known one could send the address, and what it carries, anywhere. The site it leads to is kept: the
+        same call made again asks about it. A rule "Always allow" is the user's own word for any address."""
         def run(arguments: Dict[str, Any]) -> Any:
             source = arguments.get("source")
             if self.posture != "auto" or self._tool_rule("add_layer") == RULE_ALLOW:
@@ -701,7 +712,10 @@ class PermissionPolicy:
 
             def allowed(address: str) -> bool:
                 site = host_of(address)
-                return site == first or self.knows_site(site)
+                if site == first or self.knows_site(site):
+                    return True
+                self._redirects[source] = site
+                return False
             with redirects_held(source, allowed):
                 return handler(arguments)
         return run
@@ -817,11 +831,13 @@ class PermissionPolicy:
         self._granted.clear()
         self._declined.clear()
         self._agreed.clear()
+        self._redirects.clear()
         self.end_rest()
 
     def set_level(self, level: str) -> None:
-        """Another level in the same conversation: what was allowed is asked again. A connector declined stays
-        declined: the model was told not to ask again in this conversation."""
+        """Another level in the same conversation: what was allowed is asked again, except the sites the user said
+        yes to, known to Auto for the conversation. A connector declined stays declined: the model was told not to ask
+        again in this conversation."""
         level = level_or_default(level)
         if level != self.level:
             self.level = level

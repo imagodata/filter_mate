@@ -60,7 +60,7 @@ from ...core.agent.open_data import (
     parse_extra_domains,
 )
 from ...core.agent.work_area import parse_area
-from ...core.agent.sites import host_of, sites_of_layers
+from ...core.agent.sites import host_of, site_of, sites_of_layers
 from ...core.agent.sources import (
     KIND_MCP, KIND_WEB_SEARCH, ORIGIN_COMMUNITY, ORIGIN_LOCAL, ORIGIN_OFFICIAL, all_sources, custom_from_json, enabled,
     database_sources, model_name, platform_aliases, platform_domains, platform_name,
@@ -2138,11 +2138,13 @@ class AgentChatController(QObject):
             # wiped the answer that said so): it is not told what came before, and what was allowed is asked again.
             self._restart_engine()
             self._policy.forget()
+            self._forget_costs()
             self._recap_from = len(self._transcript)
             self._say(_tr("The conversation goes on with {}; it is not told what came before.").format(
                 destination_text(wanted.model)))
         elif wanted.enabled_sources != values.enabled_sources:
             self._restart_engine()  # other tools: another conversation with the model, under the same thread
+            self._forget_costs()
         self._refresh_ready()
 
     def _choose_export_folder(self, parent=None):
@@ -4200,6 +4202,12 @@ class AgentChatController(QObject):
         self._suggested = set()
         self._context_memory.forget()
 
+    def _forget_costs(self) -> None:
+        """Another conversation with the model: what its last request cost says nothing of the next one."""
+        costs = getattr(self, "_cloud_cost", None)
+        if costs is not None:
+            costs.new_conversation()
+
     def _reset_view(self) -> None:
         self._archive_conversation()
         self._leave_memory_cards()
@@ -4216,9 +4224,7 @@ class AgentChatController(QObject):
             self._transcript, self._conversation_id = [], uuid.uuid4().hex
             self._save_transcript()  # the current one of the project from now on
         self._policy.forget()  # another conversation, or another project: what was allowed is asked again
-        costs = getattr(self, "_cloud_cost", None)
-        if costs is not None:
-            costs.new_conversation()
+        self._forget_costs()
         self._outputs.written.clear()  # and the files written before are no longer those of this conversation
         # What came before was said to another account or model, or under other settings: the next one is not told.
         self._recap_from = len(self._transcript)
@@ -4465,13 +4471,16 @@ class AgentChatController(QObject):
         """One line in the thread when the request that leaves may take a large part of the units left: the last one of
         the conversation did (core/agent/cloud_usage.large_request). Nothing waits for it, nothing is refused."""
         ask = getattr(getattr(self, "_cloud_cost", None), "large_next", None)
-        large = ask() if ask is not None else None
-        if isinstance(large, tuple):
-            from ..widgets.agent_panel import qgis_locale
-            from ..widgets.agent_units_gauge import cost_words, number_left
-            cost, left = large
-            self.panel.add_note(_tr("The last request cost {}. Units left: {}. The next one may take a large part of "
-                                    "them.").format(cost_words(cost, qgis_locale()), number_left(left.left)))
+        try:  # the panel already says the request is under way: nothing here may keep it from leaving
+            large = ask() if ask is not None else None
+            if isinstance(large, tuple):
+                from ..widgets.agent_panel import qgis_locale
+                from ..widgets.agent_units_gauge import cost_words, number_left
+                cost, left = large
+                self.panel.add_note(_tr("The last request cost {}. Units left: {}. The next one may take a large part "
+                                        "of them.").format(cost_words(cost, qgis_locale()), number_left(left.left)))
+        except Exception:
+            logger.debug("Agent: the large request was not announced", exc_info=True)
 
     def _read_project(self):
         """``(layers, selections, view)`` now, as plain dicts; None when they cannot be read."""
@@ -6352,7 +6361,7 @@ class AgentChatController(QObject):
                 shown = card_texts.shorten(source, MAX_SOURCE)
             if comparison := self._source_confirmation_text(call):
                 shown = f"{shown}\n{comparison}"
-            text = card_texts.unknown_site_body(site, shown) if site else card_texts.add_layer_body(kind, shown)
+            text = (card_texts.unknown_site_body if site == site_of(source) else card_texts.redirected_site_body)(site, shown) if site else card_texts.add_layer_body(kind, shown)
         elif call.name in (ELEVATION_TOOL, OSM_TOOL, POPULATION_TOOL):
             # The elevation of an area and the features of OpenStreetMap are layers read from a server too: the same
             # words, already in every language.

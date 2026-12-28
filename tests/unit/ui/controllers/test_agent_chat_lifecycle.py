@@ -1079,7 +1079,8 @@ def test_a_request_refused_for_what_it_holds_after_steps_does_not_come_back_whol
     assert settings is False and action == ""  # no « Send it again » either
     controller.panel.input.setText.assert_not_called()
     note, = controller._engine.session.messages  # what was changed, by the names of the tools: nothing of the request
-    assert "are still in the project (write)" in note.text and "add the parks" not in note.text
+    assert "1 change(s) it made are still in place unless undone since (write)" in note.text
+    assert "add the parks" not in note.text
 
 
 def test_a_request_refused_for_what_it_holds_before_any_step_comes_back(ctrl_module, controller):
@@ -4176,3 +4177,43 @@ def test_the_large_request_is_announced_as_the_request_leaves(ctrl_module, contr
     controller.panel.input.text.return_value = ""
     controller._on_send("add the parks")
     assert seen == [0] and len(transport.starts) == 1
+
+
+def test_the_question_of_a_redirection_names_the_site_it_leads_to_and_a_long_address_is_shown_whole(
+        ctrl_module, controller):
+    controller._policy.set_posture("auto")
+    controller._policy.set_level("autonomous")
+    controller._policy.known_sites = frozenset({"portal.example"})
+    address = "https://portal.example/datasets/" + "a" * 900
+    controller._policy._redirects[address] = "files.example"
+    text = controller._confirm_text_of(ctrl_module.ToolCallPart("c", "add_layer", {"source": address}))
+    assert "leads to files.example" in text and address in text
+
+
+def test_another_conversation_with_the_model_forgets_what_the_last_request_cost(ctrl_module, controller, monkeypatch):
+    forgotten = []
+    controller._cloud_cost = types.SimpleNamespace(new_conversation=lambda: forgotten.append(1), stop=lambda: None,
+                                                   close=lambda: None)
+    controller._reset_view()
+    assert forgotten
+    for change in ({"model": "another-model"}, {"enabled_sources": ("osm_tiles",)}):
+        forgotten.clear()
+        values = types.SimpleNamespace(model="m", enabled_sources=())
+        monkeypatch.setattr(ctrl_module, "load_settings", lambda: values)
+        monkeypatch.setattr(ctrl_module, "replace", lambda _values, **changes: types.SimpleNamespace(
+            **dict(vars(values), **changes)))
+        monkeypatch.setattr(ctrl_module, "save_settings", lambda wanted: None)
+        monkeypatch.setattr(ctrl_module, "destination_text", str)
+        monkeypatch.setattr(controller, "_refresh_ready", lambda: None)
+        monkeypatch.setitem(sys.modules, f"{_PKG}.core.agent.agent_options", types.SimpleNamespace(
+            apply_change=lambda _sources, chosen: chosen.sources))
+        controller.apply_agent_options(types.SimpleNamespace(model=change.get("model"),
+                                                             sources=change.get("enabled_sources", ())))
+        assert forgotten, change
+
+
+def test_a_line_that_cannot_be_shown_keeps_no_request_from_leaving(ctrl_module):
+    def broken():
+        raise RuntimeError("deleted")
+    chat = types.SimpleNamespace(_cloud_cost=types.SimpleNamespace(large_next=broken))
+    ctrl_module.AgentChatController._say_large_request(chat)

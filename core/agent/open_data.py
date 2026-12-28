@@ -1098,8 +1098,10 @@ def follow_redirects(url: str, head: Callable[[str], Tuple[int, str]], max_hops:
         if problem:
             raise ValueError(f"this link cannot be followed: {problem}")
         if any(held == first and not allowed(url) for held, allowed in _HELD):
-            raise ValueError("this link redirects to a site the user has not agreed to yet, so it was not followed: "
-                             f"to read it, add the address it leads to, and they are asked first: {url}")
+            # The host alone: the address it leads to may be a signed link, which gives access to what it reads.
+            raise ValueError(f"this link redirects to a site the user has not agreed to yet ({urlsplit(url).hostname}), "
+                             "so it was not followed: make the same call again, with the same address, and the user "
+                             "is asked about that site")
     raise ValueError("this link redirects too many times")
 
 

@@ -335,3 +335,13 @@ def test_large_means_a_quarter_of_what_is_left(units, left, large):
                                       usage_module.Balance(100, left)) is large
     assert not usage_module.large_request(None, usage_module.Balance(100, left))
     assert not usage_module.large_request(usage_module.RequestCost(units, True, True), None)
+
+
+def test_a_new_conversation_lets_the_reading_under_way_tell_the_units_left(panel):
+    service = Service(panel)
+    service.costs.ended(CLOUD, 'r1', 'Took 1 s')
+    service.waits.pop(0)[1]()
+    service.costs.new_conversation()
+    service.asked.pop(0)(usage(left=40, charged=600_000))
+    assert panel.units_gauge.left.left == 40 and service.stopped == 0
+    assert service.costs.large_next() is None  # that cost is the one of the conversation before

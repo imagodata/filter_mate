@@ -103,6 +103,7 @@ def test_the_sites_of_the_layers_are_known_and_a_reading_that_fails_knows_nothin
     ("wfs", "typename='url=https://evil.example' url='https://a.example/wfs'", "https://a.example/wfs"),
     ("wms", "crs=EPSG:3857&url=https://a.example/wms?x%3D1&layers=y", "https://a.example/wms?x=1"),
     ("wms", "type=xyz&url=https://a.example/%7Bz%7D?back%3Dhttps://evil.example", None),
+    ("wfs", "typename='t' sql=SELECT url='https://evil.example'", ""),
     ("postgres", "dbname='d' host=db.example url='https://evil.example'", ""),
     ("memory", "Point?field=url=https://evil.example", ""),
     ("ogr", "/data/x.gpkg", ""),
@@ -125,14 +126,47 @@ def _redirect_to(target):
     return lambda arguments: follow_redirects(arguments["source"], hops.__getitem__)
 
 
-def test_in_auto_a_known_site_cannot_send_the_address_to_an_unknown_one():
-    policy, arguments = policy_for(), {"source": "https://data.geopf.fr/x"}
-    with pytest.raises(ValueError, match="not agreed to yet"):
-        policy.held_to_known_sites(_redirect_to("https://evil.example/?d=secret"))(arguments)
-    policy.accept("add_layer", {"source": "https://evil.example/a"})
-    assert policy.held_to_known_sites(_redirect_to("https://evil.example/?d=secret"))(arguments)
-    # held for the call alone: the reader of another call follows as before
-    assert _redirect_to("https://other.example/y")(arguments) == "https://other.example/y"
+SIGNED = "https://files.example/abc.geojson?X-Amz-Signature=secret"
+PORTAL = {"source": "https://data.geopf.fr/x"}
+
+
+@pytest.mark.parametrize("rules", [{}, {"add_layer": "ask"}])
+def test_in_auto_a_redirection_to_an_unknown_site_is_asked_at_the_same_call_made_again(rules):
+    policy = policy_for(**rules)
+    handler = policy.held_to_known_sites(_redirect_to(SIGNED))
+    with pytest.raises(ValueError, match="not agreed to yet") as refused:
+        handler(PORTAL)
+    assert "files.example" in str(refused.value) and "secret" not in str(refused.value)  # the host alone
+    assert "same call again" in str(refused.value)
+    assert policy.verdict(ADD, PORTAL) == ASK and policy.unknown_site("add_layer", PORTAL) == "files.example"
+    policy.accept("add_layer", PORTAL)
+    assert policy.verdict(ADD, PORTAL) == (ASK if rules else RUN)
+    assert handler(PORTAL) == SIGNED  # the address asked for, and so its citation
+
+
+def test_a_yes_given_for_the_address_of_a_redirection_does_not_cover_where_it_leads():
+    policy = policy_for()
+    policy.known_sites = frozenset()
+    policy._granted.add("add_layer@data.geopf.fr")
+    with pytest.raises(ValueError):
+        policy.held_to_known_sites(_redirect_to(SIGNED))(PORTAL)
+    assert policy.verdict(ADD, PORTAL) == ASK and policy.unknown_site("add_layer", PORTAL) == "files.example"
+    policy.known_sites = frozenset({"data.geopf.fr"})
+    policy.forget()  # another conversation: where the address led is read again
+    assert policy.unknown_site("add_layer", PORTAL) == ""
+
+
+def test_a_redirection_within_the_site_of_the_address_is_followed():
+    policy = policy_for()
+    policy.known_sites = frozenset()
+    assert policy.held_to_known_sites(_redirect_to("https://data.geopf.fr/y"))(PORTAL) == "https://data.geopf.fr/y"
+
+
+def test_the_redirection_is_held_for_its_call_alone():
+    policy = policy_for()
+    with pytest.raises(ValueError):
+        policy.held_to_known_sites(_redirect_to(SIGNED))(PORTAL)
+    assert _redirect_to("https://other.example/y")(PORTAL) == "https://other.example/y"
 
 
 @pytest.mark.parametrize("posture, rules", [("act", {}), ("auto", {"add_layer": "allow"})])
