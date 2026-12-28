@@ -1776,6 +1776,11 @@ Az eszközei a projektjéből csak azt látják, amit az ügynök küld nekik, �
         <translation>A legrégebbi térképképek kimaradtak ebből a kérésből: azokkal együtt túl nagy volt a FilterMate Cloud számára.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Az utolsó egységek már nem fedezik a(z) „{}” gondolkodási erőfeszítést: ez a válasz a(z) „{}” szintet használja.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>A modell válasza megszakadt: túl hosszú volt. Ami már megérkezett, az elszámolva marad.</translation>
@@ -1982,6 +1987,11 @@ Az eszközei a projektjéből csak azt látják, amit az ügynök küld nekik, �
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Egyelőre túl sok kérés: próbálja újra egy pillanat múlva.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Egyelőre túl sok kérés: próbálja újra {} perc múlva.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Használja az Autót?</translation>
         <translation>Fiókkal kapcsolatos támogatás…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Jogi nyilatkozat</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Adatvédelem</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Feltételek</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Fiókom a webhelyen</translation>
@@ -6282,6 +6307,11 @@ Használja az Autót?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Fejezze be a műveletet a Stripe-ban, majd frissítse a fiókját.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Fejezze be a műveletet a böngészőben, majd frissítse a fiókját.</translation>
     </message>
     <message>
         <source>Confirmed</source>

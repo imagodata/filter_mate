@@ -1776,6 +1776,11 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
         <translation>Xaritaning eng eski tasvirlari bu so'rovdan chiqarildi: ular bilan u FilterMate Cloud uchun juda katta edi.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Qolgan birliklar endi “{}” fikrlash darajasiga yetmaydi: bu javobda “{}” ishlatiladi.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Model javobi kesildi: u juda uzun edi. Allaqachon olingan qismi hisoblangan bo'lib qoladi.</translation>
@@ -1982,6 +1987,11 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Hozircha juda ko'p so'rovlar: birozdan so'ng qayta urinib ko'ring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Hozircha juda ko'p so'rovlar: {} daqiqadan so'ng qayta urinib ko'ring.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Hisob bo‘yicha yordam…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Huquqiy bildirishnoma</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Maxfiylik</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Shartlar</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Saytdagi hisobim</translation>
@@ -6282,6 +6307,11 @@ Auto rejimi ishlatilsinmi?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Amalni Stripe‘da yakunlang, so‘ng hisobingizni yangilang.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Amalni brauzeringizda yakunlang, so‘ng hisobingizni yangilang.</translation>
     </message>
     <message>
         <source>Confirmed</source>

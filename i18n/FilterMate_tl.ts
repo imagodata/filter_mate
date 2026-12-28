@@ -1776,6 +1776,11 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
         <translation>Inalis sa kahilingang ito ang mga pinakalumang larawan ng mapa: kasama ang mga iyon, masyado itong malaki para sa FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Hindi na sakop ng natitirang mga unit ang pagsisikap sa pangangatwiran na “{}”: “{}” ang gamit ng sagot na ito.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Naputol ang sagot ng modelo: masyado itong mahaba. Nananatiling bilang ang natanggap na.</translation>
@@ -1982,6 +1987,11 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Masyadong maraming request sa ngayon: subukan ulit sa ilang sandali.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Masyadong maraming request sa ngayon: subukan ulit pagkalipas ng {} min.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Gamitin ang Auto?</translation>
         <translation>Suporta sa account…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Legal na paunawa</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Privacy</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Mga Tuntunin</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Ang account ko sa site</translation>
@@ -6282,6 +6307,11 @@ Gamitin ang Auto?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Kumpletuhin ang operasyon sa Stripe, pagkatapos ay i-refresh ang iyong account.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Kumpletuhin ang operasyon sa iyong browser, pagkatapos ay i-refresh ang iyong account.</translation>
     </message>
     <message>
         <source>Confirmed</source>

@@ -1776,6 +1776,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>此请求已去掉最早的地图图像：带上它们，请求对 FilterMate Cloud 来说太大。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>剩余单元已不足以支持“{}”推理强度：本次回答使用“{}”。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>模型的回答被截断了：内容太长。已收到的部分仍计入用量。</translation>
@@ -1982,6 +1987,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>请求过多：请稍后再试。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>请求过多：请在 {} 分钟后再试。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Use Auto?</source>
         <translation>账户支持…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>法律声明</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>隐私</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>条款</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>我在网站上的账户</translation>
@@ -6282,6 +6307,11 @@ Use Auto?</source>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>请在 Stripe 中完成操作，然后刷新账户。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>请在浏览器中完成操作，然后刷新账户。</translation>
     </message>
     <message>
         <source>Confirmed</source>

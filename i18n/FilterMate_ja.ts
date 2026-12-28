@@ -1776,6 +1776,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>地図の最も古い画像をこのリクエストから外しました：それらを含めると FilterMate Cloud には大きすぎました。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>残りのユニットでは推論の労力「{}」をまかなえません：この回答では「{}」を使います。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>モデルの回答が途中で切れました：長すぎました。すでに受信した分は使用量に含まれます。</translation>
@@ -1982,6 +1987,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>リクエストが多すぎます。しばらくしてからもう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>リクエストが多すぎます。{} 分後にもう一度お試しください。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Auto を使用しますか?</translation>
         <translation>アカウントのサポート…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>法的表示</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>プライバシー</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>利用規約</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>サイトのマイアカウント</translation>
@@ -6282,6 +6307,11 @@ Auto を使用しますか?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Stripe で手続きを完了してから、アカウントを更新してください。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>ブラウザーで手続きを完了してから、アカウントを更新してください。</translation>
     </message>
     <message>
         <source>Confirmed</source>

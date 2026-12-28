@@ -4214,9 +4214,11 @@ def test_another_conversation_with_the_model_forgets_what_the_last_request_cost(
                                                    close=lambda: None)
     controller._reset_view()
     assert forgotten
-    for change in ({"model": "another-model"}, {"enabled_sources": ("osm_tiles",)}):
+    # another model, other tools, or the choice of the model given to the service: each is another conversation
+    for change in ({"model": "another-model"}, {"enabled_sources": ("osm_tiles",)},
+                   {"model": ctrl_module.AUTOMATIC_MODEL}):
         forgotten.clear()
-        values = types.SimpleNamespace(model="m", enabled_sources=())
+        values = types.SimpleNamespace(model="m", enabled_sources=(), model_auto=False)
         monkeypatch.setattr(ctrl_module, "load_settings", lambda: values)
         monkeypatch.setattr(ctrl_module, "replace", lambda _values, **changes: types.SimpleNamespace(
             **dict(vars(values), **changes)))

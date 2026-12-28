@@ -1776,6 +1776,11 @@ Njegova orodja bodo od vašega projekta videla le tisto, kar jim pošlje agent, 
         <translation>Najstarejše slike zemljevida so bile izpuščene iz te zahteve: z njimi je bila prevelika za FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Zadnje enote ne zadoščajo več za napor pri razmišljanju »{}«: ta odgovor uporablja »{}«.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Odgovor modela je bil odrezan: bil je predolg. Kar je bilo že prejeto, ostane všteto.</translation>
@@ -1982,6 +1987,11 @@ Njegova orodja bodo od vašega projekta videla le tisto, kar jim pošlje agent, 
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Trenutno je preveč zahtev: poskusite znova čez trenutek.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Trenutno je preveč zahtev: poskusite znova čez {} min.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Uporabiti Auto?</translation>
         <translation>Podpora za račun…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Pravno obvestilo</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Zasebnost</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Pogoji</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Moj račun na spletnem mestu</translation>
@@ -6282,6 +6307,11 @@ Uporabiti Auto?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Dokončajte postopek v Stripe, nato osvežite račun.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Dokončajte postopek v brskalniku, nato osvežite račun.</translation>
     </message>
     <message>
         <source>Confirmed</source>
