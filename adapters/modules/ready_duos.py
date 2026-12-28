@@ -6,6 +6,7 @@ profile it starts from (``project_profile.read_project``).
 """
 from __future__ import annotations
 
+import dataclasses
 import logging
 import time
 from typing import Any, Callable, Collection, Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
@@ -213,6 +214,11 @@ def _guessing(project: QgsProject, clock: Callable[[], float], only: Optional[Co
     known = links.between(layers, project)
     filtered = {layer.id() for layer in layers if _filtered(layer)}
     whole = [own for own in read.layers if not own.remote and not own.protected and own.layer_id not in filtered]
+    # « Codes_fid », that a join with « Codes » brings, holds its keys whatever the two layers have in common
+    brought = {layer.id(): links.brought(layer) for layer in layers}
+    whole = [dataclasses.replace(own, fields=tuple(field for field in own.fields if field.name not in
+                                                   brought[own.layer_id])) if brought.get(own.layer_id) else own
+             for own in whole]
     shown = {own.layer_id for own in whole}
     said = _said([layer for layer in layers if layer.id() in shown], known if linked else (), project,
                  lambda: clock() > deadline)

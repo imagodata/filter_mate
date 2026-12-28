@@ -42,6 +42,13 @@ class _Field:
         return types.SimpleNamespace(type=lambda: self.form[0], config=lambda: dict(self.form[1]))
 
 
+class _Null:
+    """What the form of an older project keeps for a key left empty: the NULL of PyQt."""
+
+    def __str__(self):
+        return "NULL"
+
+
 class _Fields(list):
     at = list.__getitem__
 
@@ -212,7 +219,7 @@ def test_a_key_the_project_and_its_database_both_declare_is_the_relation_of_the_
     assert links.origins(world.layers, world.project) == {HELD: links.DATABASE}
     world.project.relations["r"] = relation
     assert links.origins(world.layers, world.project) == {HELD: links.RELATION}
-    assert links.between([world.towns], world.project) == []
+    assert links.between([world.towns], world.project) == links.between([world.towns, world.streets], world.project) == []
 
 
 @pytest.fixture
@@ -339,7 +346,8 @@ def test_a_form_no_filter_can_follow_says_none(world, field, config):
 
 
 @pytest.mark.parametrize("config", [
-    {"AllowMulti": "false"}, {"AllowMulti": "0"}, {"AllowMulti": None}, {"FilterExpression": "\"kind\" = 'town'"}])
+    {"AllowMulti": "false"}, {"AllowMulti": "0"}, {"AllowMulti": None}, {"AllowMulti": _Null()},
+    {"FilterExpression": "\"kind\" = 'town'"}])
 def test_what_a_project_of_an_older_qgis_keeps_as_a_text_is_read_as_such(world, config):
     """A form that lists some of the features only says a link too: the values of the whole layer prove it."""
     world.plots.shows("town", world.towns, **config)
@@ -480,6 +488,20 @@ def test_a_join_is_tried_both_ways_and_a_form_as_it_says(proven):
     assert adapter.guesses(proven.project, ["towns", "counts"]) == []
 
 
+def test_the_fields_a_join_brings_prove_no_link_with_the_layer_joined(proven):
+    """A code of two lists, joined: its key repeats, and « codes_id », that the join brings, was guessed to be one."""
+    codes = _Layer("codes", "id", "code")
+    codes.holds(id=("a", "b", "c", "d"), code=("1", "2", "1", "2"))
+    cables = _Layer("cables", "id", "state", _Field("codes_id", origin=JOINED))
+    cables.holds(id=(1, 2, 3, 4, 5), state=("1", "2", "1", "2", "1"), codes_id=("a", "b", "a", "b", "a"))
+    proven.project.layers.update(codes=codes, cables=cables)
+    cables.joins = [("codes", "code", "state")]
+    assert links.stated([codes, cables], proven.project) == {Link("codes", "code", "cables", "state"): links.JOIN}
+    assert adapter.guesses(proven.project, ["codes", "cables"]) == []
+    cables.fields()[2].origin = PROVIDER  # the same values in a field of its own do
+    assert adapter.guesses(proven.project, ["codes", "cables"]) == [Link("codes", "id", "cables", "codes_id")]
+
+
 def test_of_two_layers_the_first_link_that_holds_is_the_one_offered(proven):
     proven.plots.shows("owner", proven.towns, key="code")  # the names of the towns are none of their codes
     _join(proven)
@@ -604,5 +626,6 @@ def test_the_forms_of_the_other_layers_say_what_names_the_features_of_one(world)
 def test_a_form_that_shows_the_key_names_nothing(world):
     world.plots.shows("town", world.towns, Value="code")
     world.streets.shows("town", world.towns, Value=None)
+    world.plots.shows("owner", world.towns, Value=_Null())
     world.project.layers["raster"] = object()
     assert links.labels(world.project) == {}

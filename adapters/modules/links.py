@@ -28,8 +28,9 @@ FOLLOWED = (RELATION, DATABASE)
 _FOUND: Dict[FrozenSet[str], Tuple[Link, ...]] = {}
 MOST_SETS = 30
 _KEYS: Dict[Link, None] = {}  # every link found there since the project opened: what ``told`` says of the databases
-# QgsFields.FieldOrigin of a field the source holds, the same number from 3.28 to 4.4: the only one a filter can name
-_PROVIDER_ORIGIN = 1
+# QgsFields.FieldOrigin, the same numbers from 3.28 to 4.4: a field the source holds, the only one a filter can name, and
+# one a join brings
+_PROVIDER_ORIGIN, _JOIN_ORIGIN = 1, 2
 
 
 def _link(relation) -> List[Link]:
@@ -144,16 +145,24 @@ def labels(project: Optional[QgsProject] = None) -> Dict[str, str]:
     return {layer_id: min(counts, key=lambda name: (-counts[name], name)) for layer_id, counts in said.items()}
 
 
+def _origin(fields, index: int) -> int:
+    origin = fields.fieldOrigin(index)
+    return int(getattr(origin, "value", origin))
+
+
+def brought(layer: QgsVectorLayer) -> FrozenSet[str]:
+    """The fields a join of ``layer`` brings: their values are those of the layer joined, and prove no link with it."""
+    fields = layer.fields()
+    return frozenset(field.name() for index, field in enumerate(fields) if _origin(fields, index) == _JOIN_ORIGIN)
+
+
 def _held(layer: QgsVectorLayer, name: str) -> bool:
     """Whether ``layer`` has a field named exactly ``name`` that a link can be followed through: not an expression, a
     field its source does not hold (its filter could not name it), a date, which is not written as a key. By its name
     alone: ``lookupField`` would take the alias of another one."""
     fields = layer.fields()
     index = fields.indexFromName(name)
-    if index < 0:
-        return False
-    origin = fields.fieldOrigin(index)
-    return int(getattr(origin, "value", origin)) == _PROVIDER_ORIGIN and not fields.at(index).isDateOrTime()
+    return index >= 0 and _origin(fields, index) == _PROVIDER_ORIGIN and not fields.at(index).isDateOrTime()
 
 
 def _of_forms(layer: QgsVectorLayer, layers: Mapping[str, QgsVectorLayer], project: QgsProject) -> List[Link]:

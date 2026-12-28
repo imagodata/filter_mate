@@ -43,6 +43,9 @@ class _Fields(list):
     def lookupField(self, name):  # noqa: N802 - QGIS name
         return next((index for index, field in enumerate(self) if field.name() == name), -1)
 
+    def fieldOrigin(self, _index):  # noqa: N802 - QGIS name
+        return 1  # its source
+
 
 class _Layer:
     """A layer of a few fields: ``values`` by field, ``count`` features, ``subset`` its filter."""
