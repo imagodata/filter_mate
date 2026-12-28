@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """More power asked for one request, and why a model answered (28/12/2026): what the controller offers, sends and says.
 Nothing of it shows, nor leaves, before the service says it takes it (``power_more``)."""
+import logging
 import types
 from dataclasses import replace
 from types import SimpleNamespace
@@ -10,6 +11,7 @@ import pytest
 
 from core.agent.cloud_usage import MODEL_REASONS
 from core.agent.messages import ProviderError, Served
+from core.agent.providers.base import error_from_response
 from .test_agent_chat_lifecycle import controller, ctrl_module, dock  # noqa: F401
 from .test_agent_cloud_answers import HAIKU, SONNET, account, automatic, chat  # noqa: F401
 from .test_agent_quick_options import Controller, chat_controller, host  # noqa: F401
@@ -398,3 +400,20 @@ def test_gone_on_with_once_the_account_no_longer_has_it_a_request_asks_for_nothi
     offered["now"] = False
     chat._on_send("Go on with what is left of the request.", continues=True)
     assert [more for _text, more, _id in sent] == [True, False] and sent[0][2] == sent[1][2]
+
+
+# --- the log -----------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("body, why, said", [
+    (b'{"error": {"code": "inference_refused", "because": "thinking"}}', "skill",
+     "code inference_refused, because thinking, reason none, model claude-sonnet-5-6, chosen for skill: "),
+    (b'{"error": {"code": "inference_refused", "because": "my parcels"}}', "my parcels",
+     "code inference_refused, reason none, model claude-sonnet-5-6: "),
+    (b'{"error": {"code": "inference_refused"}}', "", "code inference_refused, reason none, model claude-sonnet-5-6: ")])
+def test_a_failure_logs_why_the_model_refused_and_why_it_was_the_one_asked(controller, caplog, body, why, said):  # noqa: F811
+    """Two words of closed lists, or nothing: never one the service made up."""
+    headers = {"X-FilterMate-Model": SONNET, "X-FilterMate-Model-Why": why}
+    with caplog.at_level(logging.WARNING, logger="FilterMate.agent"):
+        controller._log_failure(error_from_response(422, body, headers))
+    line, = [record.getMessage() for record in caplog.records if "request failed" in record.getMessage()]
+    assert line.startswith("Agent: request failed: bad_request, status 422, " + said) and "parcels" not in line

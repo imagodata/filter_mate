@@ -7241,15 +7241,17 @@ class AgentChatController(QObject):
 
     def _log_failure(self, error: ProviderError) -> None:
         """A failed request in filtermate.log: its kind, status, code, reason and model, and the first words of the
-        refusal. The panel says it on the screen alone, and the history keeps « failed »: without this line, a refusal
+        refusal; when the service says them, why the model refused and why it was the one asked, each a word of a closed
+        list. The panel says it on the screen alone, and the history keeps « failed »: without this line, a refusal
         of the service leaves nothing to read afterwards (28/12/2026). Never the words of the request."""
         try:
             model = error.model or load_settings().model
         except Exception:  # noqa: BLE001 - the line is written without the model rather than not at all
             model = error.model
-        logger.warning("Agent: request failed: %s, status %s, code %s, reason %s, model %s: %s", error.kind,
+        logger.warning("Agent: request failed: %s, status %s, code %s%s, reason %s, model %s%s: %s", error.kind,
                        error.status if error.status is not None else "none", error.code or "none",
-                       error.reason or "none", model or "unknown", str(error.message or "")[:200])
+                       f", because {error.because}" if error.because else "", error.reason or "none", model or "unknown",
+                       f", chosen for {error.model_why}" if error.model_why else "", str(error.message or "")[:200])
 
     def _error_words(self, error: ProviderError, lighter: Optional[bool] = None):
         """What the panel says of a failure of the service, with the model and the address the settings hold now."""
