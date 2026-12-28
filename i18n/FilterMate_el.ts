@@ -350,6 +350,17 @@ Do you agree?</source>
 Συμφωνείτε;</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Ο πράκτορας θέλει να απενεργοποιήσει τα εξής:
+{}
+
+Συμφωνείτε;</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>στέλνει στο {} ό,τι ζητά ο πράκτορας</translation>
@@ -579,6 +590,16 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>Δεν ήταν δυνατή η αποθήκευση της μνήμης: {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>άλλο QGIS γράφει τη μνήμη: δοκιμάστε ξανά</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>ένα παλιό κλείδωμα δεν μπορεί να αφαιρεθεί. Διαγράψτε αυτό το αρχείο και δοκιμάστε ξανά: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
@@ -1014,6 +1035,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Η αναίρεση αφαιρεί τα επίπεδα που δημιούργησε, όχι όσα έκανε ο κώδικας του σεναρίου.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Η «Αναίρεση» δεν το επαναφέρει. Επιλέξτε ξανά τις πηγές στις ρυθμίσεις του πράκτορα (καρτέλα «Πηγές»).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2026,6 +2052,61 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Δεν αφαιρέθηκαν, έχουν μη αποθηκευμένες επεξεργασίες: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>Υπό επεξεργασία: {}. Αποθηκεύστε ή απορρίψτε τις αλλαγές και μετά δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Αφέθηκε ως έχει, αποθηκεύτηκαν επεξεργασίες σε αυτό από τότε: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Οι επεξεργασίες τους δεν μπορούν να εφαρμοστούν ξανά: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Δεν ήταν δυνατή η επαναφορά, το αρχείο του τοπικού αντιγράφου δεν υπάρχει πια: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Δεν ήταν δυνατή η επαναφορά, ένα νεότερο τοπικό αντίγραφο αντικατέστησε αυτό που διαβαζόταν: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Εμφανίζεται χωρίς το φίλτρο του, η πηγή το απέρριψε: {}. Φιλτράρετε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Δεν ήταν δυνατή η επαναφορά, η πηγή απέρριψε το φίλτρο: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Δεν ήταν δυνατή η επαναφορά, η πηγή δεν άνοιξε: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Δεν ήταν δυνατή η επαναφορά: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>«Επανάληψη» και μετά «Αναίρεση» δοκιμάζει ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>«Αναίρεση» και μετά «Επανάληψη» δοκιμάζει ξανά.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2145,6 +2226,11 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>Αυτά τα αρχεία αντικαθίστανται: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Η αντικατάσταση αρχείου που δεν έγραψε ο πράκτορας ζητείται κάθε φορά.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2621,6 +2707,51 @@ Do you agree?</source>
         <translation>Εμφάνιση του σχεδίου των πάνελ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Διακόπηκε. Η skill που αποθηκεύσατε παραμένει.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Το αίτημα σταμάτησε στη μέση. Η skill που αποθηκεύσατε παραμένει. Ζητήστε από τον πράκτορα να συνεχίσει όποτε θέλετε.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Έχετε {limit} skills, τόσες διαβάζονται το πολύ: αφαιρέστε πρώτα μία.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Ο πράκτορας δεν έχει απαντήσει ακόμη: στείλτε πρώτα ξανά το αίτημά σας.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Ο πράκτορας δεν θυμάται πια την παραπάνω συνομιλία: ρωτήστε τον πρώτα κάτι.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Χρειάζεται ένα εργαλείο που είναι απενεργοποιημένο στην καρτέλα Εργαλεία των ρυθμίσεων του πράκτορα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Σύνταξη skill από τη συνομιλία</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Αποθήκευσε αυτή τη συνομιλία ως skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Ρωτήστε πρώτα κάτι τον πράκτορα: αυτή η συνομιλία είναι κενή.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Ανάγνωση του πίνακα {}</translation>
@@ -2724,6 +2855,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Τα {} προηγούμενα βήματα παραμένουν και μπορούν να αναιρεθούν.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Ο πράκτορας έχει ξεχάσει αυτό το αίτημα: ζητήστε μόνο ό,τι απομένει να γίνει.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3219,6 +3355,46 @@ Do you agree to all of them? No runs none of them.</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3372"/>
         <source>The conversation could not be archived. It has been kept open.</source>
         <translation>Η συζήτηση δεν μπορούσε να αρχειοθετηθεί. Έχει κρατηθεί ανοιχτό.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Διαγράφηκε από το Ιστορικό. Όσα ειπώθηκαν μπορεί να μείνουν στο αρχείο του μέχρι να ξεκινήσει ξανά το FilterMate: το χρησιμοποιεί άλλο QGIS ή ο δίσκος είναι γεμάτος.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>Η «Αποθήκευση ως» δημιούργησε ένα αντίγραφό της, που παραμένει στο: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Αυτή η συνομιλία διαγράφηκε από άλλο QGIS. Ξεκινά μια νέα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Όσα ειπώθηκαν δεν μπόρεσαν ακόμη να αποθηκευτούν στο Ιστορικό: ίσως το χρησιμοποιεί άλλο QGIS ή ο δίσκος είναι γεμάτος. Φυλάσσονται χωριστά και θα μπουν εκεί μόλις γίνει δυνατό. Αν ο δίσκος είναι γεμάτος, ελευθερώστε χώρο πριν κλείσετε το QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Το ιστορικό των συνομιλιών δεν είναι προσβάσιμο. Ίσως το χρησιμοποιεί άλλο QGIS. Δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Αυτό δεν αναιρείται. Ό,τι άλλαξε ο πράκτορας στα έργα σας παραμένει. Τα αιτήματα μένουν στο «Αυτό το έργο» μέχρι να κλείσει το έργο και στο «Όλα τα έργα» μέχρι να αδειάσετε αυτή τη λίστα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Να διαγραφεί η συνομιλία «{}» από αυτόν τον υπολογιστή;</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Να διαγραφούν όλες οι συνομιλίες που φυλάσσονται σε αυτόν τον υπολογιστή, για όλα τα έργα;</translation>
     </message>
     <message>
         <source>Custom skill; review and permissions still apply</source>
@@ -5055,6 +5231,11 @@ Use Auto?</source>
         <translation>Η συνομιλία φυλάσσεται σε αυτόν τον υπολογιστή για κάθε έργο, μέχρι να ξεκινήσετε νέα.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Οι τελευταίες 200 συνομιλίες φυλάσσονται σε αυτόν τον υπολογιστή, στο προφίλ σας του QGIS. Μπορείτε να τις διαγράψετε στο Ιστορικό.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Όταν είναι επιλεγμένο, μπορεί να σταλεί και μια εικόνα του χάρτη ή ενός γραφήματος.</translation>
@@ -5930,6 +6111,16 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Ανοιχτή συζήτηση</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Διαγραφή όλων των συνομιλιών…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Διαγραφή αυτής της συνομιλίας…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
@@ -8924,6 +9115,51 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Εισαγωγή skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Μετά την αποθήκευση την καλείτε με /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Αποθήκευση ωστόσο για αυτήν την έκδοση, χωρίς αυτήν την απαίτηση</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Ζητά FilterMate {version} ή νεότερο και αυτή είναι η {running}: δεν μπορεί να αποθηκευτεί όπως είναι.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Δεν ήταν δυνατό να διαβαστεί ξανά μετά την εγγραφή.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Δεν έχει οδηγίες.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Το skill αποθηκεύτηκε: {title} (/{name}). Η Αναίρεση δεν το αφαιρεί. Η Αναίρεση παίρνει πίσω το τελευταίο αίτημα που άλλαξε το έργο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Ο πράκτορας το έγραψε από τη συνομιλία σας. Διαβάστε τα όλα και αλλάξτε ό,τι θέλετε: τίποτα δεν αποθηκεύεται πριν πατήσετε Αποθήκευση. Μόλις αποθηκευτεί, είναι το δικό σας skill και χρησιμοποιείται χωρίς να ερωτηθείτε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Ο πράκτορας γράφει τη μέθοδο αυτής της συνομιλίας και ανοίγει τη φόρμα: τη διαβάζετε και μετά την αποθηκεύετε. Έτσι στέλνεται ένα αίτημα στον πράκτορα. Υπολογίζεται στις μονάδες σας.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Αποθήκευση αυτής της συνομιλίας ως skill…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
@@ -16587,6 +16823,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Exception: {0}</source>
         <translation>Εξαίρεση: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Επίπεδα που έμειναν εκτός FilterMate: {0}. Χρησιμοποιήστε F5 για να δοκιμάσετε ξανά. Αιτία: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>Το «{0}» δεν μπόρεσε να διαβαστεί: {1}. Το FilterMate το διαβάζει ξανά όταν φιλτράρονται τα επίπεδά του.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17961,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Δεν φιλτραρίστηκαν μαζί με τα άλλα, επειδή βρίσκονται σε επεξεργασία: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Δεν φιλτραρίστηκαν μαζί με τα άλλα, επειδή προστατεύονται από τον πράκτορα: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Χωρική λίστα</translation>
@@ -17825,6 +18076,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Αντικαταστάθηκε από μεταγενέστερο φίλτρο αυτού του πίνακα.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Δεν διαβάζεται ως επιλογή: το φίλτρο παραλείπεται. Γράψτε μια σύγκριση, όπως regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Δεν διαβάζεται ως επιλογή: το φίλτρο παραλείπεται. Γράψτε μια σύγκριση, όπως starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17848,6 +18104,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>Το FilterMate δεν έχει διαβάσει ακόμη το επίπεδο {}: φιλτράρετε ξανά σε λίγο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Δεν ήταν δυνατή η ανάγνωση των επιπέδων που προστατεύονται από τον πράκτορα. Κάντε κλικ στο «Φιλτράρισμα» για να το κάνετε εσείς.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Ο πράκτορας δεν μπορεί να φιλτράρει τα επίπεδα που έχετε προστατέψει από αυτόν: {}. Κάντε κλικ στο «Φιλτράρισμα» για να το κάνετε εσείς.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

@@ -31,8 +31,10 @@ from ...core.agent.sql_guard import expression_problem, quoted_identifiers
 from ...core.agent.style_presets import scale_words
 try:
     from ...filtermate_core.domain.layer_kind import LayerKind
+    from ...filtermate_core.filter.expression_combiner import closable
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_kind import LayerKind
+    from filtermate_core.filter.expression_combiner import closable
 from ..agent.bounded_http import STOPPED, TOO_LARGE, TOO_LONG, HttpFailure, fetch
 from ..agent import data_store, source_metadata
 from ..qgis.feature_count import exact_feature_count
@@ -971,6 +973,7 @@ def duplicate_layer(layer: str, name: str = '') -> Dict[str, Any]:
     copy.setName((name or '').strip()[:200] or f"{found.name()} (copy)"[:200])
     project = QgsProject.instance()
     project.addMapLayer(copy, False)
+    map_coherence.note_added(copy)
     root = project.layerTreeRoot()
     node = root.findLayer(found.id())
     parent = node.parent() if node is not None else None
@@ -1224,7 +1227,7 @@ def _filter_service_layer(layer, expression: str, cut: str = '') -> None:
     if not problem:
         forget = on_abort(lambda: stopped.append(True))  # the Stop of the agent: the wait ends, nothing is asked after it
         try:
-            first = f"({expression}) AND {cut}" if cut else expression
+            first = f"({closable(expression)}) AND {cut}" if cut else expression
             ask(first)
             if not ok and not stopped:
                 if kind == 'timeout':
@@ -1289,7 +1292,8 @@ def _cut_to_zone(layer, zone, geojson_source=None) -> Dict[str, Any]:
     try:
         rect = zone.rect_in(layer.crs())
     except ValueError as exc:
-        found.update(mode=rules.UNKNOWN, zone_note=f"the layer stays on its service: {exc}")
+        from ...infrastructure.logging.redaction import mask_for_model
+        found.update(mode=rules.UNKNOWN, zone_note=f"the layer stays on its service: {mask_for_model(str(exc))}")
         return found
     if geojson_source and layer.crs().authid() == 'EPSG:4326' and service_area.supported(layer):
         if acquired := _copy_wfs_geojson(layer, rect, zone, geojson_source, limits.auto_features):
@@ -1327,7 +1331,9 @@ def _cut_to_zone(layer, zone, geojson_source=None) -> Dict[str, Any]:
                 name = layer.name()
                 QgsProject.instance().removeMapLayer(layer.id())
                 raise ValueError(f"'{name}' was not added: canceled") from None
-            words = (f"'{layer.name()}': {counted.count:,} features in {zone.words}: the copy was not made ({exc}): the "
+            from ...infrastructure.logging.redaction import mask_for_model
+            why = mask_for_model(str(exc))
+            words = (f"'{layer.name()}': {counted.count:,} features in {zone.words}: the copy was not made ({why}): the "
                      "layer stays on its service, cut to that area.").replace(',', '\u202f', 1)
             mode = rules.STREAM
         else:
@@ -1419,7 +1425,7 @@ def _cut_layer_to_rect(layer, rect) -> bool:
     if box is None:
         return False
     rest, _clip, _clean = split_extent_subset(layer.subsetString())
-    subset = f"({rest}) AND {box}" if rest else box
+    subset = f"({closable(rest)}) AND {box}" if rest else box
     try:
         cut = bool(safe_set_subset_string(layer, subset))
     except Exception:

@@ -145,6 +145,10 @@ def numpy_requirement() -> List[str]:
     return [f'numpy=={version}'] if re.fullmatch(r'\d+(\.\d+)+', version) else []
 
 
+# A next major version is not installed unread
+_UPPER_BOUNDS = {'onnxruntime': 'onnxruntime<2'}
+
+
 def pip_command(python: str, directory: str, packages: Sequence[str], upgrade: bool = False,
                 requirements: Sequence[str] = ()) -> List[str]:
     """pip installing ``packages`` into ``directory``.
@@ -153,9 +157,11 @@ def pip_command(python: str, directory: str, packages: Sequence[str], upgrade: b
         upgrade: Replace what the folder already holds (pip skips a folder already there otherwise).
         requirements: Pins kept by the resolver (:func:`numpy_requirement`).
     """
-    return ([python, '-m', 'pip', 'install', '--target', directory, '--only-binary=:all:', '--no-input',
-             '--disable-pip-version-check', '--no-warn-script-location'] + (['--upgrade'] if upgrade else [])
-            + list(requirements) + list(packages))
+    # From PyPI alone, as the dialog says: -I and --isolated leave out PYTHONPATH, PIP_INDEX_URL, the pip.conf of the user
+    return ([python, '-I', '-m', 'pip', '--isolated', 'install', '--index-url', 'https://pypi.org/simple',
+             '--target', directory, '--only-binary=:all:', '--no-input', '--disable-pip-version-check',
+             '--no-warn-script-location'] + (['--upgrade'] if upgrade else [])
+            + [_UPPER_BOUNDS[name] for name in packages if name in _UPPER_BOUNDS] + list(requirements) + list(packages))
 
 
 def manual_command() -> str:

@@ -136,8 +136,8 @@ the original source back, and project files are always saved with the original s
   then search the enabled services for actual datasets. Optional Web search returns unverified candidates for
   review in Sources. A recommendation does not enable a source or add a layer.
 - 🗂️ **Conversation history.** Archive exchanges with **New conversation**, then reopen them from
-  **History → Conversations**. Conversations from other projects remain available for consultation without changing
-  the current project. Past actions are never replayed when opening a conversation.
+  **History → Conversations**, or delete one, or all of them. Conversations from other projects remain available for
+  consultation without changing the current project. Past actions are never replayed when opening a conversation.
 - 🧩 **Processing models and providers.** The agent searches installed providers and registered models, describes
   their parameters and steps, and runs compatible treatments on project layers.
 - 🎙️ **Microphone dictation.** The dictation of your system (Windows, macOS), Whisper installed on this computer, or

@@ -350,6 +350,17 @@ Do you agree?</source>
 ይስማማሉ?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>ወኪሉ እነዚህን ማጥፋት ይፈልጋል፦
+{}
+
+ይስማማሉ?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>ወኪሉ የሚጠይቀውን ወደ {} ይልካል</translation>
@@ -579,6 +590,16 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>ትውስታው ሊቀመጥ አልቻለም፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>ሌላ QGIS ትውስታውን እየጻፈ ነው፦ እንደገና ይሞክሩ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>የቆየ የመቆለፊያ ፋይል ሊወገድ አልቻለም። ይህን ፋይል ይሰርዙ፣ ከዚያ እንደገና ይሞክሩ፦ {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
@@ -1014,6 +1035,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ ቀልብስ የፈጠራቸውን ንብርብሮች ያስወግዳል፣ የስክሪፕቱ ኮድ ያደረገውን አይደለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ «ቀልብስ» ይህን አይመልሰውም። ምንጮቹን በወኪሉ ቅንብሮች (የምንጮች ትር) ውስጥ እንደገና ምልክት ያድርጉባቸው።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2026,6 +2052,61 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>አልተወገዱም፣ ያልተቀመጡ አርትዖቶች አሏቸው፦ {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>በመስተካከል ላይ፦ {}። ማስተካከያዎቹን ያስቀምጡ ወይም ይጣሉ፣ ከዚያ እንደገና ይሞክሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>እንዳለ ተተወ፣ ከዚያ በኋላ አርትዖቶች ተቀምጠውበታል፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>አርትዖቶቻቸው እንደገና ሊተገበሩ አይችሉም፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>ሊመለስ አልቻለም፣ የአካባቢ ቅጂው ፋይል የለም፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>ሊመለስ አልቻለም፣ አዲስ የአካባቢ ቅጂ ያነብ የነበረውን ተክቶታል፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>ያለ ማጣሪያው ይታያል፣ ምንጩ ማጣሪያውን አልተቀበለም፦ {}። እንደገና ያጣሩት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>ሊመለስ አልቻለም፣ ምንጩ ማጣሪያውን አልተቀበለም፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>ሊመለስ አልቻለም፣ ምንጩ አልተከፈተም፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>ሊመለስ አልቻለም፦ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>«እንደገና አድርግ» ከዚያ «ቀልብስ» እንደገና ይሞክራል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>«ቀልብስ» ከዚያ «እንደገና አድርግ» እንደገና ይሞክራል።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2145,6 +2226,11 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>እነዚህ ፋይሎች ይተካሉ፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>ወኪሉ ያልጻፈውን ፋይል መተካት በእያንዳንዱ ጊዜ ይጠየቃል።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2621,6 +2707,51 @@ Do you agree?</source>
         <translation>የፓነሎችን ዕቅድ በማሳየት ላይ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>ቆሟል። ያስቀመጡት ክህሎት ይቆያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>ጥያቄው መሃል ላይ ቆሟል። ያስቀመጡት ክህሎት ይቆያል። ሲዘጋጁ ወኪሉ እንዲቀጥል ይጠይቁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>{limit} ክህሎቶች አሉዎት፣ ከዚህ በላይ አይነበቡም፦ መጀመሪያ አንዱን ያስወግዱ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>ወኪሉ ገና አልመለሰም፦ መጀመሪያ ጥያቄዎን እንደገና ይላኩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>ወኪሉ ከላይ ያለውን ውይይት አያስታውስም፦ መጀመሪያ የሆነ ነገር ይጠይቁት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>ለዚህ በወኪሉ ቅንብሮች የመሳሪያዎች ትር ውስጥ የጠፋ መሳሪያ ያስፈልጋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>ከውይይቱ ክህሎት በመጻፍ ላይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>ይህን ውይይት እንደ ክህሎት አስቀምጥ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>መጀመሪያ ወኪሉን የሆነ ነገር ይጠይቁ፦ ይህ ውይይት ባዶ ነው።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>ፓነል {} በማንበብ ላይ</translation>
@@ -2724,6 +2855,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>ከዚህ በፊት ያሉት {} ደረጃዎች ይቀራሉ፣ መቀልበስም ይቻላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>ወኪሉ ይህን ጥያቄ ረስቶታል፦ የቀረውን ብቻ ይጠይቁ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3219,6 +3355,46 @@ Do you agree to all of them? No runs none of them.</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3372"/>
         <source>The conversation could not be archived. It has been kept open.</source>
         <translation>ውይይቱን ማስመዝገብ አልተቻለም። ክፍት ሆኖ ቆይቷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>ከታሪክ ተሰርዟል። የተባለው FilterMate እንደገና እስኪጀምር ድረስ በፋይሉ ውስጥ ሊቆይ ይችላል፦ ሌላ QGIS እየተጠቀመበት ነው ወይም ዲስኩ ሞልቷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“አስቀምጥ እንደ” የዚህን ቅጂ ፈጥሯል፣ ቅጂው እዚህ ይቀራል፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>ይህ ውይይት ከሌላ QGIS ተሰርዟል። አዲስ ውይይት ይጀምራል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>የተባለው ገና በታሪክ ውስጥ ሊቀመጥ አልቻለም፦ ሌላ QGIS እየተጠቀመበት ወይም ዲስኩ ሞልቶ ሊሆን ይችላል። ለጊዜው በሌላ ቦታ ተቀምጧል፣ እንደተቻለም ወደ ታሪክ ይገባል። ዲስኩ ሞልቶ ከሆነ QGIS ከመዝጋትዎ በፊት ቦታ ያስለቅቁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>የውይይቶቹን ታሪክ ማግኘት አልተቻለም። ሌላ QGIS እየተጠቀመበት ሊሆን ይችላል። እንደገና ይሞክሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>ይህ ሊቀለበስ አይችልም። ወኪሉ በፕሮጀክቶችዎ ውስጥ የቀየረው ይቀራል። ጥያቄዎቹ ፕሮጀክቱ እስኪዘጋ ድረስ በ“ይህ ፕሮጀክት”፣ ዝርዝሩን እስኪያጸዱ ድረስ ደግሞ በ“ሁሉም ፕሮጀክቶች” ውስጥ ተዘርዝረው ይቆያሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>ውይይቱ “{}” ከዚህ ኮምፒውተር ይሰረዝ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>በዚህ ኮምፒውተር ላይ የተቀመጡ የሁሉም ፕሮጀክቶች ውይይቶች ይሰረዙ?</translation>
     </message>
     <message>
         <source>Custom skill; review and permissions still apply</source>
@@ -5055,6 +5231,11 @@ Auto ይጠቀም?</translation>
         <translation>ውይይቱ አዲስ እስኪጀምሩ ድረስ ለእያንዳንዱ ፕሮጀክት በዚህ ኮምፒውተር ላይ ይቀመጣል።</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>የመጨረሻዎቹ 200 ውይይቶች በዚህ ኮምፒውተር ላይ፣ በQGIS መገለጫዎ ውስጥ ይቀመጣሉ። በታሪክ ውስጥ ሊሰርዟቸው ይችላሉ።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>ምልክት ሲደረግበት የካርታው ወይም የገበታ ምስልም ሊላክ ይችላል።</translation>
@@ -5930,6 +6111,16 @@ Auto ይጠቀም?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>ክፍት ውይይት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>ሁሉንም ውይይቶች ሰርዝ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>ይህን ውይይት ሰርዝ…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
@@ -8924,6 +9115,51 @@ Auto ይጠቀም?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>ክህሎት አስገባ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>ከተቀመጠ በኋላ በ /{name} ይጠሩታል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>ያን መስፈርት ትቶ ለዚህ ስሪት አስቀምጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>FilterMate {version} ወይም ከዚያ በላይ ይጠይቃል፣ ይህ ደግሞ {running} ነው፦ እንዳለ ማስቀመጥ አይቻልም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>ከተጻፈ በኋላ መልሶ ማንበብ አልተቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>ምንም መመሪያ የለውም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>ክህሎቱ ተቀምጧል፦ {title} (/{name})። ቀልብስ አያስወግደውም። ቀልብስ ፕሮጀክቱን የቀየረውን የመጨረሻ ጥያቄ ይመልሳል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>ወኪሉ ይህን ከውይይትዎ ጽፎታል። ሁሉንም አንብበው የሚፈልጉትን ይቀይሩ፦ አስቀምጥን እስኪጫኑ ድረስ ምንም አይቀመጥም። ከተቀመጠ በኋላ የእርስዎ ክህሎት ነው፣ ዳግም ሳይጠይቅዎ ጥቅም ላይ ይውላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>ወኪሉ የዚህን ውይይት ዘዴ ጽፎ ቅጹን ይከፍታል፦ አንብበው ያስቀምጡታል። ይህ ለወኪሉ ጥያቄ ይልካል። ከአሃዶችዎ ይቆጠራል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>ይህን ውይይት እንደ ክህሎት አስቀምጥ…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
@@ -16587,6 +16823,16 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <source>Exception: {0}</source>
         <translation>ልዩ ሁኔታ: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>ከFilterMate ውጭ የቀሩ ንብርብሮች፦ {0}። እንደገና ለመሞከር F5 ይጠቀሙ። ምክንያት፦ {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}' ሊነበብ አልቻለም፦ {1}። ንብርብሮቹ ሲጣሩ FilterMate እንደገና ያነበዋል።</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17961,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>በመስተካከል ላይ ስለሆኑ ከሌሎቹ ጋር አልተጣሩም፦ {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>ከወኪሉ ስለተጠበቁ ከሌሎቹ ጋር አልተጣሩም፦ {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>የቦታ ዝርዝር</translation>
@@ -17825,6 +18076,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>በዚህ ፓነል በኋላ ባለ ማጣሪያ ተተክቷል።</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>እንደ ምርጫ አልተነበበም፦ ማጣሪያው ተዘሏል። እንደ regexp_match(&quot;name&quot;, '^A') ያለ ንጽጽር ይጻፉ።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>እንደ ምርጫ አልተነበበም፦ ማጣሪያው ተዘሏል። እንደ starts_with(&quot;name&quot;, 'A') = true ያለ ንጽጽር ይጻፉ።</translation>
@@ -17848,6 +18104,16 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate ንብርብሩን {} ገና አላነበበም፦ ትንሽ ቆይተው እንደገና ያጣሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>ከወኪሉ የተጠበቁትን ንብርብሮች ማንበብ አልተቻለም። ራስዎ ለማድረግ «አጣራ» ላይ ጠቅ ያድርጉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>ወኪሉ ከእሱ የጠበቋቸውን ንብርብሮች ማጣራት አይችልም፦ {}። ራስዎ ለማድረግ «አጣራ» ላይ ጠቅ ያድርጉ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

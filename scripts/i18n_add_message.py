@@ -23,6 +23,17 @@ from xml.sax.saxutils import escape
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+_GUILLEMETS = ((re.compile("\u00ab[ \u202f]?(?=\\S)"), "\u00ab\u00a0"), (re.compile("(?<=\\S)[ \u202f]?\u00bb"), "\u00a0\u00bb"))
+
+
+def french(text: str) -> str:
+    """French keeps its guillemets on their word: a non-breaking space inside them, never a plain one nor none
+    (tests/unit/test_i18n_fr_guillemets.py). A translation written with plain spaces is put right here."""
+    for pattern, spaced in _GUILLEMETS:
+        text = pattern.sub(spaced, text)
+    return text
+
+
 def _xml(text: str) -> str:
     """Text as pylupdate5 writes it in a .ts: &, < and > escaped, double quotes as &quot;."""
     return escape(text).replace('"', "&quot;")
@@ -84,6 +95,8 @@ def main(argv) -> int:
                    if os.path.basename(path)[len("FilterMate_"):-len(".ts")] not in message["translations"]]
         if missing and "--partial" not in argv:
             raise SystemExit(f"{message['source']!r}: no translation for {', '.join(missing)}")
+        if "fr" in message["translations"]:
+            message["translations"]["fr"] = french(message["translations"]["fr"])
         added = sum(add(path, message, message["translations"][os.path.basename(path)[len("FilterMate_"):-len(".ts")]])
                     for path in paths if os.path.basename(path) not in missing)
         print(f"{message['source']!r}: added to {added} of {len(paths)} files")

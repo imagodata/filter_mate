@@ -350,6 +350,17 @@ Do you agree?</source>
 Quý vị có đồng ý không?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Tác tử muốn tắt những mục sau:
+{}
+
+Quý vị có đồng ý không?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>gửi những gì tác tử yêu cầu đến {}</translation>
@@ -579,6 +590,16 @@ Quý vị có đồng ý không?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1001"/>
         <source>The memory could not be saved: {}</source>
         <translation>Không thể lưu trí nhớ: {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>một QGIS khác đang ghi trí nhớ: hãy thử lại</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>không thể gỡ một khóa cũ. Hãy xóa tệp này rồi thử lại: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
@@ -1014,6 +1035,11 @@ Cài đặt nó vào hộp công cụ xử lý?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Hoàn tác xóa các lớp mà nó đã tạo, không xóa những gì mã của tập lệnh đã làm.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Hoàn tác không khôi phục điều này. Hãy đánh dấu lại các nguồn trong cài đặt của tác tử (thẻ Nguồn).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2026,6 +2052,61 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <translation>Không được gỡ bỏ vì có chỉnh sửa chưa lưu: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>Đang được chỉnh sửa: {}. Hãy lưu hoặc hủy các chỉnh sửa, rồi thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Giữ nguyên, đã có chỉnh sửa được lưu vào đó từ khi ấy: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Không thể áp dụng lại các chỉnh sửa của chúng: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Không thể khôi phục, tệp của bản sao cục bộ không còn nữa: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Không thể khôi phục, một bản sao cục bộ mới hơn đã thay thế bản đang được đọc: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Hiển thị không có bộ lọc, nguồn đã từ chối bộ lọc: {}. Hãy lọc lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Không thể khôi phục, nguồn đã từ chối bộ lọc: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Không thể khôi phục, nguồn không mở được: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Không thể khôi phục: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>Làm lại rồi Hoàn tác để thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>Hoàn tác rồi Làm lại để thử lại.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2145,6 +2226,11 @@ Bạn có đồng ý không?</translation>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>Các tệp này sẽ bị thay thế: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Việc thay thế tệp mà tác tử không ghi luôn được hỏi mỗi lần.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2621,6 +2707,51 @@ Bạn có đồng ý không?</translation>
         <translation>Đang hiển thị kế hoạch các bảng</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Đã dừng. Skill bạn đã lưu vẫn còn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Yêu cầu dừng giữa chừng. Skill bạn đã lưu vẫn còn. Hãy bảo tác tử làm tiếp khi bạn sẵn sàng.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Bạn có {limit} skill, số tối đa được đọc: hãy xoá một skill trước.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Tác tử chưa trả lời: hãy gửi lại yêu cầu trước.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Tác tử không còn nhớ cuộc trò chuyện phía trên: hãy hỏi nó điều gì đó trước.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Việc này cần một công cụ đang bị tắt trong thẻ Công cụ của cài đặt tác tử.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Đang viết skill từ cuộc trò chuyện</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Lưu cuộc trò chuyện này thành skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Trước tiên hãy hỏi agent điều gì đó: cuộc trò chuyện này đang trống.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Đang đọc bảng {}</translation>
@@ -2724,6 +2855,11 @@ Bạn có đồng ý không?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>{} bước trước đó được giữ lại và có thể hoàn tác.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Tác tử đã quên yêu cầu này: chỉ yêu cầu những gì còn phải làm.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3219,6 +3355,46 @@ Bạn có đồng ý với tất cả không? Không thì không hành động n
         <location filename="../ui/controllers/agent_chat_controller.py" line="3372"/>
         <source>The conversation could not be archived. It has been kept open.</source>
         <translation>Cuộc trò chuyện không thể được lưu trữ. Nó đã được giữ mở.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Đã xóa khỏi Lịch sử. Những gì đã nói có thể còn trong tệp của nó cho đến khi FilterMate khởi động lại: một QGIS khác đang dùng tệp, hoặc ổ đĩa đã đầy.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“Lưu thành” đã tạo một bản sao của nó, vẫn còn trong: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Cuộc trò chuyện này đã bị xóa từ một QGIS khác. Một cuộc trò chuyện mới bắt đầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Chưa thể lưu những gì đã nói vào Lịch sử: có thể một QGIS khác đang dùng nó, hoặc ổ đĩa đã đầy. Nội dung được giữ riêng và sẽ vào đó ngay khi có thể. Nếu ổ đĩa đầy, hãy giải phóng dung lượng trước khi đóng QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Không truy cập được lịch sử các cuộc trò chuyện. Có thể một QGIS khác đang dùng nó. Hãy thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Không thể hoàn tác. Những gì tác tử đã thay đổi trong các dự án của bạn vẫn còn. Các yêu cầu vẫn nằm trong “Dự án này” cho đến khi đóng dự án, và trong “Tất cả dự án” cho đến khi bạn làm trống danh sách đó.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Xóa cuộc trò chuyện “{}” khỏi máy tính này?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Xóa mọi cuộc trò chuyện được giữ trên máy tính này, của tất cả dự án?</translation>
     </message>
     <message>
         <source>Custom skill; review and permissions still apply</source>
@@ -5055,6 +5231,11 @@ Dùng Auto?</translation>
         <translation>Cuộc trò chuyện được lưu trên máy tính này cho từng dự án, cho đến khi bạn bắt đầu cuộc mới.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>200 cuộc trò chuyện gần nhất được lưu trên máy tính này, trong hồ sơ QGIS của bạn. Bạn có thể xóa chúng trong Lịch sử.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Khi được đánh dấu, hình ảnh của bản đồ hoặc biểu đồ cũng có thể được gửi.</translation>
@@ -5930,6 +6111,16 @@ Dùng Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Cuộc trò chuyện mở</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Xóa mọi cuộc trò chuyện…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Xóa cuộc trò chuyện này…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
@@ -8924,6 +9115,51 @@ Dùng Auto?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Nhập skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Sau khi lưu, gọi nó bằng /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Vẫn lưu cho phiên bản này, bỏ yêu cầu đó</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Skill yêu cầu FilterMate {version} trở lên, đây là {running}: không thể lưu nguyên trạng.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Không thể đọc lại sau khi ghi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Nó không có hướng dẫn nào.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Đã lưu skill: {title} (/{name}). Hoàn tác không xóa nó. Hoàn tác sẽ rút lại yêu cầu gần nhất đã thay đổi dự án.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Agent đã viết nội dung này từ cuộc trò chuyện của bạn. Hãy đọc hết và sửa theo ý bạn: chưa có gì được lưu cho đến khi bạn bấm Lưu. Khi đã lưu, đó là skill của bạn và được dùng mà không hỏi lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Agent viết lại phương pháp của cuộc trò chuyện này và mở biểu mẫu: bạn đọc rồi lưu. Việc này gửi một yêu cầu đến agent. Yêu cầu này được tính vào đơn vị của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Lưu cuộc trò chuyện này thành skill…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
@@ -16587,6 +16823,16 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <source>Exception: {0}</source>
         <translation>Ngoai le: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Các lớp bị bỏ ngoài FilterMate: {0}. Dùng F5 để thử lại. Nguyên nhân: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>Không thể đọc '{0}': {1}. FilterMate đọc lại khi các lớp của nó được lọc.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17961,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <translation>Không được lọc cùng các lớp khác vì đang chỉnh sửa: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Không được lọc cùng các lớp khác vì được bảo vệ khỏi tác tử: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Danh sách không gian</translation>
@@ -17825,6 +18076,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <translation>Đã bị một bộ lọc sau của bảng này thay thế.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Không được đọc là một lựa chọn: bộ lọc bị bỏ qua. Hãy viết một phép so sánh, chẳng hạn regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Không được đọc là một lựa chọn: bộ lọc bị bỏ qua. Hãy viết một phép so sánh, chẳng hạn starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17848,6 +18104,16 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate chưa đọc lớp {}: hãy lọc lại sau giây lát.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Không thể đọc các lớp được bảo vệ khỏi tác tử. Nhấp vào Lọc để tự thực hiện.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Tác tử không thể lọc các lớp bạn đã bảo vệ khỏi nó: {}. Nhấp vào Lọc để tự thực hiện.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

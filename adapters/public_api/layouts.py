@@ -473,8 +473,8 @@ def export_layout(name: str, folder: str, file_format: str = 'pdf', dpi: int = 1
     else:
         result = exporter.exportToImage(path, settings)
     if not _ok(result) or not os.path.isfile(path):
-        from ...infrastructure.logging.redaction import mask_home_dir
-        raise ValueError(f"the layout could not be exported ({mask_home_dir(exporter.errorMessage()) or result})")
+        from ...infrastructure.logging.redaction import mask_for_model
+        raise ValueError(f"the layout could not be exported ({mask_for_model(exporter.errorMessage()) or result})")
     files = [candidate for candidate in candidates if os.path.isfile(candidate)]
     answer = {'name': layout.name(), 'format': file_format, 'dpi': int(dpi), 'path': path,
               'bytes': sum(os.path.getsize(item) for item in files)}

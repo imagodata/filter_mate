@@ -3,6 +3,8 @@
 import ast
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[3]
 PANEL = ast.parse((ROOT / "ui" / "widgets" / "agent_panel.py").read_text(encoding="utf-8"))
 
@@ -52,3 +54,26 @@ def test_the_consent_names_the_model_and_the_exception():
     consent = " ".join(_consent())
     for word in ("Anthropic", "extent", "scale", "groups", "styles", "selections", "drew", "notes", "image", "expert mode"):
         assert word in consent
+
+
+def test_the_consent_and_the_page_say_what_is_kept_of_the_conversations():
+    """They said « until you start a new one » while the archive kept the last 200, none of which could be deleted."""
+    from core.agent.conversations import MAX_CONVERSATIONS, MAX_COPIES
+    page = " ".join((ROOT / "docs" / "AI_AND_DATA.md").read_text(encoding="utf-8").split())
+    said = next(text for text in _consent() if "kept on this computer" in text)
+    kept = page[page.index("## What stays on your computer"):page.index("**The last reading of your account**")]
+    for text in (said, kept):
+        assert str(MAX_CONVERSATIONS) in text and "delete" in text.lower() and "until you start a new one" not in text
+    assert "agent-conversations.sqlite3" in kept and f"the last {MAX_COPIES} copies" in kept
+    assert "could not take yet" in kept  # what the settings of QGIS hold until the archive answers
+
+
+@pytest.mark.parametrize("page, said, not_said", [
+    ("guide.html", "deletes one conversation, or all of them", "forgets what was kept"),
+    ("guide.fr.html", "supprime une conversation, ou toutes", "oublie ce qui était conservé"),
+])
+def test_the_public_guide_says_what_is_kept_of_the_conversations(page, said, not_said):
+    """« New conversation » keeps the one before, and the agent goes on with that of a project opened again."""
+    from core.agent.conversations import MAX_CONVERSATIONS
+    text = (ROOT / "website" / page).read_text(encoding="utf-8")
+    assert f"{MAX_CONVERSATIONS} " in text and said in text and not_said not in text

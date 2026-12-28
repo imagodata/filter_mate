@@ -273,6 +273,9 @@ What the user types there is allowed as it is saved; a text read from a file is 
 in the folder by hand. A skill turned off (`FilterMate/agent/skills_off`, by its folder) is neither listed nor loaded,
 and the Library still shows it.
 
+The agent can fill that form from the conversation (`propose_skill`, on request only): it writes nothing itself, the
+checks are those of the form (`skill_files.proposed`), and what the user saves is allowed as a typed skill is.
+
 ## Families of tools
 
 With the option *Offer the tools of a task once the agent loads its instructions* (on by default), the tools a skill

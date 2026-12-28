@@ -43,7 +43,7 @@ def main():
     from filter_mate.filtermate_api.config import EXPORT_FOLDER_KEY
     from filter_mate.ui.controllers import agent_chat_controller as controller_module
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
-    from filter_mate.ui.widgets.agent_thread import ConfirmCard
+    from filter_mate.ui.widgets.agent_thread import ConfirmCard, LongText
 
     from filter_mate.adapters.agent.settings import load_settings
     base.check_key_store()
@@ -320,8 +320,8 @@ def main():
     check("export_layers: the folder, the format, nothing replaced yet", folder in body and "GPKG for vector layers" in body
           and "No file of this folder is replaced." in body, body)
     body = words("export_layers", {"layers": ["communes"], "styles": "qml"})
-    check("export_layers, with style files: the rule, not a list that may be incomplete", "with a qml style file" in body
-          and "A file of the same name already in this folder is replaced." in body, body)
+    check("export_layers, with style files: said, and nothing replaced yet", "with a qml style file" in body
+          and "No file of this folder is replaced." in body, body)
     body = words("export_layers", {"layers": ["communes"], "vector_format": "CSV", "styles": "qml"})
     check("export_layers, CSV has no style file: not said", "style file" not in body, body)
     body = words("export_layers", {"layers": ["communes"], "zip": True, "package_name": "data.zip"})
@@ -343,6 +343,66 @@ def main():
     body = words("export_layers", {"layers": ["communes"], "subfolder": "../evil"})
     check("export_layers, a bad sub-folder: no path is made up for it", "inside the export folder you choose next" in body
           and "evil" in body and exports not in body, body)
+
+    # In Auto (27/12/2026): alone on its own files, asked before a file it did not write in this conversation goes
+    settings("auto")
+    table = os.path.join(folder, "communes.csv")
+    with open(table, "w", encoding="utf-8") as handle:
+        handle.write("the user's")
+    said = []
+
+    def shown(card):
+        said.append((card.body.toPlainText() if isinstance(card.body, LongText) else card.body.text()).replace("\u200b", ""))
+        return card
+    export = {"layers": ["communes"], "vector_format": "CSV"}
+    run("auto_user_file", "export_layers", export, lambda c: shown(c).no_button.click())
+    with open(table, encoding="utf-8") as handle:
+        kept = handle.read()
+    check("Auto: an export over a file of the user is asked and names it; No keeps it", len(said) == 1
+          and "These files are replaced: communes.csv" in said[0] and kept == "the user's", (said, kept[:40]))
+    os.remove(table)
+    check("Auto: an export that replaces nothing is not asked", run("auto_new", "export_layers", export, None) is None
+          and os.path.getsize(table) > 20)
+    check("Auto: nor one over the file it wrote itself", run("auto_again", "export_layers", export, None) is None)
+    check("Auto: a zip replaces nothing: not asked", run("auto_zip", "export_layers", dict(export, zip=True), None) is None)
+    with open(table, "a", encoding="utf-8") as handle:
+        handle.write("a line of the user\n")
+    run("auto_changed", "export_layers", export, lambda c: shown(c).yes_button.click())
+    with open(table, encoding="utf-8") as handle:
+        kept = handle.read()
+    check("Auto: its file changed since is asked again; Yes replaces it", len(said) == 2
+          and "a line of the user" not in kept, (len(said), kept[-60:]))
+    chat.new_conversation()
+    run("auto_later", "export_layers", export, lambda c: shown(c).no_button.click())
+    check("Auto: in another conversation, that file is asked", len(said) == 3, len(said))
+    chat._policy.grant("export_layers", export)  # « Yes, for this conversation », for another export
+    offered = []
+    run("auto_granted", "export_layers", export, lambda c: (offered.append(c.options), shown(c).no_button.click()))
+    check("Auto: and each time, whatever was allowed: Yes or No alone, and the card says why", len(said) == 4
+          and offered == [()] and "is asked each time" in said[3], (offered, said[3:]))
+    shape = {"layers": ["communes"], "vector_format": "ESRI Shapefile"}
+    check("Auto: a Shapefile that replaces nothing is not asked", run("auto_shape", "export_layers", shape, None) is None)
+    with open(os.path.join(folder, "communes.dbf"), "ab") as handle:
+        handle.write(b" ")
+    run("auto_dbf", "export_layers", shape, lambda c: shown(c).no_button.click())
+    check("Auto: its attributes changed since, in the .dbf alone: asked", len(said) == 5
+          and "These files are replaced: communes.shp" in said[4], said[4:])
+
+    # --- a long expression is read to its end before it is approved ---------------------------------------------------
+    settings("propose")
+    long = '"pop" IN (' + ", ".join(str(number) for number in range(3000)) + ") OR 1 = 1"
+    del said[:]
+    sizes = []
+
+    def measured(card):
+        shown(card)
+        sizes.append((isinstance(card.body, LongText), card.body.verticalScrollBar().maximum(), card.height()))
+        card.no_button.click()
+    run("long_expression", "apply_filter", {"layer_name": "communes", "expression": long}, measured)
+    check("a long expression: whole on its card, in a zone that scrolls, the buttons in view", len(said) == 1
+          and long in said[0] and sizes[0][0] and sizes[0][1] > 0 and sizes[0][2] < panel.thread.height(),
+          (sizes, panel.thread.height(), said and said[0][-60:]))
+    settings()
 
     layout = QgsPrintLayout(project)
     layout.initializeDefaults()

@@ -15,7 +15,6 @@ Created: January 2026 (EPIC-1 Phase E4)
 Updated: EPIC-1 Phase E4-S8 - Extracted prepare_spatialite_source_geom()
 """
 
-import hashlib
 import logging
 import os
 import time
@@ -24,6 +23,11 @@ from typing import Optional, List, Any, Callable, Dict, Iterable, Tuple
 
 # EPIC-1 E4-S9: Import centralized HistoryRepository
 from ...repositories.history_repository import HistoryRepository
+
+try:
+    from ....filtermate_core.digest import md5
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.digest import md5
 
 logger = logging.getLogger('FilterMate.Adapters.Backends.Spatialite.FilterExecutor')
 
@@ -52,7 +56,7 @@ def resolve_session_id(session_id: Optional[str] = None, task_parameters: Option
         return str(from_task)
     if _fallback_session is None:
         seed = f"{time.time()}_{os.getpid()}_{id(logger)}"
-        _fallback_session = hashlib.md5(seed.encode(), usedforsecurity=False).hexdigest()[:8]  # nosec B324
+        _fallback_session = md5(seed.encode()).hexdigest()[:8]
     return _fallback_session
 
 

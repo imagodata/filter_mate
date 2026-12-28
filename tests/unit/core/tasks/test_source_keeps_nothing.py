@@ -442,6 +442,33 @@ def test_orchestrator_shows_the_refusal_and_leaves_the_targets(qgis):
     assert result['source_refused'] is True
 
 
+@pytest.mark.parametrize("expression, features, parse_error, message, refused", [
+    ('regexp_match("class", \'^none\')', [], False,
+     "The selection of 'routes' keeps no feature: nothing was filtered.", True),
+    ('regexp_match("class"', [], True, "The selection of 'routes' cannot be evaluated: nothing was filtered.", True),
+    ('"class" = \'none\'', [], False, "Failed to filter source layer 'routes'", False),
+    ('regexp_match("class", \'^A\')', [MagicMock()], False, "Failed to filter source layer 'routes'", False),
+])
+def test_a_function_that_tests_alone_and_keeps_nothing_is_a_clear_refusal(
+        qgis, expression, features, parse_error, message, refused):
+    """2026-12-28 (review): it is filtered by the list of what it keeps. With none, the message sent to the Python
+    console, where nothing was written."""
+    qgis.parse_error = parse_error
+    mod = _load("core.tasks.filtering_orchestrator", "core/tasks/filtering_orchestrator.py")
+    source, distant = MagicMock(), MagicMock()
+    source.name.return_value = "routes"
+    result = mod.FilteringOrchestrator().execute_filtering(
+        task_parameters={"task": {"features": features, "expression": expression, "layers": [{"layer_name": "batiments"}]},
+                         "filtering": {"has_geometric_predicates": True, "has_layers_to_filter": True,
+                                       "geometric_predicates": ["Intersect"]}},
+        source_layer=source, layers={"ogr": [(MagicMock(), {})]}, layers_count=1, current_predicates={},
+        initialize_current_predicates_callback=lambda: None, execute_source_layer_filtering_callback=lambda: False,
+        manage_distant_layers_callback=distant, is_canceled_callback=lambda: False, set_progress_callback=lambda percent: None)
+    assert result['success'] is False and result['message'].startswith(message)
+    assert bool(result.get('source_refused')) is refused
+    distant.assert_not_called()
+
+
 def _filter_task_method(name):
     import ast
     path = _ROOT / "core" / "tasks" / "filter_task.py"

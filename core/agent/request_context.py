@@ -49,9 +49,33 @@ def protected_part(names: Sequence[str]) -> str:
             + json.dumps(list(names), ensure_ascii=False) if names else "")
 
 
+class PassStopped(str):
+    """What became of a pass of a panel, among what goes with the next request: a fact, no decision of the user."""
+
+
+def pass_stopped(title: str, layers: Sequence[str], whole: bool = True) -> PassStopped:
+    """A pass one of the calls of the agent asked, that a layer protected from it stopped once its turn was over: it told
+    the user that the panel filters (review of 28/12/2026).
+
+    Args:
+        layers: The names of the protected layers; none when they could not be read.
+        whole: False when the panel filtered its other layers, without these, linked to one of its choices.
+    """
+    names = json.dumps(list(layers), ensure_ascii=False)
+    if not whole:
+        return PassStopped(f"The panel {title!r} filtered at the end of your turn, but not {names}, linked to its "
+                           "layers and protected from you: they are left as they are.")
+    why = f"it would change the filter of {names}, protected from you" if layers \
+        else "the layers protected from you could not be read"
+    return PassStopped(f"The panel {title!r} did not filter at the end of your turn: {why}. Its layers keep the filter "
+                       "they had: say so if you said otherwise. The user can click Filter in it.")
+
+
 def decided_part(outcomes: Sequence[str]) -> str:
-    return ("What you proposed on a card, as the user decided it in the thread: " + "; ".join(outcomes)
-            if outcomes else "")
+    stopped = [said for said in outcomes if isinstance(said, PassStopped)]
+    decided = [said for said in outcomes if not isinstance(said, PassStopped)]
+    return "\n".join(("What you proposed on a card, as the user decided it in the thread: " + "; ".join(decided),)
+                     * bool(decided) + tuple(stopped))
 
 
 # Said once when a part that was sent is gone, instead of nothing (the model would keep the last one it read).

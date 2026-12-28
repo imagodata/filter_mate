@@ -49,3 +49,15 @@ def write(layout, project=None):
         if callable(mark_dirty):
             mark_dirty(True)
     return True
+
+
+def remove(project=None):
+    """The project has no layout of its own any more: its panels are those of the profile again."""
+    project = QgsProject.instance() if project is None else project
+    if not project.readEntry(SCOPE, KEY, "")[0]:
+        return
+    with own_write():
+        project.removeEntry(SCOPE, KEY)
+        mark_dirty = getattr(project, "setDirty", None)
+        if callable(mark_dirty):
+            mark_dirty(True)

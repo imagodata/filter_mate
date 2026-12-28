@@ -302,3 +302,20 @@ class TestSourceSelectionKeyLiterals:
         assert table_for('"public"."communes"', keys[:10] + [99] * 10) != first, "keys beyond the 10th count"
         assert table_for('"other"."communes"', keys) != first
         assert table_for('"public"."communes"', keys, session="session-b") != first
+
+
+@pytest.mark.parametrize("method, level", [("_extract_table_info", "warning"), ("_get_table_name", "debug")])
+def test_the_log_of_a_source_holds_no_password(backend, layer_info, monkeypatch, method, level):
+    """2026-12-28: the source of a layer is logged masked, then cut."""
+    source = "dbname='gis' password='ZZsecret9ZZ' table=\"public\".\"t\""
+    logged = MagicMock()
+    monkeypatch.setattr(_mod, "logger", logged)
+    monkeypatch.setattr(_mod, "source_of", lambda layer: source)
+    # a source QGIS finds no table in
+    uri = MagicMock()
+    uri.return_value.table.return_value = uri.return_value.schema.return_value = ""
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsDataSourceUri", uri, raising=False)
+    layer_info.source_path = source
+    getattr(backend, method)(layer_info)
+    said = " ".join(str(call.args[0]) for call in getattr(logged, level).call_args_list)
+    assert "password='***'" in said and "ZZsecret9ZZ" not in str(logged.mock_calls)

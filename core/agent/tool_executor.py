@@ -2,10 +2,13 @@
 """Runs a tool call of the model: validated first, and always answered."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import logging
 import time
 from dataclasses import dataclass, replace
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from . import served
@@ -112,6 +115,21 @@ def _estimates_said(value: Any, depth: int = 0) -> Any:
         items = [_estimates_said(item, depth + 1) for item in value]
         return items if any(new is not old for new, old in zip(items, value)) else value
     return value
+
+
+@lru_cache(maxsize=None)
+def _mask_for_model() -> Callable[[str], str]:
+    """``redaction.mask_for_model``: the one masking of what an error says to the model."""
+    try:
+        from ...infrastructure.logging.redaction import mask_for_model
+    except (ImportError, ValueError):  # loaded as core.agent or agent, outside the plugin package (tests, scripts)
+        # The file alone (standard library): the package infrastructure needs Qt.
+        path = Path(__file__).resolve().parents[2] / "infrastructure" / "logging" / "redaction.py"
+        spec = importlib.util.spec_from_file_location("filtermate_redaction", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.mask_for_model
+    return mask_for_model
 
 
 def bounded_json(value: Any, limit: int = MAX_RESULT_CHARS) -> str:
@@ -357,7 +375,7 @@ class ToolExecutor:
         certain = self.certain_failure(call)
         self._read.clear()  # the call runs now (or is answered): what was read for it is not read again
         if certain:
-            return failure(certain)
+            return failure(_mask_for_model()(certain))
         try:
             value = handler(_with_defaults(call.arguments, tool.input_schema))
             if isinstance(value, WithImages):
@@ -369,7 +387,7 @@ class ToolExecutor:
                 limit = MAX_SKILL_RESULT_CHARS
             return ToolResultPart(call.call_id, bounded_json(value, limit))
         except ToolFailure as exc:
-            return failure(str(exc))
+            return failure(_mask_for_model()(str(exc)))
         except Exception:  # the text of an unexpected exception may hold paths or SQL: it stays in the log
             logger.exception("Agent tool %s failed", call.name)
             return failure("Unexpected error in QGIS: see the FilterMate log.")

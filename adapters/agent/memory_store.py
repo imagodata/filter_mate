@@ -48,6 +48,11 @@ def _revision(info: os.stat_result) -> tuple:
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
+def _tr(text: str) -> str:
+    from qgis.PyQt.QtCore import QCoreApplication
+    return QCoreApplication.translate("AgentChat", text)
+
+
 def memory_path() -> Optional[Path]:
     """``FilterMate/agent_memory.json`` of the QGIS profile, next to ``skills/``; None when the profile is unknown."""
     folder = user_folder()
@@ -106,7 +111,7 @@ def _locked(path: Path) -> Iterator[None]:
     """Hold ``<path>.lock`` while the file is read and replaced: another QGIS of the same profile waits its turn.
 
     Raises:
-        OSError: Another QGIS still writes after ``LOCK_WAIT_SECONDS``.
+        OSError: Another QGIS still writes after ``LOCK_WAIT_SECONDS``, or its old lock cannot be removed.
     """
     lock = path.with_name(path.name + LOCK_SUFFIX)
     deadline = time.monotonic() + LOCK_WAIT_SECONDS
@@ -115,14 +120,17 @@ def _locked(path: Path) -> Iterator[None]:
             os.close(os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
             break
         except FileExistsError:
+            stale = False
             try:
-                if time.time() - lock.stat().st_mtime > LOCK_STALE_SECONDS:
+                stale = time.time() - lock.stat().st_mtime > LOCK_STALE_SECONDS
+                if stale:
                     lock.unlink()
                     continue
-            except OSError:  # released meanwhile
-                continue
+            except OSError:  # released meanwhile, or an old one this account may not remove: tried again until the end
+                pass
             if time.monotonic() >= deadline:
-                raise OSError("another QGIS is writing the memory: try again") from None
+                raise OSError(_tr("an old lock cannot be removed. Delete this file, then try again: {}").format(lock)
+                              if stale else _tr("another QGIS is writing the memory: try again")) from None
             time.sleep(0.05)
     try:
         yield

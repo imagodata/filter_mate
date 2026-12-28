@@ -35,6 +35,18 @@ def test_the_parts_read_as_before():
     assert decided_part([]) == ""
 
 
+def test_a_pass_stopped_by_a_protected_layer_is_told_and_is_no_decision_of_the_user():
+    from core.agent.request_context import pass_stopped
+    told = pass_stopped("Sites", ["Parcelles", "Bâti"])
+    assert '\'Sites\' did not filter' in told and '["Parcelles", "Bâti"], protected from you' in told
+    assert decided_part([told]) == told
+    assert decided_part(["a: yes", told, "b: no"]) == (
+        "What you proposed on a card, as the user decided it in the thread: a: yes; b: no\n" + told)
+    assert "could not be read" in pass_stopped("Sites", [])
+    linked = pass_stopped("Sites", ["Parcelles"], whole=False)
+    assert "filtered at the end of your turn, but not" in linked and "Parcelles" in linked
+
+
 # --- what changed only (lot 3) --------------------------------------------------------------------------------------
 
 from core.agent.project_summary import UNCHANGED, project_state, project_update  # noqa: E402
