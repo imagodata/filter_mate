@@ -10417,6 +10417,11 @@ Use Auto?</source>
         <translation>{0}: {1} επιλεγμένες οντότητες, περισσότερες από τις {2} που στέλνονται σε διαδικτυακή υπηρεσία. Περιορίστε την επιλογή ή χρησιμοποιήστε φίλτρο χαρακτηριστικών.</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: {1} επιλεγμένες οντότητες, περισσότερες από τις {2} που μπορεί να απαριθμήσει στο φίλτρο του αυτό το είδος επιπέδου. Περιορίστε την επιλογή, χρησιμοποιήστε φίλτρο χαρακτηριστικών ή αποθηκεύστε το επίπεδο σε GeoPackage.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}: {1} επιλεγμένες οντότητες, περισσότερες από τις {2} που μπορεί να απαριθμήσει το φίλτρο αυτής της μορφής αρχείου. Μετατρέψτε το επίπεδο σε GeoPackage και φιλτράρετε ξανά.</translation>

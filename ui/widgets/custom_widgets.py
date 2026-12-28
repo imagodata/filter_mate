@@ -786,6 +786,33 @@ class ListWidgetWrapper(QListWidget):
         # of the layer; `search_text` is the server-side search currently shown.
         self.truncated = False
         self.search_text = ''
+        self._ticked = None  # what ``ticked`` found; None once a row changed
+
+    def ticked(self):
+        """``[what it says, identifier, font, colour]`` of each row ticked, in the order of the rows.
+
+        2026-12-28: kept until a row changes. The dock asks at each of its refreshes, 19 times in a row as a panel is
+        removed, and 30,000 rows took 0.1 s each time.
+        """
+        if self._ticked is None:
+            rows = [self.item(index) for index in range(self.count())]
+            self._ticked = [[item.data(0), item.data(3), item.data(6), item.data(9)] for item in rows
+                            if item and item.checkState() == Qt.CheckState.Checked]
+            for changed in self._row_changes():
+                changed.connect(self._forget_ticked)
+        return self._ticked
+
+    def _row_changes(self):
+        """The signals of any change of the rows, even while those of the list itself are blocked."""
+        model = self.model()
+        return (model.dataChanged, model.rowsInserted, model.rowsRemoved, model.rowsMoved, model.layoutChanged,
+                model.modelReset)
+
+    def _forget_ticked(self, *_change):
+        """Heard once: the thousands of other rows that change with this one cost nothing."""
+        self._ticked = None
+        for changed in self._row_changes():
+            changed.disconnect(self._forget_ticked)
 
     def setFilterExpression(self, filter_expression):
         self.filter_expression = filter_expression
@@ -1106,14 +1133,10 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
 
     def checkedItems(self):
         """Get list of checked items with their data."""
-        selection = []
         if not is_layer_valid(self.layer) or self.layer.id() not in self.list_widgets:
-            return selection
+            return []
 
-        for i in range(self.list_widgets[self.layer.id()].count()):
-            item = self.list_widgets[self.layer.id()].item(i)
-            if item and item.checkState() == Qt.CheckState.Checked:
-                selection.append([item.data(0), item.data(3), item.data(6), item.data(9)])
+        selection = [list(row) for row in self.list_widgets[self.layer.id()].ticked()]
         selection.sort(key=lambda k: k[0])
         return selection
 
@@ -1914,13 +1937,23 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         identifier = self._identifier_field_of_layer(list_widget.getIdentifierFieldName())
         listed, shown = [row[1] for row in rows], set()
         index = self.layer.fields().indexOf(identifier) if identifier else -1
-        for start in range(0, len(listed), 500):
-            part = listed[start:start + 500]
-            request = self._build_identifier_lookup_request(identifier, part, self._identifier_is_numeric()) \
-                if identifier else among(part)
-            for feature in safe_iterate_features(self.layer, request):
-                shown.add(str(feature.attribute(index) if index >= 0 else feature.id()))
+        for feature in self._features_of(self.layer, identifier, listed, lambda part: (
+                self._build_identifier_lookup_request(identifier, part, self._identifier_is_numeric())
+                if identifier else among(part)), key_only=True):
+            shown.add(str(feature.attribute(index) if index >= 0 else feature.id()))
         return {fid for fid in listed if str(fid) not in shown}
+
+    @staticmethod
+    def _features_of(layer, identifier, values, chunked, chunk_size=500, key_only=False):
+        """The features of ``layer`` whose ``identifier`` is among ``values``: by chunks (``chunked(part)``, the request of
+        one), or in one pass when there are several and QGIS would compare every feature with each of them."""
+        if identifier and len(values) > chunk_size:
+            from ...adapters.native_filter.choice import compares_each, features_of_keys
+            if compares_each(layer):
+                yield from features_of_keys(layer, identifier, values, geometry=False, key_only=key_only)
+                return
+        for start in range(0, len(values), chunk_size):
+            yield from safe_iterate_features(layer, chunked(values[start:start + chunk_size]))
 
     def read_again(self):
         """The rows read again, after what they are read from changed; a row ticked that is no longer offered is no
@@ -2332,14 +2365,12 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         identifier_field = self._identifier_field_of_layer(identifier_field)
         try:
             expr, context = self._make_display_evaluator(expression)
-            for start in range(0, len(values), chunk_size):
-                chunk = values[start:start + chunk_size]
-                request = self._build_identifier_lookup_request(identifier_field, chunk, identifier_numeric)
-                for feature in safe_iterate_features(read or self._read_layer(), request):
-                    try:
-                        rows.append(self._row_from_feature(feature, identifier_field, expression, expr, context))
-                    except Exception as e:
-                        logger.debug(f"Error processing looked-up feature: {e}")
+            for feature in self._features_of(read or self._read_layer(), identifier_field, values, lambda part: (
+                    self._build_identifier_lookup_request(identifier_field, part, identifier_numeric)), chunk_size):
+                try:
+                    rows.append(self._row_from_feature(feature, identifier_field, expression, expr, context))
+                except Exception as e:
+                    logger.debug(f"Error processing looked-up feature: {e}")
         except Exception as lookup_err:
             logger.debug(f"_fetch_rows_by_identifier failed: {lookup_err}")
         return rows
@@ -3064,15 +3095,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         if not is_layer_valid(self.layer) or self.layer.id() not in self.list_widgets:
             return []
 
-        feature_ids = []
-        list_widget = self.list_widgets[self.layer.id()]
-
-        for i in range(list_widget.count()):
-            item = list_widget.item(i)
-            if item and item.checkState() == Qt.CheckState.Checked:
-                feature_ids.append(item.data(3))
-
-        return feature_ids
+        return [row[1] for row in self.list_widgets[self.layer.id()].ticked()]
 
 
 __all__ = [

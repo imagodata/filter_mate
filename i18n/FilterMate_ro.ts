@@ -10417,6 +10417,11 @@ Utilizați Auto?</translation>
         <translation>{0}: {1} entități selectate, mai multe decât cele {2} trimise unui serviciu web. Restrângeți selecția sau folosiți un filtru de atribute.</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: {1} entități selectate, mai multe decât cele {2} pe care acest tip de strat le poate enumera în filtrul său. Restrângeți selecția, folosiți un filtru de atribute sau salvați stratul într-un GeoPackage.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}: {1} entități selectate, mai multe decât cele {2} pe care le poate enumera filtrul acestui format de fișier. Convertiți stratul în GeoPackage, apoi filtrați din nou.</translation>

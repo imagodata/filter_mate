@@ -96,6 +96,28 @@ def test_a_known_count_beyond_the_limit_reads_nothing(chart_bars):
     assert chart_bars(layer) is None and layer.read == 0
 
 
+@pytest.mark.parametrize("aggregate", ["sum", "mean", "min"])
+def test_a_figure_of_texts_a_task_would_read_is_none_and_is_not_read(monkeypatch, aggregate):
+    """2026-12-28: past 50 000 features, the sum of a field of texts was 0, and nothing under them."""
+    agent_widgets, numeric, asked = _agent_widgets(monkeypatch), [False], []
+    introspection = sys.modules[_PKG + ".adapters.public_api.introspection"]
+    introspection._Series = introspection.layer_statistics = None  # nothing is worked out
+    layer = _Layer([1, 2], 2)
+    layer.fields = lambda: types.SimpleNamespace(
+        lookupField=lambda name: 0 if name == "pop" else -1,
+        at=lambda _index: types.SimpleNamespace(isNumeric=lambda: numeric[0]))
+    monkeypatch.setattr(agent_widgets, "widget_layer", lambda _widget: layer)
+
+    def ahead(_request, _gather):
+        asked.append("a task")
+    widget = {"layer_id": "L1", "field": "pop", "aggregate": aggregate}
+    assert agent_widgets.stat_value(widget, ahead=ahead) is None and asked == []
+    assert agent_widgets.stat_value(dict(widget, field="gone"), ahead=ahead) is None and asked == []
+    numeric[0] = True
+    agent_widgets.stat_value(widget, ahead=ahead)
+    assert asked == ["a task"]
+
+
 @pytest.fixture
 def adapter(monkeypatch):
     """agent_widgets alone, its layer ``L1`` with ``subset`` as its filter, values quoted as QGIS would."""

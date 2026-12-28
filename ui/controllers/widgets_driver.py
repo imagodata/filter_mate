@@ -6,19 +6,21 @@ is also told the colours the map draws the values of its charts and lists with (
 """
 import logging
 import time
+from contextlib import nullcontext
 from copy import deepcopy
 from functools import partial
 
-from qgis.core import QgsProject
+from qgis.core import QgsFeatureRequest, QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer, pyqtSignal
 
 from ...adapters.agent import agent_widgets
 from ...adapters.modules import layer_filter
+from ...adapters.modules.long_reads import Unread, Waits, geopackage, is_long, read_in, to_read
 from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer, is_raster_layer
 from ...core.agent.widgets import (
     CHART, RANGE, STAT, VALUES, range_counts, range_edges, range_reading_holds, unknown_bins, wide_open,
 )
-from ...core.modules import choosers, kinds, map_zone, raster_filter
+from ...core.modules import choosers, facet_rows, kinds, map_zone, raster_filter
 from ...core.modules.clicked_object import CLICKED_OBJECT
 from ...core.modules.ready_duos import MOST_PICKED
 from ...core.modules.similar_objects import SIMILAR_OBJECTS
@@ -90,6 +92,11 @@ class WidgetsDriver(QObject):
         self.shares = lambda host_id: False  # a panel: what is chosen in one counts in all of them
         self._mates = {}  # host id -> the host it makes a duo with: their choices select together (``set_mates``)
         self._waiting = set()
+        self._loading = set()  # the hosts that show their last figures while a task reads their layers (``loads``)
+        self._owed = {}  # (host id, layer id) -> what a choice made meanwhile selects, done once they are read
+        self._others_owed = False  # the same, of ``_select_others``
+        self._at_once = False  # whether they are read on this thread (``select_now``)
+        self._counted = {}  # layer id -> (its filter, how many features reading it goes through): ``_ahead``
         self._quiet = False  # a selection written for no panel in particular: none follows it (``_select_others``)
         self._closed = False
         self._stat_timer = QTimer(self)
@@ -201,9 +208,59 @@ class WidgetsDriver(QObject):
             return
         row = next((row for row in self._rows(host) if row.get("id") == row_id and row.get("kind") == CHART), None)
         if row is not None:
-            self._free(host_id, row.get("layer_id"))
-            self._select_choices(host_id, agent_widgets.widget_layer(row), row.get("layer_id"))
-            self.worked.emit(host_id, row.get("layer_id") or "")
+            layer_id = row.get("layer_id")
+
+            def select(late):
+                self._free(host_id, layer_id)
+                self._select_choices(host_id, agent_widgets.widget_layer(row), layer_id, own=late)
+                self.worked.emit(host_id, layer_id or "")
+            self._once_read(host_id, layer_id, select)
+
+    def _once_read(self, host_id, layer_id, select, late=False):
+        """``select`` what a choice of a host on ``layer_id`` leaves: now, or once the long layers it is read with are
+        (``late``, ``_select_owed``); the last choice made there alone."""
+        self._owed.pop((host_id, layer_id), None)
+        try:
+            select(late)
+        except Waits:
+            self._owed[host_id, layer_id] = select
+
+    def _select_owed(self):
+        """The choices made while their layers were being read are selected, on the layers as they are now."""
+        owed, self._owed = self._owed, {}
+        for (host_id, layer_id), select in owed.items():
+            if host_id in self._hosts and layer_id in self._layers:
+                self._once_read(host_id, layer_id, select, late=True)
+
+    def select_now(self):
+        """Filter of FILTERING is clicked: what was chosen while a task reads its layers is read at once, and selected.
+        Filter started from the choice of before until the task was over."""
+        if self._owed and not self._closed:
+            self._at_once = True
+            try:
+                self._select_owed()
+            finally:
+                self._at_once = False
+
+    def _left_by(self, host_id):
+        """What the choices of the panels leave (``PanelFacets.of``), None without them; ``Waits`` while a task reads
+        their long layers."""
+        if self.facets is None:
+            return None
+        with self._in_tasks():
+            return self.facets.of(host_id)
+
+    def _in_tasks(self):
+        return nullcontext() if self._at_once else getattr(self.facets, "in_tasks", nullcontext)()
+
+    def read_over(self):
+        """A task that read a long layer of the panels is over: what waited for it is done, in the next turn."""
+        if not self._closed:
+            self._selection_timer.start(0)
+
+    def loads(self, host_id):
+        """Whether a task reads the layers of a host: it shows the figures of before meanwhile."""
+        return host_id in self._loading
 
     def _free(self, host_id, layer_id):
         """The choice of a host changes on ``layer_id``, while a layer holds the filter Filter of FILTERING made from
@@ -234,14 +291,15 @@ class WidgetsDriver(QObject):
             made = made_by(hosts)
             if not isinstance(made, dict) or not made:
                 return
-            reading = self.facets.of(host_id) if self.facets is not None else None
-            joined = getattr(reading, "joined", None)
+            joined = getattr(self._left_by(host_id), "joined", None)
             sources = [source for source in made
                        if (source == layer_id or (callable(joined) and joined(layer_id, source)))
                        and anew(source) is True]
             back = taken_back(hosts, sources) if sources else {}
             if not isinstance(back, dict) or not back:
                 return
+        except Waits:
+            raise  # nothing is taken back yet
         except Exception:  # noqa: BLE001 - a dock half made: the choice is selected as it can be
             logger.debug("What Filter left under a panel was not read", exc_info=True)
             return
@@ -287,13 +345,18 @@ class WidgetsDriver(QObject):
             quiet: Nobody chose just now (the choices wait again after an operation): no panel follows the choice.
         """
         if not self._closed and layer is not None and host_id in self._hosts and layer_filter.has_features(layer):
-            was, self._quiet = self._quiet, self._quiet or quiet
-            try:
-                if not quiet:
-                    self._free(host_id, layer.id())
-                self._select_choices(host_id, layer, layer.id(), own=True)
-            finally:
-                self._quiet = was
+            layer_id, still = layer.id(), self._quiet or quiet
+
+            def select(_late):
+                was, self._quiet = self._quiet, still
+                try:
+                    if not quiet:
+                        self._free(host_id, layer_id)
+                    # One put back under the same id meanwhile is another layer
+                    self._select_choices(host_id, self._layers.get(layer_id, layer), layer_id, own=True)
+                finally:
+                    self._quiet = was
+            self._once_read(host_id, layer_id, select)
 
     def _select_choices(self, host_id, layer, layer_id, own=False):
         """Cross what a host and its mate choose on a layer, and write only the QGIS selection of that layer: the bars
@@ -307,7 +370,7 @@ class WidgetsDriver(QObject):
         from ...core.modules.chart_picks import selection_expression
         if self.facets is not None:
             self.facets.turn()
-            reading = self.facets.of(host_id)
+            reading = self._left_by(host_id)
             if reading is not None:
                 # The figures follow the choice, whether it selects something new or not
                 self._selection_timer.start(150)
@@ -391,6 +454,7 @@ class WidgetsDriver(QObject):
         """The choices of a host were taken back at once (« Reset all »), or go with it: so is the selection they made.
         What the other panels still choose is selected again, once the panels are as they will be."""
         from ...adapters.modules import chart_selection
+        self._owed = {key: select for key, select in self._owed.items() if key[0] != host_id}
         for layer_id in list(self._last_selected):
             layer = self._layers.get(layer_id)
             if layer is not None and self._selected_by(layer, self._together(host_id)):
@@ -415,7 +479,11 @@ class WidgetsDriver(QObject):
         quiet, self._quiet = self._quiet, True
         try:
             for host_id in [name for name in self._hosts if self.shares(name)]:
-                reading = self.facets.of(host_id)
+                try:
+                    reading = self._left_by(host_id)
+                except Waits:
+                    self._others_owed = True
+                    continue
                 if reading is None or any(reading is other for other in seen):
                     continue
                 seen.append(reading)
@@ -440,6 +508,8 @@ class WidgetsDriver(QObject):
     def _clear_picks(self, layer_id, origin=None, *, scope=None):
         options = {} if scope is None else {"scope": scope}
         kept = {origin, *(self._together(origin) if origin is not None else ())}  # they choose together
+        if scope is None:  # what the others chose there and is not selected yet came before what is selected now
+            self._owed = {key: select for key, select in self._owed.items() if key[1] != layer_id or key[0] in kept}
         for key, host in list(self._hosts.items()):
             clear = getattr(host, "clear_picks", None)
             if key not in kept and callable(clear):
@@ -512,6 +582,8 @@ class WidgetsDriver(QObject):
             else:
                 self._forget_selected(layer_id)
         by_hand = token is None and origin is None
+        if by_hand:
+            self._owed = {key: select for key, select in self._owed.items() if key[1] != layer_id}
         if by_hand and callable(self.claims):
             origin = self.claims(layer_id)
         self._clear_picks(layer_id, origin)
@@ -553,6 +625,7 @@ class WidgetsDriver(QObject):
         self._through &= set(self._last_selected)
         self._disconnect(self._host_slots.pop(host_id, []))
         self._waiting.discard(host_id)
+        self._loading.discard(host_id)
         self._sync_layers()
 
     def refresh(self, host_id=None, prompt=False):
@@ -661,6 +734,14 @@ class WidgetsDriver(QObject):
             self._color_timer.stop()
             self._selection_timer.stop()
             self._others_timer.stop()
+            self._stop_reading()
+
+    def _stop_reading(self):
+        """No panel shows any more what a task reads."""
+        self._owed.clear()
+        reads = getattr(self.facets, "reads", None)
+        if reads is not None:
+            reads.forget()
 
     def _layers_changed(self, *_args):
         if self._pointer is not None:
@@ -686,6 +767,7 @@ class WidgetsDriver(QObject):
         self._opened.clear()
         self._layer_changes.clear()
         self._summaries.clear()
+        self._counted.clear()
         self._summary_changes.clear()
         self._colors.clear()
         self._bars_shown.clear()
@@ -699,6 +781,7 @@ class WidgetsDriver(QObject):
         self._cut_lines.clear()
         if self._pointer is not None:
             self._pointer.forget()
+        self._owed.clear()
         if self.facets is not None:
             self.facets.forget()
         self.refresh()
@@ -754,7 +837,11 @@ class WidgetsDriver(QObject):
     def refresh_stats(self):
         if self._closed:
             return
-        started, used, summaries, selections = time.monotonic(), set(), set(), set()
+        self._select_owed()
+        if self._others_owed:
+            self._others_owed = False
+            self._select_others()
+        started, used, summaries, selections, loading = time.monotonic(), set(), set(), set(), set()
         sam, self._pictures_seen = None, set()
         if self.facets is not None:
             self.facets.turn()
@@ -766,86 +853,102 @@ class WidgetsDriver(QObject):
                 continue
             self._waiting.discard(host_id)
             set_colors = getattr(host, "set_colors", None)
-            reading = self.facets.of(host_id) if self.facets is not None else None
+            reading, waits = None, False
+            try:
+                reading = self._left_by(host_id)
+            except Waits:
+                waits = True
+                loading.add(host_id)
             for row in self._rows(host):
                 if self._hosts.get(host_id) is not host:
                     break
-                if row["kind"] in choosers.CHOOSERS:
-                    self._show_chooser(host, row, reading)
-                elif reading is not None and reading.counts(row):
-                    try:
-                        self._show_left(host_id, host, row, reading, selections)
-                    except (AttributeError, IndexError, KeyError, RuntimeError, TypeError, ValueError):
-                        logger.warning("The figures of a widget were not shown", exc_info=True)  # the others are
-                elif row["kind"] in (STAT, CHART):
-                    scope = row.get("scope", SELECTION)
-                    extent = (agent_widgets.canvas_extent(agent_widgets.widget_layer(row), self._canvas)
-                              if scope == EXTENT else None)
-                    total = self._summary(row, summaries, extent) if scope != EXTENT or extent is not None else None
-                    if self._hosts.get(host_id) is not host:
-                        break
-                    if row["kind"] == CHART and scope != EXTENT:
-                        total = self._chart_shown(host_id, row, total)
-                    selected = self._selected_summary(row, total, selections) if scope == SELECTION else None
-                    if self._hosts.get(host_id) is not host:
-                        break  # a provider callback may have closed/replaced the panel during the read
-                    if row["kind"] == STAT:
-                        text = number_text(total)
-                        if selected is not None and not selected["limited"]:
-                            text = number_text(selected["value"]) + " / " + text
-                        host.set_value(row["id"], text)
-                    else:
-                        host.set_bars(row["id"], total)
-                        self._bars_shown[(host_id, row["id"])] = total
-                        if callable(set_colors):
-                            colors = self._bar_colors(row, total)
-                            if self._hosts.get(host_id) is not host:
-                                break  # as above: the read of a colour may have closed the panel
-                            set_colors(row["id"], colors)
-                    set_selection = getattr(host, "set_selection", None)
-                    if callable(set_selection):
-                        note = QCoreApplication.translate("AgentWidgets", "Selection is too large to display.") \
-                            if selected is not None and selected["limited"] else ""
-                        if scope == EXTENT and total is None:
-                            note = QCoreApplication.translate("AgentWidgets", "Map extent data is unavailable.")
-                        set_selection(row["id"], selected["counts"] if selected is not None else None, note)
-                elif row["kind"] == RANGE:
-                    host.set_bars(row["id"], self._range_bars(host_id, row, used))
-                    if callable(set_colors):
-                        colors = self._range_colors(row)
-                        if self._hosts.get(host_id) is not host:
-                            break  # the read of a colour may have closed the panel
-                        set_colors(row["id"], colors)
-                elif row["kind"] == VALUES:
-                    if row.get("coding"):
-                        host.set_bars(row["id"], self._class_points(host_id, row))
-                    if callable(set_colors):
-                        known = self._value_colors(row, row.get("values") or [])
+                if waits and facet_rows.counted(row) and layer_filter.has_features(agent_widgets.widget_layer(row)):
+                    continue  # it keeps what it shows until its layers are read
+                try:
+                    if row["kind"] in choosers.CHOOSERS:
+                        self._show_chooser(host, row, reading)
+                    elif reading is not None and reading.counts(row):
+                        try:
+                            self._show_left(host_id, host, row, reading, selections)
+                        except (AttributeError, IndexError, KeyError, RuntimeError, TypeError, ValueError):
+                            logger.warning("The figures of a widget were not shown", exc_info=True)  # the others are
+                    elif row["kind"] in (STAT, CHART):
+                        scope = row.get("scope", SELECTION)
+                        extent = (agent_widgets.canvas_extent(agent_widgets.widget_layer(row), self._canvas)
+                                  if scope == EXTENT else None)
+                        total = self._summary(row, summaries, extent) if scope != EXTENT or extent is not None else None
                         if self._hosts.get(host_id) is not host:
                             break
-                        set_colors(row["id"], [known.get(value) for value in row.get("values") or []])
-                elif row["kind"] == ZONE_VALUES:
-                    self._show_zone(host_id, host, row)
-                elif row["kind"] == CLOUD_CUT:
-                    self._show_cut(host_id, host, row)
-                elif row["kind"] == CLICKED_OBJECT:
-                    if sam is None:  # once a turn: whether the files of the model are there
-                        from ...adapters.modules import raster_object
-                        sam = raster_object.ready()
-                    self._show_object(host, row, sam)
-                elif row["kind"] == SIMILAR_OBJECTS:
-                    self._show_alike(host, row)
-                elif row["kind"] == SUMMARY:
-                    shown = self._statistics_shown(row, summaries, selections)
-                    if self._hosts.get(host_id) is not host:
-                        break  # a provider callback may have closed/replaced the panel during the read
-                    set_statistics = getattr(host, "set_statistics", None)
-                    if callable(set_statistics):
-                        set_statistics(row["id"], shown)
+                        if row["kind"] == CHART and scope != EXTENT:
+                            total = self._chart_shown(host_id, row, total)
+                        selected = self._selected_summary(row, total, selections) if scope == SELECTION else None
+                        if self._hosts.get(host_id) is not host:
+                            break  # a provider callback may have closed/replaced the panel during the read
+                        if row["kind"] == STAT:
+                            text = number_text(total)
+                            if selected is not None and not selected["limited"]:
+                                text = number_text(selected["value"]) + " / " + text
+                            host.set_value(row["id"], text)
+                        else:
+                            host.set_bars(row["id"], total)
+                            self._bars_shown[(host_id, row["id"])] = total
+                            if callable(set_colors):
+                                colors = self._bar_colors(row, total)
+                                if self._hosts.get(host_id) is not host:
+                                    break  # as above: the read of a colour may have closed the panel
+                                set_colors(row["id"], colors)
+                        set_selection = getattr(host, "set_selection", None)
+                        if callable(set_selection):
+                            note = QCoreApplication.translate("AgentWidgets", "Selection is too large to display.") \
+                                if selected is not None and selected["limited"] else ""
+                            if scope == EXTENT and total is None:
+                                note = QCoreApplication.translate("AgentWidgets", "Map extent data is unavailable.")
+                            set_selection(row["id"], selected["counts"] if selected is not None else None, note)
+                    elif row["kind"] == RANGE:
+                        host.set_bars(row["id"], self._range_bars(host_id, row, used))
+                        if callable(set_colors):
+                            colors = self._range_colors(row)
+                            if self._hosts.get(host_id) is not host:
+                                break  # the read of a colour may have closed the panel
+                            set_colors(row["id"], colors)
+                    elif row["kind"] == VALUES:
+                        if row.get("coding"):
+                            host.set_bars(row["id"], self._class_points(host_id, row))
+                        if callable(set_colors):
+                            known = self._value_colors(row, row.get("values") or [])
+                            if self._hosts.get(host_id) is not host:
+                                break
+                            set_colors(row["id"], [known.get(value) for value in row.get("values") or []])
+                    elif row["kind"] == ZONE_VALUES:
+                        self._show_zone(host_id, host, row)
+                    elif row["kind"] == CLOUD_CUT:
+                        self._show_cut(host_id, host, row)
+                    elif row["kind"] == CLICKED_OBJECT:
+                        if sam is None:  # once a turn: whether the files of the model are there
+                            from ...adapters.modules import raster_object
+                            sam = raster_object.ready()
+                        self._show_object(host, row, sam)
+                    elif row["kind"] == SIMILAR_OBJECTS:
+                        self._show_alike(host, row)
+                    elif row["kind"] == SUMMARY:
+                        shown = self._statistics_shown(row, summaries, selections)
+                        if self._hosts.get(host_id) is not host:
+                            break  # a provider callback may have closed/replaced the panel during the read
+                        set_statistics = getattr(host, "set_statistics", None)
+                        if callable(set_statistics):
+                            set_statistics(row["id"], shown)
+                except Waits:
+                    loading.add(host_id)
+        self._loading = loading
+        reads = getattr(self.facets, "reads", None)
+        if reads is not None:
+            reads.settle()
         self._bars_shown = {key: value for key, value in self._bars_shown.items() if key[0] in self._hosts}
-        self._readings = {key: value for key, value in self._readings.items() if key in used}
-        self._summaries = {key: value for key, value in self._summaries.items() if key in summaries}
-        self._selection_summaries = {key: value for key, value in self._selection_summaries.items() if key in selections}
+        if not loading:  # what the widgets that wait read before is still theirs
+            self._readings = {key: value for key, value in self._readings.items() if key in used}
+            self._summaries = {key: value for key, value in self._summaries.items() if key in summaries}
+            self._selection_summaries = {key: value for key, value in self._selection_summaries.items()
+                                         if key in selections}
         if not self._stat_timer.isActive():
             self._stat_timer.setInterval(min(10_000, max(300, int((time.monotonic() - started) * 3000))))
 
@@ -913,7 +1016,8 @@ class WidgetsDriver(QObject):
             return
         panel = host.module_id()
         if reading is None or not reading.counts(row):
-            reading, panel = self.facets.alone(row) if self.facets is not None else None, ""
+            with self._in_tasks():
+                reading, panel = self.facets.alone(row) if self.facets is not None else None, ""
         searched = (row["kind"] == choosers.PICK and choosers.mode_of(row) == choosers.SINGLE
                     and not is_web_service(layer))
         too_many = QCoreApplication.translate("AgentWidgets", "This layer has too many features to list them.")
@@ -1348,6 +1452,7 @@ class WidgetsDriver(QObject):
 
     def _forget_summaries(self, layer_id):
         self._summaries = {key: value for key, value in self._summaries.items() if key[0] != layer_id}
+        self._counted.pop(layer_id, None)
         self._summary_changes[layer_id] = self._summary_changes.get(layer_id, 0) + 1
         self._selection_summaries = {key: value for key, value in self._selection_summaries.items() if key[0] != layer_id}
 
@@ -1405,11 +1510,37 @@ class WidgetsDriver(QObject):
             logger.debug("Selected widget summary went away during refresh", exc_info=True)
             return None
 
+    def _ahead(self, layer, key, extent=None):
+        """What has a task read the values of a widget that reads ``layer`` by itself, for ``agent_widgets`` (``Waits``
+        until they are read); None for a layer short enough to be read at once.
+
+        Args:
+            key: What the widget reads, and the state it is read in.
+            extent: The part of the map it reads; None: the whole layer, which it does not read past its limit.
+        """
+        from ...adapters.public_api.introspection import MAX_STAT_FEATURES
+        reads = getattr(self.facets, "reads", None)
+        if reads is None:
+            return None
+        subset, known = layer.subsetString() or "", self._counted.get(layer.id())
+        if known is None or known[0] != subset:  # once for all its widgets, and for the turns they wait
+            known = self._counted[layer.id()] = (subset, to_read(layer))
+        if not is_long(known[1]) or extent is None and known[1] > MAX_STAT_FEATURES:
+            return None
+
+        def ahead(request, gather):
+            file = geopackage(layer)
+            return reads.read(key, layer, lambda task: read_in(task, QgsFeatureRequest(request), gather, file))
+        return ahead
+
     def _summary(self, row, used, extent=None):
         """Share visible stats and charts until their layer view or data changes, independent of pending criteria.
 
-        Only small results are kept (a number or chart bins), never the features read. Missing results are retried;
-        a notification during a read prevents its result from being reused on the next refresh.
+        Only small results are kept (a number or chart bins), never the features read. Missing results are retried,
+        but those of a task: a field without a value or a part of the map without a feature says nothing more as long as
+        its key stays, and two such widgets had each other read again for ever. ``LongReads`` says when one that failed
+        is read again.
+        A notification during a read prevents its result from being reused on the next refresh.
         """
         layer = agent_widgets.widget_layer(row)
         if layer is None:
@@ -1430,8 +1561,13 @@ class WidgetsDriver(QObject):
             key += (extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum())
         used.add(key)
         if key not in self._summaries:
-            value = read(row, **options)
-            if value is not None:
+            ahead = None if (row["kind"], row.get("aggregate")) == (STAT, "count") \
+                else self._ahead(layer, key, extent)
+            try:
+                value = read(row, **options) if ahead is None else read(row, ahead=ahead, **options)
+            except Unread:
+                return None
+            if value is not None or ahead is not None:
                 self._summaries[key] = value
         return deepcopy(self._summaries.get(key))
 
@@ -1460,7 +1596,12 @@ class WidgetsDriver(QObject):
         subset = layer.subsetString() or ""
         read_key = (widget["layer_id"], widget["field"], widget["minimum"], widget["maximum"], subset, changes)
         if read_key not in self._readings:
-            self._readings[read_key] = agent_widgets.range_reading(widget)
+            ahead = self._ahead(layer, (RANGE, *read_key)) if self._cacheable_summary(layer, widget) else None
+            try:
+                self._readings[read_key] = (agent_widgets.range_reading(widget) if ahead is None
+                                            else agent_widgets.range_reading(widget, ahead=ahead))
+            except Unread:
+                return None
         used.add(read_key)
         now = self._readings[read_key]
         if now is None:
@@ -1555,6 +1696,7 @@ class WidgetsDriver(QObject):
         self._readings.clear()
         self._opened.clear()
         self._summaries.clear()
+        self._counted.clear()
         self._summary_changes.clear()
         for mapping in (self._selection_summaries, self._selection_changes, self._last_selected,
                         self._selecting, self._selection_writes, self._under, self._through, self._data_changes,

@@ -171,6 +171,7 @@ SOURCES = \
     ../adapters/modules/dashboard.py \
     ../adapters/modules/cloud_rows.py \
     ../adapters/modules/cloud_cuts.py \
+    ../adapters/modules/long_reads.py \
     ../adapters/modules/raster_object.py \
     ../adapters/modules/raster_rows.py \
     ../ui/dialogs/cloud_library.py \

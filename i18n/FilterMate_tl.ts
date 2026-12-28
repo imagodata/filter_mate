@@ -10417,6 +10417,11 @@ Gamitin ang Auto?</translation>
         <translation>{0}: {1} napiling feature, higit sa {2} na ipinapadala sa isang web service. Paliitin ang pinili o gumamit ng attribute filter.</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: {1} napiling feature, higit sa {2} na kayang ilista ng ganitong uri ng layer sa filter nito. Paliitin ang pinili, gumamit ng attribute filter, o i-save ang layer sa isang GeoPackage.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}: {1} napiling feature, higit sa {2} na kayang ilista ng filter ng format ng file na ito. I-convert ang layer sa GeoPackage, pagkatapos ay mag-filter muli.</translation>

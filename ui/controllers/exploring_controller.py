@@ -2565,7 +2565,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 if expression:
                     try:
                         from ...adapters.native_filter.choice import features_matching
-                        features = features_matching(self._choice_layer(), expression)
+                        features = features_matching(self._choice_layer(), expression, pk_name,
+                                                     feature_ids if pk_name is None else pk_values_list)
                         logger.debug(f"Reloaded {len(features)} features from expression")
                     except Exception as e:
                         logger.warning(f"Could not reload features from expression: {e}")

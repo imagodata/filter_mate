@@ -408,7 +408,7 @@ def test_what_is_kept_by_its_key_is_not_read_as_an_id(dock, monkeypatch, made, c
     layer, copies = _Shapefile(**made), []
     choice = types.ModuleType(f'{PACKAGE}.adapters.native_filter.choice')
     choice.key_expression = lambda name, keys, _numeric: (name, tuple(keys))
-    choice.features_matching = lambda read, expression: read.of_keys(expression[1])
+    choice.features_matching = lambda read, expression, *_listed: read.of_keys(expression[1])
     whole = types.ModuleType(f'{PACKAGE}.ui.controllers.whole_choices')
     layer.isEditable = lambda: not copy
     choices = SimpleNamespace(_copy=lambda _layer: copies.append(True) or _Shapefile())

@@ -11,6 +11,7 @@ import importlib.util
 import os
 import pathlib
 import sys
+import threading
 import types
 
 import pytest
@@ -76,6 +77,7 @@ class _FakeGdal:
         self.features, self.fails, self.raises = features, fails, raises
         self.opened, self.filters, self.ignored, self.options, self.option_log = [], [], [], {}, []
         self.error, self.given = 0, None  # given: the features deleted in the edits that the file still gives
+        self.how = []  # the options of each opening
 
     def PushErrorHandler(self, name):
         pass
@@ -96,8 +98,9 @@ class _FakeGdal:
         self.option_log.append(value)
         self.options[name] = value
 
-    def OpenEx(self, path, flags, allowed_drivers):
+    def OpenEx(self, path, flags, allowed_drivers, open_options=()):
         self.opened.append((path, allowed_drivers))
+        self.how.append(list(open_options))
         return self
 
     def GetLayerByName(self, name):
@@ -267,6 +270,75 @@ def test_no_number_is_kept_and_the_cache_is_bounded(counts, gpkg, fake_gdal, mon
     for number in range(10):
         counts.exact_feature_count(_Layer(f"{gpkg}|layername=t", f"fid < {number}"))
     assert len(counts._CACHE) == 3
+
+
+def _in_a_task(work):
+    found = []
+    task = threading.Thread(target=lambda: found.append(work()))
+    task.start()
+    task.join(5)
+    return found[0]
+
+
+def test_a_count_in_a_task_does_not_hold_the_file(counts, gpkg, fake_gdal):
+    """2026-12-28: setting a filter on a layer of the file waited for the end of the count, QGIS held (0.34 s for 360 000
+    features in QGIS 4.4)."""
+    layer = _Layer(f"{gpkg}|layername=t", "fid < 1")
+    assert _in_a_task(lambda: counts.count_in_file(layer, 1.0)) == 7 and fake_gdal.how == [["NOLOCK=YES"]]
+    assert counts.count_in_file(_Layer(f"{gpkg}|layername=t", "fid < 2"), 1.0) == 7 and fake_gdal.how[1:] == [[]]
+
+
+@pytest.mark.parametrize("found, fails", [(0, False), (3, True)])
+def test_what_a_task_finds_empty_or_cannot_read_is_read_again_with_the_lock(counts, gpkg, fake_gdal, monkeypatch, found,
+                                                                           fails):
+    """Another program may be writing the file: a 0 is believed (``long_reads.read_in``)."""
+    fake_gdal.features, fake_gdal.fails, opened = found, fails, fake_gdal.OpenEx
+
+    def written(path, flags, allowed_drivers, open_options=()):
+        if not open_options:
+            fake_gdal.features, fake_gdal.fails = 5, False
+        return opened(path, flags, allowed_drivers, open_options)
+    monkeypatch.setattr(fake_gdal, "OpenEx", written)
+    layer = _Layer(f"{gpkg}|layername=t", "fid < 1")
+    assert _in_a_task(lambda: counts.count_in_file(layer, 1.0)) == 5 and fake_gdal.how == [["NOLOCK=YES"], []]
+
+
+def test_a_task_out_of_time_does_not_read_the_file_again(counts, gpkg, fake_gdal, monkeypatch):
+    monkeypatch.setattr(counts, "_clock", _Clock(1.1))
+    layer = _Layer(f"{gpkg}|layername=t", "fid < 1")
+    assert _in_a_task(lambda: counts.count_in_file(layer, 1.0)) is None and fake_gdal.how == [["NOLOCK=YES"]]
+
+
+def test_a_task_that_counts_does_not_take_a_count_from_under_another(counts, gpkg, fake_gdal, monkeypatch):
+    """2026-12-28: the panels count in a task too. Its count took the place of the one the interface was about to give:
+    a KeyError there, or a reading that failed."""
+    kept, other = _Layer(f"{gpkg}|layername=t", "fid < 1"), _Layer(f"{gpkg}|layername=t", "fid < 2")
+    monkeypatch.setattr(counts, "CACHE_SIZE", 1)
+    tasks = []
+
+    class Kept(type(counts._CACHE)):
+        def _task(self):
+            if not tasks:
+                tasks.append(threading.Thread(target=counts.exact_feature_count, args=(other,)))
+                tasks[0].start()
+                tasks[0].join(0.3)  # it counts now, or as soon as it may
+
+        def __contains__(self, key):
+            found = super().__contains__(key)
+            if found:
+                self._task()
+            return found
+
+        def get(self, key, default=None):
+            found = super().get(key, default)
+            if found is not None:
+                self._task()
+            return found
+    monkeypatch.setattr(counts, "_CACHE", Kept())
+    assert counts.exact_feature_count(kept) == 7 and not tasks
+    assert counts.exact_feature_count(kept) == 7 and tasks
+    tasks[0].join()
+    assert len(counts._CACHE) == 1
 
 
 def test_features_to_read_never_says_fewer(counts, gpkg, fake_gdal):

@@ -64,10 +64,10 @@ OGR_FALLBACK_SENTINEL = "__USE_OGR_FALLBACK__"
 
 # 2026-10-17: a key list written by a previous spatial step: ``"fid" IN (...)``,
 # ``"<primary key>" IN (...)`` (PostgreSQL, ``cleabs``, ``ogc_fid``...), the
-# JSON form ``"fid" IN (SELECT value FROM json_each('...'))``, a Disjoint
-# complement ``NOT ("fid" IN (...))``, or an empty / full result.
+# JSON form ``"fid" IN (SELECT value FROM json_each('...'))`` (a text key:
+# ``"code" COLLATE BINARY IN (...)``), a Disjoint complement ``NOT ("fid" IN (...))``, or an empty / full result.
 _KEY_LIST_SUBSET_RE = re.compile(
-    r"""^\s*(?:NOT\s*\(\s*)?\(?\s*(["']?)(?P<name>[A-Za-z_]\w*)\1\s+(?:IN\s*\(|=\s*-?\d+)""",
+    r"""^\s*(?:NOT\s*\(\s*)?\(?\s*(["']?)(?P<name>[A-Za-z_]\w*)\1(?:\s+COLLATE\s+BINARY)?\s+(?:IN\s*\(|=\s*-?\d+)""",
     re.IGNORECASE,
 )
 _CONSTANT_SUBSETS = ("1 = 0", "1 = 1", "1=0", "1=1")

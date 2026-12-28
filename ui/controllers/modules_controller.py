@@ -175,10 +175,10 @@ class ModulesController(QObject):
         from .create_menu import CreateMenu
         self.create_menu = CreateMenu(self)
         self.create_button.clicked.connect(lambda: self.open_create(self.create_button))
-        self._view = getattr(dock._fm_sections, "view", None)
+        self._view, self._criteria = getattr(dock._fm_sections, "view", None), None
         if self._view is not None:
             from .panel_criteria import PanelCriteria
-            criteria = PanelCriteria(self)
+            criteria = self._criteria = PanelCriteria(self)
             self._view.set_panels(criteria, self.create_button, self.link, open_at=self.open_create)
             self._view.on_explorer = self._explorer_chosen
             band = getattr(self._view, "band", None)
@@ -337,7 +337,11 @@ class ModulesController(QObject):
         return self._view is not None and self._view.under_agent() and self.active_id() is not None
 
     def take_action(self, command):
-        return take_module_action(self._dock, command)
+        taken = take_module_action(self._dock, command)
+        if command == "filter" and not taken:  # Filter of FILTERING: by what was just chosen in a panel
+            self._driver.select_now()
+            return not self._follower.follow_now()
+        return taken
 
     def act(self, module_id, command):
         """A button of the action bar: the panel it serves and the one it opens with act as one
@@ -2644,6 +2648,8 @@ class ModulesController(QObject):
                     text, quiet = told[0], False
                 elif told is not None:
                     del self._told[module["id"]]
+                elif self._driver.loads(tab.host_id()) is True:  # a task reads its layers: it shows those of before
+                    text, quiet = QCoreApplication.translate("FilterMateDockWidget", "Loading values…"), False
                 tab.set_status(text, quiet=quiet and not left)
                 # Without a criterion, the band names nothing to apply: the panel says that a filter waits to go
                 elsewhere = (model.section_key(module["id"]) in said and not left
@@ -3507,6 +3513,8 @@ class ModulesController(QObject):
         self.twins.shutdown()
         self._driver.facets = None
         self._facets.forget()
+        if self._criteria is not None:
+            self._criteria.forget_files()
         self._margin.teardown()
         self._follower.forget()
         self._driver.worked.disconnect(self._follower.chosen)

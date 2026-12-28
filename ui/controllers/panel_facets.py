@@ -8,11 +8,13 @@ for the figures (``WidgetsDriver.facets``), the pass of a panel for what it adds
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from contextlib import contextmanager
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
 from ...adapters.agent import agent_widgets
 from ...adapters.modules import links
 from ...adapters.modules.facets import Panel, Reading, Tables, cut, read
+from ...adapters.modules.long_reads import LongReads
 from ...adapters.modules.rows import pick_field_refusal
 from ...adapters.modules.panel_pass import LINKED_EDITED, TOO_MANY_KEYS
 from ...core.modules import kinds, model
@@ -58,9 +60,25 @@ def either(layer: Any, sides: Sequence[Tuple[str, Tuple[Any, ...]]]) -> str:
 class PanelFacets:
     def __init__(self, panels: Any) -> None:
         self._panels = panels
-        self._tables = Tables()
+        self.reads = LongReads(self._read_over)
+        self._tables = Tables(self.reads)
         self._held: Dict[Tuple[str, ...], Optional[Reading]] = {}
         self._last: Dict[Tuple[str, ...], Optional[Reading]] = {}  # as ``_held`` before the last turn
+
+    @contextmanager
+    def in_tasks(self) -> Iterator[None]:
+        """What is asked for inside raises ``Waits`` while a task reads its long layers, for who can ask again once they
+        are read (``WidgetsDriver.read_over``). Elsewhere they are read at once: Filter writes what they say now."""
+        self._tables.in_tasks = True
+        try:
+            yield
+        finally:
+            self._tables.in_tasks = False
+
+    def _read_over(self) -> None:
+        driver = getattr(self._panels, "_driver", None)
+        if driver is not None:
+            driver.read_over()
 
     def turn(self) -> None:
         """Another refresh, or another choice: what was worked out for the last one is done again, the layers read
@@ -78,6 +96,7 @@ class PanelFacets:
         from ...adapters.modules import ready_duos
         self._held.clear()
         self._last.clear()
+        self.reads.forget()
         self._tables.forget()
         links.forget()
         ready_duos.forget()  # the links guessed between its layers, for the map of the relations
