@@ -109,6 +109,8 @@ def test_the_prepared_memory_source_is_not_added_to_the_project(project, monkeyp
     memory = _memory_layer()
     monkeypatch.setattr(executor, "determine_source_mode", lambda context: ("SUBSET", None))
     monkeypatch.setattr(executor, "validate_ogr_result_layer", lambda layer: (True, ""), raising=False)
+    monkeypatch.setitem(sys.modules, f"{ROOT}.adapters.backends.source_refusal", types.SimpleNamespace(
+        own_reading=lambda layer: layer, own_layer=lambda layer: layer))  # the layers of the test live in its thread
     context = executor.OGRSourceContext(source_layer=MagicMock(), copy_filtered_layer_to_memory=lambda *a: memory)
     assert executor.prepare_ogr_source_geom(context) is memory  # the task keeps this reference
     project.addMapLayer.assert_not_called()

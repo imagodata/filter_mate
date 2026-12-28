@@ -1054,6 +1054,11 @@ class FilterMate:
                 if strong_self is not None:
                     strong_self._handle_project_cleared()
 
+            def safe_project_about_to_be_cleared():
+                strong_self = weak_self()
+                if strong_self is not None and strong_self.app:
+                    strong_self.app._safe_cancel_all_tasks(wait=True)
+
             def safe_layers_added(layers):
                 strong_self = weak_self()
                 if strong_self is not None:
@@ -1081,6 +1086,12 @@ class FilterMate:
             QgsProject.instance().layersAdded.connect(self._layers_added_connection)
             # NEW: Handle project cleared/closed
             QgsProject.instance().cleared.connect(self._project_cleared_connection)
+            # 2026-12-28: a filter ends before QGIS empties the project. Its worker reads the variables of the project
+            # with the features of a layer, and clear() drops them before it announces that the layers go
+            # (allLayersRemoved, the first signal before QGIS 3.34).
+            self._project_about_to_be_cleared_connection = safe_project_about_to_be_cleared
+            if hasattr(QgsProject.instance(), 'aboutToBeCleared'):
+                QgsProject.instance().aboutToBeCleared.connect(self._project_about_to_be_cleared_connection)
 
             self._auto_activation_signals_connected = True
             logger.debug("FilterMate: Auto-activation signals connected (projectRead, newProjectCreated, layersAdded, cleared)")
@@ -1110,6 +1121,12 @@ class FilterMate:
                     except (TypeError, RuntimeError):
                         pass  # Signal may already be disconnected
                     self._project_cleared_connection = None
+                if getattr(self, '_project_about_to_be_cleared_connection', None):
+                    try:
+                        QgsProject.instance().aboutToBeCleared.disconnect(self._project_about_to_be_cleared_connection)
+                    except (AttributeError, TypeError, RuntimeError):
+                        pass  # no such signal before QGIS 3.34, or already disconnected
+                    self._project_about_to_be_cleared_connection = None
 
                 self._auto_activation_signals_connected = False
                 logger.debug("FilterMate: Auto-activation signals disconnected")
@@ -2079,7 +2096,8 @@ class FilterMate:
         settings.setValue('FilterMate/whats_new_seen', self.WHATS_NEW_VERSION)
 
         suffix = '.fr.html' if getattr(self, '_current_locale', 'en') == 'fr' else '.html'
-        page = f'upgrade-{self.UPGRADE_SERIES}{suffix}' if seen < self.UPGRADE_SEEN else f'guide{suffix}#interface'
+        upgrading = seen < self.UPGRADE_SEEN  # who comes from before this series reads what changed for them
+        page = f'upgrade-{self.UPGRADE_SERIES}{suffix}' if upgrading else f'guide{suffix}#interface'
         guide_url = f"https://www.filtermate.cloud/{page}"
 
         dlg = QDialog(self.iface.mainWindow())
@@ -2106,7 +2124,9 @@ class FilterMate:
             setup_btn.setDefault(True)
             setup_btn.clicked.connect(ask_setup)
             bottom.addWidget(setup_btn)
-        guide_btn = QPushButton(self.tr("Open the user guide"))
+        # The button says the page it opens (it said "Open the user guide" for the upgrade page too).
+        guide_btn = QPushButton(self.tr("See what changed in {0}").format(self.UPGRADE_SERIES) if upgrading
+                                else self.tr("Open the user guide"))
         guide_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(guide_url)))
         bottom.addWidget(guide_btn)
         bottom.addStretch()

@@ -1836,6 +1836,36 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
         <translation>Obunangizning ushbu davridagi birliklar tugagan.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>Yangi suhbat kamroq talab qiladi.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>Yangi suhbat yoki Claude Haiku kamroq talab qiladi.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>Suhbat endi yengilroq: qayta urinib ko‘ring. Yangi suhbat bundan ham kamroq talab qiladi.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>Suhbat endi yengilroq: qayta urinib ko‘ring. Yangi suhbat yoki Claude Haiku bundan ham kamroq talab qiladi.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>Bu so‘rovga sinov davrida qolganidan ko‘proq birlik kerak (kerak: {0}, qoldi: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>Bu so‘rovga ushbu davrda qolganidan ko‘proq birlik kerak (kerak: {0}, qoldi: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>Ular obunangizning keyingi davri bilan qaytadi.</translation>
@@ -1854,6 +1884,36 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Tanlangan model tarifingizda yo‘q.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>Bu so'rov uchun kichik model yetarli.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>Bu so'rov katta modelni talab qiladigan ko'nikma yoki vositadan foydalanadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>Modelni siz tanlagan fikrlash darajasi belgilaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>Siz bu so'rov uchun ko'proq quvvat so'radingiz.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>Kichik model qayta-qayta uddalay olmadi: ishni katta model davom ettirdi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>Qolgan birliklar yoki xizmatning shu oylik byudjeti katta modelga yetmaydi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
@@ -5528,6 +5588,16 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Avtomatik</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>Keyingi so'rov uchun ko'proq quvvat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>Birliklaringiz yetsa, katta model faqat keyingi so'rovingizga javob beradi.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>Oxirgi bekor qilingan navbatni takrorlash</translation>
@@ -5572,6 +5642,21 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>Ko'proq urinish ko'proq vaqt va token talab qilishi mumkin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>FilterMate Cloud har bir so'rov uchun modelni tanlaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>Kichik model javob beradi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>Birliklaringiz yetguncha katta model javob beradi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>
@@ -6215,6 +6300,16 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Legal notice</source>
         <translation>Huquqiy bildirishnoma</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>Bu xizmat birorta ham huquqiy sahifani ko‘rsatmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>Ushbu xizmat shartlarini o‘qish</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
@@ -14259,6 +14354,11 @@ Birinchi atribut: {1}</translation>
         <location filename="../filter_mate.py" line="1782"/>
         <source>Open the user guide</source>
         <translation>Foydalanuvchi qo'llanmasini ochish</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>{0} da nima oʻzgarganini koʻring</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>

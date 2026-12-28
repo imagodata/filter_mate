@@ -262,8 +262,9 @@ def test_the_fields_of_a_filtered_layer_are_told_as_those_the_filter_left(read_h
     assert "read" not in duos.layer_fits(layer, project=object())
     layer.subset = "\"state\" = 'open'"
     layer._rows = [row for row in layer._rows if row[2] == "open"]
-    assert duos.layer_fits(layer, project=object()) == dict(name="name", categories={"kind": 2},
-                                                            read=duos.OF_THE_FILTERED)
+    assert duos.layer_fits(layer, project=object()) == dict(
+        name="name", categories={"kind": 2}, read=duos.OF_THE_FILTERED,
+        name_doubt="not proven unique: only the filtered features were read")
 
 
 def test_a_field_renamed_or_a_layer_edited_is_read_again(read_here):
@@ -419,3 +420,62 @@ def test_the_links_guessed_between_layers_are_read_again_after_five_minutes(monk
         duos.guessed_between(layers, project=object(), clock=lambda: ticks[0])
         assert len(read) == reads, now
     assert duos.next_retry(clock=lambda: ticks[0]) is None
+
+
+# --- a name in doubt, and what a filter alone changes (28/12/2026) ------------------------------------------------
+
+
+def _doubt(layer):
+    return duos.layer_fits(layer, project=object()).get("name_doubt", "")
+
+
+def test_a_name_each_feature_has_its_own_of_says_nothing_more(read_here):
+    assert "name_doubt" not in duos.layer_fits(_forts(), project=object())
+
+
+def test_a_name_that_repeats_or_is_missing_says_how_many_values_for_how_many_features(read_here):
+    streets = Layer(["name", "kind"], [(f"Street {n % 300}", ("a", "b")[n % 2]) for n in range(1000)])
+    assert duos.layer_fits(streets, project=object())["name"] == "name"
+    assert _doubt(streets).startswith("300 values for 1000 features")
+    project_profile.forget()
+    blank = Layer(["name", "kind"], [(f"Fort {n}" if n else "", ("a", "b")[n % 2]) for n in range(40)])
+    assert _doubt(blank).startswith("39 values for 40 features")
+
+
+def test_a_name_of_a_layer_read_in_part_is_not_proven(read_here):
+    """More values than are read (``MAX_ZONE_FEATURES``), a filter, or a count that is a guess."""
+    many = Layer(["name"], [(f"Item {n}",) for n in range(profile.MAX_ZONE_FEATURES + 100)])
+    assert _doubt(many).startswith("not proven") and str(profile.MAX_ZONE_FEATURES) in _doubt(many)
+    project_profile.forget()
+    filtered = _forts()
+    filtered.subset = "\"state\" = 'open'"
+    assert _doubt(filtered).startswith("not proven") and "filtered" in _doubt(filtered)
+    project_profile.forget()
+    assert _doubt(Layer(["name"], [(f"Fort {n}",) for n in range(40)], count=30)).startswith("not proven")
+
+
+def test_a_filter_alone_forgets_the_reading(read_here):
+    """Same features counted, same fields: the filter alone says the reading is that of another set."""
+    layer = _forts()
+    duos.layer_fits(layer, project=object())
+    read = len(layer.read)
+    layer.subset = "\"name\" LIKE 'Fort%'"
+    duos.layer_fits(layer, project=object())
+    assert len(layer.read) == 2 * read
+
+
+def test_an_estimated_count_of_a_database_is_said_to_be_guessed(monkeypatch):
+    class Uri:
+        def __init__(self, source):
+            self.source = source
+
+        def useEstimatedMetadata(self):  # noqa: N802 - QGIS
+            return "estimatedmetadata=true" in self.source
+
+    monkeypatch.setattr(project_profile, "QgsDataSourceUri", Uri, raising=False)
+    layer = types.SimpleNamespace(providerType=lambda: "postgres", source=lambda: "estimatedmetadata=true")
+    assert project_profile._count_guessed(layer)
+    layer.source = lambda: "dbname=x"
+    assert not project_profile._count_guessed(layer)
+    layer.providerType, layer.source = (lambda: "ogr"), (lambda: "estimatedmetadata=true")
+    assert not project_profile._count_guessed(layer)

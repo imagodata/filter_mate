@@ -417,10 +417,16 @@ class FilterMateApp:
             self._unfreeze_canvas_after_task(frozen_token)
         service = self._get_layer_lifecycle_service()
         if service:
-            auto_cleanup_enabled = getattr(self.dockwidget, '_pg_auto_cleanup_enabled', True) if self.dockwidget else True
+            # 2026-12-28: dropping objects in the database of the user is off unless the profile turns it on; the
+            # switch of the session can only turn it off
+            option = (ENV_VARS.get("CONFIG_DATA") or {}).get("APP", {}).get("OPTIONS", {}).get(
+                "POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE")
+            auto_cleanup_enabled = (isinstance(option, dict) and option.get("value") is True
+                                    and getattr(self.dockwidget, '_pg_auto_cleanup_enabled', True))
             service.cleanup(session_id=self.session_id, temp_schema=self.app_postgresql_temp_schema,
                           project_layers=self.PROJECT_LAYERS, dockwidget=self.dockwidget,
-                          auto_cleanup_enabled=auto_cleanup_enabled, postgresql_available=POSTGRESQL_AVAILABLE)
+                          auto_cleanup_enabled=auto_cleanup_enabled, postgresql_available=POSTGRESQL_AVAILABLE,
+                          db_file_path=self.db_file_path)
         self.PROJECT_LAYERS.clear(); self.project_datasources.clear()
         if HEXAGONAL_AVAILABLE:
             try: _cleanup_hexagonal_services()
@@ -496,7 +502,7 @@ class FilterMateApp:
         if service:
             service.cleanup_postgresql_session_views(
                 session_id=self.session_id, temp_schema=self.app_postgresql_temp_schema,
-                project_layers=self.PROJECT_LAYERS, postgresql_available=POSTGRESQL_AVAILABLE
+                db_file_path=self.db_file_path, postgresql_available=POSTGRESQL_AVAILABLE
             )
 
     def __init__(self, plugin_dir):
@@ -643,6 +649,7 @@ class FilterMateApp:
         self._wrote = {}  # {identity of a file: how many times the project on screen was saved there}, until followed
         self.saved_before = None  # [SavedCopy]: saved under another name before FilterMate was opened (filter_mate.py)
         self.PROJECT.projectSaved.connect(self._on_project_saved)
+        self.PROJECT.projectSaved.connect(self._note_saved_views)
         self.PROJECT.fileNameChanged.connect(self._on_project_named)
 
         # Session & Flags
@@ -1042,7 +1049,7 @@ class FilterMateApp:
     #
     # 1. LAYER STORE SIGNALS (MapLayerStore):
     #    - layersAdded -> _on_layers_added() -> manage_task('add_layers')
-    #    - layersWillBeRemoved -> manage_task('remove_layers')
+    #    - layersWillBeRemoved -> _on_layers_will_be_removed() -> manage_task('remove_layers')
     #    - allLayersRemoved -> manage_task('remove_all_layers')
     #    Connected via: _connect_layer_store_signals()
     #
@@ -1074,7 +1081,7 @@ class FilterMateApp:
         self._disconnect_layer_store_slots(store)
         self._layer_store_slots = {
             'layersAdded': self._on_layers_added,
-            'layersWillBeRemoved': lambda layers: self.manage_task('remove_layers', layers),
+            'layersWillBeRemoved': lambda layers: self._on_layers_will_be_removed(layers),
             'allLayersRemoved': lambda: self.manage_task('remove_all_layers'),
         }
         self._layer_store_slots_owner = store
@@ -1216,7 +1223,8 @@ class FilterMateApp:
             except (TypeError, RuntimeError) as e:  # not connected / project deleted
                 logger.debug(f"fileNameChanged slot not disconnected: {e}")
             self._project_filename_slot = None
-        for said, slot in (("projectSaved", "_on_project_saved"), ("fileNameChanged", "_on_project_named")):
+        for said, slot in (("projectSaved", "_on_project_saved"), ("projectSaved", "_note_saved_views"),
+                           ("fileNameChanged", "_on_project_named")):
             try:
                 getattr(self.PROJECT, said).disconnect(getattr(self, slot))
             except (AttributeError, TypeError, RuntimeError) as e:  # not connected / project deleted
@@ -1321,6 +1329,13 @@ class FilterMateApp:
         self._add_layers_queue.clear()
         self._pending_add_layers_tasks = self._layer_recoveries = 0
 
+    def _on_layers_will_be_removed(self, layer_ids):
+        """Before QGIS deletes these layers: kept for the tasks still calling them, then unregistered."""
+        service = self._get_task_management_service()
+        if service:
+            service.keep_layers_of_running_tasks(layer_ids)
+        self.manage_task('remove_layers', layer_ids)
+
     def _handle_remove_all_layers(self):
         """Delegates to LayerLifecycleService.handle_remove_all_layers()."""
         if getattr(self, '_removing_all_layers', False):
@@ -1336,7 +1351,9 @@ class FilterMateApp:
             return
 
         service.handle_remove_all_layers(
-            cancel_tasks_callback=self._safe_cancel_all_tasks,
+            # QGIS deletes the layers as soon as this slot returns: no worker may be calling one (2026-12-28). From
+            # QGIS 3.34 the plugin has waited already, at aboutToBeCleared.
+            cancel_tasks_callback=lambda: self._safe_cancel_all_tasks(wait=True),
             dockwidget=self.dockwidget
         )
         self.PROJECT_LAYERS.clear()
@@ -2254,11 +2271,12 @@ class FilterMateApp:
         logger.debug(f"Using legacy dispatch for {task_name}")
         self._legacy_dispatch_task(task_name, data)
 
-    def _safe_cancel_all_tasks(self, keep_exports=False):
-        """Safely cancel all tasks via TaskManagementService (``keep_exports``: F5 leaves a running export)."""
+    def _safe_cancel_all_tasks(self, keep_exports=False, wait=False):
+        """Safely cancel all tasks via TaskManagementService (``keep_exports``: F5 leaves a running export; ``wait``:
+        until they have left the layers of the project)."""
         service = self._get_task_management_service()
         if service:
-            service.safe_cancel_all_tasks(keep_exports=keep_exports)
+            service.safe_cancel_all_tasks(keep_exports=keep_exports, wait=wait)
         else:
             logger.warning("TaskManagementService unavailable - cannot cancel tasks safely")
 
@@ -3340,6 +3358,12 @@ class FilterMateApp:
         self._wrote[saved.identity] = self._wrote.get(saved.identity, 0) + 1  # twice: its backup has it too
         self._saved_since = {**since, saved.identity: self._saved_file}
         self._follow_later(0, loop_level())
+
+    def _note_saved_views(self):
+        """QgsProject.projectSaved: the end of the session keeps the PostgreSQL views the file reads."""
+        service = self._get_layer_lifecycle_service()
+        if service:
+            service.note_project_saved(self.PROJECT)
 
     def _on_project_named(self):
         """QgsProject.fileNameChanged: named back by what wrote it aside as QGIS said it saved, after this extension was

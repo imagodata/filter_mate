@@ -38,7 +38,7 @@ layer in degrees is reprojected first (find_algorithms: reproject), or the resul
 - By distance (find_algorithms: dbscan): two settings, the greatest distance between neighbours and the least
   size of a group. Points in no group are noise, kept as such. A change of distance changes the groups: state
   both settings, and what share of the points is noise.
-- By number (find_algorithms: k-means): the user gives the number of groups; every point gets one, even a lone
+- By number (find_algorithms: kmeans): the user gives the number of groups; every point gets one, even a lone
   one. Groups follow coordinates only, not attributes. Use it to split a territory into a given number of
   sectors, not to find whether groups exist.
 - After a run, layer_statistics grouped by the cluster field gives the size of each group; set_layer_style
@@ -46,7 +46,8 @@ layer in degrees is reprojected first (find_algorithms: reproject), or the resul
 
 ## More grouped than chance?
 
-The nearest neighbour index (find_algorithms: nearest neighbour analysis) compares the mean distance to the
+The nearest neighbour index (Nearest neighbour analysis in the Processing toolbox: it makes no layer, so the user
+runs it, not you) compares the mean distance to the
 nearest point with the one a random scatter would give: under 1 grouped, over 1 spread, with a z-score. The
 scatter it compares with may fall anywhere in the rectangle around the points: events that can only happen
 along roads or where people live come out grouped whatever they are. Say so, and compare a rate per exposed

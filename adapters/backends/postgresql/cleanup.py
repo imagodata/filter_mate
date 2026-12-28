@@ -31,6 +31,7 @@ from ....infrastructure.database.temp_objects import (
     pg_drop_filtermate_schema,
     pg_drop_temp_objects,
     pg_find_temp_objects,
+    pg_is_named,
     pg_quote_ident,
 )
 
@@ -57,7 +58,7 @@ def _like_prefix(prefix: str) -> str:
     return escaped + '%'
 
 
-def drop_session_buffer_tables(cursor, session_id) -> List[str]:
+def drop_session_buffer_tables(cursor, session_id, exclude_referenced_by=()) -> List[str]:
     """Drop the buffer tables of ``session_id`` in every schema; returns ``schema.table`` names.
 
     2026-10-17: the buffer tables are created in the schema of the source
@@ -67,7 +68,8 @@ def drop_session_buffer_tables(cursor, session_id) -> List[str]:
     Only names FilterMate generates are dropped (``fm_temp_buf_<session>_<hash>``,
     checked again with ``is_filtermate_pg_temp_object``), quoted as they are, never with
     CASCADE; a table that cannot be dropped is left (each drop runs in a savepoint, so a
-    refusal does not abort the caller's transaction). The caller commits.
+    refusal does not abort the caller's transaction). The caller commits. A table named by one
+    of ``exclude_referenced_by`` (subset strings and other texts in use) stays.
     """
     cursor.execute(
         "SELECT schemaname, tablename FROM pg_tables WHERE tablename LIKE %s ESCAPE '!'",
@@ -75,7 +77,7 @@ def drop_session_buffer_tables(cursor, session_id) -> List[str]:
     )
     dropped = []
     for schema, table in cursor.fetchall():
-        if not is_filtermate_pg_temp_object('table', schema, table):
+        if not is_filtermate_pg_temp_object('table', schema, table) or pg_is_named(table, exclude_referenced_by):
             continue
         cursor.execute("SAVEPOINT fm_drop_buffer_table")
         try:

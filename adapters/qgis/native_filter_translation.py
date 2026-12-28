@@ -477,6 +477,7 @@ def _hybrid_subset(layer, expression, result, native_sql, key_name, whole_layer=
     before any feature is read when they alone reach it.
     """
     from qgis.core import QgsExpression, QgsExpressionContext, QgsExpressionContextUtils, QgsFeatureRequest
+    from .main_thread_reads import evaluated, needs_main_thread, on_main_thread
     from .source_capability_probe import feature_count_or_none
     dialect = native_dialect_for_layer(layer)
     if dialect not in (SQLITE, POSTGRESQL):  # OGR SQL: no index on a list, ~5,000 values at most
@@ -495,8 +496,10 @@ def _hybrid_subset(layer, expression, result, native_sql, key_name, whole_layer=
     context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
     whole = QgsExpression(expression)
     native = QgsExpression(result.native_expression) if native_sql else None
+    on_main = needs_main_thread(expression, layer.id())  # it looks into a memory layer of the project
     for parsed in filter(None, (whole, native)):
-        if parsed.hasParserError() or not parsed.prepare(context):
+        if parsed.hasParserError() or not (
+                on_main_thread(parsed.prepare, context) if on_main else parsed.prepare(context)):
             raise Unsupported('QGIS cannot prepare the expression: {}'.format(parsed.parserErrorString()))
     if native is not None and not result.native_exact:
         # node.dump() wrote a number of the native part differently (1e-30 as 0): its QGIS text is not its SQL
@@ -536,19 +539,20 @@ def _hybrid_subset(layer, expression, result, native_sql, key_name, whole_layer=
         request.setSubsetOfAttributes(sorted(names), source.fields())
 
     passing, failing, seen = [], ([] if native is not None else None), set()
-    for number, feature in enumerate(source.getFeatures(request)):
+    for number, (feature, kept, error) in enumerate(evaluated(
+            whole, context, _own_reading(source).getFeatures(request), on_main)):
         if is_canceled is not None and number % CANCEL_CHECK_INTERVAL == 0 and is_canceled():
             raise Unsupported('The task was canceled after {} features'.format(number))
         value = feature[key_name]
         if is_null_value(value) or value in seen:
             raise Unsupported('The key {} is NULL or repeated'.format(key_name))
         seen.add(value)
-        context.setFeature(feature)
-        kept = _is_true(whole.evaluate(context))
-        if whole.hasEvalError():
-            raise Unsupported('QGIS cannot evaluate the expression: {}'.format(whole.evalErrorString()))
+        kept = _is_true(kept)
+        if error is not None:
+            raise Unsupported('QGIS cannot evaluate the expression: {}'.format(error))
         in_native = True
         if native is not None:
+            context.setFeature(feature)
             in_native = _is_true(native.evaluate(context))
             if native.hasEvalError():
                 raise Unsupported('QGIS cannot evaluate the native part: {}'.format(native.evalErrorString()))
@@ -595,6 +599,15 @@ def _unfiltered_copy(layer):
     except ImportError:  # plugin root on sys.path in pure unit tests
         from adapters.backends.source_refusal import unfiltered_copy
     return unfiltered_copy(layer)
+
+
+def _own_reading(layer):
+    """source_refusal.own_reading: a layer joined to a memory layer is not read in the project by a worker."""
+    try:
+        from ..backends.source_refusal import own_reading
+    except ImportError:  # plugin root on sys.path in pure unit tests
+        from adapters.backends.source_refusal import own_reading
+    return own_reading(layer)
 
 
 def _check_expression_for_copy(whole, dialect, layer):

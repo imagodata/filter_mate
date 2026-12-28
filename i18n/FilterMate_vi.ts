@@ -1836,6 +1836,36 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <translation>Số đơn vị của kỳ này trong gói đăng ký của bạn đã hết.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>Cuộc trò chuyện mới cần ít hơn.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>Cuộc trò chuyện mới hoặc Claude Haiku cần ít hơn.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>Cuộc trò chuyện giờ đã nhẹ hơn: hãy thử lại. Cuộc trò chuyện mới cần còn ít hơn nữa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>Cuộc trò chuyện giờ đã nhẹ hơn: hãy thử lại. Cuộc trò chuyện mới hoặc Claude Haiku cần còn ít hơn nữa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>Yêu cầu này cần nhiều đơn vị hơn số còn lại trong bản dùng thử (cần: {0}, còn: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>Yêu cầu này cần nhiều đơn vị hơn số còn lại trong kỳ này (cần: {0}, còn: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>Chúng sẽ trở lại ở kỳ tiếp theo của gói đăng ký của bạn.</translation>
@@ -1854,6 +1884,36 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Mô hình đã chọn không có trong gói của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>Yêu cầu này chỉ cần mô hình nhỏ hơn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>Yêu cầu này dùng một kỹ năng hoặc công cụ cần đến mô hình lớn hơn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>Mức nỗ lực suy luận bạn chọn sẽ quyết định mô hình.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>Bạn đã yêu cầu thêm sức mạnh cho yêu cầu này.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>Mô hình nhỏ hơn liên tục thất bại: mô hình lớn hơn đã tiếp quản.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>Số đơn vị còn lại, hoặc ngân sách của dịch vụ trong tháng này, không đủ cho mô hình lớn hơn.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
@@ -5528,6 +5588,16 @@ Dùng Auto?</translation>
         <translation>Tự động</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>Tăng sức mạnh cho yêu cầu tiếp theo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>Mô hình lớn hơn chỉ trả lời yêu cầu tiếp theo của bạn, miễn là số đơn vị của bạn còn đủ.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>Làm lại lượt vừa hoàn tác gần nhất</translation>
@@ -5572,6 +5642,21 @@ Dùng Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>Nỗ lực cao hơn có thể mất nhiều thời gian và dùng nhiều token hơn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>FilterMate Cloud chọn mô hình cho từng yêu cầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>Mô hình nhỏ hơn trả lời.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>Mô hình lớn hơn trả lời, miễn là số đơn vị của bạn còn đủ.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>
@@ -6215,6 +6300,16 @@ Dùng Auto?</translation>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Legal notice</source>
         <translation>Thông báo pháp lý</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>Dịch vụ này không nêu trang pháp lý nào.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>Đọc điều khoản của dịch vụ này</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
@@ -14259,6 +14354,11 @@ Thuoc tinh dau tien: {1}</translation>
         <location filename="../filter_mate.py" line="1782"/>
         <source>Open the user guide</source>
         <translation>Mở hướng dẫn sử dụng</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>Xem những gì đã thay đổi trong {0}</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>

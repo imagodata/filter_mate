@@ -6,6 +6,7 @@ drive it from signals. :func:`run_exchange` is the blocking way, for the evaluat
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import secrets
@@ -19,8 +20,9 @@ from .compaction import _size, compact, trim_read_results, trim_results
 from .filtered_zip import filtered_zip
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
 from .messages import (
-    ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, OpaquePart, ProviderError,
-    RequestNotSent, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
+    BECAUSE_THINKING, INFERENCE_REFUSED, ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE,
+    Message, OpaquePart, ProviderError, RequestNotSent, StreamFailure, TextPart, ToolCallPart, ToolResultPart,
+    TurnComplete, Usage,
 )
 from .permissions import CONNECTOR_DECLINED
 from .open_data import (
@@ -31,7 +33,7 @@ from .preoffer import requested_read_tools, wants_filtered_zip
 from .processing_policy import (
     local_catalogue_findings, local_diagnosis_findings, processing_run_findings, zonal_result_findings,
 )
-from .providers.base import HttpRequest, Provider
+from .providers.base import HttpRequest, Provider, encode_json
 from .request_kind import QUESTION, first_kind, tool_kind
 from .skills import loaded_skill_key, loaded_skills
 from .source_search import qgis_plugin_findings
@@ -106,6 +108,9 @@ REWRITE_TARGET = 0.7
 LIVE_TRIM_SHARE = 0.25
 # ... and at least this many times what follows the first result shortened, which is written again.
 LIVE_TRIM_GAIN = 2
+# A request is asked again without its reasoning blocks (``AgentSession.rethinking``) this many times at most: refused for
+# those it writes anew each time, it would pay a refusal at every turn.
+MAX_RETHINKS = 2
 
 
 def tool_weight(tool: ToolSpec) -> int:
@@ -256,6 +261,9 @@ class AgentSession:
         self._same: Tuple[Optional[tuple], int] = (None, 0)
         self._zip_pending = False
         self._requested_reads: set[str] = set()
+        # The digest of what the last request sent before its messages (``_open_with``); None before the first one.
+        self._head: Optional[str] = None
+        self._rethought = 0  # the times the request under way was asked again without its reasoning (``rethinking``)
         # The project shows its measures in other units than metres: set by the host when it reads the project, before
         # each request. The instructions change only when these units do (the cache of the instructions).
         self.other_units = False
@@ -292,6 +300,9 @@ class AgentSession:
         self._turns = 0
         self.rewritten = True
         self._restored = True
+        # What its last request started with is not kept with it, and what is kept of its messages may differ from what
+        # was sent (the oldest left out, an image, a skill withdrawn): its reasoning goes with the next request.
+        self._head = ""
         return True
 
     @property
@@ -309,14 +320,17 @@ class AgentSession:
         """The names of the tools that change the project, offered at any time of the conversation."""
         return tuple(self._writers)
 
-    def add_user_text(self, text: str, context: Union[str, Callable[[bool], str]] = "", request_id: str = "") -> None:
+    def add_user_text(self, text: str, context: Union[str, Callable[[bool], str]] = "", request_id: str = "",
+                      more_power: bool = False) -> None:
         """Start a new request of the user; ``context`` (the state of the project) follows it in the same message.
         ``request_id``: the identifier it already has (its dictation, the request it goes on with), else a new one.
+        ``more_power``: asked by the user for this request, every call of it and no other.
 
         A conversation past ``max_history_chars`` first loses its oldest requests, summed up in their place.
         """
         first = not self._messages or self._restored
-        self._messages = [_without_request_parts(message) for message in self._messages]
+        before = self._messages
+        self._messages = [_without_request_parts(message) for message in before]
         self.images_left_out = 0
         writes = list(self._writers)
         trimmed = 0
@@ -328,6 +342,12 @@ class AgentSession:
             # Lot 3: the results of old requests go first; requests are summed up only if that is not enough.
             self._messages, trimmed = trim_results(self._messages, writes=writes)
             self._messages, summarized = compact(self._messages, int(budget * REWRITE_TARGET), writes)
+        # The messages before the first one changed are sent as they were; after it, the reasoning goes
+        # (``_without_thoughts``). No more to pay: the cache of what follows is written again anyway.
+        changed = 0 if summarized else next(
+            (index for index, (old, new) in enumerate(zip(before, self._messages)) if old != new), None)
+        if changed is not None:
+            self._messages[changed + 1:] = _without_thoughts(self._messages[changed + 1:])
         self.summarized += summarized
         # Lot 3: the history was rewritten; the next context carries the whole state again.
         self.rewritten = bool(summarized or trimmed)
@@ -341,6 +361,7 @@ class AgentSession:
         self._restored = False
         self._turns = 0
         self._summary_only = False
+        self._rethought = 0
         self._failures = {}
         self._same = (None, 0)
         self._zip_pending = wants_filtered_zip(text)
@@ -349,7 +370,7 @@ class AgentSession:
         self.kind = self._fixed_kind or QUESTION
         begin = getattr(self._provider, 'begin_request', None)
         if callable(begin):
-            begin()
+            begin(**({"more_power": True} if more_power else {}))
 
     def request_skill(self, name: str) -> ToolCallPart:
         """Record an explicit user skill request before the first model turn, with its normal tool result.
@@ -528,6 +549,20 @@ class AgentSession:
         hook = getattr(self._provider, 'renew_session', None)
         return hook(error) is True if callable(hook) else False
 
+    def rethinking(self, error) -> bool:
+        """Whether the turn refused with ``error`` is asked again at once, without the reasoning blocks: one of them no
+        longer fits the conversation. They all leave: a second refusal finds none, and ends the request; so does one for
+        a block written since, past ``MAX_RETHINKS``.
+
+        The service of before says that the model refused the request, not why. The blocks leave as well, since one of
+        them would have every later request refused in its turn; this one ends, as it did."""
+        if error.code != INFERENCE_REFUSED or not error.about_content or not self.forget_thoughts():
+            return False
+        if error.because != BECAUSE_THINKING or self._rethought >= MAX_RETHINKS:
+            return False
+        self._rethought += 1
+        return True
+
     def next_request(self, *, allows_tool: Optional[Callable[[ToolSpec], bool]] = None,
                      system: Optional[str] = None) -> HttpRequest:
         """Build this turn's request while keeping the conversation's tools and history."""
@@ -551,12 +586,24 @@ class AgentSession:
         """The request to send. One its provider knows to be too large for the service (413) is built again without
         its oldest image, as many times as it takes. The image leaves the conversation itself: the same turn asked
         again is the same request, to the byte, and keeps its identifier."""
+        self._open_with(instructions, tools)
         while True:
             try:
                 return self._provider.build_request(instructions, self._messages, tools)
             except RequestNotSent as refused:
                 if refused.error.status != 413 or not self._leave_image_out():
                     raise
+
+    def _open_with(self, instructions: str, tools: Sequence[ToolSpec]) -> None:
+        """What the request about to be built sends before its messages, as it leaves. Other than the request before it,
+        every reasoning block goes: each is signed with the instructions, the tools and the messages before it, and a
+        model may refuse the whole request for one that no longer fits. All of them, since each also follows the one
+        before. They leave the conversation itself, as an image does (``_build``)."""
+        head = hashlib.sha256(encode_json({"system": instructions, "tools": [
+            [tool.name, tool.description, for_model(tool.input_schema)] for tool in tools]})).hexdigest()
+        if self._head not in (None, head):
+            self.forget_thoughts()  # no more to pay: the cache, which starts with the tools, is written again anyway
+        self._head = head
 
     def _leave_image_out(self) -> bool:
         """Take the oldest image out of the conversation; False when a single answer still holds one. That one stays:
@@ -573,15 +620,25 @@ class AgentSession:
         self.images_left_out += 1
         return True
 
-    def forget_thoughts(self) -> None:
-        """The reasoning blocks leave the conversation: another model than the one it is kept for wrote some."""
-        self._messages = _without_thoughts(self._messages)
+    def forget_thoughts(self) -> bool:
+        """The reasoning blocks leave the conversation: another model than the one it is kept for wrote some, what comes
+        before them changed (``_open_with``), or one was refused (``rethinking``). False when it held none."""
+        if not any(isinstance(part, OpaquePart) for message in self._messages for part in message.parts):
+            return False
+        earlier = _without_thoughts(self._messages[:self._request_start])
+        self._messages = earlier + _without_thoughts(self._messages[self._request_start:])
+        self._request_start = len(earlier)  # a message of blocks alone went with them
+        return True
 
-    def shorten(self) -> None:
-        """A request kept for what it changed was too large for the service: the next one would be too, with it. Its
-        images leave, and the long results of every request; what was asked, done and answered stays."""
+    def shorten(self) -> bool:
+        """A request was too large for the service, or for the units left: the next one would be too, with what this
+        conversation holds. Its images leave, and the long results of every request; what was asked, done and answered
+        stays. False when it held neither: nothing is lighter."""
         messages = [_without_request_parts(message) for message in self._messages]
-        self._messages = _without_thoughts(trim_results(messages, keep=0, writes=list(self._writers))[0])
+        trimmed = trim_results(messages, keep=0, writes=list(self._writers))[0]
+        lighter = trimmed != self._messages
+        self._messages = _without_thoughts(trimmed)
+        return lighter
 
     def new_parser(self):
         return self._provider.new_parser()

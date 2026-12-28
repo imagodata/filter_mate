@@ -1836,6 +1836,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>आपकी सदस्यता की इस अवधि की यूनिट समाप्त हो गई हैं।</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>नई बातचीत को कम चाहिए।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>नई बातचीत या Claude Haiku को कम चाहिए।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>बातचीत अब हल्की है: फिर कोशिश करें। नई बातचीत को और भी कम चाहिए।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>बातचीत अब हल्की है: फिर कोशिश करें। नई बातचीत या Claude Haiku को और भी कम चाहिए।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>इस अनुरोध के लिए आपके ट्रायल में बची यूनिट से अधिक यूनिट चाहिए (आवश्यक: {0}, शेष: {1})।</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>इस अनुरोध के लिए इस अवधि में बची यूनिट से अधिक यूनिट चाहिए (आवश्यक: {0}, शेष: {1})।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>वे आपकी सदस्यता की अगली अवधि के साथ लौट आती हैं।</translation>
@@ -1854,6 +1884,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>चुना गया मॉडल आपके प्लान में शामिल नहीं है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>इस अनुरोध के लिए छोटे मॉडल से अधिक की ज़रूरत नहीं है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>यह अनुरोध ऐसे स्किल या टूल का उपयोग करता है जिसके लिए बड़ा मॉडल चाहिए।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>आपका चुना हुआ तर्क प्रयास मॉडल तय करता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>आपने इस अनुरोध के लिए अधिक शक्ति माँगी है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>छोटा मॉडल बार-बार विफल हो रहा था: बड़े मॉडल ने काम संभाल लिया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>बची हुई यूनिट, या इस महीने के लिए सेवा का बजट, बड़े मॉडल के लिए पर्याप्त नहीं हैं।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
@@ -5528,6 +5588,16 @@ Auto इस्तेमाल करें?</translation>
         <translation>स्वचालित</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>अगले अनुरोध के लिए अधिक शक्ति</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>बड़ा मॉडल केवल आपके अगले अनुरोध का उत्तर देता है, जब तक आपकी यूनिट इसके लिए पर्याप्त हों।</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>अंतिम पूर्ववत किया गया टर्न दोहराएँ</translation>
@@ -5572,6 +5642,21 @@ Auto इस्तेमाल करें?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>अधिक प्रयास में ज़्यादा समय और टोकन लग सकते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>FilterMate Cloud हर अनुरोध के लिए मॉडल चुनता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>छोटा मॉडल उत्तर देता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>बड़ा मॉडल उत्तर देता है, जब तक आपकी यूनिट इसके लिए पर्याप्त हों।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>
@@ -6215,6 +6300,16 @@ Auto इस्तेमाल करें?</translation>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Legal notice</source>
         <translation>कानूनी सूचना</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>यह सेवा कोई कानूनी पृष्ठ नहीं बताती।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>इस सेवा की शर्तें पढ़ें</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
@@ -14259,6 +14354,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1782"/>
         <source>Open the user guide</source>
         <translation>उपयोगकर्ता गाइड खोलें</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>देखें कि {0} में क्या बदला</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>

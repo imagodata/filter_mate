@@ -14,9 +14,11 @@ from qgis.core import QgsFeedback, QgsProject, QgsTask
 
 try:
     from ....filtermate_core.domain.filter_state import LayerSnapshot
+    from ....filtermate_core.domain.layer_facts import canceled_with
     from ....filtermate_core.domain.layer_kind import LayerKind
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_state import LayerSnapshot
+    from filtermate_core.domain.layer_facts import canceled_with
     from filtermate_core.domain.layer_kind import LayerKind
 from ..result_notes import note_result
 
@@ -97,6 +99,10 @@ class CrossFilterTask(QgsTask):
         super().cancel()
 
     def run(self) -> bool:
+        with canceled_with(self.isCanceled):
+            return self._run()
+
+    def _run(self) -> bool:
         started = time.perf_counter()
         # A raster source reports the progress of its tiles: the first half of the bar, the targets the second.
         reports = getattr(self.source_job, 'reports_progress', False)

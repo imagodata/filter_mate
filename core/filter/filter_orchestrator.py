@@ -988,8 +988,6 @@ class FilterOrchestrator:
             layer: Filtered layer
             backend_name: Backend that applied the filter
         """
-        final_expression = layer.subsetString()
-
         # PERF 2026-09-12: no featureCount() here. On PostgreSQL it was a second
         # COUNT query per target layer (the subset is applied in this worker);
         # on Spatialite/OGR the subset is only queued for the main thread, so
@@ -997,18 +995,18 @@ class FilterOrchestrator:
         # ("1,173,829 features after filter"). The completion handler reports
         # the real counts once the subsets are applied. No triggerRepaint()
         # from the worker either: the canvas is refreshed once at the end.
+        # 2026-12-28: nor its subset, validity and CRS: a project cleared at that
+        # moment killed QGIS in subsetString(), and for a task the subset read was
+        # the one before the filter.
         logger.debug(f"✓ orchestrate_geometric_filter: {name_of(layer)} → backend returned SUCCESS")
-        logger.debug(f"  - Subset string applied: {final_expression[:200] if final_expression else '(empty)'}")
-        logger.debug(f"  - Layer is valid: {layer.isValid()}")
         logger.debug(f"  - Provider: {provider_key_of(layer)}")
-        logger.debug(f"  - CRS: {layer.crs().authid()}")
 
         # Warn if no features after filtering. Only meaningful when the subset
         # is already applied: 2026-10-17, a task queues it for the main thread on
         # every backend (the layer still holds the previous one here); a LIMIT 1
         # probe stops at the first match instead of counting everything.
-        if self.subset_queue_callback is None and provider_key_of(layer) == QGIS_PROVIDER_POSTGRES \
-                and final_expression and not self._has_any_feature(layer):
+        final_expression = layer.subsetString() if self.subset_queue_callback is None else ''
+        if provider_key_of(layer) == QGIS_PROVIDER_POSTGRES and final_expression and not self._has_any_feature(layer):
             # 2026-09-14: one INFO line here; the task reports every empty
             # target in a single WARNING (7 identical warnings per cascade with
             # the centroid option were noise, the empty result is legitimate).

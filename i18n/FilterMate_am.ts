@@ -1836,6 +1836,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>በደንበኝነት ምዝገባዎ በዚህ ጊዜ ውስጥ ያሉት ክፍሎች አልቀዋል።</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>አዲስ ውይይት ያነሰ ይጠይቃል።</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>አዲስ ውይይት ወይም Claude Haiku ያነሰ ይጠይቃሉ።</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>ውይይቱ አሁን ቀልሏል፦ እንደገና ይሞክሩ። አዲስ ውይይት ከዚህም ያነሰ ይጠይቃል።</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>ውይይቱ አሁን ቀልሏል፦ እንደገና ይሞክሩ። አዲስ ውይይት ወይም Claude Haiku ከዚህም ያነሰ ይጠይቃሉ።</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>ይህ ጥያቄ ከሙከራዎ የቀሩትን ክፍሎች የሚበልጥ ያስፈልገዋል (የሚያስፈልገው፦ {0}፣ የቀረው፦ {1})።</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>ይህ ጥያቄ በዚህ ጊዜ ከቀሩት ክፍሎች የበለጠ ያስፈልገዋል (የሚያስፈልገው፦ {0}፣ የቀረው፦ {1})።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>በሚቀጥለው የደንበኝነት ምዝገባዎ ጊዜ ይመለሳሉ።</translation>
@@ -1854,6 +1884,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>የተመረጠው ሞዴል በዕቅድዎ ውስጥ የለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>ይህ ጥያቄ ከትንሹ ሞዴል በላይ አያስፈልገውም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>ይህ ጥያቄ ትልቁን ሞዴል የሚጠይቅ ክህሎት ወይም መሳሪያ ይጠቀማል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>የመረጡት የማመዛዘን ጥረት ሞዴሉን ይወስናል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>ለዚህ ጥያቄ ተጨማሪ ኃይል ጠይቀዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>ትንሹ ሞዴል በተደጋጋሚ አልተሳካለትም፦ ትልቁ ተረክቧል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>የቀሩት ክፍሎች ወይም የዚህ ወር የአገልግሎቱ በጀት ትልቁን ሞዴል አይሸፍኑም።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
@@ -5528,6 +5588,16 @@ Auto ይጠቀም?</translation>
         <translation>ራስ-ሰር</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>ለቀጣዩ ጥያቄ ተጨማሪ ኃይል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>ክፍሎችዎ እስከሸፈኑት ድረስ ትልቁ ሞዴል ቀጣዩን ጥያቄዎን ብቻ ይመልሳል።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>በመጨረሻ የተቀለበሰውን ዙር ድገም</translation>
@@ -5572,6 +5642,21 @@ Auto ይጠቀም?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>የበለጠ ጥረት ተጨማሪ ጊዜና ቶከኖች ሊፈልግ ይችላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>FilterMate Cloud ለእያንዳንዱ ጥያቄ ሞዴሉን ይመርጣል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>ትንሹ ሞዴል ይመልሳል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>ክፍሎችዎ እስከሸፈኑት ድረስ ትልቁ ሞዴል ይመልሳል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>
@@ -6215,6 +6300,16 @@ Auto ይጠቀም?</translation>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Legal notice</source>
         <translation>ሕጋዊ ማሳወቂያ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>ይህ አገልግሎት ምንም ሕጋዊ ገጽ አይጠቅስም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>ይህን አገልግሎት ውሎች ያንብቡ</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
@@ -14259,6 +14354,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1782"/>
         <source>Open the user guide</source>
         <translation>የተጠቃሚ መመሪያውን ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>በ{0} ምን እንደተለወጠ ይመልከቱ</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>

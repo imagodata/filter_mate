@@ -80,6 +80,11 @@ class ChatOutcome:
     kept_steps: int = 0
     # Accepted while working, but not yet included in a request to the model. Return them if the request stops.
     pending_messages: Tuple[str, ...] = ()
+    # Refused for want of units while some are left: the conversation lost its images or long results, so that the
+    # next request asks for fewer.
+    lightened: bool = False
+    # Failed before the service took any call of it: none could be sent (``RequestNotSent``), or its session was refused.
+    unsent: bool = False
 
 
 class StreamHandle(Protocol):
@@ -167,6 +172,7 @@ class ChatEngine:
         self._generation = 0  # an event of an earlier request, or of a response tried again, is stale
         self._handle: Optional[StreamHandle] = None
         self._tries = 0  # new tries of the current model turn
+        self._reached = False  # the service took a call of the request under way, or may have (``ChatOutcome.unsent``)
         self._streamed = False  # text of the current model turn was shown
         self._pushed: list[str] = []
         self._context_update = ""
@@ -209,26 +215,28 @@ class ChatEngine:
         return self._session.summarized
 
     def send(self, text: str, context: Union[str, Callable[[bool], str]] = "", preload: Sequence[str] = (),
-             request_id: str = "") -> bool:
+             request_id: str = "", more_power: bool = False) -> bool:
         """Start a request; False when one is running or there is nothing to send. ``context`` goes with it.
 
         ``preload``: skills whose instructions the words of the request call for (core/agent/preoffer.py), joined to it
         as a load_skill the model made: no turn of the model, no permission (a skill reads).
-        ``request_id``: see ``AgentSession.add_user_text``."""
+        ``request_id``, ``more_power``: see ``AgentSession.add_user_text``."""
         if self._busy or not text.strip():
             return False
         self._busy, self._cancelled = True, False
-        self._tries = 0
+        self._tries, self._reached = 0, False
         self._generation += 1
         self._history_layer = ""
         try:
-            self._session.add_user_text(text, context, **({"request_id": request_id} if request_id else {}))
+            self._session.add_user_text(text, context, **({"request_id": request_id} if request_id else {}),
+                                        **({"more_power": True} if more_power else {}))
         except Exception:
             # The context is computed in there, from the project: an error must not leave the engine busy, which
             # would refuse every later request. Nothing was added to the conversation (the message goes in last), so
             # it ends as a request that could not be sent, and the interface gives it back.
             logger.exception("Agent request could not be prepared")
-            self._finish(ChatOutcome(OUTCOME_FAILED, error=ProviderError(ERROR_STREAM, "The request could not be sent.")))
+            self._finish(ChatOutcome(OUTCOME_FAILED, error=ProviderError(ERROR_STREAM, "The request could not be sent."),
+                                     unsent=True))
             return True
         if self._layer_names is not None and "processing_history" in requested_read_tools(text):
             try:
@@ -383,6 +391,8 @@ class ChatEngine:
     def _on_event(self, generation: int, event: StreamEvent) -> None:
         if not self._busy or generation != self._generation or self._context_update:
             return
+        if not isinstance(event, StreamFailure) or event.error.status != 401:  # a session is refused at the door
+            self._reached = True
         if isinstance(event, TextDelta):
             self._streamed = True
             self._partial_answer.append(event.text)
@@ -410,11 +420,12 @@ class ChatEngine:
             return False
         renewing = getattr(self._session, "renewing", None)
         if renewing is not None and renewing(error) is True:  # a session refused: nothing to wait for, nor to tell
-            self._generation += 1
-            renewed = self._generation
             logger.info("Agent session refused by the provider: renewed, then the turn is asked again")
-            self._defer(lambda: self._request_model(renewed))
-            return True
+            return self._ask_again()
+        rethinking = getattr(self._session, "rethinking", None)
+        if rethinking is not None and rethinking(error) is True:  # nothing to wait for, nor to tell, either
+            logger.info("Agent reasoning refused by the provider: taken out, then the turn is asked again")
+            return self._ask_again()
         if self._tries >= len(RETRY_WAITS) or not worth_retrying(error):
             return False
         allowed = getattr(self._session, "retrying", None)
@@ -429,6 +440,13 @@ class ChatEngine:
             self._notify(on_retry, wait, error)
         logger.info("Agent provider failed (%s), trying again in %.0f s", error.kind, wait)
         self._delay(wait, lambda: self._request_model(generation))
+        return True
+
+    def _ask_again(self) -> bool:
+        """The turn asked again at once; what the refused response would still send is stale."""
+        self._generation += 1
+        generation = self._generation
+        self._defer(lambda: self._request_model(generation))
         return True
 
     def _after_turn(self, generation: int, decision: TurnDecision) -> None:
@@ -623,9 +641,13 @@ class ChatEngine:
         """End a request before its end: what it ran stays in the conversation (``interrupt_request``)."""
         # A request the server refuses for what it holds would be refused again with every later one: forgotten.
         kept = self._session.interrupt_request(cause, ran, forget=error is not None and error.about_content)
-        if kept and error is not None and error.status == 413:
+        lightened = False
+        if error is not None and error.short_of_units:  # kept or forgotten, the next request carries what came before
+            lightened = self._session.shorten() is True
+        elif kept and error is not None and error.status == 413:
             self._session.shorten()
-        self._finish(ChatOutcome(status, error=error, kept_steps=kept))
+        self._finish(ChatOutcome(status, error=error, kept_steps=kept, lightened=lightened,
+                                 unsent=error is not None and not self._reached))
 
     def _finish(self, outcome: ChatOutcome) -> None:
         """End the request. With a checkpoint that settles (``Checkpoint.settle``), what its turn owes runs first and

@@ -236,3 +236,51 @@ def test_a_new_chart_range_or_list_shows_its_name_a_spatial_filter_does_not(rows
         assert row["show_title"] is True, kind  # the agent and the dock alike, unless told otherwise
         told = rows.create_row(modules, "m1", kind, layer="numbers", project=MagicMock(), show_title=False, **args)
         assert told["show_title"] is False, kind
+
+
+# --- one field, one widget that filters it (check of 28/12/2026: what the skills of the panels say) ----------------
+
+class Counted(FakeLayer):
+    """A layer whose values, least and greatest can be read, as a widget that chooses reads them."""
+
+    def uniqueValues(self, index, limit=-1):  # noqa: N802 - QGIS name
+        return ["a", "b"]
+
+    def minimumValue(self, index):  # noqa: N802 - QGIS name
+        return 0
+
+    def maximumValue(self, index):  # noqa: N802 - QGIS name
+        return 10
+
+
+@pytest.fixture
+def counted(rows, monkeypatch):
+    town = Counted("town", "Town", [FakeField("id"), FakeField("kind", "Integer")])
+    monkeypatch.setattr(rows, "_layer", lambda reference, project=None, kind=None: town)
+    monkeypatch.setattr(rows, "summary_expressions", lambda *_args: {})
+    return lambda modules, module_id, kind, **more: rows.create_row(
+        modules, module_id, kind, layer="town", field="kind", project=MagicMock(), **more)
+
+
+def _add(made, modules, module_id, kind):
+    return model.with_row(modules, module_id, made(modules, module_id, kind))
+
+
+@pytest.mark.parametrize("first", ["values", "range"])
+def test_a_field_chosen_takes_a_chart_and_a_figure_beside_it_and_no_second_filter(counted, first):
+    modules = _add(counted, [model.make_module([], "Zones")], "m1", first)
+    for shown in ("chart", "stat"):
+        modules = _add(counted, modules, "m1", shown)
+    assert [row["kind"] for row in modules[0]["rows"]] == [first, "chart", "stat"]
+    for second in ("values", "range"):
+        with pytest.raises(WidgetError, match="already filters"):
+            counted(modules, "m1", second)
+
+
+def test_two_panels_may_each_filter_one_field(counted):
+    modules = [model.make_module([], "Zones")]
+    modules.append(model.make_module(modules, "Streets"))
+    modules = _add(counted, _add(counted, modules, "m1", "values"), "m2", "values")
+    assert [len(tab["rows"]) for tab in modules] == [1, 1]
+    with pytest.raises(model.ModuleError, match="already filters"):
+        model.moved_row(modules, "m2.w1", "m1", 0)  # the two in one panel: refused

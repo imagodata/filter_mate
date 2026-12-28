@@ -239,17 +239,11 @@ class FilteringOrchestrator:
                 result['source_refused'] = True
             return result
 
-        # Check feature count after filtering
-        source_feature_count = source_layer.featureCount()
+        # 2026-12-28: its features are not counted for the log: the subset is only queued here, the count was the one
+        # before the filter, and the worker calls no layer for a log
         logger.info("=" * 60)
         logger.info("SUCCESS: Source layer filtered")
-        logger.info(f"  -> {source_feature_count} feature(s) remaining")
         logger.info("=" * 60)
-
-        if source_feature_count == 0:
-            logger.warning("WARNING: Source layer has ZERO features after filter!")
-            logger.warning("  -> Distant layers may return no results")
-            logger.warning("  -> Consider adjusting filter criteria")
 
         set_progress_callback(_progress_percent(1, layers_count))
 
@@ -571,7 +565,7 @@ class FilteringOrchestrator:
             - Creates filter chain MV when multiple spatial filters are chained
             - Handles provider-specific geometry preparation (PostgreSQL, Spatialite, OGR)
         """
-        logger.info(f"manage_distant_layers_geometric_filtering: {name_of(source_layer)} (features: {source_layer.featureCount()})")
+        logger.info(f"manage_distant_layers_geometric_filtering: {name_of(source_layer)}")
         logger.info("  is_field_expression: N/A (handled by caller)")
         logger.info("=" * 60)
 

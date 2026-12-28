@@ -392,10 +392,8 @@ def prepare_geometries_by_provider(
     if task_features and len(task_features) > 0:
         source_feature_count = len(task_features)
         if logger:
+            # 2026-12-28: without the total, which called the layer from the worker for this log alone
             logger.info(f"Using task_features count for WKT decision: {source_feature_count} selected features")
-            logger.debug(
-                f"v2.7.3 FIX: Using {source_feature_count} SELECTED features for WKT decision (not {source_layer.featureCount()} total)"  # nosec B608
-            )
     else:
         source_feature_count = source_layer.featureCount()
         if logger:

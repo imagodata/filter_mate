@@ -1832,6 +1832,86 @@ def test_the_agreement_of_the_settings_shows_them_and_follows_the_address(signed
     dialog.deleteLater()
 
 
+DOCUMENT = "/.well-known/filtermate-agent"
+
+
+@pytest.fixture
+def never_signed_in(cloud, kept_by_qgis, monkeypatch):
+    """The settings of a profile that never started a sign-in at this address."""
+    monkeypatch.setattr(settings_module, "cloud_ref", cloud.store.cloud_ref)
+    page = cloud.page()
+    dialog = panel_module.AgentSettingsDialog(
+        settings_module.AgentSettings(base_url=cloud.service.origin), settings_module.target_of, cloud_account=page)
+    dialog.show()
+    cloud.dialog, cloud.account_page = dialog, page
+    yield cloud
+    dialog.close()
+    dialog.deleteLater()
+
+
+def asks(dialog):
+    button = dialog.legal_links.ask_button
+    return button.isVisibleTo(dialog.legal_links) and button.isEnabled()
+
+
+def said(dialog):
+    note = dialog.legal_links.note
+    return note.text() if note.isVisibleTo(dialog.legal_links) else ""
+
+
+def test_before_any_sign_in_a_link_asks_the_service_for_its_pages_at_a_click_only(never_signed_in):
+    """2026-12-28: a profile that never signed in ticked the agreement without any link to the terms it names."""
+    cloud, dialog = never_signed_in, never_signed_in.dialog
+    cloud.service.says = {"legal": PAGES}
+    turn(seconds=0.1)
+    assert dialog.legal_links.isVisibleTo(dialog.legal_links.parentWidget()) and asks(dialog)
+    assert shown(dialog.legal_links) == [] and said(dialog) == "" and cloud.service.asked == []
+    dialog.legal_links.ask_button.click()
+    assert turn(lambda: shown(dialog.legal_links) == ["terms", "privacy", "notice"])
+    assert not dialog.legal_links.ask_button.isVisibleTo(dialog.legal_links) and said(dialog) == ""
+    assert shown(cloud.account_page.legal_links) == ["terms", "privacy", "notice"]
+    assert cloud.service.asked == [(DOCUMENT, None)]  # one request, with no token and nothing of the project
+    assert not cloud.account_page.login.active and cloud.browser.pages == []
+
+
+def test_a_service_that_names_no_page_is_said_after_the_click(never_signed_in):
+    dialog = never_signed_in.dialog
+    dialog.legal_links.ask_button.click()
+    assert turn(lambda: said(dialog) == "This service names no legal page.")
+    assert shown(dialog.legal_links) == [] and not dialog.legal_links.ask_button.isVisibleTo(dialog.legal_links)
+    dialog.consent.click()
+    assert dialog.consent.isChecked()
+
+
+def test_a_reading_that_fails_is_said_and_the_agreement_stays_free(never_signed_in):
+    cloud, dialog = never_signed_in, never_signed_in.dialog
+    cloud.service.answers[DOCUMENT] = (500, {})
+    dialog.legal_links.ask_button.click()
+    assert turn(lambda: said(dialog) == UNREACHABLE)
+    assert asks(dialog) and shown(dialog.legal_links) == []  # to try again
+    assert dialog.consent.isEnabled()
+    dialog.consent.click()
+    assert dialog.consent.isChecked()
+    dialog.base_url.setText("http://cloud.example.org")  # no address of a service: nothing is sent to it
+    assert said(dialog) == "" and asks(dialog)
+    dialog.legal_links.ask_button.click()
+    assert said(dialog) == UNREACHABLE and len(cloud.service.asked) == 1
+
+
+def test_a_click_while_a_sign_in_reads_the_document_does_not_read_it_twice(never_signed_in):
+    cloud, dialog, page = never_signed_in, never_signed_in.dialog, never_signed_in.account_page
+    cloud.service.says = {"legal": PAGES}
+    cloud.service.held[DOCUMENT] = threading.Event()
+    page.connect_button.click()
+    assert turn(lambda: cloud.service.of(DOCUMENT) != [])
+    dialog.legal_links.ask_button.click()
+    turn(seconds=0.1)
+    cloud.service.held[DOCUMENT].set()
+    assert turn(lambda: shown(dialog.legal_links) == ["terms", "privacy", "notice"])
+    assert len(cloud.service.of(DOCUMENT)) == 1
+    page.cancel()
+
+
 def test_an_account_signed_in_before_reads_the_pages_of_the_public_document_once(cloud, kept_by_qgis, monkeypatch):
     cloud.service.says = {"legal": PAGES}
     monkeypatch.setattr(settings_module, "cloud_ref", cloud.store.cloud_ref)

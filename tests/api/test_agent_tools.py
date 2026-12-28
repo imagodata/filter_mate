@@ -455,7 +455,16 @@ class TestHandlers:
         assert not error and answer["widget_fields"] == fits
         accessor = Accessor(describe=LayerDetails("L2", "MNT", "raster", provider_type="gdal"))
         error, answer = run(accessor, tmp_path, "describe_layer", layer="MNT")
-        assert not error and "widget_fields" not in answer
+        assert not error and "widget_fields" not in answer and "fields_unread" not in answer
+
+    def test_describe_layer_keeps_what_it_left_unread_and_where_a_field_comes_from(self, tmp_path):
+        said = "the last 2 of fields had no value read"
+        accessor = Accessor(describe=LayerDetails(
+            "L1", "communes", "vector", fields_unread=said,
+            fields=[{"name": "t", "type": "Real", "alias": "", "filterable": False, "origin": "joined"}]))
+        error, answer = run(accessor, tmp_path, "describe_layer", layer="communes")
+        assert not error and answer["fields_unread"] == said
+        assert answer["fields"] == [{"name": "t", "type": "Real", "filterable": False, "origin": "joined"}]
 
     def test_apply_filter_says_the_total_when_the_layer_had_no_filter(self, tmp_path):
         accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="postgres", feature_count=12))

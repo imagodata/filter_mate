@@ -156,6 +156,7 @@ class PanelPass:
         self._slots = {}
         self._conditions, self._spatial = {}, set()
         self._expressions = {}  # row id -> a list on « Expression »: its QGIS expression is written in SQL
+        self._asked = {}  # row id -> the row, to ask its condition again in the words of QGIS
         self._waiting = None  # the token of the native task under way
         self._looping = self._canceled = self._closed = False
         self._reset = lambda *_args: self.close()
@@ -173,6 +174,7 @@ class PanelPass:
         report = self._report = runner.RunReport(applied=model._copy(module.get("applied", {})),
                                                  settings=settings(module), charts=runner.charts_of(module["rows"]))
         prepared = _prepared(module, project, report)
+        self._asked = {row.get("id"): row for row in prepared["rows"]}
         self._expressions = {row["id"]: row for row in prepared["rows"] if row.get("kind") == choosers.PICK
                              and row.get("on", True) and choosers.filters_by_expression(row)}
         self._steps = steps(prepared, agent_widgets.quote_field, agent_widgets.quote_value, order=self._order,
@@ -310,7 +312,7 @@ class PanelPass:
         layer, row = self._layer(key), self._expressions.get(step.row_id)
         if row is not None and row.get("layer_id") != key:
             row = None  # a condition it asks of a linked layer (``links``)
-        parts = tuple(conjuncts(self._native(layer, row) if row is not None else step.condition))
+        parts = tuple(conjuncts(self._written(layer, step, row)))
         self._conditions.setdefault(key, []).extend(parts)
         self._holders.setdefault(key, []).append(step.row_id)
         text, own, placed, written = self._slots[key]
@@ -323,12 +325,31 @@ class PanelPass:
             expression = recomposed(current, (), parts)
         runner.write(layer, expression)
 
-    def _native(self, layer, row):
-        """The expression of a list in the language of the source of its layer (``pick_expression``)."""
+    def _written(self, layer, step, expression_row):
+        """The condition of ``step`` as the filter of its layer can hold it (``pick_expression``): in the language of
+        its source for the expression of a list (``expression_row``), by the list of its features for a joined or a
+        virtual field, else as it is."""
+        asked = self._asked.get(step.row_id)
+        if asked is not None and asked.get("layer_id") != layer.id():
+            asked = None  # a condition it asks of a linked layer (``links``)
+        condition = str(expression_row.get("expression") or "").strip() if expression_row else step.condition
+        beyond = pick_expression.beyond_source(layer, condition)
+        if not beyond and not expression_row:
+            return condition
         infos = ((self._environment().get("project_layers") or {}).get(layer.id()) or {}).get("infos") or {}
         try:
-            return pick_expression.native_condition(layer, row, infos)
+            if not beyond:
+                return pick_expression.native_condition(layer, expression_row, infos)
+            if not infos:  # its key is not known yet: right after a project opens
+                raise runner.Said(NOT_READY, layer.name())
+            if asked is not None and not expression_row:
+                # QGIS reads this one, not the source: a backslash is an escape there
+                condition = kinds.get(asked["kind"]).condition(asked, agent_widgets.quote_field,
+                                                               agent_widgets.quote_value)
+            return pick_expression.listed_condition(layer, condition, asked or {}, infos)
         except pick_expression.Unwritten as exc:
+            if exc.args[0] == pick_expression.REFUSED:
+                raise runner.Said(exc.args[1] or runner.REFUSED_BY, *(() if exc.args[1] else (layer.name(),))) from exc
             raise runner.Said(UNWRITTEN[exc.args[0]], layer.name()) from exc
 
     def _filter(self, row):

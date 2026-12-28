@@ -760,6 +760,29 @@ def test_a_layer_to_filter_without_a_number_is_counted_once_more_a_while_later(m
     assert shown.of(layers)["big"] == 150_000 and asked == ["big", "far"] * 2  # once only
 
 
+def test_the_layers_to_filter_are_read_where_what_they_look_into_lives(monkeypatch):
+    """2026-12-28: a target, or its copy without its filter, whose query looks into a memory layer: its source goes
+    through ``main_thread_reads.worker_source``."""
+    targets = importlib.import_module(f"{_PKG}.ui.controllers.target_counts")
+    refusal = importlib.import_module(f"{_PKG}.adapters.backends.source_refusal")
+    copy, layer = types.SimpleNamespace(), types.SimpleNamespace(
+        id=lambda: "a", source=lambda: "a.gpkg", subsetString=lambda: "x > 1", providerType=lambda: "ogr", crs=lambda: "crs")
+    monkeypatch.setattr(refusal, "unfiltered_copy", lambda _layer: copy)
+    monkeypatch.setattr(targets, "QgsVectorLayerFeatureSource", lambda one: ("source", one))
+    monkeypatch.setattr(targets, "QgsProject", types.SimpleNamespace(
+        instance=lambda: types.SimpleNamespace(transformContext=lambda: None)))
+    monkeypatch.setattr(targets, "worker_source", lambda source, one: (source, "for a worker", one))
+    crs = importlib.import_module(f"{_PKG}.core.geometry.crs_utils")
+    monkeypatch.setattr(crs, "is_metric_crs", lambda _crs: True)
+    counts = types.SimpleNamespace(_bare={}, _dock=types.SimpleNamespace(
+        **{targets.TARGETS: types.SimpleNamespace(centroid_layer_ids=lambda: [])}))
+    counts._unfiltered = lambda one: targets.TargetCounts._unfiltered(counts, one)
+    source = types.SimpleNamespace(crs=lambda: "crs", geometryType=lambda: 0)
+    snapshots, _place = targets.TargetCounts._snapshots(counts, source, [layer], types.SimpleNamespace(distance=0))
+    assert [(one.shown, one.whole) for one in snapshots] == [
+        ((("source", layer), "for a worker", layer), (("source", copy), "for a worker", copy))]
+
+
 def test_a_table_whose_server_did_not_answer_is_asked_until_it_does(monkeypatch):
     """PostgreSQL out of reach for longer than a minute: « ≈ 195 » was not said again for the whole session (second
     review of 25/12/2026). A table that has no number is asked once more only, as a table read on a cold disk."""

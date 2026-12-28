@@ -21,6 +21,12 @@ def test_describe_layer_marks_a_field_worth_no_widget():
     assert field_row("nom", "String", "", True, "") == {"name": "nom", "type": "String"}
 
 
+def test_describe_layer_says_why_a_field_is_not_filterable():
+    assert field_row("total", "Real", "", False, "", "virtual") == {
+        "name": "total", "type": "Real", "filterable": False, "origin": "virtual"}
+    assert "origin" not in field_row("nom", "String", "", True, "", "")
+
+
 @pytest.mark.parametrize("name, default", [("field_values", 20), ("layer_statistics", 10), ("sample_features", 3)])
 def test_the_reading_tools_return_less_by_default(name, default):
     tool = next(tool for tool in chat_tools() if tool.name == name)

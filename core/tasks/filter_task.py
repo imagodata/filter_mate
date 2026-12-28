@@ -51,6 +51,7 @@ from ...config.config import ENV_VARS
 # EPIC-1 Phase E12: Import extracted orchestration modules (relative import in core/)
 from ..filter.filter_orchestrator import FilterOrchestrator
 from ..filter.expression_builder import ExpressionBuilder
+from ..services.task_management_service import calls_project_layers
 
 # EPIC-1 Phase E5: Import source filter builder functions (relative import in core/)
 
@@ -86,6 +87,7 @@ from ...infrastructure.constants import (
 from ...infrastructure.utils import (
     safe_set_subset_string,
     get_datasource_connexion_from_layer,
+    get_data_source_uri,
     detect_layer_provider_type,
 )
 
@@ -146,10 +148,10 @@ from ...adapters.repositories.history_repository import (
 
 try:
     from ...filtermate_core.domain.filter_options import native_predicate_names
-    from ...filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of
+    from ...filtermate_core.domain.layer_facts import id_of, name_of, project_layer, provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_options import native_predicate_names
-    from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of
+    from filtermate_core.domain.layer_facts import id_of, name_of, project_layer, provider_key_of
 
 # EPIC-1 E13: Use BackendServices facade for all adapter imports
 # This maintains hexagonal architecture by routing through core/ports
@@ -240,6 +242,7 @@ def task_scoped_parameters(value, _key=None):
     return value
 
 
+@calls_project_layers
 class FilterEngineTask(QgsTask):
     """Main QgsTask for filtering and unfiltering vector data.
 
@@ -350,13 +353,14 @@ class FilterEngineTask(QgsTask):
         # The provider, the source, the id and the name of the layers of the project, read here on the
         # main thread (2026-11-20): the worker asks them to core.domain.layer_facts, not to the layers
         # (QGIS 4.3 reports providerType() called from another thread than the one the layer lives in).
+        # And all it reads of a memory layer, its features too (2026-12-28, layer_facts.worker_layer).
         # The source layer rides along: it may not be in the project (audit of 2026-11-24).
         self._layer_facts = None
         try:
             from ...infrastructure.utils.layer_facts import capture_layer_facts
             self._layer_facts = capture_layer_facts(
                 [source_layer] if source_layer is not None else (),
-                unfiltered=self._history_layer_ids(self.task_parameters.get('task') or {}) if task_action == 'filter' else ())
+                read=self._history_layer_ids(self.task_parameters.get('task') or {}))
         except Exception:  # nosec B110 - the worker then reads the layers themselves, as before
             pass
 
@@ -1253,7 +1257,7 @@ class FilterEngineTask(QgsTask):
 
             # Execute main orchestration
             with recording_history_inserts(self._history_inserted_ids), \
-                    self._layer_facts.read_first() if self._layer_facts is not None else nullcontext():
+                    self._layer_facts.read_first(self.isCanceled) if self._layer_facts is not None else nullcontext():
                 result = execute_task_run(
                     task_action=self.task_action,
                     task_parameters=self.task_parameters,
@@ -1370,6 +1374,7 @@ class FilterEngineTask(QgsTask):
                 logger.warning(f"FilterEngineTask.run(): the history rows of the panel were not deleted: {e}")
             # In the worker thread that opened them (2026-10-17: cancel() did it on the main thread)
             self._release_worker_resources()
+            self._give_layers_back()
 
     # ========================================================================
     # V3 TaskBridge Delegation Methods (Strangler Fig Pattern)
@@ -2245,7 +2250,8 @@ class FilterEngineTask(QgsTask):
         # Last resort: return source layer
         if hasattr(self, 'source_layer') and self.source_layer:
             logger.warning("Using source layer as last resort fallback")
-            return self.source_layer
+            from ...adapters.backends.source_refusal import own_layer
+            return own_layer(self.source_layer)
 
         logger.error(f"No source geometry available for provider '{layer_provider_type}'")
         return None
@@ -3215,6 +3221,18 @@ class FilterEngineTask(QgsTask):
         self.active_connections.clear()
         self._task_postgresql_connection = None
 
+    def _give_layers_back(self) -> None:
+        """End of run(): the layers of the project for finished(), which filters them, where the worker had what stands
+        for a memory layer (2026-12-28, layer_facts.worker_layer)."""
+        self.source_layer = project_layer(getattr(self, 'source_layer', None))
+        for entries in (getattr(self, 'layers', None) or {}).values():
+            for entry in entries:
+                entry[0] = project_layer(entry[0])
+                if 'layer' in entry[1]:
+                    entry[1]['layer'] = project_layer(entry[1]['layer'])
+        self._pending_subset_requests = [
+            (project_layer(layer), expression) for layer, expression in getattr(self, '_pending_subset_requests', [])]
+
     def _history_layer_ids(self, task_params: Dict[str, Any]) -> List[str]:
         """Ids of the source layer and of the targets of the task (for the history snapshot)."""
         ids = []
@@ -3306,6 +3324,21 @@ class FilterEngineTask(QgsTask):
                 continue
         for name in names:
             _DEFERRED_VIEW_DROPS.setdefault(name, set()).update(layer_ids)
+
+    def _note_session_objects(self) -> None:
+        """finished(), main thread: the database where this task made views or buffer tables, for the cleanup of the end
+        of the session (LayerLifecycleService.cleanup_postgresql_session_views), when no layer is left to tell it."""
+        names = getattr(self, '_created_mv_names', None) or ()
+        if not names and not (self.task_parameters.get("task") or {}).get('_fm_buffer_table_task_token'):
+            return
+        source = getattr(self, 'source_layer', None)
+        if source is None or provider_key_of(source) != QGIS_PROVIDER_POSTGRES:
+            return
+        from ...infrastructure.database.pg_connect import connection_identity
+        from ...infrastructure.database.temp_objects import pg_note_session_objects
+        source_uri, authcfg_id = get_data_source_uri(source)
+        if source_uri is not None:
+            pg_note_session_objects(connection_identity(source_uri, authcfg_id), (source_uri, authcfg_id), names)
 
     def _drop_deferred_views(self) -> None:
         """finished(), main thread: drop the views of canceled tasks that nothing reads.
@@ -3439,6 +3472,10 @@ class FilterEngineTask(QgsTask):
             note_results_fn=self._write_result_notes,
             follow_filters_fn=self._follow_written_filters,
         )
+        try:
+            self._note_session_objects()
+        except Exception as e:  # catch-all safety net (a source layer deleted since): finished() goes on
+            logger.debug(f"Views of the task not noted for the end of the session: {e}")
         # 2026-10-17: the views of canceled tasks nothing reads, then the connection a view
         # cleanup opened on the main thread: closed now
         try:

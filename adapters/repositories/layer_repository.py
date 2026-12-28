@@ -29,6 +29,15 @@ def _is_point_cloud_layer(layer: Any) -> bool:
     return is_point_cloud_layer(layer)
 
 
+def _worker_layer(layer: Any) -> Any:
+    """infrastructure.utils.layer_facts.worker_layer: a memory layer is not read in the project by a worker."""
+    try:
+        from ...infrastructure.utils.layer_facts import worker_layer
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        return layer
+    return worker_layer(layer)
+
+
 class QGISLayerRepository:
     """
     Repository for accessing QGIS layers.
@@ -58,7 +67,7 @@ class QGISLayerRepository:
             project = QgsProject.instance()
             layer = project.mapLayer(layer_id)
             if isinstance(layer, QgsVectorLayer):
-                return layer
+                return _worker_layer(layer)
         except Exception as e:
             logger.warning(f"Failed to get layer {layer_id}: {e}")
 

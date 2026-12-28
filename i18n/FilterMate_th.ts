@@ -1836,6 +1836,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>หน่วยของรอบนี้ในการสมัครสมาชิกของคุณถูกใช้หมดแล้ว</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>การสนทนาใหม่ใช้น้อยกว่า</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>การสนทนาใหม่หรือ Claude Haiku ใช้น้อยกว่า</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>การสนทนาเบาลงแล้ว ลองอีกครั้ง การสนทนาใหม่ใช้น้อยลงไปอีก</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>การสนทนาเบาลงแล้ว ลองอีกครั้ง การสนทนาใหม่หรือ Claude Haiku ใช้น้อยลงไปอีก</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>คำขอนี้ต้องใช้หน่วยมากกว่าที่เหลือในการทดลองใช้ของคุณ (ต้องใช้: {0}, เหลือ: {1})</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>คำขอนี้ต้องใช้หน่วยมากกว่าที่เหลือในรอบนี้ (ต้องใช้: {0}, เหลือ: {1})</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>หน่วยจะกลับมาเมื่อถึงรอบถัดไปของการสมัครสมาชิกของคุณ</translation>
@@ -1854,6 +1884,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>โมเดลที่เลือกไม่รวมอยู่ในแพ็กเกจของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>คำขอนี้ใช้เพียงโมเดลที่เล็กกว่าก็พอ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>คำขอนี้ใช้สกิลหรือเครื่องมือที่ต้องใช้โมเดลที่ใหญ่กว่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>ความพยายามในการใช้เหตุผลที่คุณเลือกเป็นตัวกำหนดโมเดล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>คุณขอเพิ่มกำลังสำหรับคำขอนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>โมเดลที่เล็กกว่าล้มเหลวซ้ำหลายครั้ง โมเดลที่ใหญ่กว่าจึงรับช่วงต่อ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>หน่วยที่เหลือ หรืองบประมาณของบริการสำหรับเดือนนี้ ไม่พอสำหรับโมเดลที่ใหญ่กว่า</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
@@ -5528,6 +5588,16 @@ Use Auto?</source>
         <translation>อัตโนมัติ</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>เพิ่มกำลังสำหรับคำขอถัดไป</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>โมเดลที่ใหญ่กว่าจะตอบเฉพาะคำขอถัดไปของคุณ ตราบที่หน่วยของคุณเพียงพอ</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>ทำซ้ำรอบล่าสุดที่เลิกทำ</translation>
@@ -5572,6 +5642,21 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>ความพยายามที่มากขึ้นอาจใช้เวลาและโทเค็นมากขึ้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>FilterMate Cloud เลือกโมเดลให้สำหรับแต่ละคำขอ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>โมเดลที่เล็กกว่าเป็นผู้ตอบ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>โมเดลที่ใหญ่กว่าเป็นผู้ตอบ ตราบที่หน่วยของคุณเพียงพอ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>
@@ -6215,6 +6300,16 @@ Use Auto?</source>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Legal notice</source>
         <translation>ประกาศทางกฎหมาย</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>บริการนี้ไม่ได้ระบุหน้าข้อกฎหมายใด</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>อ่านข้อกำหนดของบริการนี้</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
@@ -14259,6 +14354,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1782"/>
         <source>Open the user guide</source>
         <translation>เปิดคู่มือผู้ใช้</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>ดูสิ่งที่เปลี่ยนแปลงใน {0}</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>
