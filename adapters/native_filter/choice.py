@@ -32,6 +32,7 @@ REFUSED_KEEPS_NOTHING = "keeps_nothing"  # the choice keeps no feature of its la
 # (``compares_each``). Of 100 000 features in memory, 1 000 keys took 2.2 s and 5 000 took 12 s; of a Shapefile, whose
 # IN list OGR no longer reads past some 4 900 keys, 5 000 took 14 s. Looked up: 0.1 s, whatever their number.
 MOST_COMPARED = 100
+FIRST_KEYS = 1_000  # of more keys, those looked up first, enough most often: 0.2 s for 75 000 of them (2026-12-28)
 
 
 def _key_formatter():
@@ -163,13 +164,18 @@ def _matching(layer, expression: str, pk_name: Optional[str], keys: Sequence, ba
     ``bare``: neither their geometry nor their other fields are read."""
     if len(keys) > MOST_COMPARED and compares_each(layer):
         return islice(features_of_keys(layer, pk_name, keys, geometry=not bare, key_only=bare), at_most)
+    return layer.getFeatures(_request(layer, expression, bare, at_most))
+
+
+def _request(layer, expression: str, bare: bool, at_most: Optional[int]) -> QgsFeatureRequest:
+    """What ``_matching`` asks of ``layer``."""
     request = _with_layer_context(QgsFeatureRequest().setFilterExpression(expression), layer)
     if bare:
         request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
         request.setNoAttributes()
     if at_most is not None:
         request.setLimit(at_most)
-    return layer.getFeatures(request)
+    return request
 
 
 def features_matching(layer, expression: str, pk_name: Optional[str] = None, keys: Sequence = ()) -> list:
@@ -182,9 +188,19 @@ def keys_let_through(layer, infos: Mapping, keys: Sequence, at_most: int = 2) ->
     """The expression that selects the features of ``keys``, and how many of them ``layer`` has, ``at_most``: its filter
     may hide the others. Neither geometry nor field is read. Not for a web service."""
     name, keys = _key_name(layer, infos), list(keys)
-    expression = key_expression(name, keys, infos.get("primary_key_is_numeric", True), in_list_max=_in_list_max(layer))
+
+    def listing(some: Sequence) -> Optional[str]:
+        return key_expression(name, some, infos.get("primary_key_is_numeric", True), in_list_max=_in_list_max(layer))
+    expression, first = listing(keys), keys[:FIRST_KEYS + at_most]
     if expression is None:
         return None, 0
+    if len(first) < len(keys) and not compares_each(layer):
+        looked_up = listing(first)  # None: they have no value
+        # Gone through by QGIS alone: each feature Python is given lets the tasks go first, 0.15 s for 2,000 of them while
+        # one reads a long layer for a panel (2026-12-28)
+        if looked_up is not None and layer.materialize(
+                _request(layer, looked_up, True, at_most)).featureCount() == at_most:
+            return expression, at_most
     return expression, sum(1 for _feature in _matching(layer, expression, name, keys, bare=True, at_most=at_most))
 
 

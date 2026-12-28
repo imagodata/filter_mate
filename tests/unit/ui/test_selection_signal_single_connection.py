@@ -170,3 +170,13 @@ def test_the_coverage_controller_disconnects_every_connection_whatever_the_flag(
     dock.current_layer_selection_connection = None  # the flag lied: connections were there
     disconnect(dock, dem)
     assert _connections(dock, zones) == 0
+
+
+def test_the_dock_is_told_of_a_selection_without_its_features():
+    """2026-12-28: a slot that says that it takes nothing is given nothing: Python made two sets of the 75,000 features of
+    a click in a chart, 0.03 s, and nothing read them."""
+    tree = ast.parse((ROOT / "filter_mate_dockwidget.py").read_text(encoding="utf-8"))
+    slot, = [node for node in ast.walk(tree) if getattr(node, "name", "") == "on_layer_selection_changed"]
+    decorator, = slot.decorator_list
+    assert decorator.func.attr == "pyqtSlot" and not decorator.args
+    assert len(slot.args.defaults) == len(slot.args.args) - 1, "called with nothing"

@@ -22,8 +22,9 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from qgis.core import QgsFeatureRequest, QgsProject, QgsVectorLayer
-from qgis.PyQt.QtCore import QObject, QTimer
+from qgis.PyQt.QtCore import QObject, QTimer, pyqtSlot
 
+from ...adapters.modules.long_reads import Waits
 from ...core.modules import apply_plan, model
 from ..layout.action_context import section_open
 
@@ -99,6 +100,7 @@ class ChoiceFollower(QObject):
             layer.selectionChanged.connect(self._selection_changed)
             self._watched = layer
 
+    @pyqtSlot()  # told without the features: Python makes sets of them, 0.03 s for 75,000
     def _selection_changed(self, *_args: Any) -> None:
         """Nothing is selected any more in the layer handed over, by another way than a choice in a widget (Undo,
         Unfilter, « Clear »): EXPLORING held the features of before, the band said « nothing chosen » and Filter
@@ -201,7 +203,7 @@ class ChoiceFollower(QObject):
         shown = _id(self._dock.current_layer)
         if self._timer.isActive() and not self._bare:
             self._timer.stop()
-            self._follow()
+            self._follow(now=True)
         elif self._owed and self._again.isActive() and not self._owed_bare:
             self.look()
         waits = bool(self._owed) and self._again.isActive() and not self._owed_bare
@@ -248,28 +250,44 @@ class ChoiceFollower(QObject):
         except (AttributeError, RuntimeError):
             return False
 
-    def _layer(self, host_id: str, layer_id: str) -> Optional[Any]:
-        """The layer on the map the choice is about; None for a table linked to none."""
+    def _layer(self, host_id: str, layer_id: str, now: bool = False) -> Optional[Any]:
+        """The layer on the map the choice is about; None for a table linked to none. ``Waits`` while the long layers it
+        is read with are: its places are selected after. ``now``: they are read at once."""
         project = self._panels._project or QgsProject.instance()
         layer = project.mapLayer(layer_id)
         if layer is None or layer.isSpatial():
             return layer
-        facets = self._panels._driver.facets
-        reading = facets.of(host_id) if facets is not None else None
+        driver = self._panels._driver
+        facets, reading = driver.facets, None
+        if facets is not None:
+            if not now and driver.owes(host_id):
+                raise Waits
+            # Which layers the panel reads together is all that is asked: as it was last read, nothing is read for it
+            reading = facets.known(host_id) or (facets.of(host_id) if now else driver._left_by(host_id))
         if reading is None or not reading.covers(layer_id):
             return None
         linked = [found for found in map(project.mapLayer, dict.fromkeys((*reading.told, *reading.layers)))
                   if isinstance(found, QgsVectorLayer) and found.isSpatial()]
         return next((found for found in linked if found.selectedFeatureCount()), None)
 
-    def _follow(self) -> None:
+    def _follow(self, now: bool = False) -> None:
         bare, self._bare = self._bare, False  # said of this asking only, whatever becomes of it
         iface = getattr(self._dock, "iface", None)
         if self._panels._closed or not hasattr(iface, "setActiveLayer"):
             return
         try:
-            layer, active = self._layer(*self._asked), iface.activeLayer()
+            try:
+                layer, active = self._layer(*self._asked, now=now), iface.activeLayer()
+            except Waits:
+                # Asked again a moment later; not for ever, for a panel out of view, whose layers nobody has read
+                self._tries += not self._panels._driver.loads(self._asked[0])
+                if self._tries < MOST_AGAIN:
+                    self._bare = bare
+                    self._timer.start()
+                    return
+                layer = None
             if layer is None:
+                self._tries = 0
                 self._settle_lead()  # a table linked to no layer of the map: the choice leads nowhere
                 return
             if _id(active) != _id(layer):

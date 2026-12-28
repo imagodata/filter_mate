@@ -805,3 +805,161 @@ def test_a_read_of_no_state_of_its_layer_goes_on_when_the_layer_changes(module):
     layer.subsetStringChanged.connect.assert_not_called()
     task.finished(task.run())
     delivered.assert_called_once_with(300)
+
+
+# --- read on the thread of the interface, a part at a time -----------------------------------------------------------
+
+@pytest.fixture
+def turns(module, monkeypatch):
+    """``turns(count)``: the event loop turns, ``count`` times or until nothing is due; each slice lasts 3 steps."""
+    import sys
+    from types import SimpleNamespace
+    due, clock = [], [0.0]
+    timer = SimpleNamespace(singleShot=lambda _wait, call: due.append(call))
+    monkeypatch.setitem(sys.modules, 'qgis.PyQt.QtCore', SimpleNamespace(QTimer=timer, QCoreApplication=MagicMock()))
+    monkeypatch.setitem(sys.modules, 'filter_mate.adapters.modules.long_reads', SimpleNamespace(
+        long_file=lambda layer: 'its file' if layer.long is True else None,
+        open_first=lambda task: list(task.features(MagicMock(name='one feature')))))
+
+    def monotonic():
+        clock[0] += module.SLICE / 3.5
+        return clock[0]
+    monkeypatch.setattr(module, 'time', SimpleNamespace(monotonic=monotonic))
+
+    def turn(count=1000):
+        while due and count:
+            count -= 1
+            due.pop(0)()
+        return len(due)
+    return turn
+
+
+def _counted(read, seen, upto=10, closed=None):
+    try:
+        for number in range(upto):
+            seen.append(number)
+            yield
+        return seen[-1]
+    finally:
+        if closed is not None:
+            closed.append(True)
+
+
+def test_a_read_in_slices_leaves_the_thread_between_two_of_them(module, turns):
+    owner, layer = _owner_layer()
+    seen, told, loading = [], [], MagicMock()
+    task = module.submit_query(owner, 'query', layer, 'read', lambda read: _counted(read, seen), told.append, loading,
+                               in_slices=True)
+    assert seen == [] and loading.call_args.args == (True,)  # nothing before the thread is given back
+    turns(1)
+    assert 0 < len(seen) < 6 and told == []
+    turns()
+    assert seen == list(range(10)) and told == [9] and loading.call_args.args == (False,)
+    assert owner.query.task is None and task._layer is None
+
+
+def test_a_read_in_slices_reads_the_layer_itself(module, turns):
+    owner, layer = _owner_layer()
+    told = []
+
+    def compute(read):
+        yield
+        return read.features('request'), read.features('request', layer.other), read.isCanceled()
+    module.submit_query(owner, 'query', layer, 'read', compute, told.append, in_slices=True)
+    turns()
+    assert told == [(layer.getFeatures.return_value, layer.other.getFeatures.return_value, False)]
+    layer.getFeatures.assert_called_once_with('request')
+
+
+@pytest.mark.parametrize('end', ['subsetStringChanged', 'cancel', 'another'])
+def test_a_read_in_slices_is_given_up_with_what_it_holds_of_the_layer(module, turns, end):
+    owner, layer = _owner_layer()
+    seen, told, closed, settled = [], [], [], []
+    task = module.submit_query(owner, 'query', layer, 'read', lambda read: _counted(read, seen, closed=closed),
+                               told.append, in_slices=True)
+    task.when_settled(lambda: settled.append(True))
+    turns(1)
+    if end == 'cancel':
+        owner.query.cancel()
+    elif end == 'another':
+        module.submit_query(owner, 'query', layer, 'read', lambda read: _counted(read, []), told.append, in_slices=True)
+    else:
+        layer.subsetStringChanged.connect.call_args.args[0]()
+    assert closed == [True] and settled == [True] and task._layer is None
+    there = list(seen)
+    turns()
+    assert seen == there and told == ([9] if end == 'another' else [])
+
+
+def test_a_read_in_slices_given_up_by_what_it_evaluates_ends_once(module, turns):
+    owner, layer = _owner_layer()
+    told, settled = [], []
+
+    def compute(_read):
+        owner.query.cancel()
+        yield
+        raise AssertionError('goes on')
+    module.submit_query(owner, 'query', layer, 'read', compute, told.append, in_slices=True).when_settled(
+        lambda: settled.append(True))
+    assert turns() == 0 and told == [] and settled == [True]
+
+
+def test_a_read_in_slices_that_fails_is_told_as_a_task_is(module, turns, monkeypatch):
+    owner, layer = _owner_layer()
+    told, loading = [], MagicMock()
+
+    def compute(_read):
+        yield
+        raise ValueError('no such field')
+    task = module.submit_query(owner, 'query', layer, 'read', compute, told.append, loading, quiet=True, in_slices=True)
+    turns()
+    assert told == [] and isinstance(task.error, ValueError) and loading.call_args.args == (False,)
+
+
+@pytest.fixture
+def opening(module, monkeypatch):
+    """The tasks that have QGIS open a file."""
+    import sys
+    tasks = []
+    manager = sys.modules['qgis.core'].QgsApplication.taskManager.return_value
+    monkeypatch.setattr(manager, 'addTask', tasks.append)
+    return tasks
+
+
+@pytest.mark.parametrize('opened', [True, False])
+def test_a_long_file_is_opened_by_a_task_before_it_is_read_in_slices(module, turns, opening, opened):
+    """2026-12-28: QGIS read a GeoJSON of 300 000 places whole again to open it, 0.6 s on the thread of the interface,
+    after each filter. Not opened by the task, it is by the read, which says what fails."""
+    owner, layer = _owner_layer()
+    layer.long, told, seen = True, [], []
+    module.submit_query(owner, 'query', layer, 'read', lambda read: _counted(read, seen), told.append, in_slices=True)
+    task, = opening
+    assert turns() == 0 and seen == []
+    task.source.getFeatures.side_effect = None if opened else OSError('gone')
+    task.finished(task.run())
+    task.source.getFeatures.assert_called_once()
+    layer.getFeatures.assert_not_called()
+    turns()
+    assert told == [9] and len(opening) == 1  # once, whatever the slices
+
+
+def test_a_read_in_slices_given_up_while_its_file_is_opened_reads_nothing(module, turns, opening):
+    owner, layer = _owner_layer()
+    layer.long, told, seen, settled = True, [], [], []
+    module.submit_query(owner, 'query', layer, 'read', lambda read: _counted(read, seen), told.append,
+                        in_slices=True).when_settled(lambda: settled.append(True))
+    owner.query.cancel()
+    task, = opening
+    assert task.isCanceled() and settled == [True]
+    task.finished(False)
+    turns()
+    assert seen == [] and told == [] and settled == [True]
+
+
+def test_the_signals_that_give_a_read_up_can_be_chosen(module, turns):
+    owner, layer = _owner_layer()
+    module.submit_query(owner, 'query', layer, 'read', lambda read: _counted(read, []), MagicMock(), in_slices=True,
+                        given_up_by=('willBeDeleted', 'beforeCommitChanges'))
+    layer.willBeDeleted.connect.assert_called_once()
+    layer.beforeCommitChanges.connect.assert_called_once()
+    layer.dataChanged.connect.assert_not_called()

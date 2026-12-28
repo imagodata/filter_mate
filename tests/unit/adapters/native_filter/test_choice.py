@@ -221,6 +221,12 @@ class _Keyed:
             self.read[-1] += 1
             yield feature
 
+    def materialize(self, request):
+        """The same in a layer in memory, that Python goes through none of."""
+        found = len(list(self.getFeatures(request)))
+        self.read[-1] = 0
+        return SimpleNamespace(featureCount=lambda: found)
+
 
 _PKG = "fm_native_filter_long_choice_test"
 
@@ -302,3 +308,24 @@ def test_two_features_let_through_are_enough_to_know(long_choice):
     choice, layer, keys = long_choice, _Keyed(range(1000)), list(range(500))
     assert choice.keys_let_through(layer, INFOS, keys) == (choice.key_expression("code", keys, True), 2)
     assert layer.read == [2], "the layer is not read to its end"
+
+
+def test_the_first_of_many_keys_are_looked_up_before_all_of_them(long_choice, monkeypatch):
+    """2026-12-28: 0.2 s for the 75,000 of a click in a chart, whose first ones tell as much."""
+    choice, layer, keys = long_choice, _Keyed(range(5000), provider="ogr", storage="GPKG"), list(range(3000))
+    first, whole = (choice.key_expression("code", some, True) for some in (keys[:choice.FIRST_KEYS + 2], keys))
+    assert choice.keys_let_through(layer, INFOS, keys) == (whole, 2)
+    assert [request.expression for request in layer.asked] == [first]
+    assert layer.read == [0], "each feature given to Python lets the tasks go first"
+    layer = _Keyed([], provider="ogr", storage="GPKG")
+    assert choice.keys_let_through(layer, INFOS, keys) == (whole, 0), "its filter may hide the first ones"
+    assert [request.expression for request in layer.asked] == [first, whole]
+    for some, at_most in ((keys[:1000], 2), (keys, len(keys))):
+        layer = _Keyed(range(5000), provider="ogr", storage="GPKG")
+        assert choice.keys_let_through(layer, INFOS, some, at_most=at_most) == (
+            choice.key_expression("code", some, True), at_most) and len(layer.asked) == 1
+    layer = _Keyed(range(5000))
+    assert choice.keys_let_through(layer, INFOS, keys) == (whole, 2) and len(layer.asked) == 1, "read in one pass"
+    layer, keys = _Keyed(range(5000), provider="ogr", storage="GPKG"), [None] * 2000 + keys
+    assert choice.keys_let_through(layer, INFOS, keys) == (choice.key_expression("code", keys, True), 2)
+    assert len(layer.asked) == 1, "the first ones have no value"

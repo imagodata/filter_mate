@@ -135,7 +135,7 @@ def scene(real_qt, monkeypatch):  # noqa: F811
         made._follow()
         return dock.said()
     yield SimpleNamespace(dock=dock, panels=panels, layers=layers, shown=shown, follower=made, choose=choose,
-                          chosen=chosen, criteria=criteria)
+                          chosen=chosen, criteria=criteria, waits=follower.Waits)
     made.forget()
     _APP.processEvents()
 
@@ -226,11 +226,85 @@ def test_the_layer_being_drawn_keeps_the_tools_of_qgis(scene):
 def test_a_table_leads_to_the_layer_of_the_map_linked_to_it(scene):
     assert scene.choose("T") == []  # linked to none
     reading = SimpleNamespace(told=("T", "V"), layers=("L",), covers=lambda layer_id: layer_id == "T")
-    scene.panels._driver.facets = SimpleNamespace(of=lambda host_id: reading if host_id == "module_m1" else None)
+    scene.panels._driver = SimpleNamespace(
+        facets=SimpleNamespace(known=lambda host_id: reading if host_id == "module_m1" else None),
+        owes=lambda _host_id: False, _left_by=lambda _host_id: None)
     assert scene.choose("T") == []  # nothing selected there
     scene.layers["L"].selected = [1, 2]
     assert scene.choose("T")[-1] == ("exploring", "L", [1, 2], "multiple_selection")
     assert scene.choose("T", host="module_m2") == []
+
+
+@pytest.fixture
+def long_table(scene):
+    """A table a task reads: ``owed``, the panels whose choice waits for it; ``known``, how a panel was last read;
+    ``at_once``, the panels read on the thread of the interface."""
+    state = SimpleNamespace(owed=set(), known={}, at_once=[], waits=False, loading=True,
+                            reading=SimpleNamespace(told=("T", "L"), layers=("T", "L"), covers=lambda key: key == "T"))
+
+    def in_a_task(_host_id):
+        if state.waits:
+            raise scene.waits
+        return state.reading
+    scene.panels._driver = SimpleNamespace(
+        facets=SimpleNamespace(known=state.known.get, of=lambda host_id: state.at_once.append(host_id) or state.reading),
+        owes=state.owed.__contains__, loads=lambda _host_id: state.loading, _left_by=in_a_task)
+    return state
+
+
+def run(follower):
+    """The timer of a choice on its way ran out."""
+    assert follower._timer.isActive()
+    follower._timer.stop()
+    follower._follow()
+
+
+def test_the_map_follows_a_table_without_reading_it(scene, long_table):
+    """2026-12-28: the panel was read again on the thread of the interface, to know which layers it reads."""
+    long_table.known["module_m1"] = long_table.reading
+    scene.layers["L"].selected = [1, 2]
+    assert scene.choose("T")[-1] == ("exploring", "L", [1, 2], "multiple_selection")
+    assert long_table.at_once == []
+
+
+def test_a_choice_made_while_its_table_is_read_leads_to_the_map_once_it_is(scene, long_table):
+    long_table.known["module_m1"], follower = long_table.reading, scene.follower
+    long_table.owed.add("module_m1")
+    scene.layers["L"].selected = [9]  # of the choice of before
+    assert scene.choose("T") == [] and follower._choice_waits()
+    for _look in range(200):
+        run(follower)
+    assert scene.dock.said() == [] and follower._choice_waits(), "still on its way, as long as it is read"
+    long_table.owed.clear()
+    scene.layers["L"].selected = [1, 2]
+    run(follower)
+    assert scene.dock.said()[-1] == ("exploring", "L", [1, 2], "multiple_selection")
+    assert long_table.at_once == [] and not follower._timer.isActive()
+
+
+def test_filter_clicked_meanwhile_reads_the_table_at_once(scene, long_table):
+    """Filter filters by what is chosen now (``WidgetsDriver.select_now``)."""
+    long_table.waits = True
+    scene.follower.chosen("module_m1", "T")
+    scene.layers["L"].selected = [1, 2]
+    assert scene.follower.follow_now() is False, "FILTERING took another layer: the user has not seen its own"
+    assert scene.dock.said()[-1] == ("exploring", "L", [1, 2], "multiple_selection")
+    assert long_table.at_once == ["module_m1"]
+
+
+def test_the_table_of_a_panel_nobody_sees_is_not_waited_for_for_ever(scene, long_table):
+    """What is read for it is let go as the panels in view are refreshed: it would be read again without an end."""
+    long_table.waits, long_table.loading, follower = True, False, scene.follower
+    follower.leads("module_m1", "T")
+    looks = 0
+    while follower._timer.isActive():
+        assert follower._bare
+        run(follower)
+        looks += 1
+    assert 1 < looks <= 50 and scene.dock.said() == [] and not follower._bare
+    long_table.waits = False
+    scene.layers["L"].selected = [1, 2]
+    assert scene.choose("T")[-1] == ("exploring", "L", [1, 2], "multiple_selection")
 
 
 def test_exploring_holds_the_choice_whether_its_button_links_it_to_the_map_or_not(scene):
@@ -366,6 +440,21 @@ def test_a_choice_no_longer_selected_is_taken_back_from_exploring(scene):
     assert not layer.selectionChanged.heard, "taken back: followed no more"
     layer.selectionChanged.emit()
     assert not follower._back.isActive()
+
+
+def test_a_selection_is_told_without_its_features(scene):
+    """2026-12-28: Python made two sets of the 75 000 features of a click in a chart for each slot told of it, 0.03 s."""
+    class Told(QtCore.QObject):
+        selectionChanged = QtCore.pyqtSignal(list, list, bool)
+    layer, looked = Told(), []
+    layer.selectedFeatureCount = lambda: looked.append(1) or 2
+    scene.follower._watch(layer)
+    assert scene.follower.metaObject().indexOfSlot("_selection_changed()") >= 0
+    layer.selectionChanged.emit([1], [2], True)
+    assert looked == [1]
+    scene.follower._watch(None)
+    layer.selectionChanged.emit([1], [2], True)
+    assert looked == [1]
 
 
 def test_what_is_chosen_again_meanwhile_or_shown_elsewhere_is_not_taken_back(scene):

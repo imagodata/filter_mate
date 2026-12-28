@@ -563,7 +563,9 @@ class PanelCriteria:
         a GeoPackage has the cache of its file, but one of ``/vsimem/`` (``_memory_count``). A file written all the time
         had it read at each turn, up to ``SHOWN_BUDGET`` of each half second: the number is kept ``LATE_SHARE`` times what
         reading it took (9 seconds at most, none that is seen for a quick one). A long table of a GeoPackage is counted in
-        a task (``_counting``), no number until then, but for the map of the relations, which does not ask twice."""
+        a task (``_counting``), no number until then, but for the map of the relations, which does not ask twice. So is
+        a long file that holds a filter, for that map too: it reads again once it is (``_file_count``). A layer in memory
+        that holds one is counted once until it changes (``WidgetsDriver.goes_through``)."""
         from ...adapters.modules.long_reads import MOST_AT_ONCE
         from ...adapters.qgis import feature_count
         from ...adapters.qgis.source_capability_probe import counts_cheaply
@@ -571,6 +573,12 @@ class PanelCriteria:
             return -1, False
         held, key = self._held(layer), self._key(layer)
         if held:
+            count = self._file_count(layer, key, guess)
+            if count is not None:
+                return count, False
+            goes_through = getattr(getattr(self._panels, "_driver", None), "goes_through", None)
+            if layer.providerType() == "memory" and callable(goes_through):
+                return goes_through(layer), False
             served = feature_count._estimated_postgres(layer)
             geopackage = feature_count._is_geopackage(layer) and not feature_count.read_by_qgis(layer)
             if geopackage and _virtual(layer):
@@ -588,7 +596,8 @@ class PanelCriteria:
                 budget = SHOWN_BUDGET
                 if guess and state is not None and not edited and layer.featureCount() > MOST_AT_ONCE \
                         and feature_count.counted_before(layer) is None:
-                    if self._counting(layer, key, held, state):
+                    if self._counting(layer, key, (held, state), lambda alone: feature_count.count_in_file(
+                            alone, feature_count.COUNT_BUDGET)):
                         return -1, False
                     budget = 0  # the task had no number in time either
                 start = _now()
@@ -620,29 +629,46 @@ class PanelCriteria:
             return -1, False  # the planner never guesses 0 rows
         return count, about
 
-    def _counting(self, layer: Any, key: Tuple[str, str], held: str, state: Any) -> bool:
-        """Whether a task counts what a long GeoPackage keeps under ``held``, its file being in ``state``; False once, for
+    def _file_count(self, layer: Any, key: Tuple[str, str], guess: bool) -> Optional[int]:
+        """The features a long file that holds a filter shows, -1 while a task counts them: QGIS goes through all of it
+        (``long_reads.filtered_file``). None for any other layer, and when no task can say them: QGIS does."""
+        from ...adapters.modules.long_reads import count_filtered, file_count, filtered_file
+        file = filtered_file(layer)
+        count = None if file is None else file_count(file, layer)
+        if count == -1:
+            self._counting(layer, key, file, lambda alone: count_filtered(file, alone),
+                           None if guess else lambda: self._panels._tell_window("follow_panels"), dependencies=())
+        return count
+
+    def _counting(self, layer: Any, key: Tuple[str, str], of: tuple, count: Callable[[Any], Any],
+                  told: Optional[Callable[[], Any]] = None, **options: Any) -> bool:
+        """Whether a task counts what a long layer keeps under its filter, its file as it is (``of``); False once, for
         the look that follows its end. That of a panel that reads the layer counts it first (``long_reads.read_in``).
+
+        Args:
+            count: ``count(the layer, apart from the project)``, run in the task.
+            told: Called once it is over.
+            options: Those of ``submit_query``. With them nothing gives a count up, for GDAL goes on opening its file: that
+                of the filter of now is asked for once the one before is over.
 
         2026-12-28: on this thread, each feature read let the task of a panel go first: 0.66 s for a budget of 0.3 (QGIS
         4.4 with GDAL 3.10, which reads them one by one)."""
         from qgis.PyQt.QtCore import QCoreApplication
         from ...adapters.modules.long_reads import apart
         from ...adapters.qgis.async_query import submit_query
-        from ...adapters.qgis.feature_count import COUNT_BUDGET, count_in_file
         if self._panels._facets.reads.is_reading(layer):
             return True
         counted = self._counts.get(key)
-        if counted is not None and counted.of == (held, state):
-            if counted.over:
+        if counted is not None and (counted.of == of or options):
+            if counted.over and counted.of == of:
                 del self._counts[key]
                 return False
             if counted._slot.task is not None:  # else given up: the data of the layer changed
                 return True
-        counted, alone = SimpleNamespace(of=(held, state), over=False), apart(layer)
+        counted, alone = SimpleNamespace(of=of, over=False), apart(layer)
         submit_query(counted, "_slot", layer, QCoreApplication.translate("FilterMateDockWidget", "Loading values…"),
-                     lambda _task: count_in_file(alone, COUNT_BUDGET), lambda _count: setattr(counted, "over", True),
-                     quiet=True)
+                     lambda _task: count(alone), lambda _count: setattr(counted, "over", True) or told and told(),
+                     quiet=True, **options)
         self._counts[key] = counted
         return True
 
@@ -870,12 +896,15 @@ class PanelCriteria:
         number until it is there, nor when it gives none, then the one a later turn says."""
         if file not in self._files:
             from qgis.PyQt.QtCore import QCoreApplication
-            from ...adapters.modules.long_reads import apart
+            from ...adapters.modules.long_reads import OPENING, apart
             from ...adapters.qgis.async_query import submit_query
             counted, alone = SimpleNamespace(total=None), apart(layer)
+
+            def compute(_task):
+                with OPENING:
+                    return self._copied(alone)
             submit_query(counted, "_slot", layer, QCoreApplication.translate("FilterMateDockWidget", "Loading values…"),
-                         lambda _task: self._copied(alone), lambda total: setattr(counted, "total", total),
-                         dependencies=())
+                         compute, lambda total: setattr(counted, "total", total), dependencies=())
             self._files[file] = counted
         return self._files[file].total
 

@@ -64,6 +64,9 @@ class Row(dict):
     def attribute(self, index):
         return self[("id", "name")[index]]
 
+    def id(self):
+        return self["id"]
+
 
 class Layer:
     """``subset``: a kind, or the first and last id its filter lets through."""

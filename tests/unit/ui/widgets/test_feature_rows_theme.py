@@ -64,7 +64,7 @@ def _item(checked, in_subset):
 
 
 def _list(items):
-    return SimpleNamespace(count=lambda: len(items), item=lambda row: items[row])
+    return SimpleNamespace(count=lambda: len(items), item=lambda row: items[row], put_all=lambda: None)
 
 
 @pytest.mark.unit
@@ -100,7 +100,7 @@ def test_listed_rows_follow_a_change_of_theme(rows_class):
 
     def gone():
         raise RuntimeError('wrapped C/C++ object has been deleted')
-    picker = _picker(rows_class, dark=False, lists={'gone': SimpleNamespace(count=gone), 'layer': _list(items)})
+    picker = _picker(rows_class, dark=False, lists={'gone': SimpleNamespace(put_all=gone), 'layer': _list(items)})
     assert picker.refresh_row_colours() == 4
     assert [item.store[9] for item in items] == [('brush', '#000000'), ('brush', '#000000'),
                                                  ('brush', '#0000FF'), ('brush', '#0000FF')]
@@ -219,11 +219,17 @@ def _selecting_picker(rows_class, rows):
             self.layer = SimpleNamespace(id=lambda: 'layer')
             self.list_widgets = {'layer': SimpleNamespace(
                 count=lambda: len(rows), item=lambda row: rows[row], isTruncated=lambda: False,
-                getSearchText=lambda: '', setSelectedFeaturesList=lambda fids: None)}
+                getSearchText=lambda: '', setSelectedFeaturesList=lambda fids: None, takes_time=lambda: False)}
             self.emitted = []
 
         def _dark_rows(self):
             return False
+
+        def _every_row(self):
+            return self.list_widgets['layer']
+
+        def _drop_awaited(self):
+            pass
 
         def _emit_checked_items_update(self, force_emit=False):
             self.emitted.append(force_emit)

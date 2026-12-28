@@ -240,7 +240,7 @@ class ModulesController(QObject):
         chosen = criteria.chosen(driver._together(host_id))
         if layers is None:
             facets = getattr(driver, "facets", None)
-            joined = getattr(facets.of(host_id) if facets is not None else None, "joined", None)
+            joined = getattr(facets and (facets.known(host_id) or facets.of(host_id)), "joined", None)
             layers = {layer_id, *(row_layer for row_layer, _words, _passes in chosen.values()
                                   if row_layer and callable(joined) and joined(row_layer, layer_id))}
         layers = tuple(sorted(layers))

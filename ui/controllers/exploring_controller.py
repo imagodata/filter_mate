@@ -1957,6 +1957,24 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
         self._dockwidget.iface.mapCanvas().refresh()
 
+    def _zoom_to_many(self, layer, ids) -> None:
+        """``zoomToFeatureIds`` of the canvas, which reads each of them: a task finds the extent they take."""
+        from ...adapters.qgis.async_query import collect_extent, submit_query
+        dw = self._dockwidget
+        request = QgsFeatureRequest().setFilterFids(ids).setNoAttributes()
+
+        def deliver(extent):
+            if extent is None or dw.current_layer is not layer or layer.selectedFeatureIds() != ids:
+                return
+            canvas = dw.iface.mapCanvas()
+            if extent.isEmpty():
+                canvas.zoomToFeatureIds(layer, ids)
+            else:
+                canvas.zoomToFeatureExtent(canvas.mapSettings().layerExtentToOutputExtent(layer, extent))
+            canvas.refresh()
+        submit_query(self, '_zoom_query', layer, dw.tr("Loading zoom extent…"),
+                     lambda task: collect_extent(task, request), deliver, self._remote_loading)
+
     def _choice_layer(self):
         """The layer what is chosen is read from: the active one, or a copy of it without its filter while « Add »
         offers what that filter hides (ui/controllers/whole_choices.py)."""
@@ -3297,6 +3315,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                             layer_id = self._dockwidget.current_layer.id()
                             if hasattr(picker_widget, 'list_widgets') and layer_id in picker_widget.list_widgets:
                                 try:
+                                    picker_widget.bringRows()
                                     saved_checked_fids = picker_widget.list_widgets[layer_id].getSelectedFeaturesList()
                                 except (KeyError, RuntimeError, AttributeError):
                                     pass  # Widget may not be ready yet
@@ -3723,15 +3742,15 @@ class ExploringController(BaseController, LayerSelectionMixin):
         FIX 2026-01-15 v5: Ensure selectionChanged signal stays connected for IS_TRACKING.
 
         Args:
-            selected: List of added feature IDs
-            deselected: List of removed feature IDs
+            selected: List of added feature IDs, not given by the dock (``on_layer_selection_changed``)
+            deselected: List of removed feature IDs, not given either
             clear_and_select: Boolean indicating if selection was cleared
 
         Returns:
             True if handled successfully, False otherwise
         """
         # FIX v10: DEBUG - Entry point confirmation
-        logger.info(f"🎯 ExploringController.handle_layer_selection_changed ENTERED: selected={len(selected)}, deselected={len(deselected)}")
+        logger.info("🎯 ExploringController.handle_layer_selection_changed ENTERED")
 
         try:
             # FIX 2026-01-19 v3: Skip if selection was triggered by widget checkbox click
@@ -3786,7 +3805,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 logger.debug("=" * 60)
                 logger.debug("handle_layer_selection_changed TRIGGERED")
                 logger.debug(f"  Layer: {self._dockwidget.current_layer.name()}")
-                logger.debug(f"  Selected IDs: {len(selected)}, Deselected: {len(deselected)}")
+                logger.debug(f"  Selected: {self._dockwidget.current_layer.selectedFeatureCount()}")
                 logger.debug(f"  is_selecting (PROJECT_LAYERS): {is_selecting}, Button: {selecting_button_checked}")
                 logger.debug(f"  is_tracking (PROJECT_LAYERS): {is_tracking}, Button: {tracking_button_checked}")
                 logger.debug(f"  Current groupbox: {self._dockwidget.current_exploring_groupbox}")
@@ -3826,8 +3845,11 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 selected_ids = self._dockwidget.current_layer.selectedFeatureIds()
                 if len(selected_ids) > 0:
                     from ...adapters.qgis.source_capability_probe import counts_cheaply
+                    from ..widgets.custom_widgets import ROWS_AT_ONCE
                     if not counts_cheaply(self._dockwidget.current_layer):
                         self.zoom_to_selected()
+                    elif len(selected_ids) > ROWS_AT_ONCE:
+                        self._zoom_to_many(self._dockwidget.current_layer, selected_ids)
                     else:
                         request = QgsFeatureRequest().setFilterFids(selected_ids)
                         features = list(self._dockwidget.current_layer.getFeatures(request))
@@ -3885,8 +3907,14 @@ class ExploringController(BaseController, LayerSelectionMixin):
                                      self._dockwidget.tr("Loading selected values…"),
                                      lambda task: list(task.features(request)), deliver, self._remote_loading)
                     return
-                selected_features = layer.selectedFeatures()
-            selected_count = len(selected_features)
+                from ..widgets.custom_widgets import ROWS_AT_ONCE
+                many = layer.selectedFeatureCount() > ROWS_AT_ONCE
+                # « One » shows the first of them, « Several » has them read without holding QGIS (tickSelected)
+                selected_features = list(layer.getSelectedFeatures(QgsFeatureRequest().setLimit(1))) if many \
+                    else layer.selectedFeatures()
+                selected_count = layer.selectedFeatureCount() if many else len(selected_features)
+            else:
+                selected_count = len(selected_features)
             logger.info(f"  📊 Selected features count: {selected_count}")
 
             layer_props = self._dockwidget.PROJECT_LAYERS.get(self._dockwidget.current_layer.id())
@@ -4058,8 +4086,10 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 pk_name = layer_props.get("infos", {}).get("primary_key_name")
 
                 # 2026-12-26: the filter changed since, by Unfilter or a panel: a feature it left out had no row to tick
+                # Many are read by a task, and the rows of the list with them (tickSelected)
+                many = selected_count > len(selected_features)
                 follow_filter = getattr(multi_widget, 'follow_filter', None)
-                if callable(follow_filter):
+                if callable(follow_filter) and not many:
                     follow_filter()
 
                 # FIX 2026-01-18 v12: Check if list widget exists AND has items before deciding to rebuild
@@ -4103,6 +4133,10 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
                     if hasattr(multi_widget, 'list_widgets') and layer_id in multi_widget.list_widgets:
                         logger.info(f"  ✓ List populated with {multi_widget.list_widgets[layer_id].count()} items")
+
+                if many:
+                    self._tick_what_is_selected(multi_widget)
+                    return
 
                 # Build the selection list from selected features
                 feature_ids = []
@@ -4149,6 +4183,20 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
         except Exception as e:
             logger.warning(f"_sync_multiple_selection_from_qgis error: {type(e).__name__}: {e}")
+
+    def _tick_what_is_selected(self, picker) -> None:
+        """Too many features are selected on the map to be read at once: « Several » ticks them as they come."""
+        dw = self._dockwidget
+        layer, cache = dw.current_layer, getattr(dw, '_exploring_cache', None)
+        if cache is not None:
+            cache.invalidate(layer.id(), 'multiple_selection')  # Filter reads the ones to come
+
+        def ticked(keys):
+            if dw.current_layer is layer:
+                dw._last_multiple_selection_fids, dw._last_multiple_selection_layer_id = keys, layer.id()
+                dw._update_exploring_buttons_state()
+                dw.refresh_selection_strip()
+        picker.tickSelected(ticked)
 
     # === Utility ===
 

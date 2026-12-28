@@ -15,7 +15,11 @@ from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer, pyqtSignal
 
 from ...adapters.agent import agent_widgets
 from ...adapters.modules import layer_filter
-from ...adapters.modules.long_reads import Unread, Waits, geopackage, is_long, read_in, to_read
+from ...adapters.modules.facets import evaluated_in, variables_of
+from ...adapters.modules.long_reads import (
+    Late, Unread, Waits, apart, count_filtered, file_count, filtered_file, geopackage, is_long, read_in, to_read,
+)
+from ...adapters.qgis.async_query import _watcher
 from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer, is_raster_layer
 from ...core.agent.widgets import (
     CHART, RANGE, STAT, VALUES, range_counts, range_edges, range_reading_holds, unknown_bins, wide_open,
@@ -47,6 +51,45 @@ def is_web_service(layer) -> bool:
         return bool(classify_layer(layer).is_remote_service)
     except Exception:  # nosec B110 - a layer the capabilities do not know: not a web service
         return False
+
+
+# Features of a selection read at once in a long layer: 0.2 s for a panel of four widgets, each of which reads them
+MOST_SELECTED_AT_ONCE = 10_000
+# Those of a selection asked for by their ids, in a layer that holds ten times as many; else it is read whole: asked for one
+# by one, as many features take twice as long, and the text that names them is made on the thread of the interface
+MOST_BY_ID = 50_000
+PUT_OFF = 4  # an edit puts the figures off until the edits pause, for as many times the wait between two refreshes at most
+
+
+class Ahead:
+    """What has a long layer read for a widget that reads it by itself, for ``agent_widgets``: ``ahead(request, gather)``
+    raises ``Waits`` until it is read, and gives what was read before the last edits meanwhile.
+
+    Args:
+        key: What the widget reads.
+        state: The changes of the layer it is read with.
+        made_of: ``facets.variables_of`` what the widget reads: None is read on the thread of the interface, a part at a
+            time, else a task does.
+        chosen: The ids of the features selected, for a widget that reads them alone, out of the layer read whole; None:
+            they are asked for.
+    """
+
+    def __init__(self, reads, layer, key, state, made_of, chosen=None):
+        self._reads, self._layer, self._key, self._state = reads, layer, key, state
+        self.made_of, self.chosen, self.behind = made_of, chosen, False
+
+    def __call__(self, request, gather):
+        file, here = geopackage(self._layer), self.made_of is None
+        try:
+            return self._reads.read(self._key, self._layer, (
+                lambda read: gather.steps(read.features(QgsFeatureRequest(request)))) if here else (
+                lambda task: read_in(task, QgsFeatureRequest(request), gather, file)), state=self._state, in_slices=here)
+        except Late as late:
+            self.behind = True
+            return late.found
+
+    def context(self, fields):
+        return evaluated_in(self._layer, self.made_of)(fields)
 
 
 class WidgetsDriver(QObject):
@@ -82,6 +125,7 @@ class WidgetsDriver(QObject):
         # with a new filter, before subsetStringChanged, and is not counted then (``_on_data_changed``).
         self._data_changes, self._data_subsets = {}, {}
         self._selection_summaries, self._selection_changes = {}, {}
+        self._ids_kept = {}  # layer id -> the ids of what is selected in it, until that changes: ``_ahead``
         self._last_selected, self._selecting, self._selection_writes = {}, {}, {}
         # layer id -> the filter it held when a host selected there; the layers where that selection lived through a
         # new filter (``_on_selection_changed``): QGIS empties a selection with each new filter, and no one chose then
@@ -97,6 +141,9 @@ class WidgetsDriver(QObject):
         self._others_owed = False  # the same, of ``_select_others``
         self._at_once = False  # whether they are read on this thread (``select_now``)
         self._counted = {}  # layer id -> (its filter, how many features reading it goes through): ``_ahead``
+        self._behind = False  # whether what a widget is about to show was read before the last edits of its layer
+        self._all_changes = 0  # those of all the layers (``changes``)
+        self._put_off = 0.0  # when the figures were first asked for since they were last read (``_edited``)
         self._quiet = False  # a selection written for no panel in particular: none follows it (``_select_others``)
         self._closed = False
         self._stat_timer = QTimer(self)
@@ -196,6 +243,10 @@ class WidgetsDriver(QObject):
         return (self._epochs.get(layer_id, 0), self._layer_changes.get(layer_id, 0),
                 self._data_changes.get(layer_id, 0))
 
+    def changes(self, layer_id):
+        """How many changes a layer told of: its data, its filter, its geometries; "": how many all of them did."""
+        return self._summary_changes.get(layer_id, 0) if layer_id else self._all_changes
+
     def _together(self, host_id):
         """``host_id``, the host it makes a duo with, then the others that share their choices with it."""
         others = [name for name in self._hosts if self.shares(name)] if self.shares(host_id) else []
@@ -242,21 +293,25 @@ class WidgetsDriver(QObject):
             finally:
                 self._at_once = False
 
-    def _left_by(self, host_id):
+    def _left_by(self, host_id, shown=False):
         """What the choices of the panels leave (``PanelFacets.of``), None without them; ``Waits`` while a task reads
-        their long layers."""
+        their long layers. ``shown``: to show it, as it was before their last edits meanwhile (``Reading.behind``)."""
         if self.facets is None:
             return None
-        with self._in_tasks():
+        with self._in_tasks(shown):
             return self.facets.of(host_id)
 
-    def _in_tasks(self):
-        return nullcontext() if self._at_once else getattr(self.facets, "in_tasks", nullcontext)()
+    def _in_tasks(self, shown=False):
+        return nullcontext() if self._at_once else getattr(self.facets, "in_tasks", nullcontext)(shown)
 
     def read_over(self):
         """A task that read a long layer of the panels is over: what waited for it is done, in the next turn."""
         if not self._closed:
             self._selection_timer.start(0)
+
+    def owes(self, host_id):
+        """Whether what a host chose waits for its layers to be read: nothing is selected for it yet."""
+        return any(owed_to == host_id for owed_to, _layer_id in self._owed)
 
     def loads(self, host_id):
         """Whether a task reads the layers of a host: it shows the figures of before meanwhile."""
@@ -366,18 +421,18 @@ class WidgetsDriver(QObject):
             own: Leave the layer alone when nothing is chosen and its selection is not one of theirs.
         """
         from ...adapters.modules import chart_selection
-        from ...adapters.modules.choice_selection import too_many
         from ...core.modules.chart_picks import selection_expression
         if self.facets is not None:
             self.facets.turn()
             reading = self._left_by(host_id)
+            self._count_first(layer, *map(self._layers.get, getattr(reading, "layers", ())))
             if reading is not None:
                 # The figures follow the choice, whether it selects something new or not
                 self._selection_timer.start(150)
                 if reading.covers(layer_id):
                     self._select_left(host_id, reading, layer_id, own)
                     # A panel that is not counted there waits on this layer: its expressions are crossed below
-                    if not too_many(layer) and layer_id not in getattr(reading, "apart", ()):
+                    if not self._too_many(layer) and layer_id not in getattr(reading, "apart", ()):
                         return
         try:
             chosen, charts, asked, pointed = [], [], [], []
@@ -398,7 +453,7 @@ class WidgetsDriver(QObject):
                     pointed += waiting(layer, pointed=True)
             if not asked and not charts:
                 asked = pointed
-            if asked and too_many(layer):
+            if asked and self._too_many(layer):
                 asked = []  # the bars clicked select alone, as before; without any, no selection of other choices stays
             expression = " AND ".join(part for part in (
                 selection_expression(charts, lambda expression: expression, chart_selection.quote_value),
@@ -427,11 +482,10 @@ class WidgetsDriver(QObject):
             skip: The layers left as they are.
         """
         from ...adapters.modules import chart_selection
-        from ...adapters.modules.choice_selection import too_many
         apart = getattr(reading, "apart", ())  # what is selected there belongs to a panel this reading does not count
         for layer_id in reading.layers:
             layer = self._layers.get(layer_id)
-            if layer is None or layer_id in skip or layer_id in apart or too_many(layer):
+            if layer is None or layer_id in skip or layer_id in apart or self._too_many(layer):
                 continue
             try:
                 ids = reading.chosen(layer_id)
@@ -441,9 +495,17 @@ class WidgetsDriver(QObject):
                 if not ours and (layer_id != chosen_in and (ids is None or layer.selectedFeatureCount())
                                  or ids is None and own):
                     continue
-                self._select_chart(layer, "", host_id, partial(chart_selection.select_ids, ids=ids or ()))
+                ids = ids or frozenset()
+                self._select_chart(layer, "", host_id, partial(chart_selection.select_ids, ids=ids), ids)
             except (RuntimeError, AttributeError, TypeError, ValueError):
                 logger.debug("Choices could not be selected", exc_info=True)
+
+    def _too_many(self, layer):
+        """``too_many``; of a layer in memory that holds a filter, by the count kept for its widgets (``goes_through``)."""
+        from ...adapters.modules.choice_selection import MAX_FEATURES, too_many
+        if layer.subsetString() and layer.providerType() == "memory":
+            return not 0 <= self.goes_through(layer) <= MAX_FEATURES
+        return too_many(layer)
 
     def _selected_by(self, layer, hosts):
         """Whether the selection of ``layer`` is the one the choices of ``hosts`` made."""
@@ -481,6 +543,7 @@ class WidgetsDriver(QObject):
             for host_id in [name for name in self._hosts if self.shares(name)]:
                 try:
                     reading = self._left_by(host_id)
+                    self._count_first(*map(self._layers.get, getattr(reading, "layers", ())))
                 except Waits:
                     self._others_owed = True
                     continue
@@ -496,6 +559,14 @@ class WidgetsDriver(QObject):
     def _selected_ids(layer):
         try:
             return frozenset(layer.selectedFeatureIds())
+        except (RuntimeError, AttributeError, TypeError):
+            return None
+
+    def _ids_told(self, layer, asked):
+        """``_selected_ids``, as QGIS was ``asked`` to select them, when it was: 75,000 take 0.01 s to come back, in one go
+        with all that a choice made in a chart does (2026-12-28)."""
+        try:
+            return asked if asked is not None and layer.selectedFeatureCount() == len(asked) else self._selected_ids(layer)
         except (RuntimeError, AttributeError, TypeError):
             return None
 
@@ -518,13 +589,14 @@ class WidgetsDriver(QObject):
                 except RuntimeError:
                     logger.debug("Chart host went away while clearing its choices", exc_info=True)
 
-    def _select_chart(self, layer, expression, host_id, select):
+    def _select_chart(self, layer, expression, host_id, select, asked=None):
+        """``select(layer, expression)`` for a host. ``asked``: the ids it selects, when they are known."""
         if layer is None:
             return select(layer, expression)
         layer_id = layer.id()
         serial = self._selection_writes.get(layer_id, 0) + 1
         self._selection_writes[layer_id] = serial
-        token = dict(host=host_id, ids=None)
+        token = dict(host=host_id, ids=None, asked=asked)
         previous = self._selecting.get(layer_id)
         self._selecting[layer_id] = token
         try:
@@ -537,8 +609,8 @@ class WidgetsDriver(QObject):
                     self._selecting[layer_id] = previous
         if not done or self._selection_writes.get(layer_id) != serial or self._layers.get(layer_id) is not layer:
             return done  # a nested chart write or project change superseded this one
-        ids = self._selected_ids(layer)
-        origin = token["host"] if token["ids"] is None or token["ids"] == ids else None
+        # Read as QGIS told of it (``_on_selection_changed``), which lets go of the host when another selection comes over it
+        ids, origin = self._ids_told(layer, asked) if token["ids"] is None else token["ids"], token["host"]
         if origin is not None and ids is not None:
             before = self._last_selected.get(layer_id)
             self._last_selected[layer_id] = (origin, ids)
@@ -564,7 +636,7 @@ class WidgetsDriver(QObject):
         origin = None
         if token is not None:
             if token["ids"] is None:
-                token["ids"] = self._selected_ids(layer)
+                token["ids"] = self._ids_told(layer, token.get("asked"))
             elif not self._same_selection(layer, token["ids"]):
                 token["host"] = None  # a different selection nested inside the original write
             origin = token["host"]
@@ -589,6 +661,7 @@ class WidgetsDriver(QObject):
         self._clear_picks(layer_id, origin)
         self._selection_summaries = {key: value for key, value in self._selection_summaries.items() if key[0] != layer_id}
         self._selection_changes[layer_id] = self._selection_changes.get(layer_id, 0) + 1
+        self._ids_kept.pop(layer_id, None)
         self._selection_timer.start(150)
         if by_hand:
             self.user_selected.emit(layer_id)
@@ -667,8 +740,9 @@ class WidgetsDriver(QObject):
                 self._layer_changes.pop(layer_id, None)
                 self._forget_summaries(layer_id)
                 self._summary_changes.pop(layer_id, None)
-                for mapping in (self._selection_changes, self._last_selected, self._selecting, self._selection_writes,
-                                self._under, self._data_changes, self._data_subsets, self._style_changes, self._epochs):
+                for mapping in (self._selection_changes, self._ids_kept, self._last_selected, self._selecting,
+                                self._selection_writes, self._under, self._data_changes, self._data_subsets,
+                                self._style_changes, self._epochs):
                     mapping.pop(layer_id, None)
                 self._through.discard(layer_id)
                 self._colors = {key: value for key, value in self._colors.items() if key[0] != layer_id}
@@ -691,7 +765,7 @@ class WidgetsDriver(QObject):
 
             def summary(*_args, key=layer_id):
                 self._forget_summaries(key)
-                self._stat_timer.start()
+                self._edited()
 
             def data(*_args, key=layer_id):
                 self._on_data_changed(key)
@@ -701,7 +775,7 @@ class WidgetsDriver(QObject):
                 self._data_changes[key] = self._data_changes.get(key, 0) + 1
                 summary()
 
-            def selection(*_args, key=layer_id):
+            def selection(key=layer_id):
                 self._on_selection_changed(key)
 
             def style(*_args, key=layer_id):
@@ -723,8 +797,11 @@ class WidgetsDriver(QObject):
                     slots.append((layer, name, slot))
             signal = getattr(layer, "selectionChanged", None)
             if signal is not None:
-                signal.connect(selection)
-                slots.append((layer, "selectionChanged", selection))
+                # Told without the features: Python took 0.03 s to make sets of the 75,000 of a click in a chart, for
+                # each of those told (2026-12-28)
+                told = _watcher(selection).changed
+                signal.connect(told)
+                slots.append((layer, "selectionChanged", told))
             if is_point_cloud_layer(layer):
                 from ...adapters.qgis.point_cloud_layer_adapter import StatisticsWatch
                 self._statistics[layer_id] = StatisticsWatch(layer, self._stat_timer.start, self)
@@ -760,7 +837,7 @@ class WidgetsDriver(QObject):
             editor.before_project_change()
         for layer_id in self._layers:
             self._clear_picks(layer_id)
-        for mapping in (self._selection_summaries, self._selection_changes, self._last_selected,
+        for mapping in (self._selection_summaries, self._selection_changes, self._ids_kept, self._last_selected,
                         self._selecting, self._selection_writes, self._under, self._through):
             mapping.clear()
         self._readings.clear()
@@ -822,7 +899,16 @@ class WidgetsDriver(QObject):
         self._forget_summaries(layer_id)
         self._layer_changes[layer_id] = self._layer_changes.get(layer_id, 0) + 1
         self.layer_changed.emit(layer_id)
-        self._stat_timer.start()
+        self._edited()
+
+    def _edited(self):
+        """The figures are read again once the edits pause, or go on for too long: a layer edited without a pause showed
+        the figures of before without a word."""
+        now = time.monotonic()
+        if not self._stat_timer.isActive():
+            self._put_off = now
+        if now - self._put_off < PUT_OFF * self._stat_timer.interval() / 1000:
+            self._stat_timer.start()
 
     def host_shown(self, host_id):
         if host_id in self._waiting:
@@ -837,10 +923,15 @@ class WidgetsDriver(QObject):
     def refresh_stats(self):
         if self._closed:
             return
+        waited = self._owed or self._others_owed
         self._select_owed()
         if self._others_owed:
             self._others_owed = False
             self._select_others()
+        if waited and not (self._owed or self._others_owed):
+            self._selection_timer.start(0)  # QGIS answers between what a long layer selects and its figures
+            return
+        self._selection_timer.stop()  # started by what was just selected, for the figures read below
         started, used, summaries, selections, loading = time.monotonic(), set(), set(), set(), set()
         sam, self._pictures_seen = None, set()
         if self.facets is not None:
@@ -855,7 +946,7 @@ class WidgetsDriver(QObject):
             set_colors = getattr(host, "set_colors", None)
             reading, waits = None, False
             try:
-                reading = self._left_by(host_id)
+                reading = self._left_by(host_id, shown=True)
             except Waits:
                 waits = True
                 loading.add(host_id)
@@ -865,6 +956,7 @@ class WidgetsDriver(QObject):
                 if waits and facet_rows.counted(row) and layer_filter.has_features(agent_widgets.widget_layer(row)):
                     continue  # it keeps what it shows until its layers are read
                 try:
+                    self._behind = reading is not None and getattr(reading, "behind", False) and reading.counts(row)
                     if row["kind"] in choosers.CHOOSERS:
                         self._show_chooser(host, row, reading)
                     elif reading is not None and reading.counts(row):
@@ -937,6 +1029,8 @@ class WidgetsDriver(QObject):
                         set_statistics = getattr(host, "set_statistics", None)
                         if callable(set_statistics):
                             set_statistics(row["id"], shown)
+                    if self._behind:
+                        loading.add(host_id)
                 except Waits:
                     loading.add(host_id)
         self._loading = loading
@@ -1016,8 +1110,9 @@ class WidgetsDriver(QObject):
             return
         panel = host.module_id()
         if reading is None or not reading.counts(row):
-            with self._in_tasks():
+            with self._in_tasks(shown=True):
                 reading, panel = self.facets.alone(row) if self.facets is not None else None, ""
+            self._behind = getattr(reading, "behind", False)
         searched = (row["kind"] == choosers.PICK and choosers.mode_of(row) == choosers.SINGLE
                     and not is_web_service(layer))
         too_many = QCoreApplication.translate("AgentWidgets", "This layer has too many features to list them.")
@@ -1454,6 +1549,7 @@ class WidgetsDriver(QObject):
         self._summaries = {key: value for key, value in self._summaries.items() if key[0] != layer_id}
         self._counted.pop(layer_id, None)
         self._summary_changes[layer_id] = self._summary_changes.get(layer_id, 0) + 1
+        self._all_changes += 1
         self._selection_summaries = {key: value for key, value in self._selection_summaries.items() if key[0] != layer_id}
 
     @staticmethod
@@ -1494,44 +1590,88 @@ class WidgetsDriver(QObject):
         try:
             if layer is None or not callable(getattr(layer, "selectedFeatureCount", None)) or not layer.selectedFeatureCount():
                 return None
-            key = self._selection_key(layer, row, total)
-            cacheable = self._cacheable_summary(layer, row, labels=False)
-            if cacheable:
-                used.add(key)
-                if key in self._selection_summaries:
-                    return deepcopy(self._selection_summaries[key])
-            value = selection_summary.read(row, total if row["kind"] == CHART else None)
+            key, ahead = self._selection_key(layer, row, total), None
+            if layer.selectedFeatureCount() > MOST_SELECTED_AT_ONCE:
+                bars = tuple((bar.get("value"), bool(bar.get("others")), bar.get("low"), bar.get("high"))
+                             for bar in total) if row["kind"] == CHART and total is not None else None
+                ahead = self._ahead(layer, ("selected", *key[:7], row.get("data_expression", ""), bars), row,
+                                    self._selection_changes.get(layer.id(), 0))
+            made_of = () if self._cacheable_summary(layer, row, labels=False) else ahead and ahead.made_of
+            kept = key if made_of == () else (*key, row.get("data_expression", ""), made_of)
+            if made_of is not None:
+                used.add(kept)
+                if kept in self._selection_summaries:
+                    return deepcopy(self._selection_summaries[kept])
+            bars = total if row["kind"] == CHART else None
+            value = selection_summary.read(row, bars) if ahead is None else selection_summary.read(row, bars, ahead)
             if self._layers.get(layer.id()) is not layer or key != self._selection_key(layer, row, total):
                 return None  # a selection/subset/data notification while reading retired this snapshot
-            if cacheable and value is not None:
-                self._selection_summaries[key] = value
+            if ahead is not None and ahead.behind:
+                self._behind = True
+            elif made_of is not None and value is not None:
+                self._selection_summaries[kept] = value
             return deepcopy(value)
+        except Unread:
+            return None
         except (RuntimeError, AttributeError, TypeError, ValueError):
             logger.debug("Selected widget summary went away during refresh", exc_info=True)
             return None
 
-    def _ahead(self, layer, key, extent=None):
-        """What has a task read the values of a widget that reads ``layer`` by itself, for ``agent_widgets`` (``Waits``
-        until they are read); None for a layer short enough to be read at once.
+    def _made_of(self, layer, row, labels=True):
+        """What the values a widget reads change with (``facets.variables_of``); None when nothing tells it."""
+        columns = [] if row["kind"] == STAT and row.get("aggregate") == "count" else [
+            (True, row["data_expression"]) if row.get("data_expression") else (False, row.get("field", ""))]
+        if labels and row.get("label_expression"):
+            columns.append((True, row["label_expression"]))
+        found = [variables_of(layer, column, self.changes(layer.id())) for column in columns]
+        return None if None in found else tuple(pair for made_of in found for pair in made_of)
+
+    def _ahead(self, layer, key, row, selected=None, extent=None):
+        """What has the values of a widget that reads ``layer`` by itself read without holding the interface (``Ahead``);
+        None for a layer short enough to be read at once.
 
         Args:
-            key: What the widget reads, and the state it is read in.
+            key: What the widget reads.
+            selected: The changes of the selection it reads; None: it reads all the features.
             extent: The part of the map it reads; None: the whole layer, which it does not read past its limit.
         """
         from ...adapters.public_api.introspection import MAX_STAT_FEATURES
         reads = getattr(self.facets, "reads", None)
         if reads is None:
             return None
-        subset, known = layer.subsetString() or "", self._counted.get(layer.id())
-        if known is None or known[0] != subset:  # once for all its widgets, and for the turns they wait
-            known = self._counted[layer.id()] = (subset, to_read(layer))
-        if not is_long(known[1]) or extent is None and known[1] > MAX_STAT_FEATURES:
+        count = self.goes_through(layer)
+        if not is_long(count) or extent is None and selected is None and count > MAX_STAT_FEATURES:
             return None
+        try:
+            made_of = self._made_of(layer, row, labels=selected is None)
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            logger.debug("What a widget reads was not told", exc_info=True)
+            made_of = None
+        state = (self.changes(layer.id()), selected, self._all_changes if made_of is None else made_of)
+        chosen = None
+        if selected is not None and not (layer.selectedFeatureCount() <= min(MOST_BY_ID, count / 10)):
+            if layer.id() not in self._ids_kept:  # once for all its widgets, and for the turns they wait
+                self._ids_kept[layer.id()] = self._selected_ids(layer) or frozenset()
+            chosen = self._ids_kept[layer.id()]
+        return Ahead(reads, layer, key, state, made_of, chosen)
 
-        def ahead(request, gather):
-            file = geopackage(layer)
-            return reads.read(key, layer, lambda task: read_in(task, QgsFeatureRequest(request), gather, file))
-        return ahead
+    def goes_through(self, layer):
+        """How many features reading ``layer`` goes through (``to_read``), counted once until it tells of a change: for all
+        its widgets, the turns they wait and the band. QGIS goes through a layer in memory that holds a filter each time
+        it is asked, 0.15 s for 300,000 features."""
+        subset, known = layer.subsetString() or "", self._counted.get(layer.id())
+        if known is None or known[0] != subset or self._layers.get(layer.id()) is not layer:
+            known = self._counted[layer.id()] = (subset, to_read(layer))
+        return known[1]
+
+    def _count_first(self, *layers):
+        """The long files of ``layers`` that hold a filter are counted in a task, for who asks how many features they
+        show: ``Waits`` until then, for QGIS would go through them on this thread."""
+        reads = None if self._at_once else getattr(self.facets, "reads", None)
+        for layer in layers:
+            file = filtered_file(layer) if reads is not None and layer is not None else None
+            if file is not None and file_count(file, layer) == -1:
+                reads.read(("count", file), layer, lambda _task, file=file, alone=apart(layer): count_filtered(file, alone))
 
     def _summary(self, row, used, extent=None):
         """Share visible stats and charts until their layer view or data changes, independent of pending criteria.
@@ -1552,24 +1692,38 @@ class WidgetsDriver(QObject):
         read = (agent_widgets.stat_value if row["kind"] == STAT else agent_widgets.summary_statistics
                 if row["kind"] == SUMMARY else agent_widgets.chart_bars)
         options = {} if extent is None else {"extent": extent}
-        # Joined/virtual values may change through another layer or expression context without a signal here.
-        if not self._cacheable_summary(layer, row):
-            return read(row, **options)
-        key = (layer_id, row["kind"], row.get("field", ""), row.get("aggregate", ""), tuple(row.get("among") or ()),
-               row.get("mode", ""), row.get("label_expression", ""), subset, self._summary_changes.get(layer_id, 0))
+        what = (layer_id, row["kind"], row.get("field", ""), row.get("aggregate", ""), tuple(row.get("among") or ()),
+                row.get("mode", ""), row.get("label_expression", ""), subset)
         if extent is not None:
-            key += (extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum())
-        used.add(key)
-        if key not in self._summaries:
-            ahead = None if (row["kind"], row.get("aggregate")) == (STAT, "count") \
-                else self._ahead(layer, key, extent)
-            try:
-                value = read(row, **options) if ahead is None else read(row, ahead=ahead, **options)
-            except Unread:
-                return None
-            if value is not None or ahead is not None:
-                self._summaries[key] = value
-        return deepcopy(self._summaries.get(key))
+            what += (extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum())
+        key, ahead, made_of = (*what, self._summary_changes.get(layer_id, 0)), None, ()
+        cacheable = self._cacheable_summary(layer, row)
+        if cacheable:
+            used.add(key)
+            if key in self._summaries:
+                return deepcopy(self._summaries[key])
+        if (row["kind"], row.get("aggregate")) in ((STAT, "count"), (STAT, PER)) and extent is None:
+            # It is counted, not read
+            self._count_first(layer, agent_widgets.widget_layer(dict(row["per"], kind=STAT)) if row.get("per") else None)
+        elif (row["kind"], row.get("aggregate")) != (STAT, PER):
+            ahead = self._ahead(layer, (*what, row.get("data_expression", "")), row, extent=extent)
+        if not cacheable:
+            # Joined/virtual values may change through another layer or expression context without a signal here.
+            made_of = ahead and ahead.made_of
+            key += (row.get("data_expression", ""), made_of)
+            if made_of is not None:
+                used.add(key)
+                if key in self._summaries:
+                    return deepcopy(self._summaries[key])
+        try:
+            value = read(row, **options) if ahead is None else read(row, ahead=ahead, **options)
+        except Unread:
+            return None
+        if ahead is not None and ahead.behind:
+            self._behind = True
+        elif made_of is not None and (value is not None or ahead is not None):
+            self._summaries[key] = value
+        return deepcopy(value)
 
     def _range_bars(self, host_id, widget, used):
         """The bars of a range widget: its field on its layer filtered by everything but itself, so that the bars
@@ -1596,12 +1750,16 @@ class WidgetsDriver(QObject):
         subset = layer.subsetString() or ""
         read_key = (widget["layer_id"], widget["field"], widget["minimum"], widget["maximum"], subset, changes)
         if read_key not in self._readings:
-            ahead = self._ahead(layer, (RANGE, *read_key)) if self._cacheable_summary(layer, widget) else None
+            ahead = self._ahead(layer, (RANGE, *read_key[:-1]), widget)
             try:
-                self._readings[read_key] = (agent_widgets.range_reading(widget) if ahead is None
-                                            else agent_widgets.range_reading(widget, ahead=ahead))
+                now = agent_widgets.range_reading(widget) if ahead is None \
+                    else agent_widgets.range_reading(widget, ahead=ahead)
             except Unread:
                 return None
+            if ahead is not None and ahead.behind:
+                self._behind = True
+                return None if now is None else self._range_shown(widget, now)
+            self._readings[read_key] = now
         used.add(read_key)
         now = self._readings[read_key]
         if now is None:
@@ -1698,7 +1856,7 @@ class WidgetsDriver(QObject):
         self._summaries.clear()
         self._counted.clear()
         self._summary_changes.clear()
-        for mapping in (self._selection_summaries, self._selection_changes, self._last_selected,
+        for mapping in (self._selection_summaries, self._selection_changes, self._ids_kept, self._last_selected,
                         self._selecting, self._selection_writes, self._under, self._through, self._data_changes,
                         self._data_subsets):
             mapping.clear()

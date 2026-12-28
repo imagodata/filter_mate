@@ -22,11 +22,15 @@ All notable changes to FilterMate will be documented in this file.
   than 50 000 rows, whatever the filter leaves; on a file of more than 5 MB, or a PostgreSQL layer opened with estimated
   metadata, however small, that its own panel filters.
   On a GeoPackage table of more than 50 000 rows, the band gives the number of features a filter leaves a moment later.
-  Still read as before, with QGIS held as long as it lasts: a joined or a virtual field, an expression with a variable of
-  the project, the figures of the selection, the count inside the map extent, the layer on the map that follows a choice
-  made in a table, and the count QGIS makes itself of a GeoJSON it opens with a filter. With EXPLORING in « Several » on
-  that same large layer, a click in a chart and the removal of a panel hold QGIS for seconds, as before. A layer edited
-  faster than it is read keeps « Loading values… », and the widgets of the agent show the figure of before without a word.
+  The same goes for a virtual field, an expression with a variable of the project, the figures of the selection, the
+  count inside the map extent, the layer on the map that follows a choice made in a table, and the count of a GeoJSON
+  opened with a filter. A joined field, an aggregate and a label computed by an expression can only be read by QGIS
+  itself: they are read a part at a time, and QGIS answers between two of them.
+  A layer edited faster than it is read shows the figures of a moment before, with « Loading values… », and follows the
+  edits; it showed nothing new until they stopped.
+- **A click in a chart no longer freezes QGIS when « Several » lists the same large layer**: the 75 000 places of a bar
+  held it for 3 seconds, and the removal of a panel for 2 more. The features are ticked a moment later; Filter, clicked
+  meanwhile, starts from them all the same.
 - A large GeoJSON, Shapefile or CSV filtered when the project opens no longer holds QGIS for the total that follows its
   count (« 12 000 of 48 000 »): the file is read without its filter in a task, once whatever filters follow, and the total
   comes a little later. A task given up while GDAL opens such a file ends once it is open.

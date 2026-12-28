@@ -5,11 +5,18 @@ A panel reads its layers whole, one feature after the other in Python (``facets.
 thread of the interface, nothing in QGIS moves as long as it lasts. Past ``MOST_AT_ONCE`` features the reading goes to a
 task, from a snapshot of the layer (``async_query.submit_query``, which gives it up when the layer, its filter or its
 data change). Who asked for it is told so (``Waits``), leaves what it shows as it is, and asks again once it is over.
+
+What only the thread of the interface can read (a joined field, an aggregate, the project) is read there a part at a time,
+QGIS answering between two of them (``async_query.SlicedRead``), under the same signs. An edit gives nothing up: a layer
+edited sooner than it is read would never be. What was read before it is shown (``Late``) while it is read again.
 """
 from __future__ import annotations
 
+import functools
 import logging
+import threading
 import time
+from collections import OrderedDict
 from types import SimpleNamespace
 from typing import Any, Callable, Dict, Hashable, Iterable, Iterator, Optional, Tuple
 
@@ -30,10 +37,27 @@ MOST_FAILED = 64  # of what was not read, kept to be told so: a map that moves a
 # Bytes past which a file is opened a second time in a task: a GeoJSON is read whole for it, 0.1 s for so many (22 ms a
 # megabyte in QGIS 3.44, 2026-12-27: 0.5 s for 100 000 points, 1.5 s for 300 000)
 LONG_FILE = 5_000_000
+# Held by the task that opens one, until it lets go of it: QGIS closes all that it keeps open of a file whenever a layer of
+# it is opened, filtered, counted or let go, what a task opened for the thread of the interface (``open_first``) too
+OPENING = threading.Lock()
+# {(the source of a layer, its filter in it, its file as it is): the features it shows, None when it could not be counted}
+_COUNTED: "OrderedDict[tuple, Optional[int]]" = OrderedDict()
+MOST_COUNTED = 64
+# The signals of a layer that also end a reading in slices, which holds its file: QGIS is about to write in it, on the same
+# thread
+WRITTEN_AFTER = ("beforeEditingStarted", "beforeCommitChanges")
 
 
 class Waits(Exception):
     """What is asked for is being read in a task: ask again once it is over."""
+
+
+class Late(Waits):
+    """It is being read again: the layer changed since ``found`` was read."""
+
+    def __init__(self, found: Any) -> None:
+        super().__init__()
+        self.found = found
 
 
 class Unread(Exception):
@@ -43,8 +67,11 @@ class Unread(Exception):
 def to_read(layer: Any) -> int:
     """How many features reading ``layer`` goes through (``feature_count.features_to_read``), -1 when it takes more than a
     look to know: a filter on a long table of a GeoPackage has GDAL read what it keeps, one feature after the other
-    before GDAL 3.11.4 (0.7 s for 360 000 of them). The task counts them (``read_in``)."""
+    before GDAL 3.11.4 (0.7 s for 360 000 of them). The task counts them (``read_in``). Nor is a long file that holds
+    a filter counted: reading it goes through all of it, whatever it keeps."""
     from ..qgis.feature_count import _is_geopackage, exact_feature_count, features_to_read
+    if filtered_file(layer) is not None:
+        return -1
     if not ((layer.subsetString() or "").strip() and _is_geopackage(layer)):
         return features_to_read(layer)
     count = features_to_read(layer, 0)  # counted already, else never fewer than it shows
@@ -65,6 +92,67 @@ def long_file(layer: Any) -> Optional[tuple]:
     path, name, index = source_parts(layer.source())
     times = _file_times(path) if path is not None else None  # None for a file of ``/vsimem/`` too
     return None if times is None or times[0][1] <= LONG_FILE else (path, name, index, times)
+
+
+def filtered_file(layer: Any) -> Optional[tuple]:
+    """What tells a long file that holds a filter, as it is now, from another: QGIS goes through all of it to count what
+    ``layer`` shows, on the thread of the interface (1.1 s for a GeoJSON of 480 000 places opened with a filter,
+    2026-12-28). None for any other layer, and for a table of a GeoPackage, that ``feature_count`` counts."""
+    from ..qgis.feature_count import _file_times, _is_geopackage, read_by_qgis
+    if layer.providerType() != "ogr" or not (layer.subsetString() or "").strip() \
+            or _is_geopackage(layer) and not read_by_qgis(layer):
+        return None
+    source = layer.source()
+    times = _file_times(source.split("|")[0])
+    return None if times is None or times[0][1] <= LONG_FILE else (source, times)
+
+
+def count_filtered(file: tuple, layer: Any) -> None:
+    """In a task: what QGIS says that ``layer`` (``apart``) shows of its ``filtered_file``, on a second layer, for
+    ``file_count``."""
+    from ..backends.source_refusal import unfiltered_copy
+    with OPENING:
+        copy = unfiltered_copy(layer)
+        count = copy.featureCount() if copy is not None and copy.setSubsetString(layer.subsetString()) else -1
+        copy = None
+    _COUNTED[file] = count if isinstance(count, int) and count >= 0 else None
+    while len(_COUNTED) > MOST_COUNTED:
+        _COUNTED.popitem(last=False)
+
+
+def open_first(task: Any) -> None:
+    """In the task: QGIS opens the ``long_file`` it reads, and keeps it open for a minute for whoever reads it next. On the
+    thread of the interface that was 0.4 to 0.6 s in a row after each filter (300,000 places of a GeoJSON, 2026-12-28)."""
+    with OPENING:
+        next(task.features(QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes().setLimit(1)),
+             None)
+
+
+def file_count(file: tuple, layer: Any) -> Optional[int]:
+    """The features ``layer`` shows of its ``filtered_file``, its edits added, once a task counted them: ``featureCount()``
+    without having QGIS read it here. -1 until then; None when no task can say it."""
+    count = _COUNTED.get(file, -1)
+    if count is None or count < 0 or not layer.isModified():
+        return count
+    buffer = layer.editBuffer()
+    if buffer is None or layer.dataProvider().transaction() is not None:  # its edits are in the file, for it alone
+        return None
+    return count + len(buffer.addedFeatures()) - len(buffer.deletedFeatureIds())
+
+
+def whole(steps: Callable[..., Iterator[None]]) -> Callable[..., Any]:
+    """The generator function ``steps`` as a function that goes through it in one go and gives what it returns; a reading
+    in slices takes its ``steps``."""
+    @functools.wraps(steps)
+    def run(*given: Any) -> Any:
+        going = steps(*given)
+        while True:
+            try:
+                next(going)
+            except StopIteration as done:
+                return done.value
+    run.steps = steps
+    return run
 
 
 def apart(layer: Any) -> Any:
@@ -150,11 +238,13 @@ class LongReads:
     def __init__(self, over: Callable[[], None]) -> None:
         self._over = over
         self._key: Hashable = None  # what is being read
+        self._state: Hashable = None  # the edits of its layer it is read with
         self._task: Any = None
         self._wanted = False  # whether it was asked for since ``settle``
-        self._found: Dict[Hashable, Any] = {}  # what was read, until ``settle``
+        self._found: Dict[Hashable, Tuple[Hashable, Any]] = {}  # what was read, and with which edits, until ``settle``
         self._copy: Any = None  # the layer the task reads instead of the one of the project: let go on this thread
-        self._failed: Dict[Hashable, Tuple[float, float]] = {}  # what was not read: (when to try again, the wait)
+        # What was not read, and with which edits: (when to try again, the wait)
+        self._failed: Dict[Hashable, Tuple[float, float]] = {}
         self._of: Tuple[str, Hashable] = ("", None)  # the layer being read, and its filter
         self._told: Dict[str, Hashable] = {}  # {layer: the filter it had when the user was told it is not read}
 
@@ -166,65 +256,77 @@ class LongReads:
         """Whether ``layer`` is being read, filtered as it is now."""
         return self._key is not None and self._of == (layer.id(), layer.subsetString() or "")
 
-    def taken(self, key: Hashable) -> Optional[Tuple[Any]]:
-        """``(what was read for key,)``, until the end of the turn (``settle``): who asks keeps it; None when it was not
-        asked for yet. ``Waits`` while it is being read, ``Unread`` for ``RETRY_AFTER`` seconds when it could not be."""
-        if key in self._found:
-            return self._found[key],
-        if key in self._failed and time.monotonic() < self._failed[key][0]:
+    def taken(self, key: Hashable, state: Hashable = None) -> Optional[Tuple[Any]]:
+        """``(what was read for key,)``, until nothing is read any more (``settle``): who asks keeps it; None when it was
+        not asked for yet. ``Waits`` while it is being read, ``Unread`` for ``RETRY_AFTER`` seconds when it could not
+        be."""
+        found = self._found.get(key)
+        if found is not None and found[0] == state:
+            return found[1],
+        if (key, state) in self._failed and time.monotonic() < self._failed[key, state][0]:
             raise Unread
         if self._key is not None and key == self._key:
             self._wanted = True
-            raise Waits
+            raise Waits if found is None else Late(found[1])
         return None
 
-    def read(self, key: Hashable, layer: Any, compute: Callable[[Any], Any], copy: Any = None) -> Any:
-        """What ``compute`` reads of ``layer`` in a task, once it is there; ``Waits`` until then.
+    def read(self, key: Hashable, layer: Any, compute: Callable[[Any], Any], copy: Any = None, state: Hashable = None,
+             in_slices: bool = False) -> Any:
+        """What ``compute`` reads of ``layer`` in a task, once it is there; ``Waits`` until then, ``Late`` with what was
+        read before the last edits.
 
         Args:
-            key: What is read, and the state it is read in: another one is another reading.
+            key: What is read: another one is another reading.
             compute: ``compute(task)``, run in the task: it reads with ``read_in`` and touches no layer, no widget.
             copy: The layer ``compute`` reads in the place of ``layer``, kept until the task is over.
+            state: The edits of ``layer`` it is read with: a reading under way when they change goes on.
+            in_slices: ``compute`` is a generator function, gone through on this thread a part at a time.
         """
-        from ..qgis.async_query import submit_query
-        given = self.taken(key)
+        from ..qgis.async_query import GIVEN_UP_BY, submit_query
+        given = self.taken(key, state)
         if given is not None:
             return given[0]
         if self._key is None:
             self._of = layer.id(), layer.subsetString() or ""
+            given_up_by = [name for name in GIVEN_UP_BY if name != "geometryChanged"]  # an edit, as the others
             task = submit_query(
                 self, "_slot", layer, QCoreApplication.translate("FilterMateDockWidget", "Loading values…"), compute,
-                lambda found: self._found.update({key: found}), quiet=self._told.get(self._of[0]) == self._of[1])
-            self._key, self._task, self._wanted, self._copy = key, task, True, copy
+                lambda found: self._found.update({key: (state, found)}),
+                quiet=self._told.get(self._of[0]) == self._of[1], in_slices=in_slices,
+                given_up_by=given_up_by + [*WRITTEN_AFTER] if in_slices else given_up_by)
+            self._key, self._state, self._task, self._wanted, self._copy = key, state, task, True, copy
             task.when_settled(lambda: self._settled(task))
-        raise Waits
+        raise Waits if key not in self._found else Late(self._found[key][1])
 
     def _settled(self, task: Any) -> None:
         if task is self._task:
-            if self._key in self._found:
-                self._failed.pop(self._key, None)
+            of = self._key, self._state
+            if self._key in self._found and self._found[self._key][0] == self._state:
+                self._failed.pop(of, None)
                 self._told.pop(self._of[0], None)
             elif task.error is not None and not task.isCanceled():
-                wait = 2 * self._failed.pop(self._key, (0.0, RETRY_AFTER / 2))[1]
-                self._failed[self._key] = time.monotonic() + wait, wait
+                wait = 2 * self._failed.pop(of, (0.0, RETRY_AFTER / 2))[1]
+                self._failed[of] = time.monotonic() + wait, wait
                 while len(self._failed) > MOST_FAILED:
                     self._failed.pop(next(iter(self._failed)))
                 self._told.update([self._of])
                 QTimer.singleShot(int(wait * 1100), self._over)  # a timer of Qt may come 5 % too soon
-            self._key = self._task = self._copy = None
+            self._key = self._state = self._task = self._copy = None
         self._over()
 
     def settle(self) -> None:
         """All the panels in view asked for what they show: what none of them asked for is given up (a panel closed or
-        hidden, a layer it no longer reads)."""
-        self._found.clear()
+        hidden, a layer it no longer reads). What was read stays until the last of what they wait for is: what is read
+        again at each turn (``Tables.turn``) would be, one after the other, without end."""
         if self._key is not None and not self._wanted:
             self.forget()
+        elif self._key is None:
+            self._found.clear()
         self._wanted = False
 
     def forget(self) -> None:
         """Give up what is being read, and what was read for nobody yet."""
         self._found.clear()
         if self._key is not None:
-            self._key = self._task = self._copy = None
+            self._key = self._state = self._task = self._copy = None
             self._slot.cancel()

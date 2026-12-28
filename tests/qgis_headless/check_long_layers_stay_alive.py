@@ -19,12 +19,20 @@ No figure of a filter that is gone is shown, and what is shown in the end is rig
 What the panels read holds the event loop of QGIS for less than ``MOST_HELD`` seconds: before 2026-12-28 a panel opened
 there held it 0.9 s, two filters 0.7 to 1.2 s. « Several » and its rows: ``MOST_HELD_TICKS``.
 
-Told alone (METRIC), without a bound, for it is not better than before: all of the panel with EXPLORING itself on the long
-layer, in « Several » (1 to 3 s, and most of it is Qt, which lays out its rows, at a click in a chart too: EXPLORING
-follows it); a GeoJSON filtered as the project opens, which QGIS reads whole for its own count; a project cleared, where
-the dock is laid out again.
+Before that, on 300 000 places (FM_REST) in a GeoPackage, then in memory, what the panels still read on the thread of the
+interface before 2026-12-28, for less than ``MOST_HELD_REST`` seconds in a row: a joined field, a virtual field, a variable
+of the project, an aggregate, a label; the figures of the selection; those of the part the map shows; a layer edited sooner
+than it is read, whose figures follow; the map that follows a table; a GeoJSON opened with a filter; and « Several » of
+EXPLORING on the very layer of the panel, whose rows are ticked as a chart is clicked. FM_ONLY plays these scenes alone, or
+one of them, by its first letters (``rest``, ``rest_listed``).
+
+Told alone (METRIC), without a bound, for none of it is a reading: the dock laid out again as a panel is opened or removed,
+whatever is in it, and as a project is cleared. And the extent of a GeoJSON opened with a filter, which QGIS reads from end
+to end once: ``capture_processing_settings`` asks it, for the variables of Processing.
 """
 import faulthandler
+import gc
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -32,12 +40,13 @@ import sys
 import threading
 import time
 import traceback
+from collections import Counter
 
 from qgis.core import (
-    Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsFeature, QgsGeometry, QgsPointXY, QgsProject,
-    QgsVectorFileWriter, QgsVectorLayer,
+    Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsExpressionContextUtils, QgsFeature, QgsField, QgsGeometry,
+    QgsPointXY, QgsProject, QgsRectangle, QgsRelation, QgsVectorFileWriter, QgsVectorLayer, QgsVectorLayerJoinInfo,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer, QVariant
 from qgis.PyQt.QtTest import QTest
 import qgis.utils
 
@@ -51,7 +60,11 @@ START = time.monotonic()
 LONG = int(os.environ.get("FM_LONG", 480_000))
 TYPES = ("cafe", "bar", "museum", "atm")
 MANY = int(os.environ.get("FM_MANY", 30_000))
+REST = int(os.environ.get("FM_REST", 300_000))
+ONLY = os.environ.get("FM_ONLY", "").replace("_", " ")  # the scenes to play, by their first letters: "long", "rest_led"…
 MOST_HELD = 0.4  # seconds
+MOST_HELD_REST = 0.25
+SEEN = int(os.environ.get("FM_SEEN", 2))  # places told of what holds QGIS (``Held.blame``)
 MOST_HELD_TICKS = 5.0  # the rows themselves are read and drawn on this thread
 
 
@@ -109,38 +122,80 @@ class Held:
     is told alone, for what holds it is not the reading of a panel."""
 
     def __init__(self, label, most=MOST_HELD):
-        self.label, self.most, self.longest, self.by = label, most, 0.0, ""
+        self.label, self.most, self.longest, self.by = label, most, 0.0, Counter()
+        self.collecting = self.collected = 0.0  # by Python, looking for what nothing holds any more: now, in the longest
 
     def beat(self):
         now = time.monotonic()
         if now - self.last > self.longest:
-            self.longest, self.by = now - self.last, self.seen
-        self.last, self.seen = now, ""
+            self.longest, self.by, self.collected = now - self.last, self.seen, self.collecting
+        self.last, self.seen, self.collecting = now, Counter(), 0.0
+
+    def collect(self, phase, _told):
+        if phase == "stop" and threading.current_thread() is threading.main_thread():
+            self.collecting += time.monotonic() - self.collects
+        self.collects = time.monotonic()
 
     def look(self):
-        """In a thread of its own: where the thread of the interface is, once it was held for a tenth of a second."""
-        while not self.over.wait(.02):
-            if time.monotonic() - self.last > .1:
-                frames = traceback.extract_stack(sys._current_frames()[threading.main_thread().ident])
-                self.seen = " < ".join(f"{Path(at.filename).stem}:{at.lineno} {at.name}" for at in frames[:-7:-1])
+        """In a thread of its own: where the thread of the interface is, while it is held."""
+        while not self.over.wait(.01):
+            if time.monotonic() - self.last > .04:
+                frame, names = sys._current_frames()[threading.main_thread().ident], []
+                line = frame.f_lineno
+                while frame is not None and len(names) < 9:
+                    names.append(f"{Path(frame.f_code.co_filename).stem}.{frame.f_code.co_name}")
+                    frame = frame.f_back
+                self.seen[f"{line} {' < '.join(names)}"] += 1
+
+    @property
+    def blame(self):
+        """Where it was seen the most often."""
+        return " | ".join(f"{count} x {names}" for names, count in self.by.most_common(SEEN))
 
     def __enter__(self):
-        self.seen, self.over = "", threading.Event()
+        self.seen, self.over = Counter(), threading.Event()
         self.began = self.last = time.monotonic()
         self.timer = QTimer()
         self.timer.timeout.connect(self.beat)
         self.timer.start(5)
+        gc.callbacks.append(self.collect)
         threading.Thread(target=self.look, daemon=True).start()
         return self
 
     def __exit__(self, kind, *_raised):
         self.beat()
         self.timer.stop()
+        gc.callbacks.remove(self.collect)
         self.over.set()
         note(f"METRIC {self.label}: held {self.longest:.2f} s at most, {self.last - self.began:.2f} s in all"
-             + (f"; by {self.by}" if self.by else ""))
+             + (f", garbage collected {self.collected:.2f} s" if self.collected > .02 else "")
+             + (f"; by {self.blame}" if self.by else ""))
         if kind is None and self.most is not None:
-            check(f"{self.label}: QGIS answers meanwhile", self.longest < self.most, f"{self.longest:.2f} s, {self.by}")
+            check(f"{self.label}: QGIS answers meanwhile", self.longest < self.most, f"{self.longest:.2f} s, {self.blame}")
+
+
+def written(memory, driver="GPKG", suffix=".gpkg"):
+    """The layer in memory ``memory``, in a file."""
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.fileEncoding = driver, "UTF-8"
+    path = str(WORK / (memory.name() + suffix))
+    result = QgsVectorFileWriter.writeAsVectorFormatV3(memory, path, QgsProject.instance().transformContext(), options)
+    assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
+    layer = QgsVectorLayer(path, memory.name(), "ogr")
+    assert layer.isValid(), layer.error().message()
+    return layer
+
+
+def table(name, fields, rows):
+    """A table without geometry, in memory."""
+    memory = QgsVectorLayer("None?" + "&".join(f"field={field}" for field in fields), name, "memory")
+    features = []
+    for row in rows:
+        item = QgsFeature(memory.fields())
+        item.setAttributes(list(row))
+        features.append(item)
+    memory.dataProvider().addFeatures(features)
+    return memory
 
 
 def places(name, driver, suffix="", count=LONG):
@@ -154,16 +209,7 @@ def places(name, driver, suffix="", count=LONG):
         item.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(650000 + number % 1000, 6860000 + number // 1000)))
         features.append(item)
     memory.dataProvider().addFeatures(features)
-    if driver is None:
-        return memory
-    options = QgsVectorFileWriter.SaveVectorOptions()
-    options.driverName, options.fileEncoding = driver, "UTF-8"
-    path = str(WORK / (name + suffix))
-    result = QgsVectorFileWriter.writeAsVectorFormatV3(memory, path, QgsProject.instance().transformContext(), options)
-    assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
-    layer = QgsVectorLayer(path, name, "ogr")
-    assert layer.isValid(), layer.error().message()
-    return layer
+    return memory if driver is None else written(memory, driver, suffix)
 
 
 def digits(text):
@@ -281,6 +327,445 @@ def steps(dock, layer, explored):
     return modules, pid, show
 
 
+class Panels:
+    """The panels of the dock, by the titles of their widgets. ``short``: a layer read at once; ``few``: a handful of
+    places, that count for nothing in what a panel crosses (``facets.MOST_TOGETHER``)."""
+
+    def __init__(self, dock, short, few):
+        self.dock, self.modules, self.sections, self.short, self.few = dock, dock._fm_modules, dock._fm_sections, short, few
+        self.plain_removal = None  # seconds, of a panel removed while EXPLORING lists ``short``
+
+    def made(self, title, *widgets):
+        from filter_mate.core.modules import model
+        made = self.modules.create(title, widget=widgets[0])
+        for widget in widgets[1:]:
+            self.modules.save_widget(made, widget)
+        self.sections.open_section(model.section_key(made))
+        self.modules.section_opened(model.section_key(made))
+        return made
+
+    def open(self, title):
+        """A panel opened on ``few``, for widgets on a long layer to come in: the dock laid out again, 0.4 s as any
+        panel is opened, is none of the reading."""
+        made = self.made(title, dict(kind="stat", layer=self.few.id(), aggregate="count", title="Few"))
+        settle(900)
+        return made
+
+    def add(self, module_id, *widgets):
+        for widget in widgets:
+            self.modules.save_widget(module_id, widget)
+
+    def control(self, module_id, title):
+        tab = self.modules.tab(module_id)
+        return tab.control(next(row["id"] for row in tab.widgets() if row["title"] == title))
+
+    def value(self, module_id, title):
+        """The numbers a figure says: « 12 / 48 » is [12, 48]."""
+        return [digits(part) for part in self.control(module_id, title).value.text().split("/")]
+
+    def bars(self, module_id, title):
+        return {bar.get("value"): bar.get("count") for bar in self.control(module_id, title).chart.bars or ()}
+
+    def says(self, module_id):
+        self.modules.refresh_status()
+        return self.modules.tab(module_id)._status.text()
+
+    def click(self, module_id, title, kind):
+        chart = self.control(module_id, title).chart
+        at = [bar.get("value") for bar in chart.bars].index(kind)
+        QTest.mouseClick(chart, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         chart.bar_rects()[at].center().toPoint())
+
+
+def tally(key, keep=lambda number: True):
+    """``{key(number): how many of the places keep(number)}``."""
+    return dict(Counter(key(number) for number in range(1, REST + 1) if keep(number)))
+
+
+def columns(panels, layer, what, key, **chart):
+    """A chart of values the layer does not hold as they are, ``key(number)`` for a place: opened, filtered, clicked."""
+    every, left, first = tally(key), tally(key, lambda number: number % 100 < 50), key(1)
+
+    def shown():
+        return {value: count for value, count in panels.bars(pid, "Values").items() if count}
+    pid = panels.open(what)
+    with Held(f"{what}: a panel opened", MOST_HELD_REST):
+        panels.add(pid, dict(kind="chart", layer=layer.id(), mode="categories", title="Values", **chart))
+        right = until(lambda: shown() == every, 20)
+    check(f"{what}: it shows every place", right, shown())
+    with Held(f"{what}: a filter set under it", MOST_HELD_REST):
+        assert layer.setSubsetString('"stars" < 50')
+        right = until(lambda: shown() == left, 20)
+    check(f"{what}: it shows what the filter leaves", right, shown())
+    with Held(f"{what}: a click in its chart", MOST_HELD_REST):
+        panels.click(pid, "Values", first)
+        right = until(lambda: layer.selectedFeatureCount() == left[first], 20)
+        settle(1000)
+    check(f"{what}: its places are selected", right and all(
+        key(layer.getFeature(place)["id"]) == first for place in layer.selectedFeatureIds()[:50]),
+        (layer.selectedFeatureCount(), left[first]))
+    return pid
+
+
+def dropped(panels, layer, pid):
+    """Neither the panel nor a filter, a selection is left for the scene that follows."""
+    panels.modules.delete(pid)
+    layer.removeSelection()
+    layer.setSubsetString("")
+    settle(1200)
+
+
+def joined(panels, layer, what):
+    for title, field, key in (("a joined field", "names_label", lambda number: TYPES[number % 4].upper()),
+                              ("a field joined place by place", "grades_grade", lambda number: f"grade {number % 7}")):
+        pid = columns(panels, layer, f"{title}{what}", key, field=field)
+        dropped(panels, layer, pid)
+
+
+def virtual(panels, layer, what):
+    pid = columns(panels, layer, f"a virtual field{what}", lambda number: f"ends by {number % 5}", field="last")
+    dropped(panels, layer, pid)
+
+
+def expressions(panels, layer, what):
+    project = QgsProject.instance()
+    QgsExpressionContextUtils.setProjectVariable(project, "zone", "north")
+    pid = columns(panels, layer, f"a variable of the project{what}", lambda number: f"{TYPES[number % 4]} north",
+                  data_expression="\"type\" || ' ' || @zone")
+    layer.removeSelection()
+    QgsExpressionContextUtils.setProjectVariable(project, "zone", "south")
+    wanted = tally(lambda number: f"{TYPES[number % 4]} south")
+    with Held(f"a variable of the project{what}: it changed", MOST_HELD_REST):
+        layer.setSubsetString("")
+        right = until(lambda: panels.bars(pid, "Values") == wanted)
+    check(f"a variable of the project{what}: its new value is read", right, panels.bars(pid, "Values"))
+    dropped(panels, layer, pid)
+    pid = columns(panels, layer, f"an aggregate of the layer{what}", lambda number: f"{TYPES[number % 4]} 0",
+                  data_expression="\"type\" || ' ' || to_string(minimum(\"stars\"))")
+    dropped(panels, layer, pid)
+    pid = columns(panels, layer, f"a label of the layer{what}", lambda number: TYPES[number % 4], field="type",
+                  label_expression="represent_value(\"type\", 'type')")
+    dropped(panels, layer, pid)
+
+
+def chosen(panels, layer, what):
+    """Two places out of three selected on the map: the figures of the selection."""
+    pid = panels.made("Chosen", *(
+        dict(layer=layer.id(), **widget) for widget in (
+            dict(kind="stat", aggregate="sum", field="stars", title="Stars"),
+            dict(kind="chart", field="type", mode="categories", title="Types"),
+            dict(kind="stat", aggregate="mean", data_expression="\"stars\" * 2", title="Twice"),
+            dict(kind="summary", field="stars", title="Summary"))))
+    whole = sum(number % 100 for number in range(1, REST + 1))
+    check(f"the selection{what}: its layer is read", until(lambda: panels.value(pid, "Stars") == [str(whole)]
+                                                          and panels.control(pid, "Summary").reading),
+          panels.value(pid, "Stars"))
+    ids = [feature.id() for feature in layer.getFeatures() if feature["id"] % 3]
+    stars = sum(number % 100 for number in range(1, REST + 1) if number % 3)
+    types = tally(lambda number: TYPES[number % 4], lambda number: number % 3)
+
+    def right():
+        chart, summary = panels.control(pid, "Types").chart, panels.control(pid, "Summary")
+        told = {bar["value"]: count for bar, count in zip(chart.bars or (), chart.selected or ())}
+        return (panels.value(pid, "Stars") == [str(stars), str(whole)] and told == types
+                and (summary.reading or {}).get("features") == len(ids)
+                and summary.reading["statistics"]["sum"] == stars
+                and len(panels.value(pid, "Twice")) == 2)
+    with Held(f"the selection{what}: two places out of three", MOST_HELD_REST):
+        layer.selectByIds(ids)
+        found = until(right)
+        settle(500)
+    check(f"the selection{what}: its figures", found, (panels.value(pid, "Stars"), panels.value(pid, "Twice"),
+                                                       panels.control(pid, "Types").chart.selected))
+    dropped(panels, layer, pid)
+
+
+def inside(panels, layer, what):
+    """The features the map shows, counted and summed."""
+    from filter_mate.adapters.agent.agent_widgets import canvas_extent
+    canvas = qgis.utils.iface.mapCanvas()
+    canvas.setExtent(QgsRectangle(649000, 6859000, 652000, 6862000))
+    settle(300)
+    pid = panels.made("Map", *(dict(layer=layer.id(), scope="extent", **widget) for widget in (
+        dict(kind="stat", aggregate="count", title="Count"),
+        dict(kind="stat", aggregate="sum", field="stars", title="Stars"))))
+    check(f"the map{what}: every place is counted", until(lambda: panels.value(pid, "Count") == [str(REST)]),
+          panels.value(pid, "Count"))
+    part = QgsRectangle(650000.5, 6860000, 650400.5, 6860400)
+    canvas.setExtent(part)
+    box = canvas_extent(layer, canvas)
+    kept = [number for number in range(1, REST + 1) if box.contains(QgsPointXY(650000 + number % 1000,
+                                                                                6860000 + number // 1000))]
+    wanted = [str(len(kept))], [str(sum(number % 100 for number in kept))]
+    canvas.setExtent(QgsRectangle(649000, 6859000, 652000, 6862000))
+    until(lambda: panels.value(pid, "Count") == [str(REST)])
+    settle(1500)
+    with Held(f"the map{what}: it moves", MOST_HELD_REST):
+        canvas.setExtent(part)
+        right = until(lambda: (panels.value(pid, "Count"), panels.value(pid, "Stars")) == wanted)
+        settle(500)
+    check(f"the map{what}: the places it shows are counted", right and 0 < len(kept) < REST,
+          (panels.value(pid, "Count"), panels.value(pid, "Stars"), wanted))
+    dropped(panels, layer, pid)
+
+
+def led(panels, explored):
+    """A panel on a table, above FILTERING: the layer of the map linked to it is the one FILTERING filters. Together they
+    are about as many as the panels cross (``facets.MOST_TOGETHER``)."""
+    from filter_mate.core.modules import model
+    dock, iface, project = panels.dock, qgis.utils.iface, QgsProject.instance()
+    many, each = REST * 11 // 60, 4  # places, and visits of each
+    layer = places("visited", "GPKG", ".gpkg", many)
+    visits = written(table("visits", ("id:integer", "place:integer", "status:string(20)"),
+                           ((number, (number - 1) // each + 1, "open" if number % each else "shut")
+                            for number in range(1, many * each + 1))))
+    project.addMapLayers([layer, visits])
+    relation = QgsRelation()
+    relation.setId("visits_of_places")
+    relation.setName("visits of places")
+    relation.setReferencedLayer(layer.id())
+    relation.setReferencingLayer(visits.id())
+    relation.addFieldPair("place", "id")
+    assert relation.isValid(), relation.validationError()
+    project.relationManager().addRelation(relation)
+    settle(1500)
+    dock.comboBox_filtering_current_layer.setLayer(explored)
+    settle(900)
+    iface.setActiveLayer(layer)
+    pid = panels.open("Visits")
+    with Held("a table: its panel opened", MOST_HELD_REST):
+        panels.add(pid, dict(kind="chart", layer=visits.id(), field="status", mode="categories", title="Status"),
+                   dict(kind="stat", layer=layer.id(), aggregate="count", title="Places"))
+        dock._fm_modules._follower.leads(model.section_key(pid), visits.id())
+        right = until(lambda: panels.bars(pid, "Status") == {"open": many * (each - 1), "shut": many}
+                      and panels.value(pid, "Places") == [str(many)])
+        settle(600)
+    check("a table: its panel shows it", right, (panels.bars(pid, "Status"), panels.value(pid, "Places")))
+    iface.setActiveLayer(project.mapLayersByName("ticked_gpkg")[0])
+    with Held("a table: a click in its chart", MOST_HELD_REST):
+        panels.click(pid, "Status", "open")
+        right = until(lambda: layer.selectedFeatureCount() == many, 20)
+        until(lambda: iface.activeLayer() is layer, 20)
+        settle(1000)
+    check("a table: the places of its choice are selected", right, layer.selectedFeatureCount())
+    check("a table: their layer is the active one", iface.activeLayer() is layer, iface.activeLayer())
+    iface.setActiveLayer(project.mapLayersByName("ticked_gpkg")[0])
+    assert visits.setSubsetString('"place" > 60')  # read again
+    with Held("a table: a choice made while it is read", MOST_HELD_REST):
+        until(lambda: False, .4)
+        panels.click(pid, "Status", "shut")
+        right = until(lambda: layer.selectedFeatureCount() == many - 60 and iface.activeLayer() is layer, 20)
+        settle(1000)
+    check("a table: the map follows that one", right, (layer.selectedFeatureCount(), iface.activeLayer()))
+    panels.modules.delete(pid)
+    project.removeMapLayers([layer.id(), visits.id()])
+    settle(1200)
+
+
+def served(panels, explored):
+    """A GeoJSON filtered as the project opens: QGIS goes through all of it to count what its filter keeps."""
+    project, name = QgsProject.instance(), "a GeoJSON opened with a filter"
+    panels.dock.comboBox_filtering_current_layer.setLayer(explored)  # else the dock takes the layer that comes for its own
+    settle(900)
+    layer = places("carried", "GeoJSON", ".geojson", REST)
+    assert layer.setSubsetString("\"type\" = 'bar'")
+    layer = QgsVectorLayer(layer.source(), "carried", "ogr")  # not counted yet
+    assert layer.isValid() and layer.subsetString()
+    began = time.monotonic()
+    layer.extent()  # read once from end to end by QGIS too, for Processing: the settings of a task of FilterMate ask it
+    note(f"METRIC {name}: its extent read by QGIS in {time.monotonic() - began:.2f} s")
+    with Held(f"{name}: it comes in the project", MOST_HELD_REST):
+        project.addMapLayer(layer)
+        settle(1500)
+    panels.dock.comboBox_filtering_current_layer.setLayer(explored)
+    settle(900)
+    pid = panels.open("Carried")
+    with Held(f"{name}: a panel opened", MOST_HELD_REST):
+        panels.add(pid, dict(kind="stat", layer=layer.id(), aggregate="count", title="Count"),
+                   dict(kind="chart", layer=layer.id(), field="stars", mode="histogram", title="Stars"))
+        right = until(lambda: panels.value(pid, "Count") == [str(REST // 4)])
+        settle(2500)
+    check(f"{name}: it shows what the filter keeps", right, panels.value(pid, "Count"))
+    criteria, counted = panels.modules._view.criteria, []
+    with Held(f"{name}: the band says it", MOST_HELD_REST):
+        right = until(lambda: counted.append([
+            tuple(map(digits, said[2:4])) for said in criteria.counted([layer])]) or counted[-1] == [
+                (str(REST // 4), str(REST))])
+    check(f"{name}: as many as the file", right, counted[-1])
+    assert layer.setSubsetString("\"type\" <> 'bar'")
+    with Held(f"{name}: another filter", MOST_HELD_REST):
+        right = until(lambda: panels.value(pid, "Count") == [str(REST * 3 // 4)])
+        settle(2500)
+    check(f"{name}: it shows what that one keeps", right, panels.value(pid, "Count"))
+    panels.modules.delete(pid)
+    # Its own panel filters it: what that panel shows is read without this filter, in the file opened a second time
+    assert layer.setSubsetString("")
+    names = project.mapLayersByName("names")[0]
+    joined_to(layer, names, "type", "type")
+    settle(900)
+    pid = panels.open("Labels")
+
+    def labels():
+        return {value: count for value, count in panels.bars(pid, "Labels").items() if count}
+    with Held(f"{name}: a panel opened on a joined field", MOST_HELD_REST):
+        panels.add(pid, dict(kind="chart", layer=layer.id(), field="type", mode="categories", title="Types"),
+                   dict(kind="chart", layer=layer.id(), field="names_label", mode="categories", title="Labels"))
+        right = until(lambda: labels() == {kind.upper(): REST // 4 for kind in TYPES})
+        settle(2500)
+    check(f"{name}: a joined field is shown", right, labels())
+    panels.click(pid, "Types", "cafe")
+    until(lambda: labels() == {"CAFE": REST // 4})
+    settle(1500)
+    panels.modules.act(pid, "filter")
+    check(f"{name}: its panel filters it", until(lambda: idle() and layer.featureCount() == REST // 4),
+          (layer.subsetString(), layer.featureCount()))
+    settle(2500)
+    with Held(f"{name}: another choice in the panel that filters it, with a joined field", MOST_HELD_REST):
+        panels.click(pid, "Types", "museum")
+        right = until(lambda: labels() == {"MUSEUM": REST // 4})
+        settle(2500)
+    check(f"{name}: it shows what that choice leaves", right, labels())
+    panels.modules.delete(pid)
+    project.removeMapLayer(layer)
+    settle(1200)
+
+
+def listed(panels, layer, what):
+    """EXPLORING in « Several » on the layer of the panel: the places chosen in a chart are ticked there."""
+    dock, name = panels.dock, f"a layer that EXPLORING lists{what}"
+    choice, listed = dock._fm_native.choice, dock.checkableComboBoxFeaturesListPickerWidget_exploring_multiple_selection
+    if "exploring" in dock._fm_sections._pages:
+        dock._fm_sections.open_section("exploring")
+        settle(900)
+
+    def several(source):
+        dock.comboBox_filtering_current_layer.setLayer(source)
+        settle(1500)
+        QTest.mouseClick(choice.segments(choice.current()).button("multiple_selection"), Qt.MouseButton.LeftButton)
+        settle(1200)
+        require(f"{name}: in « Several »", dock.current_layer is source
+                and dock.current_exploring_groupbox == "multiple_selection", dock.current_exploring_groupbox)
+
+    def widgets(source):
+        return (dict(kind="stat", layer=source.id(), aggregate="count", title="Count"),
+                dict(kind="chart", layer=source.id(), field="type", mode="categories", title="Types"))
+    if panels.plain_removal is None:
+        several(panels.short)
+        pid = panels.made("Plain", *widgets(panels.short))
+        settle(900)
+        panels.click(pid, "Types", "cafe")
+        settle(1500)
+        with Held("a panel removed, a short layer in EXPLORING", None) as held:  # the dock is laid out again
+            panels.modules.delete(pid)
+            settle(2500)
+        panels.plain_removal = held.longest
+        panels.short.removeSelection()
+    several(layer)
+    pid = panels.open("Listed")
+    with Held(f"{name}: a panel opened", MOST_HELD_REST):
+        panels.add(pid, *widgets(layer))
+        right = until(lambda: panels.value(pid, "Count") == [str(REST)] and sum(panels.bars(pid, "Types").values()) == REST)
+        settle(600)
+    check(f"{name}: it shows every place", right, (panels.value(pid, "Count"), panels.bars(pid, "Types")))
+    each, rows = REST // 4, listed.list_widgets[layer.id()]
+
+    def ticks(kind):
+        """The places of ``kind``, and no other, are selected on the map and ticked in the list. Not asked of it while it
+        reads them: it would read them at once."""
+        if layer.selectedFeatureCount() != each or listed.awaitsRows() or getattr(rows, "_following", None):
+            return False
+        chosen, at = listed.getCheckedFeatureIds(), TYPES.index(kind)
+        return len(chosen) == each and all(number % 4 == at for number in chosen)
+
+    def told(step):
+        """What the list shows and says, to compare it with what it did before 2026-12-28."""
+        shown = [(item.text(), item.data(3), item.checkState() == Qt.CheckState.Checked, item.data(9).color().name())
+                 for item in map(rows.item, range(rows.count()))]
+        ticked = [row for row in shown if row[2]]
+        parts = dict(rows=len(shown), first=[row[0] for row in shown[:3]], last=shown[-1][0], ticked=len(ticked),
+                     said=listed.items_le.text(), one=dock.mFeaturePickerWidget_exploring_single_selection.filterExpression())
+        note(f"METRIC {name}: {step}: {parts}"[:700] + "; " + " ".join(hashlib.sha1(repr(of).encode()).hexdigest()[:10] for of in (
+            shown, sorted(ticked), [tuple(row[:2]) for row in listed.checkedItems()],
+            sorted(map(tuple, listed.currentSelectedFeatures())), dict(parts, one=len(parts["one"])))))
+    for step, kind in (("a click in its chart", "cafe"), ("a click on another bar", "museum")):
+        with Held(f"{name}: {step}", MOST_HELD_REST):
+            panels.click(pid, "Types", kind)
+            right = until(lambda: ticks(kind), 30)
+            settle(1500)
+        check(f"{name}: {step}: its places are ticked", right and ticks(kind),
+              (layer.selectedFeatureCount(), listed.awaitsRows(), len(listed.getCheckedFeatureIds())))
+        told(step)
+        features, _expression = dock.get_current_features()
+        check(f"{name}: {step}: and what Filter starts from",
+              {feature.id() for feature in features} == set(layer.selectedFeatureIds()), len(features))
+    with Held(f"{name}: clicked again", MOST_HELD_REST):
+        panels.click(pid, "Types", "museum")
+        right = until(lambda: not layer.selectedFeatureCount(), 30)
+        settle(1500)
+    check(f"{name}: clicked again: none is selected", right, layer.selectedFeatureCount())
+    told("clicked again")
+    panels.click(pid, "Types", "cafe")
+    until(lambda: ticks("cafe"), 30)
+    settle(1500)
+    for step, subset, left in (("a filter set while its places are ticked", '"stars" < 50', REST // 2),
+                               ("that filter taken away", "", REST)):
+        with Held(f"{name}: {step}", None):
+            assert layer.setSubsetString(subset)
+            right = until(lambda: panels.value(pid, "Count")[-1].endswith(str(left)), 20)  # « 39,000 of 150,000 »
+            settle(2500)
+        check(f"{name}: {step}: it shows what is left", right, panels.value(pid, "Count"))
+        note(f"METRIC {name}: {step}: {len(listed.getCheckedFeatureIds())} ticked, {listed.items_le.text()[:80]}")
+    panels.click(pid, "Types", "bar")
+    until(lambda: ticks("bar"), 30)
+    settle(1500)
+    with Held(f"{name}: its panel removed", panels.plain_removal + MOST_HELD_REST):
+        panels.modules.delete(pid)
+        settle(2500)
+    layer.removeSelection()
+    dock.comboBox_filtering_current_layer.setLayer(panels.short)
+    settle(1200)
+
+
+def edited(panels, layer, what):
+    """A layer edited every half second, sooner than it is read: the panel shows a figure of a moment ago, and says
+    that it reads; once nothing is edited any more, that of now."""
+    pid = panels.made("Edited", dict(kind="stat", layer=layer.id(), aggregate="sum", field="stars", title="Stars"),
+                      dict(kind="chart", layer=layer.id(), field="stars", mode="histogram", title="Classes"))
+    whole = sum(number % 100 for number in range(1, REST + 1))
+    until(lambda: panels.value(pid, "Stars") == [str(whole)])
+    assert layer.startEditing()
+    settle(900)
+    index, seen, made, said = layer.fields().lookupField("stars"), [], [0], []
+    ids = [feature.id() for feature in layer.getFeatures('"id" <= 400 and "stars" < 90')]
+    timer = QTimer()
+
+    def edit():
+        made[0] += 1
+        layer.changeAttributeValue(ids[made[0]], index, layer.getFeature(ids[made[0]])["stars"] + 1)
+    timer.timeout.connect(edit)
+    timer.start(500)
+    with Held(f"a layer edited{what}: read meanwhile", MOST_HELD_REST):
+        def look():
+            now = panels.value(pid, "Stars")[0]
+            if not seen or seen[-1] != now:
+                seen.append(now)
+            said.append(panels.says(pid))
+        until(look, 9)
+        timer.stop()
+        right = until(lambda: panels.value(pid, "Stars") == [str(whole + made[0])], 20)
+    figures = [int(value) for value in seen]
+    check(f"a layer edited{what}: its figure follows, a little late", len(set(figures)) > 2
+          and figures == sorted(figures) and whole <= figures[0] and figures[-1] <= whole + made[0], (whole, seen))
+    check(f"a layer edited{what}: the panel says that it reads", "Loading values…" in said, set(said))
+    check(f"a layer edited{what}: the figure of now in the end", right and made[0] > 10,
+          (panels.value(pid, "Stars"), whole + made[0], made[0]))
+    check(f"a layer edited{what}: and nothing is said any more", until(lambda: "Loading" not in panels.says(pid), 5),
+          panels.says(pid))
+    layer.rollBack()
+    settle(600)
+    dropped(panels, layer, pid)
+
+
 def filtered_file(modules):
     """A GeoJSON filtered as the project opens: counted without its filter for the band, not on this thread."""
     from filter_mate.ui.controllers.panel_criteria import PanelCriteria
@@ -291,7 +776,7 @@ def filtered_file(modules):
     project.addMapLayer(served)
     settle(1500)
     criteria, counted = PanelCriteria(modules), []
-    with Held("a GeoJSON filtered when the project opens, counted without its filter", None):  # QGIS counts it with it
+    with Held("a GeoJSON filtered when the project opens, counted without its filter"):
         right = until(lambda: counted.append(criteria.counted([served])[0][2:4]) or counted[-1][1] != "", 60)
     check("the total of the file is said", right and [digits(text) for text in counted[-1]]
           == [str(LONG // 4), str(LONG)], counted[-1])
@@ -379,6 +864,68 @@ def several(dock, layer, kept):
     settle(900)
 
 
+def joined_to(layer, other, mine, theirs):
+    join = QgsVectorLayerJoinInfo()
+    join.setJoinLayer(other)
+    join.setJoinFieldName(theirs)
+    join.setTargetFieldName(mine)
+    join.setPrefix(f"{other.name()}_")
+    join.setUsingMemoryCache(True)
+    assert layer.addJoin(join)
+
+
+def linked(layer, names, grades):
+    """``layer`` with fields joined from a short table and from one as long as it, and a virtual field."""
+    joined_to(layer, names, "type", "type")
+    joined_to(layer, grades, "id", "place")
+    layer.addExpressionField("'ends by ' || (\"id\" % 5)", QgsField("last", QVariant.String))
+
+
+def rest_layers(project):
+    """The layers of ``rest``: the same places in a GeoPackage and in memory, the tables joined to them."""
+    filed, memory = places("filed", "GPKG", ".gpkg", REST), places("held", None, count=REST)
+    names = table("names", ("type:string(20)", "label:string(20)"), [(kind, kind.upper()) for kind in TYPES])
+    grades = written(table("grades", ("place:integer", "grade:string(20)"),
+                           ((number, f"grade {number % 7}") for number in range(1, REST + 1))))
+    few = places("few", None, count=4)
+    project.addMapLayers([filed, memory, names, grades, few])
+    return filed, memory, names, grades, few
+
+
+def rest(dock, explored, layers):
+    """What the panels still read on the thread of the interface before 2026-12-28, a scene each."""
+    filed, memory, names, grades, few = layers
+    panels = Panels(dock, explored, few)
+    qgis.utils.iface.mapCanvas().freeze(True)
+    dock.comboBox_filtering_current_layer.setLayer(explored)
+    settle(1500)
+
+    def plays(name):
+        return f"rest {name}".startswith(ONLY)
+    for layer, what in ((filed, ""), (memory, ", in memory")):
+        if plays("chosen"):
+            chosen(panels, layer, what)
+        if plays("inside"):
+            inside(panels, layer, what)
+        if plays("edited"):
+            edited(panels, layer, what)
+        if plays("listed"):
+            listed(panels, layer, what)
+        if any(map(plays, ("joined", "virtual", "expressions", "listed"))):
+            linked(layer, names, grades)
+            list(layer.getFeatures("\"id\" = 1"))  # as the map is drawn: QGIS reads the tables joined, once
+            settle(900)
+        for name, scene in (("joined", joined), ("virtual", virtual), ("expressions", expressions)):
+            if plays(name):
+                scene(panels, layer, what)
+        if plays("listed"):
+            listed(panels, layer, f"{what}, with joined fields")
+    if plays("led"):
+        led(panels, explored)
+    if plays("served"):
+        served(panels, explored)
+
+
 def main():
     require("disposable QGIS profile", Path(QgsApplication.qgisSettingsDirPath()).is_relative_to(WORK))
     settings = QSettings()
@@ -396,10 +943,11 @@ def main():
     sys.excepthook = exception
     project = QgsProject.instance()
     project.setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
-    layer = places("places", "GPKG", ".gpkg")
+    layer = places("places", "GPKG", ".gpkg", 1000 if ONLY.startswith("rest") else LONG)
     ticked = [places("ticked_gpkg", "GPKG", ".gpkg", MANY), places("ticked_shp", "ESRI Shapefile", ".shp", MANY),
               places("ticked_memory", None, count=MANY)]
     project.addMapLayers([layer, *ticked])
+    others = rest_layers(project) if "rest".startswith(ONLY[:4]) else ()
     qgis.utils.updateAvailablePlugins()
     require("complete plugin loads", qgis.utils.loadPlugin("filter_mate") and qgis.utils.startPlugin("filter_mate"))
     plugin = qgis.utils.plugins["filter_mate"]
@@ -408,6 +956,11 @@ def main():
                                                  and plugin.app.dockwidget.widgets_initialized and idle()))
     settle(2500)
     dock = plugin.app.dockwidget
+    if others:
+        rest(dock, ticked[0], others)
+        if ONLY:
+            check("no exception", not ERRORS, ERRORS[:2])
+            return
     modules, pid, _show = steps(dock, layer, ticked[0])
     filtered_file(modules)
     modules.delete(pid)

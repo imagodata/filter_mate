@@ -12,6 +12,7 @@ from ...core.modules.widget_types import CHART
 from ..agent import agent_widgets
 from . import runner
 from .chart_selection import quote_field, quote_value
+from .long_reads import file_count, filtered_file
 from .result_zoom import choice_expression
 
 # Features of a layer past which a list, a range or a zone no longer selects: reading them takes more than a second
@@ -68,4 +69,6 @@ def waiting(module, layer, pointed=False):
 def too_many(layer):
     """Whether a list, a range or a zone selects nothing in ``layer`` (``MAX_FEATURES``, or a count its provider does
     not know)."""
-    return not 0 <= layer.featureCount() <= MAX_FEATURES
+    file = filtered_file(layer)  # counted in a task already (``WidgetsDriver._count_first``)
+    count = file_count(file, layer) if file is not None else None
+    return not 0 <= (layer.featureCount() if count is None or count < 0 else count) <= MAX_FEATURES

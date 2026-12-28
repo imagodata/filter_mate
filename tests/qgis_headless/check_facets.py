@@ -102,10 +102,12 @@ class Panels:
             return [UP, LOW]
 
     class Driver:
-        changes = 0
+        edits = 0
 
         def stamp(self, _layer_id):
-            return self.changes
+            return self.edits
+
+        changes = stamp
 
     def __init__(self, up, low):
         self._duos, self._driver, self._project = self.Duos(), self.Driver(), QgsProject.instance()
@@ -294,7 +296,7 @@ def run(driver, suffix):
         places.startEditing()
         places.deleteFeature(next(places.getFeatures()).id())
         places.commitChanges()
-        panels._driver.changes += 1
+        panels._driver.edits += 1
         check(f"{tag}: an edit is read", reading().figure(UP, count)[:2] == (59, 59), reading().figure(UP, count))
     check(f"{tag}: the keys a filter can hold", most_keys(places) == (20000 if driver in ("GPKG", "SQLite") else 2000))
 
@@ -349,10 +351,10 @@ def edges():
     check("not when the panel filters it already", len(steps) == 1 and not left, (steps, left))
     places.rollBack()
 
-    lasting = {text: engine._stored(places, (True, text)) for text in (
-        'upper("type")', 'coalesce("type", \'?\') || "id"', "now()", "@project_title", 'count("id")', '"gone"', "$area")}
-    check("an expression is kept while it only depends on its feature", lasting == {
-        text: rank < 2 for rank, text in enumerate(lasting)}, lasting)
+    made_of = {text: engine.variables_of(places, (True, text)) for text in (
+        'upper("type")', 'coalesce("type", \'?\') || "id"', "@project_title", "now()", 'count("id")', '"gone"', "$area")}
+    check("an expression is kept while it only depends on its feature, or on the variables it names",
+          list(made_of.values()) == [(), (), (("project_title", project.title()),), None, None, None, None], made_of)
 
     path = HOLD / "places.csv"
     path.write_text("id,type\n" + "\n".join(f"{k},{TYPES[k % 3]}" for k in range(1, 7)), encoding="utf-8")
@@ -362,12 +364,12 @@ def edges():
     panels.applied = {UP: {texts.id(): {"conditions": ['"type" = \'cafe\'']}}, LOW: {}}
     texts.setSubsetString('"type" = \'cafe\'')
     asked = []
-    copy_of, engine._read = engine._read, lambda *args: asked.append(args[0].name()) or copy_of(*args)
+    planned, engine._planned = engine._planned, lambda *args: asked.append(args[0].name()) or planned(*args)
     facets.turn()
     covered = [facets.of(f"module_{UP}").covers(texts.id())]
     facets.turn()
     covered.append(facets.of(f"module_{UP}").covers(texts.id()))
-    engine._read = copy_of
+    engine._planned = planned
     check("a file whose features may change ids is not counted with the others", texts.isValid()
           and covered == [False, False] and "texts" not in asked, (covered, asked))
 
@@ -427,7 +429,7 @@ def apart():
     places.setSubsetString(steps[0].condition)
     panels.applied[LOW] = {v: {"conditions": [asked], "print": "", "spatial": False},
                            p: {"conditions": [steps[0].condition], "print": "", "spatial": False}}
-    panels._driver.changes += 1
+    panels._driver.edits += 1
     seen = read(facets, UP)
     check("once written, the other panel counts the same places and visits, and nothing waits",
           seen.kept(p) == with_done and seen.kept(v) == done and seen.chosen(p) is None
@@ -694,11 +696,12 @@ def choosers():
           and (left.key, left.title, left.values, left.place, left.after) == (999, "Closed since", [], None, (1, "P01"))
           and found.kept(places.id()) == frozenset(), left)
 
-    held = engine._stored(places, (True, "x($geometry)"))
+    held = engine.variables_of(places, (True, "x($geometry)"), 1)
     places.startEditing()
-    moving = engine._stored(places, (True, "x($geometry)"))
+    moving = [engine.variables_of(places, (True, "x($geometry)"), moved) for moved in (1, 2, None)]
     places.rollBack()
-    check("what is read of a geometry is read again while its layer is edited", held and not moving, (held, moving))
+    check("what is read of a geometry is read again when one moved while its layer is edited", held == ()
+          and moving[0] != moving[1] and None not in moving[:2] and moving[2] is None, (held, moving))
 
     area = core.make_pick(entry("w1", "pick", districts, "name"), key="id")
     panels = Panels([area], [dict(entry("w2", "stat", places, ""), aggregate="count")])
@@ -814,13 +817,13 @@ def tasks():
         panels.applied[UP] = {}
         if driver != "SQLite" and layer.startEditing():
             def edit():
-                panels._driver.changes += 1
+                panels._driver.edits += 1
                 key = next(iter(layer.getFeatures())).id()
                 layer.changeAttributeValue(key, layer.fields().indexOf("type"), "bar")
                 layer.deleteFeature(next(feature.id() for feature in layer.getFeatures() if feature.id() != key))
             same("a feature changed and another deleted while it is read", edit)
             layer.rollBack()
-            panels._driver.changes += 1
+            panels._driver.edits += 1
         facets.forget()
         ask()
         over.clear()

@@ -138,7 +138,7 @@ class WholeChoices(QObject):
         from ..widgets.check_field import HIDDEN_NAMES
         dock, several = self._dock, self._several()
         layer = dock.current_layer
-        if several.layer is not layer or not counts_cheaply(layer):
+        if several.layer is not layer or not counts_cheaply(layer) or several.awaitsTicks():
             return 0, []
         kept = dock._last_multiple_selection_fids if dock._last_multiple_selection_layer_id == layer.id() else None
         on_map = [] if kept or dock.current_exploring_groupbox != "multiple_selection" else sorted(
@@ -245,7 +245,7 @@ class WholeChoices(QObject):
         if self._heard.get(layer.id()) is not layer:  # never let go of: that would read a layer QGIS may have deleted
             self._heard[layer.id()] = layer
             layer.subsetStringChanged.connect(self._changed)
-        if getattr(dock, "_filtering_in_progress", False) is True:
+        if getattr(dock, "_filtering_in_progress", False) is True or self._several().awaitsTicks():
             self._timer.start(300)
             return
         self._timer.setInterval(0)

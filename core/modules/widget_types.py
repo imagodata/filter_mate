@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 from decimal import ROUND_HALF_UP, Context, Decimal
-from typing import Any, Callable, Dict, Iterable, Mapping, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from .chart_picks import pick_expression
 from .clicked_object import CLICKED_OBJECT
@@ -94,6 +94,18 @@ def _number(value: Any) -> Optional[float]:
     except OverflowError:  # an int beyond the largest float
         return None
     return number if math.isfinite(number) else None
+
+
+def _numbers(values: Iterable[Any]) -> List[float]:
+    """``_number`` of each of ``values`` that has one. 300,000 of a long layer took 0.1 s for each figure of a panel, on
+    the thread of the interface (2026-12-28): when they are all plain numbers, Python goes through them by itself."""
+    values = values if isinstance(values, (list, tuple)) else list(values)
+    if set(map(type, values)) <= {int, float, type(None)}:
+        try:
+            return list(filter(math.isfinite, map(float, [value for value in values if value is not None])))
+        except OverflowError:  # an int beyond the largest float
+            pass
+    return [number for number in map(_number, values) if number is not None]
 
 
 def _rounded_as_before(value: float) -> float:

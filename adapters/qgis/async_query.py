@@ -143,6 +143,85 @@ class SnapshotQueryTask(QgsTask):
                     logger.warning("Snapshot follower failed (%s)", type(exc).__name__)
 
 
+SLICE = 0.03  # seconds in a row a ``SlicedRead`` holds the thread of the interface
+BETWEEN_SLICES = 5  # milliseconds left to QGIS after each: what the user does comes first, the screen is drawn
+
+
+class SlicedRead:
+    """A read of the live layer on the GUI thread, ``SLICE`` seconds at a time, for what only that thread can read: a
+    joined field (its table is a layer too, read where the features are asked for), an aggregate, the project.
+
+    What ``submit_query`` knows of a ``SnapshotQueryTask``; its ``compute(read)`` is a generator function, gone through a
+    part at a time, whose return value is delivered.
+    """
+
+    finished, when_settled = SnapshotQueryTask.finished, SnapshotQueryTask.when_settled
+
+    def __init__(self, layer, compute, deliver):
+        self._layer, self.compute, self.deliver = layer, compute, deliver
+        self.on_settled, self._followers = None, []
+        self.result = self.error = self._steps = self._opening = None
+        self._cancelled = False
+
+    def start(self):
+        """Read from a next turn of the event loop on; a long file once a task had QGIS open it (`open_first`)."""
+        from qgis.core import QgsApplication
+        from ..modules.long_reads import long_file, open_first
+        if long_file(self._layer) is None:
+            self._later()
+            return
+        self._opening = SnapshotQueryTask('', self._layer, open_first, lambda _none: None)
+        self._opening.on_settled = self._later  # opened or not: this read tells what fails
+        QgsApplication.taskManager().addTask(self._opening)
+
+    def _later(self):
+        from qgis.PyQt.QtCore import QTimer
+        self._opening = None
+        QTimer.singleShot(BETWEEN_SLICES, lambda: self._advance())
+
+    def isCanceled(self):  # noqa: N802 - as QgsTask
+        return self._cancelled
+
+    def features(self, request, source=None):
+        return (self._layer if source is None else source).getFeatures(request)
+
+    def _advance(self):
+        if self._followers is None:
+            return  # given up since
+        until, success = time.monotonic() + SLICE, False
+        try:
+            if self._steps is None:
+                self._steps = self.compute(self)
+            while not self._cancelled and time.monotonic() < until:
+                next(self._steps)
+            if not self._cancelled:
+                self._later()
+                return
+        except StopIteration as done:
+            self.result, success = done.value, True
+        except Exception as exc:
+            self.error = exc
+        self._end(success)
+
+    def _end(self, success):
+        """Nothing is held of the layer any more: a file, a database written by QGIS would wait for its iterator."""
+        self._steps = self._layer = None
+        self.finished(success)
+
+    def cancel(self):
+        if self._cancelled or self._followers is None:
+            return
+        self._cancelled = True
+        if self._opening is not None:
+            self._opening.cancel()
+        try:
+            if self._steps is not None:
+                self._steps.close()
+        except ValueError:  # cancelled by what it evaluates: ``_advance`` ends it
+            return
+        self._end(False)
+
+
 def collect_extent(task, request):
     """Return the exact extent, including points, without a preliminary count."""
     from qgis.core import QgsRectangle
@@ -210,8 +289,13 @@ def _watcher(on_change):
     return _WATCHER_CLASS(on_change)
 
 
+# What gives a read up: the layer goes, or is no longer the one that was asked for
+GIVEN_UP_BY = ('willBeDeleted', 'subsetStringChanged', 'dataChanged', 'geometryChanged', 'updatedFields', 'crsChanged',
+               'dataSourceChanged')
+
+
 def submit_query(owner, attribute, layer, description, compute, deliver, loading=None, dependencies=None,
-                 quiet=False):
+                 quiet=False, in_slices=False, given_up_by=GIVEN_UP_BY):
     """Submit a guarded read, bound to the owner and layer lifetimes.
 
     `loading` receives False on success, error or cancellation, but an older
@@ -220,6 +304,8 @@ def submit_query(owner, attribute, layer, description, compute, deliver, loading
     default. None at all: what it reads is no state of `layer` (the total of its
     file, without its filter), which may change or go before the end.
     `quiet`: a failure is not told to the user, who was told of it already.
+    `in_slices`: read on this thread, a part at a time (`SlicedRead`): `compute` is a generator function.
+    `given_up_by`: the signals of a layer that give the read up.
     """
     from qgis.core import QgsApplication
     from .source_capability_probe import is_remote_layer
@@ -244,9 +330,12 @@ def submit_query(owner, attribute, layer, description, compute, deliver, loading
             # The C++ owner / layer may have been destroyed while delivery was queued.
             return
 
-    task = SnapshotQueryTask(description, layer, compute, complete)
     dependent_layers = list(dependencies) if dependencies is not None else [layer]
-    task.setDependentLayers(dependent_layers)
+    if in_slices:
+        task = SlicedRead(layer, compute, complete)
+    else:
+        task = SnapshotQueryTask(description, layer, compute, complete)
+        task.setDependentLayers(dependent_layers)
     # Replacing the same UI read keeps its loading lease. Re-polishing the
     # widget twice per keystroke (idle -> busy) both flickers and blocks Qt.
     keep_loading = loading is not None and slot.loading == loading
@@ -265,8 +354,7 @@ def submit_query(owner, attribute, layer, description, compute, deliver, loading
 
     watch = _watcher(invalidate)
     for dependent in dependent_layers:
-        for name in ('willBeDeleted', 'subsetStringChanged', 'dataChanged', 'geometryChanged',
-                     'updatedFields', 'crsChanged', 'dataSourceChanged'):
+        for name in given_up_by:
             signal = getattr(dependent, name, None)
             if signal is not None:
                 signal.connect(watch.changed)
@@ -304,6 +392,9 @@ def submit_query(owner, attribute, layer, description, compute, deliver, loading
     task.on_settled = settled
     if loading is not None and not keep_loading:
         loading(True)
+    if in_slices:
+        task.start()
+        return task
     try:
         QgsApplication.taskManager().addTask(task)
     except Exception:

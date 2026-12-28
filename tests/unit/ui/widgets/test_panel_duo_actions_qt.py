@@ -471,6 +471,7 @@ class Layer:
 
     def setSubsetString(self, text):  # noqa: N802 - Qt name
         self.subset = text
+        return True
 
     def featureCount(self):  # noqa: N802 - Qt name
         return self.shown if self.subset else self.every
@@ -495,6 +496,7 @@ def places(duo, monkeypatch, tmp_path):
     monkeypatch.setattr(duo.ctrl._project, "mapLayer", lambda key: layer if key == "L" else None, raising=False)
     monkeypatch.setattr(importlib.import_module(PKG + ".adapters.backends.source_refusal"), "unfiltered_copy",
                         Layer.without_filter)
+    duo.ctrl._driver.goes_through = lambda layer: layer.featureCount()
     return layer
 
 
@@ -556,6 +558,16 @@ def test_a_layer_met_filtered_is_counted_once_on_its_file_without_its_filter(duo
     places.every = 400
     places.filter('"type" = 3', 320)
     assert _said(told, KEYS) == "320 of 400 places kept" and places.copies == 2, "more than was counted: read again"
+
+
+def test_a_filtered_layer_in_memory_is_counted_with_the_panels(duo, told, places, monkeypatch):
+    """2026-12-28: QGIS goes through all of it to count what its filter keeps, at each turn of the band: the panels keep
+    that count until the layer changes."""
+    asked, places.provider = [], "memory"
+    duo.ctrl._driver.goes_through = lambda layer: asked.append(layer) or 57
+    places.filter('"type" = 1', 57)
+    monkeypatch.setattr(places, "featureCount", lambda: 1 / 0 if places.subset else places.every)
+    assert told._shows(places) == (57, False) and asked == [places]
 
 
 def test_a_layer_being_edited_is_not_read_again_at_each_reading(duo, told, places):
@@ -1071,17 +1083,38 @@ def long_file(places, monkeypatch):
     second opening of it, ``tasks`` those started, each run by the test (``run``), when it says."""
     long_reads = importlib.import_module(PKG + ".adapters.modules.long_reads")
     os.truncate(places.path, long_reads.LONG_FILE + 1)
-    state = types.SimpleNamespace(opened=[], tasks=[], every=300)
+    state = types.SimpleNamespace(opened=[], tasks=[], every=300, kept={})
+
+    def run():
+        """Those started, and those that a look of the band starts once they are over."""
+        for task in state.tasks:
+            if task.task is not None:
+                task.run()
+    state.run = run
 
     def unfiltered_copy(layer):
+        assert long_reads.OPENING.locked(), "one task at a time opens a long file"
         state.opened.append((layer.providerType(), layer.source(), layer.name()))
-        return None if state.every is None else Layer("places", state.every)
+        if state.every is None:
+            return None
+        copy = Layer("places", state.every)
+        copy.shown = state.kept[layer.subsetString()]
+        return copy
+
+    def filtered(text, shown, given=places.filter):
+        state.kept[text] = shown
+        given(text, shown)
+
+    def counted_here():
+        assert not places.subset or state.every is None, "QGIS goes through the file on the thread of the interface"
+        return places.shown if places.subset else places.every
 
     class Task:
         """``async_query.SnapshotQueryTask`` and its slot, as far as who asks for them sees them."""
 
         def __init__(self, compute, deliver, dependencies):
             self.compute, self.deliver, self.dependencies, self.cancelled = compute, deliver, dependencies, False
+            self.task = self  # that of its slot, None once it is over
 
         def cancel(self):
             self.cancelled = True
@@ -1090,8 +1123,9 @@ def long_file(places, monkeypatch):
             result = self.compute(self)
             if not self.cancelled:
                 self.deliver(result)
+            self.task = None
 
-    def submit_query(owner, attribute, _layer, _description, compute, deliver, dependencies=None):
+    def submit_query(owner, attribute, _layer, _description, compute, deliver, dependencies=None, quiet=False):
         state.tasks.append(Task(compute, deliver, dependencies))
         setattr(owner, attribute, state.tasks[-1])
         return state.tasks[-1]
@@ -1099,59 +1133,97 @@ def long_file(places, monkeypatch):
     monkeypatch.setattr(importlib.import_module(PKG + ".adapters.backends.source_refusal"), "unfiltered_copy",
                         unfiltered_copy)
     monkeypatch.setattr(importlib.import_module(PKG + ".adapters.qgis.async_query"), "submit_query", submit_query)
+    monkeypatch.setattr(places, "featureCount", counted_here)
+    monkeypatch.setattr(places, "filter", filtered)
+    monkeypatch.setattr(long_reads, "_COUNTED", type(long_reads._COUNTED)())
     places.filter('"type" = 1', 57)
     return state
 
 
 def test_a_long_file_filtered_when_the_project_opens_is_counted_in_a_task(told, places, long_file):
     """Constat N of 27/12/2026: a GeoJSON is read whole to be opened, and it was opened again on the thread of the
-    interface for the total the band says."""
-    assert [_figures(told, places) for _turn in range(3)] == [[("57", "")]] * 3
+    interface for the total the band says. 2026-12-28: QGIS goes through it too, for what its filter keeps."""
+    assert [_figures(told, places) for _turn in range(3)] == [[]] * 3
     assert long_file.opened == [] and len(long_file.tasks) == 1, "no number meanwhile, and one task"
-    long_file.tasks[0].run()
+    long_file.run()
+    assert [_figures(told, places) for _turn in range(3)] == [[("57", "")]] * 3 and len(long_file.tasks) == 2
+    long_file.run()
     assert [_figures(told, places) for _turn in range(3)] == [[("57", "300")]] * 3
-    assert long_file.opened == [("ogr", places.source(), "places")] and len(long_file.tasks) == 1
+    assert long_file.opened == [("ogr", places.source(), "places")] * 2 and len(long_file.tasks) == 2
 
 
 def test_the_total_of_a_long_file_is_counted_once_whatever_filters_its_layer(told, places, long_file):
     """2026-12-28: given up and started again at each filter, it never came, and GDAL does not stop opening a file:
     each of the tasks given up went on."""
-    _figures(told, places)
     for kind in range(2, 6):
         places.filter(f'"type" = {kind}', 10 + kind)
-        assert _figures(told, places) == [(str(10 + kind), "")]
-    assert len(long_file.tasks) == 1 and long_file.tasks[0].dependencies == ()
-    long_file.tasks[0].run()
-    assert _figures(told, places) == [("15", "300")]
+        assert _figures(told, places) == []
+    assert len(long_file.tasks) == 1 and long_file.tasks[0].dependencies == (), "one at a time"
+    long_file.run()
+    assert _figures(told, places) == [] and len(long_file.tasks) == 2, "then that of the filter of now"
+    long_file.run()
+    assert _figures(told, places) == [("15", "")]
+    long_file.run()
+    assert _figures(told, places) == [("15", "300")] and len(long_file.tasks) == 3
     places.filter('"type" = 9', 1)
-    assert _figures(told, places) == [("1", "300")] and len(long_file.tasks) == 1
+    assert _figures(told, places) == []
+    long_file.run()
+    assert _figures(told, places) == [("1", "300")] and len(long_file.tasks) == 4, "its total is known"
+    places.filter('"type" = 5', 15)
+    assert _figures(told, places) == [("15", "300")] and len(long_file.tasks) == 4, "a filter counted before too"
+
+
+def test_the_edits_of_a_long_file_are_added_to_its_count(told, places, long_file, monkeypatch):
+    _figures(told, places)
+    long_file.run()
+    provider, transaction = types.SimpleNamespace(storageType=lambda: "GeoJSON", transaction=lambda: transaction), None
+    monkeypatch.setattr(places, "dataProvider", lambda: provider)
+    monkeypatch.setattr(places, "editBuffer", lambda: types.SimpleNamespace(
+        addedFeatures=lambda: {-2: "new", -3: "new"}, deletedFeatureIds=lambda: [4]), raising=False)
+    places.edited = True
+    assert _figures(told, places) == [("58", "")] and len(long_file.tasks) == 1, "57, 2 added, 1 deleted"
+
+
+def test_the_map_of_the_relations_reads_again_once_a_long_file_is_counted(duo, told, places, long_file, monkeypatch):
+    """It is drawn once, and no later turn would say the number."""
+    asked = []
+    monkeypatch.setattr(duo.ctrl, "_tell_window", asked.append)
+    assert told.counted([places]) == [] and asked == []
+    long_file.run()
+    assert asked == ["follow_panels"] and told.counted([places])[0][2] == "57"
 
 
 def test_a_long_file_written_meanwhile_is_counted_again(told, places, long_file):
-    _figures(told, places)
-    long_file.tasks[0].run()
+    for _count in range(2):
+        _figures(told, places)
+        long_file.run()
+    assert _figures(told, places) == [("57", "300")] and len(long_file.tasks) == 2
     os.truncate(places.path, os.stat(places.path).st_size + 10)
-    long_file.every = 400
-    assert _figures(told, places) == [("57", "")] and len(long_file.tasks) == 2
-    long_file.tasks[1].run()
-    assert _figures(told, places) == [("57", "400")]
+    long_file.every, long_file.kept[places.subset] = 400, 58
+    for said in ([], [("58", "")], [("58", "400")]):
+        assert _figures(told, places) == said
+        long_file.run()
+    assert len(long_file.tasks) == 4
 
 
-def test_a_long_file_that_gives_no_total_is_not_opened_again(told, places, long_file):
+def test_a_long_file_no_task_can_open_is_counted_by_qgis(told, places, long_file):
     long_file.every = None
-    _figures(told, places)
-    long_file.tasks[0].run()
-    assert [_figures(told, places) for _turn in range(3)] == [[("57", "")]] * 3 and len(long_file.tasks) == 1
+    for said in ([], [("57", "")]):
+        assert _figures(told, places) == said
+        long_file.run()
+    assert [_figures(told, places) for _turn in range(3)] == [[("57", "")]] * 3 and len(long_file.tasks) == 2
 
 
 def test_a_count_under_way_goes_with_the_project_and_with_the_plugin(duo, told, places, long_file):
     _figures(told, places)
     duo.ctrl._generation += 1
-    assert _figures(told, places) == [("57", "")] and len(long_file.tasks) == 2
+    assert _figures(told, places) == [] and len(long_file.tasks) == 2
     assert [task.cancelled for task in long_file.tasks] == [True, False]
+    long_file.tasks[1].run()
+    assert _figures(told, places) == [("57", "")] and len(long_file.tasks) == 3
     duo.ctrl._criteria = told
     duo.ctrl.teardown()
-    assert long_file.tasks[1].cancelled
+    assert long_file.tasks[2].cancelled
 
 
 @pytest.fixture

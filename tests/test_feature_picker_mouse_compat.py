@@ -53,7 +53,7 @@ def test_left_click_with_qt5_and_qt6(mouse_handler, qt_version, initial_state):
     list_widget.itemAt.return_value = item
     picker = SimpleNamespace(
         layer=SimpleNamespace(id=lambda: 'layer'),
-        list_widgets={'layer': list_widget},
+        list_widgets={'layer': list_widget}, _every_row=lambda: list_widget,
         font_by_state={'checked': ('font', 'color'), 'unChecked': ('font', 'color')},
         _emit_checked_items_update=MagicMock(),
         # PERF 2026-09-12: membership is now a single indexed lookup, not a

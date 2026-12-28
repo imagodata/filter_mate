@@ -193,6 +193,11 @@ class Picker(QtWidgets.QWidget):
     def checkedItems(self):  # noqa: N802 - its name in the dock
         return [[name, name] for name in self.checked]
 
+    tickedRows = checkedItems  # noqa: N815 - its name in the dock
+
+    def awaitsTicks(self):  # noqa: N802 - its name in the dock
+        return False
+
 
 def test_the_field_of_exploring_names_the_rows_that_come_ticked():
     """What « Exclude » hid is ticked again as it comes back: no row changes, and it still said « Nothing chosen »."""
@@ -1390,7 +1395,7 @@ def test_a_choice_is_told_from_another_one_whose_words_are_the_same():
     reading = types.SimpleNamespace(joined=lambda here, there: {here, there} == {"D", "L"})
     panels._view = types.SimpleNamespace(criteria=criteria)
     panels._driver = types.SimpleNamespace(
-        facets=types.SimpleNamespace(of=lambda host: reading),
+        facets=types.SimpleNamespace(known=lambda host: reading),
         _together=lambda host: [key("m1"), key("m2")] if host in (key("m1"), key("m2")) else [host])
     for name in ("_choices", "choice_said"):
         setattr(panels, name, functools.partial(getattr(controller, name), panels))
