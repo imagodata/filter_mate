@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **AGENT brings two skills when your request asks for two things**: the study of a trade or data brought in, then a
+  new panel (« zones humides sous l'emprise, puis un panneau pour les suivre »), or data brought in, then its colours.
+  Never more than two, nor two too heavy together. It also brings at once the instructions on basemaps, on the settings
+  of FilterMate, on coordinating a whole map, on finding a skill, on PyQGIS in expert mode and on the QGIS window, when
+  your words ask for them: before, it took one more turn of the model.
 - After an update from a version before 5.2, the dialog of what is new opens the page that tells what changed, in
   English or French, rather than the user guide.
 - **What AGENT did, alone in the history**: once the agent did something, the history of the project has a box

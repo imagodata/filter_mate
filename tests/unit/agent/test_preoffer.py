@@ -493,7 +493,6 @@ def test_what_asks_for_no_conversation_starts_none(text, skill):
 @pytest.mark.parametrize("text, skill, first", [
     # review of 26/12/2026: the conversation spoke from the start and took the place of what is asked first, or of
     # the rule that says more of the panel
-    ("Ajoute les bâtiments depuis OSM, puis construisons un tableau de bord", "openstreetmap", "add_osm_features"),
     ("Découpe mon panneau en deux selon mes besoins", "panel-design", None),
     ("Relis mon tableau de bord, est-il adapté à mon métier ?", "panel-review", "describe_module"),
     ("Faisons un panneau pour le MNT", "panel-widgets", None),
@@ -602,9 +601,6 @@ def test_what_a_panel_holds_is_read_after_the_panel(text, skill):
     ("Analyse la couche des parcelles, colore-la par usage et crée un tableau de bord", "cartography"),
     ("Analyse la couche des routes, fais un tampon de 100 m et crée un tableau de bord", "analysis"),
     # ... what names the data read, or comes after the panels, asks for nothing before them
-    ("Analyse mes données, surtout le réseau d'eau, et crée un tableau de bord", "panel-studio"),
-    ("Analyse les données du réseau d'eau, surtout les graphiques, et crée un tableau de bord", "panel-studio"),
-    ("Analyse les données du réseau d'eau et crée un tableau de bord, puis colore les communes", "panel-studio"),
     ("Analyse la couche de la zone tampon et crée un tableau de bord", "panel-studio"),
     ("Analyse la couche des parcelles, puis fais un tableau de bord et colore les communes", "panel-studio"),
     # one layer pointed at and one panel made: an order; a project, a dashboard or a proposal are not
@@ -1615,3 +1611,142 @@ def test_a_form_keeps_its_tools():
 def test_the_chart_that_suits_a_panel_is_advised_from_its_fields(text, skill):
     found = decide(text)
     assert found.skills == (() if skill is None else (skill,)), found
+
+
+# --- two things of two natures asked one after the other: two skills (27/12/2026) ----------------------------------------
+
+@pytest.mark.parametrize("text, skills", [
+    ("étudie les couches FTTH et crée un panneau des PM", ("telecom-fiber", "panel-studio")),
+    ("Study the FTTH layers and create a panel of the PM", ("telecom-fiber", "panel-studio")),
+    ("zones humides sous l'emprise, puis un panneau pour les suivre", ("environment", "modules")),
+    ("Analyse le réseau FTTH et fais un tableau de bord", ("telecom-fiber", "modules")),
+    ("Identifie les zones inondables qui touchent les bâtiments, puis crée un panneau", ("natural-risks", "modules")),
+    ("Repère les doublons et crée un tableau de bord", ("data-quality", "modules")),
+    ("Ajoute les bâtiments de Toulouse depuis OSM puis crée un panneau", ("openstreetmap", "modules")),
+    # the turn is read in the words as written, with their accents
+    ("Ajoute les bâtiments depuis OSM, après quoi crée un panneau", ("openstreetmap", "modules")),
+    ("Ajoute les bâtiments depuis OSM, puis construisons un tableau de bord", ("openstreetmap", "panel-studio")),
+    # The study of a trade before the panels: the conversation joined alone until 27/12/2026
+    ("Analyse mes données, surtout le réseau d'eau, et crée un tableau de bord", ("water-networks", "panel-studio")),
+    ("Analyse les données du réseau d'eau, surtout les graphiques, et crée un tableau de bord",
+     ("water-networks", "panel-studio")),
+    ("Analyse les données du réseau d'eau et crée un tableau de bord, puis colore les communes",
+     ("water-networks", "panel-studio")),
+    ("Ajoute les bâtiments de Toulouse depuis OSM et colore-les par type", ("openstreetmap", "cartography")),
+    ("Charge les écoles depuis data.gouv et mets-les en rouge", ("open-data", "cartography")),
+])
+def test_two_things_of_two_natures_join_both_skills_in_the_order_of_the_request(text, skills):
+    offer = decide(text)
+    if "OSM, puis construisons" in text:
+        assert offer.tools[0] == "add_osm_features"  # what is asked first stays first
+    assert offer.skills == skills
+    assert [reason for reason in offer.why if reason.startswith("skill:")] == ["skill:" + name for name in skills]
+
+
+@pytest.mark.parametrize("text, tools", [
+    # A panel said with no verb still brings the tools that make it
+    ("zones humides sous l'emprise, puis un panneau pour les suivre", ("create_module", "create_widget")),
+    ("Ajoute les bâtiments de Toulouse depuis OSM puis crée un panneau",
+     ("add_osm_features", "create_module", "create_widget")),
+    ("Charge les écoles depuis data.gouv et mets-les en rouge", ("search_datasets", "set_layer_style")),
+])
+def test_two_skills_come_with_the_tools_of_both_within_the_budget(text, tools):
+    offer = decide(text)
+    assert set(tools) <= set(offer.tools)
+    assert len(offer.tools) <= po.MAX_TOOLS and sum(tool_weight(HELD[name]) for name in offer.tools) <= po.MAX_CHARS
+
+
+@pytest.mark.parametrize("text, skill", [
+    # One thing asked, or two that one skill and the tools serve: as before
+    ("Colore les communes par population.", "cartography"),
+    ("crée un panneau et colore les communes", "modules"),
+    ("Crée un panneau Zones avec une liste, puis relis-le", "modules"),
+    ("Colore les communes par population puis fais une mise en page A3", "cartography"),
+    ("Calcule un tampon de 100 m puis crée un panneau", "modules"),
+    ("Analyse la couche de la zone tampon et crée un tableau de bord", "panel-studio"),
+    ("Analyse le réseau d'eau puis fais une mise en page A3", "water-networks"),
+    ("Ajoute les bâtiments depuis OSM puis réorganise mon panneau", "openstreetmap"),
+    # The panel is there already, or is no panel of the dock
+    ("Ajoute les bâtiments depuis OSM puis mets un compteur dans le panneau Sites", "openstreetmap"),
+    ("Charge les écoles depuis OSM puis un panneau de signalisation", "openstreetmap"),
+])
+def test_what_asks_for_one_thing_still_joins_one_skill(text, skill):
+    assert decide(text).skills == (skill,)
+
+
+def test_two_skills_too_heavy_together_leave_the_first_alone(monkeypatch):
+    text = "Ajoute les bâtiments de Toulouse depuis OSM puis crée un panneau"
+    both = sum(po._joined_weight(name) for name in ("openstreetmap", "modules"))
+    monkeypatch.setattr(po, "MAX_JOINED", both)
+    assert decide(text).skills == ("openstreetmap", "modules")
+    monkeypatch.setattr(po, "MAX_JOINED", both - 1)
+    assert decide(text).skills == ("openstreetmap",)
+    # The catalogues with a style are above the cap of the plugin
+    monkeypatch.undo()
+    assert decide("Cherche des données ouvertes sur les écoles, puis colore-les par type").skills == ("datasets",)
+
+
+def test_a_skill_of_two_parts_keeps_to_the_conversation_the_mode_and_the_skills_offered():
+    text = "zones humides sous l'emprise, puis un panneau pour les suivre"
+    assert decide(text, loaded={"environment"}).skills == ()
+    assert decide(text, facts=po.Facts(layers=1, posture="act")).skills == ()  # no vector layer for a panel
+    assert decide(text, po.Facts(kinds=VECTOR.kinds, layers=2, posture=po.RESPOND)).skills == ()
+    assert po.decide(text, VECTOR, HELD, skills={"modules"}, weigh=tool_weight).skills == ()
+    assert decide("Ajoute les bâtiments depuis OSM puis crée un panneau", loaded={"modules"}).skills == ("openstreetmap",)
+
+
+def test_two_skills_are_recorded_as_two_calls_of_the_same_turn():
+    session = _session()
+    session.add_user_text("Charge les écoles depuis OSM puis crée un panneau.", "state")
+    pairs = session.preload_skills(("openstreetmap", "modules"),
+                                   lambda name: json.dumps({"skill": name, "title": "t", "instructions": "x"}))
+    assert [call.arguments["name"] for call, _result in pairs] == ["openstreetmap", "modules"]
+    assert len({call.call_id for call, _result in pairs}) == 2
+    assert [message.role for message in session.messages] == ["user", ROLE_ASSISTANT, "user"]
+
+
+def test_a_request_of_many_turns_is_read_once():
+    """``_two_parts`` reads the start of the request without reading its turns again (else 2 ** turns)."""
+    assert decide("zones humides puis un panneau et " * 100).skills
+
+
+# --- the six skills no word joined (27/12/2026) --------------------------------------------------------------------------
+
+EXPERT = dict(HELD, run_pyqgis=TOOLS["run_pyqgis"]) if "run_pyqgis" in TOOLS else HELD
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Explique-moi l'interface de QGIS", "qgis-interface"),
+    ("Where is this in the QGIS window?", "qgis-interface"),
+    ("Quel fond de carte me conseilles-tu pour cette zone ?", "basemaps"),
+    ("Which basemap should I use here?", "basemaps"),
+    ("Il me faut un fond de carte hors ligne", "basemaps"),
+    ("Aide-moi à configurer FilterMate", "configuration"),
+    ("Set up FilterMate for large layers", "configuration"),
+    ("Cherche un skill pour les réseaux de gaz", "find-skills"),
+    ("Is there a skill for hydrology?", "find-skills"),
+    ("Exécute ce code PyQGIS", "pyqgis"),
+    ("Run a python script that counts features", "pyqgis"),
+    ("Harmonise les styles et la mise en page de la carte", "designer"),
+    ("Coordinate the styles, map themes and print layouts", "designer"),
+    ("In the advanced Designer workspace, propose refined layer styles for this project.", "designer"),
+])
+def test_the_six_skills_are_joined_by_words_that_ask_for_them(text, skill):
+    assert decide(text, held=EXPERT).skills == (skill,)
+
+
+@pytest.mark.parametrize("text, skills", [
+    # One precise action: its tool is enough, or another skill has the request
+    ("Ouvre la table attributaire des routes", ()),
+    ("Ajoute un fond de carte sombre", ()),
+    ("Quels fonds de carte sont dans le projet ?", ()),
+    ("Rends l'interface de FilterMate en anglais", ()),
+    ("Configure les réglages d'export dans FilterMate", ("panels",)),
+    ("Où sont mes skills ?", ()),
+    ("Écris-moi un script PyQGIS qui compte les entités", ()),
+    ("Fais une mise en page A3 avec un style cohérent", ("layouts",)),
+    # A question: the style is not joined (as before), the advice on the basemap is
+    ("Colore les communes par population, et quel fond de carte mettre ?", ("basemaps",)),
+])
+def test_the_words_near_the_six_skills_bring_what_they_brought(text, skills):
+    assert decide(text, held=EXPERT).skills == skills

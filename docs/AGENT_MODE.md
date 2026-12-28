@@ -356,7 +356,12 @@ Rules worth keeping:
   primary button, tints the bubble so that the text keeps 7:1; a reader that fails gives the color of FilterMate,
   silently. It applies at once to the open thread, and again when the panel is shown or Qt reports a change of palette. The setting says which color the system gives. Scope: this section (bubbles, cards that hold the turn,
   primary buttons, links, the send button); the rest of the dock keeps its colors.
-- **A skill joined at once** (`core/agent/preoffer.py`) shows as the step *Skill: <name>* (it read *load skill*).
+- **A skill joined at once** (`core/agent/preoffer.py`) shows as the step *Skill: <name>* (it read *load skill*). One
+  skill, or two when the request asks for two things one after the other (`_two_parts`): the study of a trade or data
+  brought in, then a new panel; data brought in (OpenStreetMap, open data), then its colours. In the order of the
+  request, with the tools of both, and only up to `MAX_JOINED` characters of instructions together (else the first
+  alone). `basemaps`, `configuration`, `find-skills`, `pyqgis` and `qgis-interface` are joined only when no other skill
+  is, `designer` before the skills of the styles and layouts it coordinates.
 - **A source that is not ticked**: the notes of the prompt tell the model to say so and to call `show_settings_link`
   with `sources`, a button to the tab, instead of answering that it cannot.
   The `datasets` skill stays available with all external sources off, when source inspection and settings links
