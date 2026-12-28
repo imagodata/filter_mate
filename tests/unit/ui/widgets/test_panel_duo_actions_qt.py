@@ -1119,6 +1119,9 @@ def long_file(places, monkeypatch):
         def cancel(self):
             self.cancelled = True
 
+        def isCanceled(self):  # noqa: N802 - QGIS name
+            return self.cancelled
+
         def run(self):
             result = self.compute(self)
             if not self.cancelled:
@@ -1191,6 +1194,19 @@ def test_the_map_of_the_relations_reads_again_once_a_long_file_is_counted(duo, t
     assert told.counted([places]) == [] and asked == []
     long_file.run()
     assert asked == ["follow_panels"] and told.counted([places])[0][2] == "57"
+
+
+def test_the_map_of_the_relations_reads_again_once_the_panel_that_reads_a_long_file_is_done(duo, told, places, long_file,
+                                                                                              monkeypatch):
+    """No count is started beside that reading: the map was told of none, and said no number until something else
+    changed (review of 28/12/2026)."""
+    asked, then = [], []
+    monkeypatch.setattr(duo.ctrl, "_tell_window", asked.append)
+    monkeypatch.setattr(duo.ctrl._facets.reads, "is_reading", lambda layer: layer is places)
+    monkeypatch.setattr(duo.ctrl._facets.reads, "then", then.append)
+    assert told.counted([places]) == [] and not long_file.tasks and asked == [] and len(then) == 1
+    then[0]()
+    assert asked == ["follow_panels"]
 
 
 def test_a_long_file_written_meanwhile_is_counted_again(told, places, long_file):

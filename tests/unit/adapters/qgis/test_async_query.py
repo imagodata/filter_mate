@@ -18,6 +18,7 @@ def module(monkeypatch):
     core.QgsVectorLayerFeatureSource = None
     core.QgsExpression = MagicMock()
     core.QgsApplication = MagicMock()
+    core.QgsFeatureRequest = lambda request: request  # the copy a task reads
     monkeypatch.setitem(sys.modules, 'qgis.core', core)
 
     class Task:
@@ -59,6 +60,13 @@ def module(monkeypatch):
     probe = types.ModuleType('probe')
     probe.is_remote_layer = lambda _layer: True
     monkeypatch.setitem(sys.modules, 'filter_mate.adapters.qgis.source_capability_probe', probe)
+    validation = types.ModuleType('validation')
+    validation.is_sip_deleted = lambda _layer: False
+    monkeypatch.setitem(sys.modules, 'filter_mate.infrastructure.utils.validation_utils', validation)
+    name = 'filter_mate.infrastructure.utils.layer_reading'  # for a layer with calculated fields
+    spec = importlib.util.spec_from_file_location(name, PATH.parents[2] / 'infrastructure/utils/layer_reading.py')
+    monkeypatch.setitem(sys.modules, name, importlib.util.module_from_spec(spec))
+    spec.loader.exec_module(sys.modules[name])
     return loaded
 
 
@@ -462,21 +470,39 @@ def test_complete_unique_values_do_not_report_a_partial_result(module):
     assert module.collect_unique_values(task, MagicMock(), 0, 10) == (['a', 'b'], False)
 
 
+def _with_total(sources):
+    """A layer whose field « total » is calculated; ``sources``: those made of it."""
+    layer = MagicMock()
+    layer.fields.return_value.__len__.return_value = 1
+    layer.fields.return_value.at.return_value.name.return_value = 'total'
+    layer.expressionField.return_value = "aggregate('towns', 'sum', \"pop\")"
+
+    def make(_layer):
+        sources.append(MagicMock())
+        sources[-1].getFeatures.return_value.__iter__.return_value = iter([1])
+        return sources[-1]
+    return layer, make
+
+
 def test_virtual_project_expression_is_rejected_before_worker_reads(module, monkeypatch):
+    sources = []
+    layer, make = _with_total(sources)
+    monkeypatch.setattr(module, 'QgsVectorLayerFeatureSource', make)
     monkeypatch.setattr(module, 'unsafe_virtual_fields', lambda layer: {'total'})
     monkeypatch.setattr(module, 'request_reads_fields', lambda request, names, fields: 'total' in names)
-    task = module.SnapshotQueryTask('read', MagicMock(), lambda task: list(task.features(MagicMock())), MagicMock())
+    task = module.SnapshotQueryTask('read', layer, lambda task: list(task.features(MagicMock())), MagicMock())
     assert not task.run()
     assert isinstance(task.error, module.UnsafeVirtualFieldError)
-    task.source.getFeatures.assert_not_called()
+    assert sources and not any(source.getFeatures.called for source in sources)
 
 
 def test_a_request_without_the_unsafe_virtual_field_is_read(module, monkeypatch):
     # A zoom (setNoAttributes) does not evaluate the virtual field: it is no reason to refuse it.
+    layer, make = _with_total([])
+    monkeypatch.setattr(module, 'QgsVectorLayerFeatureSource', make)
     monkeypatch.setattr(module, 'unsafe_virtual_fields', lambda layer: {'total'})
     monkeypatch.setattr(module, 'request_reads_fields', lambda request, names, fields: False)
-    task = module.SnapshotQueryTask('read', MagicMock(), lambda task: list(task.features(MagicMock())), MagicMock())
-    task.source.getFeatures.return_value.__iter__.return_value = iter([1])
+    task = module.SnapshotQueryTask('read', layer, lambda task: list(task.features(MagicMock())), MagicMock())
     assert task.run()
     assert task.result == [1]
 
@@ -963,3 +989,39 @@ def test_the_signals_that_give_a_read_up_can_be_chosen(module, turns):
     layer.willBeDeleted.connect.assert_called_once()
     layer.beforeCommitChanges.connect.assert_called_once()
     layer.dataChanged.connect.assert_not_called()
+
+
+@pytest.mark.parametrize('canceled', [False, True])
+def test_a_failure_keeps_nothing_of_what_the_task_opened(module, caplog, canceled):
+    """The error lives until finished(), on the main thread, and its frames held a layer the worker had opened. One that
+    was given up has nothing to say."""
+    held = []
+
+    class Opened:
+        def __del__(self):
+            held.append('gone')
+
+    def compute(task):
+        opened = Opened()
+        if canceled:
+            task.cancel()
+        raise ValueError(opened is None)
+    task = module.SnapshotQueryTask('read', MagicMock(), compute, MagicMock())
+    assert not task.run() and isinstance(task.error, ValueError) and held == ['gone']
+    task.finished(False)
+    assert ('Snapshot query failed (ValueError)' in caplog.text) is not canceled
+
+
+def test_a_read_here_can_fail_without_a_word_to_the_user(module, monkeypatch):
+    import sys
+    import types
+    feedback, core = types.ModuleType('feedback'), types.ModuleType('qgis.PyQt.QtCore')
+    feedback.show_warning, core.QCoreApplication = MagicMock(), MagicMock()
+    monkeypatch.setitem(sys.modules, 'filter_mate.infrastructure.feedback', feedback)
+    monkeypatch.setitem(sys.modules, 'qgis.PyQt.QtCore', core)
+    layer = MagicMock()
+    layer.getFeatures.side_effect = OSError('gone')
+    assert module.read_now(layer, lambda read: list(read.features(None)), quiet=True) == (False, None)
+    feedback.show_warning.assert_not_called()
+    assert module.read_now(layer, lambda read: list(read.features(None))) == (False, None)
+    feedback.show_warning.assert_called_once()

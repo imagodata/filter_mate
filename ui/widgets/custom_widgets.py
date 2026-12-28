@@ -865,6 +865,9 @@ class ListWidgetWrapper(QListWidget):
         except StopIteration as done:
             self._following = None
             self._keep_ticked(done.value)
+        except Exception as error:  # its rows are left as they are: what is ticked is what they say
+            logger.warning(f"The rows of a list were not all put: {type(error).__name__}: {error}")
+            self._following = self._ticked = None
         finally:
             self.blockSignals(blocked)
         if self._following is None:
@@ -1330,7 +1333,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         from qgis.core import QgsVectorLayerSelectedFeatureSource
         from ...adapters.modules.facets import evaluated_in, variables_of
         from ...adapters.modules.long_reads import WRITTEN_AFTER, geopackage, read_in, whole
-        from ...adapters.qgis.async_query import read_now, submit_query
+        from ...adapters.qgis.async_query import read_now, submit_query, task_source
         self._drop_awaited()
         layer, list_widget = self.layer, self.list_widgets[self.layer.id()]
         subset, expression = layer.subsetString() or '', list_widget.getDisplayExpression()
@@ -1347,9 +1350,9 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             request.setSubsetOfAttributes(attributes, fields)
         follows = None if in_slices else self._rows_to_follow(list_widget, attributes)
         row_of, file = type(self)._row_from_feature, geopackage(layer)
-        # What is selected now in the layer as it is now, whatever they become before it is read; without Python making a set
-        # of their ids, 0.04 s
-        source = QgsVectorLayerSelectedFeatureSource(layer)
+        # What is selected now in the layer as it is now, whatever they become before it is read, by the task then by ``now``;
+        # without Python making a set of their ids, 0.04 s
+        source = task_source(layer, QgsVectorLayerSelectedFeatureSource)
         came = []
 
         def gather(most=None):
@@ -1360,7 +1363,10 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             def rows_of(features):
                 rows = []
                 for feature in islice(features, most):
-                    rows.append((feature.id(), row_of(feature, identifier, expression, expr, context)))
+                    try:
+                        rows.append((feature.id(), row_of(feature, identifier, expression, expr, context)))
+                    except Exception as error:  # as ``_populate_features_sync``: the others are there all the same
+                        logger.debug(f"Error processing feature: {error}")
                     yield
                 return rows
             return rows_of
@@ -1382,7 +1388,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
 
         def now():
             if not came:
-                done, rows = read_now(source, lambda read: gather()(read.features(request)))
+                done, rows = read_now(source, lambda read: gather()(read.features(request)), quiet=True)
                 if not done:
                     return
                 came.append(rows)
@@ -1411,14 +1417,17 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         """``(request, how many rows, text searched, whether they come in their order)`` that read the rows of a list
         again in a task, once the filter of the layer is no longer the one they were read with. None when it is, or
         when only this thread can read them: they follow it as the list is shown (``follow_filter``)."""
+        from ...adapters.modules.facets import variables_of
         from ...adapters.qgis.async_query import read_refusal
         layer, most = self.layer, int(list_widget.getLimit() or 0)
         if (list_widget.getSubsetString() in (None, layer.subsetString() or '') or self._read_layer() is not layer
                 or not most):
             return None
+        link = (list_widget.getFilterExpression() or '').strip()
+        if any(variables_of(layer, (False, name)) is None for name in QgsExpression(link).referencedColumns()):
+            return None  # a joined field: its layer is not for a worker to read (``read_refusal`` lets it through)
         searched = self.filter_le.text().strip()  # the list cannot hold every row of a layer where so many are selected
-        asked = self._request_of_rows(list_widget, list_widget.getDisplayExpression(),
-                                      (list_widget.getFilterExpression() or '').strip(), searched, most)
+        asked = self._request_of_rows(list_widget, list_widget.getDisplayExpression(), link, searched, most)
         if asked is None:
             return None
         request, in_order = asked

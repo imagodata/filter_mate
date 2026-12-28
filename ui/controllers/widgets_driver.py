@@ -1671,7 +1671,8 @@ class WidgetsDriver(QObject):
         for layer in layers:
             file = filtered_file(layer) if reads is not None and layer is not None else None
             if file is not None and file_count(file, layer) == -1:
-                reads.read(("count", file), layer, lambda _task, file=file, alone=apart(layer): count_filtered(file, alone))
+                reads.read(("count", file), layer,
+                           lambda task, file=file, alone=apart(layer): count_filtered(task, file, alone))
 
     def _summary(self, row, used, extent=None):
         """Share visible stats and charts until their layer view or data changes, independent of pending criteria.

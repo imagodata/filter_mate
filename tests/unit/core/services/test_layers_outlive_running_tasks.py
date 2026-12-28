@@ -187,6 +187,22 @@ def world(monkeypatch):
     return SimpleNamespace(app=app, tasks=tasks, project=project, service=service)
 
 
+class Read(Task):
+    """A read of the dock (async_query.SnapshotQueryTask): it calls no layer, and holds its lock while QGIS reads the
+    project in its thread, no longer."""
+
+    calls_project_layers, reads_the_project = False, True
+
+    def run(self):
+        self.inside.set()
+        self.body(self)
+        self.left = time.monotonic()
+        return True
+
+    def finished(self, result):
+        pass
+
+
 def _calls_its_layer_until_canceled(layer, errors, after=0.15):
     def body(task):
         until = None
@@ -213,6 +229,31 @@ def test_a_cleared_project_waits_for_the_worker_that_calls_its_layer(world):
     assert task.left is not None and not errors
     task.end()
     assert task.seen == [True]  # finished() finds the layer deleted, as before
+
+
+def test_a_cleared_project_waits_for_the_worker_that_reads_it_and_no_longer(world):
+    """2026-12-28: before QGIS 4.3 the variables of the project are read in the worker as the iterator that evaluates a
+    calculated field is made (the reads of n° 349 waited for were those of the filters)."""
+    layer = Layer("zones")
+    project, seen, over = world.project(layer), [], threading.Event()
+
+    def body(task):
+        with task._run_lock:  # the iterator is made
+            time.sleep(0.15)
+            seen.append(dict(project.layers))
+        over.wait(5)  # the features are read: from its source alone
+    task = Read(body)
+    task._run_lock = threading.Lock()
+    world.tasks.append(task.start(layer))
+    while not task._run_lock.locked():
+        time.sleep(0.001)
+
+    project.clear()
+
+    assert task.isCanceled() and task.left is None
+    assert seen == [{"zones": layer}], "the project was cleared as the worker read it"
+    over.set()
+    task.end()
 
 
 def test_the_wait_is_bounded_and_the_layer_kept_until_the_worker_ends(world, monkeypatch):

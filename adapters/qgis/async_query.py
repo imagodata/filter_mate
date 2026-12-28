@@ -1,6 +1,9 @@
 """Cancellable reads from a layer snapshot; delivery always runs on the GUI thread."""
 import logging
+import threading
 import time
+from contextlib import nullcontext
+from functools import partial
 
 from qgis.core import QgsFeedback, QgsTask, QgsVectorLayerFeatureSource
 
@@ -35,14 +38,66 @@ def _task_flags():
     return flags
 
 
-def _worker_source(layer):
-    """The source a worker reads the features of ``layer`` from; for a layer whose query or subset may look into a memory
-    layer of the project, main_thread_reads.worker_source."""
-    source = QgsVectorLayerFeatureSource(layer)
+def task_source(layer, make=None, lasting=False):
+    """The source a task reads the features of ``layer`` from, made where the layer lives; for a layer whose query or
+    subset may look into a memory layer of the project, main_thread_reads.worker_source; for one with calculated fields,
+    a ``_CalculatedSource``.
+
+    Args:
+        make: Makes it: QgsVectorLayerFeatureSource by default.
+        lasting: Whether its calculated fields are read more than CALCULATED_READINGS times: until it is released.
+    """
+    make, fields = make or QgsVectorLayerFeatureSource, layer.fields()
+    calculated = {fields.at(index).name() for index in range(len(fields))
+                  if isinstance(layer.expressionField(index), str) and layer.expressionField(index)}
+    return _CalculatedSource(layer, make, fields, calculated, lasting) if calculated else _one_source([layer], make)
+
+
+def _one_source(held, make):
+    """A source of the layer ``held``, unless it was let go of since: it may be deleted."""
+    if not held:
+        raise RuntimeError('No more source of this layer')
+    layer, = held
+    source = make(layer)
     if layer.providerType() not in ('virtual', 'memory'):
         return source
-    from .main_thread_reads import worker_source  # it reads this module
-    return worker_source(source, layer)
+    from . import main_thread_reads  # it reads this module
+    return main_thread_reads.worker_source(source, layer)
+
+
+class _CalculatedSource:
+    """A source of the features of a layer that has calculated fields, for any thread to read.
+
+    QGIS 4.3 and 4.4 crash when two readings evaluate these fields from one source: each reading has its own, taken with
+    the first one (layer_reading._Sources). 2026-12-28: the panels were the first to have a task read them again, when a
+    GeoPackage gives nothing (long_reads.read_in), and this thread after the task (« Several » of EXPLORING).
+    """
+
+    def __init__(self, layer, make, fields, calculated, lasting):
+        from ...infrastructure.utils.layer_reading import _Sources
+        self._fields, self._calculated, self._unsafe = fields, calculated, unsafe_virtual_fields(layer)
+        self._held = [layer]  # for one more source: this object is not in it, nothing would let go of the two
+        self._sources = _Sources(partial(_one_source, self._held, make), True)
+        if not lasting:
+            self.release()
+
+    def release(self):
+        """The layer may be deleted from now on: no more source is made of it."""
+        self._held.clear()
+
+    def one(self, request, in_a_worker=False):
+        """The source ``request`` is for, and whether it evaluates a calculated field.
+
+        Raises:
+            UnsafeVirtualFieldError: ``in_a_worker``, and it evaluates one that a worker cannot (unsafe_virtual_fields).
+        """
+        if in_a_worker and request_reads_fields(request, self._unsafe, self._fields):
+            raise UnsafeVirtualFieldError('Unsafe virtual field expression')
+        calculated = request_reads_fields(request, self._calculated, self._fields)
+        return self._sources.one(calculated), calculated
+
+    def getFeatures(self, request):  # noqa: N802 - QGIS name
+        return self.one(request)[0].getFeatures(request)
 
 
 class SnapshotQueryTask(QgsTask):
@@ -50,14 +105,13 @@ class SnapshotQueryTask(QgsTask):
 
     REQUEST_TIMEOUT_MS = 30000
     WFS_EXPRESSION_TIMEOUT_MS = 120000
+    reads_the_project = True  # while it holds its _run_lock (features)
 
     def __init__(self, description, layer, compute, deliver):
         super().__init__(description, _task_flags())
+        self._run_lock = threading.Lock()
         self._provider_key = layer.providerType().lower()
-        self._fields = layer.fields()
-        # Only a request that evaluates one of them is refused (see features()).
-        self._unsafe_virtual_fields = unsafe_virtual_fields(layer)
-        self.source = _worker_source(layer)
+        self.source = task_source(layer, lasting=True)
         self.feedback = QgsFeedback()
         self.compute = compute
         self.deliver = deliver
@@ -76,11 +130,23 @@ class SnapshotQueryTask(QgsTask):
         blocked provider fetch, and some providers renew or ignore timeouts.
         Request a timeout and reject slow returns instead of presenting a
         potentially partial extent or selection as complete.
+
+        Args:
+            request: Left as it is: another read of it would be given up with this one, whose feedback it would hold.
+            source: A source to read instead of the one of the layer (task_source).
+
+        2026-12-28: before QGIS 4.3 the iterator that evaluates a calculated field reads the variables of the project as
+        it is made, and only then: the lock is held for it, and the main thread clears no project under it
+        (task_management_service.safe_cancel_all_tasks).
         """
+        from qgis.core import QgsFeatureRequest
         if self.isCanceled():
             return
-        if source is None and request_reads_fields(request, self._unsafe_virtual_fields, self._fields):
-            raise UnsafeVirtualFieldError('Unsafe virtual field expression')
+        source = self.source if source is None else source
+        calculated = False
+        if isinstance(source, _CalculatedSource):
+            source, calculated = source.one(request, in_a_worker=True)
+        request = QgsFeatureRequest(request)
         request.setFeedback(self.feedback)
         timeout = self.REQUEST_TIMEOUT_MS
         if self._provider_key == 'wfs' and request.filterExpression() is not None:
@@ -89,7 +155,10 @@ class SnapshotQueryTask(QgsTask):
             timeout = self.WFS_EXPRESSION_TIMEOUT_MS
         request.setTimeout(timeout)
         started = time.monotonic()
-        iterator = (self.source if source is None else source).getFeatures(request)
+        with self._run_lock if calculated else nullcontext():
+            if self.isCanceled():
+                return
+            iterator = source.getFeatures(request)
         try:
             for feature in iterator:
                 if self.isCanceled():
@@ -102,6 +171,13 @@ class SnapshotQueryTask(QgsTask):
                 raise TimeoutError('Feature fetch timed out')
         finally:
             iterator.close()
+
+    def own_source(self, layer):
+        """``task_source``, in the task, for a layer it opened itself: since QGIS 4.3 the project is read to make it."""
+        with self._run_lock:
+            if self.isCanceled():
+                raise RuntimeError('Canceled')
+            return task_source(layer)
 
     def when_settled(self, callback):
         """Call ``callback()`` once, from finished(), after the read let go of its UI state.
@@ -120,6 +196,8 @@ class SnapshotQueryTask(QgsTask):
 
     def cancel(self):
         self.feedback.cancel()
+        if isinstance(self.source, _CalculatedSource):
+            self.source.release()
         super().cancel()
 
     def run(self):
@@ -130,14 +208,14 @@ class SnapshotQueryTask(QgsTask):
                 self.result = self.compute(self)
             return not self.isCanceled()
         except Exception as exc:
-            self.error = exc
+            self.error = exc.with_traceback(None)  # what it holds goes here: a layer the task opened for itself
             return False
 
     def finished(self, success):
         try:
             if success and not self.isCanceled():
                 self.deliver(self.result)
-            elif self.error is not None:
+            elif self.error is not None and not self.isCanceled():
                 logger.warning("Snapshot query failed (%s)", type(self.error).__name__)
         except Exception as exc:
             self.error = exc
@@ -240,9 +318,14 @@ class SlicedRead:
 
 def collect_extent(task, request):
     """Return the exact extent, including points, without a preliminary count."""
+    return extent_of(task.features(request))
+
+
+def extent_of(features):
+    """The extent of ``features``, None when none of them has a geometry."""
     from qgis.core import QgsRectangle
     extent = None
-    for feature in task.features(request):
+    for feature in features:
         if feature.hasGeometry() and not feature.geometry().isEmpty():
             bbox = feature.geometry().boundingBox()
             if extent is None:
@@ -484,7 +567,7 @@ def queue_union_zoom(layers, canvas, expected_token=None, grow_by=0):
                 fixed.append(QgsCoordinateTransform(layer.crs(), target_crs, context).transformBoundingBox(extent))
     snapshots = []
     for layer in vectors:
-        snapshots.append((_worker_source(layer),
+        snapshots.append((task_source(layer),
                           QgsCoordinateTransform(layer.crs(), target_crs, context),
                           (layer.id(), layer.source(), layer.subsetString())))
     request = QgsFeatureRequest().setNoAttributes()
@@ -782,11 +865,12 @@ def read_refusal(layer, request):
     return None
 
 
-def read_now(layer, compute):
+def read_now(layer, compute, quiet=False):
     """Run ``compute`` with an ImmediateRead of ``layer``: ``(True, result)``, ``(False, None)`` on error.
 
     The error is logged and shown (read failed), as a task's error is: a read
     on the GUI thread never raises into the Qt slot that asked for it.
+    ``quiet``: it is not shown (submit_query).
     """
     try:
         return True, compute(ImmediateRead(layer))
@@ -794,6 +878,8 @@ def read_now(layer, compute):
         from qgis.PyQt.QtCore import QCoreApplication
         from ...infrastructure.feedback import show_warning
         logger.warning("Read on the GUI thread failed (%s): %s", type(exc).__name__, exc)
+        if quiet:
+            return False, None
         show_warning(QCoreApplication.translate('FilterMate', 'The service could not be read. Please retry.'),
                      QCoreApplication.translate('FilterMate', 'Read failed'))
         return False, None

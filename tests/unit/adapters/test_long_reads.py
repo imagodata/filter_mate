@@ -7,6 +7,7 @@ real tasks: tests/qgis_headless/check_facets.py.
 """
 import importlib
 import re
+import threading
 import types
 import weakref
 
@@ -26,13 +27,14 @@ KIND, HEIGHT = (False, "kind"), (False, "height")
 
 
 class Request:
-    """A feature request that asks for nothing in particular, but for a part of the map (``rect``) or a limit."""
+    """A feature request that asks for nothing in particular, but for a part of the map (``rect``), some features (``fids``)
+    or a limit."""
 
     class Flag:
         NoGeometry = 1
 
-    def __init__(self, rect=None):
-        self.rect, self.most = rect, -1
+    def __init__(self, rect=None, fids=()):
+        self.rect, self.fids, self.most = rect, fids, -1
 
     def setLimit(self, most):  # noqa: N802 - QGIS name
         self.most = most
@@ -43,6 +45,12 @@ class Request:
 
     def filterRect(self):  # noqa: N802 - QGIS name
         return types.SimpleNamespace(isNull=lambda: self.rect is None)
+
+    def filterFids(self):  # noqa: N802 - QGIS name
+        return self.fids
+
+    def filterExpression(self):  # noqa: N802 - QGIS name
+        return None
 
     def __getattr__(self, _name):
         return lambda *_args: self
@@ -135,6 +143,9 @@ class Task:
             if self.cancelled:
                 return
             yield feature
+
+    def own_source(self, layer):
+        return layer
 
     def isCanceled(self):  # noqa: N802 - QGIS name
         return self.cancelled
@@ -484,6 +495,20 @@ def test_the_features_of_the_edits_say_nothing_of_the_file(tables, tasks):
     assert len(asked(tables, layer).ids) == 21 and layer.reads == 2
 
 
+def test_the_features_selected_are_read_whatever_the_filter_keeps(tasks, monkeypatch):
+    """2026-12-28: the summary of 20,000 features selected in a GeoPackage filtered by 600,000 said that they were too
+    many: the filter keeps more than are read of a layer, but it asks for these alone."""
+    monkeypatch.setattr(feature_count, "count_in_file", lambda _file, _seconds: 600_000)
+    layer = Layer("L", 20)
+    layer.subset = "kind = 'house'"
+    file, task = long_reads.geopackage(layer), Task(layer, None, None)
+    assert len(long_reads.read_in(task, Request(fids=range(20)).setLimit(500_001), list, file)) == 20
+    linked = Request().setLimit(500_001)
+    linked.filterExpression = lambda: "the ones linked to a feature"
+    assert len(long_reads.read_in(task, linked, list, file)) == 20 and layer.reads == 2
+    assert long_reads.read_in(task, Request().setLimit(500_001), list, file) is None and layer.reads == 2
+
+
 def test_a_reading_given_up_is_not_tried_again(tasks, monkeypatch):
     """It gave nothing because it was cancelled: neither the file nor its connections are looked at."""
     waited, layer = waits_told(monkeypatch), Layer("L", 20)
@@ -510,6 +535,8 @@ def test_a_part_of_the_map_without_a_feature_is_believed_from_a_file_that_answer
     layer = Layer("L", 20)
     layer.elsewhere = True
     assert read_part(layer, tasks) == []
+    # What the first and the third evaluate, a calculated field, is read from a source of its own each time: QGIS 4.4 would
+    # crash (test_worker_reads_no_memory_layer.py, on the real sources)
     assert layer.reads == 4 and not Opened.made, "the part and one feature, twice"
 
 
@@ -518,6 +545,17 @@ def test_a_part_of_the_map_read_without_the_tables_is_read_again(tasks):
     layer = Layer("L", 20)
     layer.bad = 1
     assert len(read_part(layer, tasks)) == 20 and layer.reads == 3
+
+
+def test_who_waits_for_the_reading_of_another_is_told_once_it_is_over(tasks):
+    told, layer = [], Layer("L", 20)
+    reads = LongReads(lambda: told.append("asked again"))
+    with pytest.raises(Waits):
+        reads.read("minimum", layer, lambda _task: 5)
+    assert reads.is_reading(layer)
+    reads.then(lambda: told.append(reads.is_reading(layer)))
+    tasks[0].run()
+    assert told == ["asked again", False]
 
 
 def test_two_widgets_that_ask_for_what_cannot_be_read_do_not_ask_for_ever(tasks):
@@ -796,7 +834,7 @@ def copied(tables, monkeypatch):
                         copy(state.opened))
     monkeypatch.setattr(facets, "keeps_ids", lambda _layer: True)
     monkeypatch.setattr(facets, "_without", lambda _text, _parts: "")
-    monkeypatch.setattr(facets, "QgsVectorLayerFeatureSource", lambda given: given)
+    monkeypatch.setattr(facets, "task_source", lambda given: given)
     monkeypatch.setattr(feature_count, "features_to_read",
                         lambda given, _budget=None: state.counted.append(given.key) or given.count)
 
@@ -826,12 +864,12 @@ def test_a_copy_is_made_once_while_another_layer_is_read(tables, tasks, copied):
 
 
 def test_a_copy_that_looks_into_a_memory_layer_is_read_where_it_lives(tables, tasks, copied, monkeypatch):
-    """2026-12-28: the source of the copy too goes through main_thread_reads.worker_source."""
+    """2026-12-28: the source of the copy too is one a task may read (async_query.task_source)."""
     given = []
-    monkeypatch.setattr(facets, "worker_source", lambda source, layer: given.append((source, layer)) or source)
+    monkeypatch.setattr(facets, "task_source", lambda layer: given.append(layer) or layer)
     assert copied.ask() is None and len(tasks) == 1
     tasks[0].run()
-    assert len(copied.ask().ids) == 40 and [layer.key for _source, layer in given] == ["copy"]
+    assert len(copied.ask().ids) == 40 and [layer.key for layer in given] == ["copy"]
 
 
 def test_a_long_file_is_opened_by_the_task_that_reads_it(tables, tasks, copied, monkeypatch):
@@ -861,9 +899,76 @@ def test_one_task_at_a_time_opens_a_long_file_and_lets_go_of_it(tables, tasks, c
         assert copied.ask() is None
         tasks[0].run()
     else:
-        long_reads.count_filtered(("its file",), copied.layer)
+        long_reads.count_filtered(Task(copied.layer, None, None), ("its file",), copied.layer)
         assert long_reads._COUNTED.pop(("its file",)) == 12
     assert turns == [True, True] and not long_reads.OPENING.locked()
+
+
+OPENS = {
+    "the values": lambda task, layer: facets._in_task_apart(layer, [KIND], 100, (), "")(task),
+    "the file, for a joined field": lambda task, layer: facets._opened_apart(layer, "")(task),
+    "the first feature": lambda task, _layer: long_reads.open_first(task),
+    "the count": lambda task, layer: long_reads.count_filtered(task, ("its file",), layer),
+}
+
+
+@pytest.mark.parametrize("given_up", ["as it waits", "as its turn comes"])
+@pytest.mark.parametrize("opens", OPENS)
+def test_a_task_given_up_neither_waits_to_open_a_long_file_nor_opens_it(tasks, copied, monkeypatch, opens, given_up):
+    """2026-12-28: clicks one after the other on the panels of a long GeoJSON: each task waited in a thread of QGIS, then
+    opened the file for nobody before the one of the last click."""
+    monkeypatch.setattr(long_reads, "LOOKS_AGAIN", 0.02 if given_up == "as it waits" else 5)
+    layer, over = copied.layer, []
+    layer.thread = lambda: None
+    task = Task(layer, None, None)
+
+    def run():
+        try:
+            OPENS[opens](task, layer)
+        except Unread:
+            over.append(long_reads.OPENING.locked())
+    worker = threading.Thread(target=run)
+    with long_reads.OPENING:
+        worker.start()
+        worker.join(0.1)
+        assert worker.is_alive() and not over, "one at a time"
+        task.cancelled = True
+        if given_up == "as it waits":
+            worker.join(5)
+            assert over == [True], "it holds a thread of QGIS until the file of another is read"
+    worker.join(5)
+    assert len(over) == 1 and not long_reads.OPENING.locked()
+    assert not copied.opened and not layer.reads and ("its file",) not in long_reads._COUNTED
+
+
+@pytest.mark.parametrize("fails", ["its filter", "its reading"])
+def test_a_file_opened_for_the_interface_is_let_go_where_it_was_opened_when_it_fails(tasks, copied, monkeypatch, fails):
+    """The error is kept until the read is over, on the thread of the interface, and with it all that its call held."""
+    source_refusal = importlib.import_module(_PKG + ".adapters.backends.source_refusal")
+    opens, gone, layer = source_refusal.unfiltered_copy, [], copied.layer
+    layer.thread = lambda: None
+
+    def opened(file):
+        copy = opens(file)
+        copy.setSubsetString = lambda _text: fails != "its filter"  # nothing else holds it
+        weakref.finalize(copy, lambda: gone.append((threading.current_thread().name, long_reads.OPENING.locked())))
+        return copy
+
+    def unread(*_args):
+        raise Unread
+    monkeypatch.setattr(source_refusal, "unfiltered_copy", opened)
+    monkeypatch.setattr(facets, "read_in", unread)
+    errors = []
+
+    def run():
+        try:
+            facets._opened_apart(layer, "kind = 'shop'")(Task(layer, None, None))
+        except Unread as error:
+            errors.append(error)
+    worker = threading.Thread(target=run, name="the worker")
+    worker.start()
+    worker.join(5)
+    assert errors and gone == [("the worker", True)]
 
 
 def test_a_task_has_qgis_open_a_long_file_with_one_feature(tasks):

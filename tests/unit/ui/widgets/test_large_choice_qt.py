@@ -8,6 +8,8 @@ import ast
 import gc
 import importlib
 import random
+import sys
+import threading
 from contextlib import nullcontext
 from types import MethodType, SimpleNamespace
 from unittest.mock import MagicMock
@@ -15,7 +17,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from .test_feature_list_follows_filter import (  # noqa: F401 - offers is a fixture
-    TREES, Checked, Layer, Request, click, offers, rows, shown, ticked)
+    TREES, Checked, Layer, Request, Row, click, offers, rows, shown, ticked)
 from .test_module_tab_qt import _APP, PKG, ROOT, real_qt  # noqa: F401 - real_qt is a fixture
 
 pytestmark = pytest.mark.unit
@@ -113,8 +115,9 @@ def many(offers, monkeypatch):  # noqa: F811
     monkeypatch.setattr(reads, "geopackage", lambda _layer: None)
     monkeypatch.setattr(reads, "read_in", lambda task, request, gather, _file, source=None: gather(
         task.features(request, source)))
-    monkeypatch.setattr(tasks, "read_now", lambda source, compute: (True, compute(SimpleNamespace(
+    monkeypatch.setattr(tasks, "read_now", lambda source, compute, quiet: (True, compute(SimpleNamespace(
         features=lambda request: features(source, request)))))
+    monkeypatch.setattr(tasks, "task_source", lambda layer, make: make(layer))
 
     def make(layer, limit=1000, ticked=()):  # noqa: F811
         widget = offers(layer, limit, ticked)
@@ -457,6 +460,54 @@ def test_a_list_only_this_thread_can_read_follows_the_filter_as_it_is_shown(many
     assert set(shown(widget)) == {TREES[key - 1][1] for key in (*range(8, 13), *KEYS[10:40])}
 
 
+@pytest.mark.parametrize("link, by_the_task", [('"name" <> 1', 2), ('"label" <> 1', 1)], ids=["its own", "joined"])
+def test_a_link_on_a_joined_field_is_not_for_a_task_to_read(many, monkeypatch, link, by_the_task):
+    """2026-12-28: the expression that links « Several » to « One » leaves the rows out as they are read: with a joined
+    field, the worker read the layer it is joined to."""
+    at = _under_another_filter(many, monkeypatch)
+    widget = at.widget
+    widget._drop_awaited()
+    widget.unknown.add("label")
+    listed(widget).setFilterExpression(link)
+    del widget.read[:]
+    widget.tickSelected(at.told.append)
+    assert not widget.submitted[-1].in_slices
+    widget.submitted[-1].end()
+    _APP.processEvents()
+    assert len(widget.read) == by_the_task and at.told == [KEYS[10:40]]
+
+
+def test_a_feature_that_cannot_be_read_does_not_lose_the_others(many, monkeypatch):
+    """As in the list read at once (``_populate_features_sync``)."""
+    layer = Trees()
+    layer.selected = KEYS[10:40]
+    widget, told = many(layer), []
+    row_of = type(widget)._row_from_feature
+
+    def row(feature, *given):
+        if feature.id() == 12:
+            raise KeyError("id")
+        return row_of(feature, *given)
+    monkeypatch.setattr(type(widget), "_row_from_feature", staticmethod(row))
+    widget.tickSelected(told.append)
+    widget.submitted[-1].end()
+    assert told == [[key for key in KEYS[10:40] if key != 12]]
+
+
+def test_rows_that_are_not_all_put_leave_the_list_free(many):
+    """An error on the way: the list would have said for ever that its rows are still being put."""
+    widget, ended = many(Trees(), ticked=KEYS[:2]), []
+    listed(widget).followed.connect(lambda: ended.append(True))
+
+    def fails():
+        yield
+        raise RuntimeError("a row that is gone")
+    listed(widget).follow([("Tree 09", 9, True)], fails())
+    turns(widget)
+    assert ended == [True] and listed(widget)._following is None and not listed(widget)._follower.isActive()
+    assert ticked_now(widget) == KEYS[:2], "what its rows say"
+
+
 def test_what_was_selected_with_the_filter_of_now_is_known_to_be_shown(many):
     layer = Trees()
     layer.selected = KEYS[10:40]
@@ -473,6 +524,192 @@ def test_what_was_selected_with_the_filter_of_now_is_known_to_be_shown(many):
     assert not widget.showsTicks()
 
 
+# --- the reading itself: nothing is replaced between the list and QGIS --------------------------------------------------
+
+class Given(Asked):
+    """A feature request that keeps what it is given, copied as QgsFeatureRequest(request) does."""
+    Flag = SimpleNamespace(NoGeometry=1, NoFlags=0, SubsetOfAttributes=2)
+    feedback = None
+
+    def __init__(self, other=None):
+        super().__init__()
+        vars(self).update(vars(other) if other is not None else {})
+
+    def flags(self):
+        return 0
+
+    def setFeedback(self, feedback):  # noqa: N802 - QGIS name
+        self.feedback = feedback
+
+    def setTimeout(self, _milliseconds):  # noqa: N802 - QGIS name
+        pass
+
+
+class Feedback:
+    canceled = False
+
+    def cancel(self):
+        self.canceled = True
+
+
+class Text(str):
+    """The expression of a calculated field."""
+
+    def hasParserError(self):  # noqa: N802 - QGIS name
+        return False
+
+    def referencedVariables(self):  # noqa: N802 - QGIS name
+        return set()
+
+    referencedFunctions = referencedColumns = referencedVariables  # noqa: N815 - QGIS names
+
+
+class Places(Trees):
+    """What each row says is a calculated field, or not."""
+
+    def __init__(self, calculated, **options):
+        super().__init__(**options)
+        self.calculated = calculated
+
+    def fields(self):
+        names = ["id", "name"]
+        fields = MagicMock(indexOf=lambda name: names.index(name) if name in names else -1,
+                           at=lambda index: SimpleNamespace(name=lambda: names[index]))
+        fields.__len__.return_value = 2
+        fields.lookupField = fields.indexOf
+        return fields
+
+    def expressionField(self, index):  # noqa: N802 - QGIS name
+        return "'Tree ' || 1" if self.calculated and index else ""
+
+    def dataProvider(self):  # noqa: N802 - QGIS name
+        return SimpleNamespace(storageType=lambda: "GeoJSON")
+
+
+@pytest.fixture
+def on_qgis(offers, monkeypatch):  # noqa: F811
+    """``on_qgis(layer)``: the list, on sources, requests and tasks that do as those of QGIS 4.4. ``tasks``: those given to
+    its manager. A worker stops at the third feature until ``goes_on``; ``here``: how many readings were made by
+    ``on_main_thread``."""
+    core, at = importlib.import_module("qgis.core"), SimpleNamespace(tasks=[], reached=threading.Event(),
+                                                                     goes_on=threading.Event(), here=0, asked=False)
+
+    class Task:
+        Flag = SimpleNamespace(CanCancel=1)
+        canceled = False
+
+        def __init__(self, *_given):
+            pass
+
+        def isCanceled(self):  # noqa: N802 - QGIS name
+            return self.canceled
+
+        def cancel(self):
+            self.canceled = True
+
+        def setDependentLayers(self, _layers):  # noqa: N802 - QGIS name
+            pass
+
+    class Source:
+        def __init__(self, layer):
+            self.rows, self.calculated, self.evaluated = [row for row in layer.rows if layer.lets_through(row)], \
+                layer.calculated, False
+
+        def getFeatures(self, request):  # noqa: N802 - QGIS name
+            assert not (self.calculated and self.evaluated), "QGIS 4.4 crashes: a calculated field read twice from it"
+            self.evaluated = True
+            at.here += at.asked
+            return self.features(request)
+
+        def features(self, request):
+            for number, row in enumerate(self.rows):
+                if number == 3 and threading.current_thread() is not threading.main_thread():
+                    at.reached.set()
+                    at.goes_on.wait(5)
+                if request.feedback is not None and request.feedback.canceled:
+                    return
+                yield Row(id=row[0], name=row[1])
+
+    class Selected(Source):
+        def __init__(self, layer):
+            super().__init__(layer)
+            self.rows = [row for row in self.rows if row[0] in layer.selected]
+    for name, value in dict(
+            QgsTask=Task, QgsFeedback=Feedback, QgsVectorLayerFeatureSource=Source, QgsFeatureRequest=Given,
+            QgsVectorLayerSelectedFeatureSource=Selected, QgsExpression=Text, QgsApplication=SimpleNamespace(
+                taskManager=lambda: SimpleNamespace(addTask=at.tasks.append))).items():
+        monkeypatch.setattr(core, name, value, raising=False)
+
+    def make(layer):  # noqa: F811
+        widget = offers(layer)
+        reads = PKG + ".adapters.qgis"
+        monkeypatch.delitem(sys.modules, reads + ".async_query")
+        monkeypatch.setattr(sys.modules[reads], "async_query", importlib.import_module(reads + ".async_query"))
+        monkeypatch.setattr(importlib.import_module(reads + ".source_capability_probe"), "is_remote_layer", lambda _of: False)
+        module, facets = (importlib.import_module(PKG + name) for name in (
+            ".ui.widgets.custom_widgets", ".adapters.modules.facets"))
+        monkeypatch.setattr(module, "QgsFeatureRequest", Given)
+        monkeypatch.setattr(facets, "variables_of", lambda _layer, column: [])
+        monkeypatch.setattr(facets, "evaluated_in", lambda _layer, _variables: lambda _fields: None)
+        return widget
+    at.make = make
+    return at
+
+
+@pytest.mark.parametrize("calculated", [False, True], ids=["a field of its own", "a calculated field"])
+@pytest.mark.parametrize("when", ["as the task reads", "once the task failed"])
+def test_filter_clicked_as_the_features_selected_are_read_has_them_all(on_qgis, calculated, when):
+    """2026-12-28: this thread read what the task was reading: the same request, with the feedback of the task given up,
+    so that nothing was chosen; and the same source, a crash of QGIS 4.3 and 4.4 when what the rows say is calculated."""
+    layer = Places(calculated)
+    layer.selected = KEYS[10:40]
+    widget, told = on_qgis.make(layer), []
+    widget.tickSelected(told.append)
+    task, = on_qgis.tasks
+    worker = threading.Thread(target=task.run)
+    worker.start()
+    assert on_qgis.reached.wait(5)
+    if when == "once the task failed":
+        task.cancel()
+        on_qgis.goes_on.set()
+        worker.join(5)
+        task.finished(False)
+        _APP.processEvents()
+    chosen = widget.getCheckedFeatureIds()
+    on_qgis.goes_on.set()
+    worker.join(5)
+    assert chosen == KEYS[10:40] and told == [KEYS[10:40]] and task.isCanceled() and task.error is None
+
+
+def test_what_is_selected_in_a_virtual_layer_is_read_where_the_layers_of_its_query_live(on_qgis, monkeypatch):
+    """2026-12-28: its query reads the memory layers of the project in the thread that asks (n° 347)."""
+    layer = Places(False, provider="virtual")
+    layer.selected = KEYS[10:40]
+    widget, told = on_qgis.make(layer), []
+    on_main = importlib.import_module(PKG + ".adapters.qgis.main_thread_reads")
+    facts = importlib.import_module(PKG + ".infrastructure.utils.layer_facts")
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsProject", SimpleNamespace(instance=lambda: SimpleNamespace(
+        mapLayers=lambda: {"towns": object()})))
+    monkeypatch.setattr(facts, "memory_layer_names", lambda _layers: {"towns"}, raising=False)
+
+    def asked(function, *args):
+        on_qgis.asked = True
+        try:
+            return function(*args)
+        finally:
+            on_qgis.asked = False
+    monkeypatch.setattr(on_main, "on_main_thread", asked)
+    on_qgis.goes_on.set()
+    widget.tickSelected(told.append)
+    task, = on_qgis.tasks
+    worker = threading.Thread(target=task.run)
+    worker.start()
+    worker.join(5)
+    assert task.error is None and on_qgis.here == 1, "read from the worker"
+    task.finished(True)
+    assert told == [KEYS[10:40]]
+
+
 # --- what asks the list ---------------------------------------------------------------------------------------------
 
 @pytest.fixture
@@ -482,7 +719,7 @@ def sync(many, monkeypatch):
     controller = next(node for node in tree.body if getattr(node, "name", "") == "ExploringController")
     names = ("_sync_widgets_from_qgis_selection", "_sync_multiple_selection_from_qgis", "_tick_what_is_selected")
     space = {"__package__": PKG + ".ui.controllers", "logger": MagicMock(), "SignalBlocker": lambda _widget: nullcontext(),
-             "group_for_count": lambda _group, _count: "multiple_selection",
+             "group_for_count": importlib.import_module(PKG + ".ui.controllers.selection_modes").group_for_count,
              "QgsFeatureRequest": lambda: SimpleNamespace(setLimit=lambda limit: SimpleNamespace(limit=limit))}
     found = [node for node in controller.body if getattr(node, "name", "") in names]
     assert len(found) == len(names)
@@ -506,7 +743,7 @@ class Selected(Trees):
         return len(self.selected)
 
     def getSelectedFeatures(self, request):  # noqa: N802 - QGIS name
-        return iter([Picked(id=key) for key in self.selected[:request.limit]])
+        return iter([Picked(id=key) for key in self.selected if self.lets_through(self.rows[key - 1])][:request.limit])
 
     def selectedFeatures(self):  # noqa: N802 - QGIS name
         assert len(self.selected) <= 8, "read whole, geometry and all, on the thread of the interface"
@@ -526,7 +763,7 @@ def test_a_large_selection_of_the_map_is_not_read_here(sync):
     layer.selected = KEYS[10:40]
     at = sync(layer, 20, [1, 2])
     at.explored._sync_widgets_from_qgis_selection()
-    (first,), count = at.explored._sync_single_selection_from_qgis.call_args.args
+    (first, _second), count = at.explored._sync_single_selection_from_qgis.call_args.args
     assert first["id"] == 11 and count == 30  # « One » shows the first one, as before
     assert at.widget.awaitsTicks() and at.dock._last_multiple_selection_fids == [1, 2]
     at.dock._exploring_cache.invalidate.assert_called_once_with("places", "multiple_selection")
@@ -535,6 +772,26 @@ def test_a_large_selection_of_the_map_is_not_read_here(sync):
     assert at.dock._last_multiple_selection_layer_id == "places"
     at.dock._update_exploring_buttons_state.assert_called_once_with()
     at.dock.refresh_selection_strip.assert_called_once_with()
+
+
+@pytest.mark.parametrize("subset, one", [("1-5", None), ("40-60", 40), ("39-60", None)],
+                         ids=["none of them", "a single one", "two of them"])
+def test_what_the_filter_hides_of_a_large_selection_does_not_count(sync, subset, one):
+    """Selected on the map, then hidden by a filter: 2026-12-28, past 5,000 of them, « Several » opened for a single one
+    left, and lost what it held when none was."""
+    layer = Selected()
+    layer.selected = KEYS[10:40]
+    at = sync(layer, 1000, [1, 2])
+    layer.subset, at.dock.current_exploring_groupbox = subset, "single_selection"
+    opened = at.explored._configure_groupbox = MagicMock()
+    at.explored._sync_widgets_from_qgis_selection()
+    shown_, count = at.explored._sync_single_selection_from_qgis.call_args.args
+    if subset == "39-60":
+        opened.assert_called_once_with("multiple_selection")
+        assert at.widget.awaitsTicks() and shown_[0]["id"] == 39
+        return
+    assert count == len(shown_) == (0 if one is None else 1) and not opened.called and not at.widget.awaitsTicks()
+    assert at.widget.getCheckedFeatureIds() == ([1, 2] if one is None else [one])
 
 
 def test_the_list_is_not_read_again_here_for_a_large_selection(sync):
@@ -694,7 +951,8 @@ def test_the_map_goes_to_many_features_without_reading_them_here(many, monkeypat
     tasks = importlib.import_module(PKG + ".adapters.qgis.async_query")
     asked, layer = [], Trees()
     layer.selected, layer.selectedFeatureIds = KEYS, lambda: layer.selected
-    monkeypatch.setattr(tasks, "submit_query", lambda *given: asked.append(given[5]))
+    monkeypatch.setattr(tasks, "submit_query", lambda *given, quiet: asked.append(given[5]))
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.modules.long_reads"), "geopackage", lambda _layer: None)
     canvas = MagicMock()
     dock = SimpleNamespace(current_layer=layer, tr=lambda text: text, iface=SimpleNamespace(mapCanvas=lambda: canvas))
     space["_zoom_to_many"](SimpleNamespace(_dockwidget=dock, _remote_loading=None), layer, KEYS)

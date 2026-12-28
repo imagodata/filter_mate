@@ -596,7 +596,7 @@ class PanelCriteria:
                 budget = SHOWN_BUDGET
                 if guess and state is not None and not edited and layer.featureCount() > MOST_AT_ONCE \
                         and feature_count.counted_before(layer) is None:
-                    if self._counting(layer, key, (held, state), lambda alone: feature_count.count_in_file(
+                    if self._counting(layer, key, (held, state), lambda _task, alone: feature_count.count_in_file(
                             alone, feature_count.COUNT_BUDGET)):
                         return -1, False
                     budget = 0  # the task had no number in time either
@@ -636,17 +636,17 @@ class PanelCriteria:
         file = filtered_file(layer)
         count = None if file is None else file_count(file, layer)
         if count == -1:
-            self._counting(layer, key, file, lambda alone: count_filtered(file, alone),
+            self._counting(layer, key, file, lambda task, alone: count_filtered(task, file, alone),
                            None if guess else lambda: self._panels._tell_window("follow_panels"), dependencies=())
         return count
 
-    def _counting(self, layer: Any, key: Tuple[str, str], of: tuple, count: Callable[[Any], Any],
+    def _counting(self, layer: Any, key: Tuple[str, str], of: tuple, count: Callable[[Any, Any], Any],
                   told: Optional[Callable[[], Any]] = None, **options: Any) -> bool:
         """Whether a task counts what a long layer keeps under its filter, its file as it is (``of``); False once, for
         the look that follows its end. That of a panel that reads the layer counts it first (``long_reads.read_in``).
 
         Args:
-            count: ``count(the layer, apart from the project)``, run in the task.
+            count: ``count(task, the layer apart from the project)``, run in the task.
             told: Called once it is over.
             options: Those of ``submit_query``. With them nothing gives a count up, for GDAL goes on opening its file: that
                 of the filter of now is asked for once the one before is over.
@@ -657,6 +657,8 @@ class PanelCriteria:
         from ...adapters.modules.long_reads import apart
         from ...adapters.qgis.async_query import submit_query
         if self._panels._facets.reads.is_reading(layer):
+            if told is not None:
+                self._panels._facets.reads.then(told)  # it asks again: that reading may not have counted it
             return True
         counted = self._counts.get(key)
         if counted is not None and (counted.of == of or options):
@@ -667,7 +669,7 @@ class PanelCriteria:
                 return True
         counted, alone = SimpleNamespace(of=of, over=False), apart(layer)
         submit_query(counted, "_slot", layer, QCoreApplication.translate("FilterMateDockWidget", "Loading values…"),
-                     lambda _task: count(alone), lambda _count: setattr(counted, "over", True) or told and told(),
+                     lambda task: count(task, alone), lambda _count: setattr(counted, "over", True) or told and told(),
                      quiet=True, **options)
         self._counts[key] = counted
         return True
@@ -896,12 +898,12 @@ class PanelCriteria:
         number until it is there, nor when it gives none, then the one a later turn says."""
         if file not in self._files:
             from qgis.PyQt.QtCore import QCoreApplication
-            from ...adapters.modules.long_reads import OPENING, apart
+            from ...adapters.modules.long_reads import apart, opening
             from ...adapters.qgis.async_query import submit_query
             counted, alone = SimpleNamespace(total=None), apart(layer)
 
-            def compute(_task):
-                with OPENING:
+            def compute(task):
+                with opening(task):
                     return self._copied(alone)
             submit_query(counted, "_slot", layer, QCoreApplication.translate("FilterMateDockWidget", "Loading values…"),
                          compute, lambda total: setattr(counted, "total", total), dependencies=())

@@ -1959,8 +1959,9 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
     def _zoom_to_many(self, layer, ids) -> None:
         """``zoomToFeatureIds`` of the canvas, which reads each of them: a task finds the extent they take."""
-        from ...adapters.qgis.async_query import collect_extent, submit_query
-        dw = self._dockwidget
+        from ...adapters.modules.long_reads import geopackage, read_in
+        from ...adapters.qgis.async_query import extent_of, submit_query
+        dw, file = self._dockwidget, geopackage(layer)
         request = QgsFeatureRequest().setFilterFids(ids).setNoAttributes()
 
         def deliver(extent):
@@ -1973,7 +1974,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 canvas.zoomToFeatureExtent(canvas.mapSettings().layerExtentToOutputExtent(layer, extent))
             canvas.refresh()
         submit_query(self, '_zoom_query', layer, dw.tr("Loading zoom extent…"),
-                     lambda task: collect_extent(task, request), deliver, self._remote_loading)
+                     lambda task: read_in(task, request, extent_of, file), deliver, self._remote_loading, quiet=True)
 
     def _choice_layer(self):
         """The layer what is chosen is read from: the active one, or a copy of it without its filter while « Add »
@@ -3909,10 +3910,12 @@ class ExploringController(BaseController, LayerSelectionMixin):
                     return
                 from ..widgets.custom_widgets import ROWS_AT_ONCE
                 many = layer.selectedFeatureCount() > ROWS_AT_ONCE
-                # « One » shows the first of them, « Several » has them read without holding QGIS (tickSelected)
-                selected_features = list(layer.getSelectedFeatures(QgsFeatureRequest().setLimit(1))) if many \
+                # « One » shows the first of them, « Several » has them read without holding QGIS (tickSelected). Two are
+                # enough to tell what the filter of the layer shows of them: none, and nothing moves, or a single one
+                selected_features = list(layer.getSelectedFeatures(QgsFeatureRequest().setLimit(2))) if many \
                     else layer.selectedFeatures()
-                selected_count = layer.selectedFeatureCount() if many else len(selected_features)
+                selected_count = layer.selectedFeatureCount() if many and len(selected_features) == 2 \
+                    else len(selected_features)
             else:
                 selected_count = len(selected_features)
             logger.info(f"  📊 Selected features count: {selected_count}")

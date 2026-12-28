@@ -17,6 +17,7 @@ import logging
 import threading
 import time
 from collections import OrderedDict
+from contextlib import contextmanager
 from types import SimpleNamespace
 from typing import Any, Callable, Dict, Hashable, Iterable, Iterator, Optional, Tuple
 
@@ -40,6 +41,7 @@ LONG_FILE = 5_000_000
 # Held by the task that opens one, until it lets go of it: QGIS closes all that it keeps open of a file whenever a layer of
 # it is opened, filtered, counted or let go, what a task opened for the thread of the interface (``open_first``) too
 OPENING = threading.Lock()
+LOOKS_AGAIN = 0.1  # seconds after which a task that waits for its turn to open one looks whether it was given up
 # {(the source of a layer, its filter in it, its file as it is): the features it shows, None when it could not be counted}
 _COUNTED: "OrderedDict[tuple, Optional[int]]" = OrderedDict()
 MOST_COUNTED = 64
@@ -107,11 +109,32 @@ def filtered_file(layer: Any) -> Optional[tuple]:
     return None if times is None or times[0][1] <= LONG_FILE else (source, times)
 
 
-def count_filtered(file: tuple, layer: Any) -> None:
-    """In a task: what QGIS says that ``layer`` (``apart``) shows of its ``filtered_file``, on a second layer, for
+@contextmanager
+def opening(task: Any) -> Iterator[None]:
+    """With ``OPENING``, for ``task``.
+
+    2026-12-28: clicks one after the other on the panels of a long file each leave a task that waits: given up meanwhile,
+    it would open its file for nobody, and those that wait after it, the one of the last click too, would wait for that.
+
+    Raises:
+        Unread: The task was given up.
+    """
+    while not OPENING.acquire(timeout=LOOKS_AGAIN):
+        if task.isCanceled():
+            raise Unread
+    try:
+        if task.isCanceled():
+            raise Unread
+        yield
+    finally:
+        OPENING.release()
+
+
+def count_filtered(task: Any, file: tuple, layer: Any) -> None:
+    """In ``task``: what QGIS says that ``layer`` (``apart``) shows of its ``filtered_file``, on a second layer, for
     ``file_count``."""
     from ..backends.source_refusal import unfiltered_copy
-    with OPENING:
+    with opening(task):
         copy = unfiltered_copy(layer)
         count = copy.featureCount() if copy is not None and copy.setSubsetString(layer.subsetString()) else -1
         copy = None
@@ -123,7 +146,7 @@ def count_filtered(file: tuple, layer: Any) -> None:
 def open_first(task: Any) -> None:
     """In the task: QGIS opens the ``long_file`` it reads, and keeps it open for a minute for whoever reads it next. On the
     thread of the interface that was 0.4 to 0.6 s in a row after each filter (300,000 places of a GeoJSON, 2026-12-28)."""
-    with OPENING:
+    with opening(task):
         next(task.features(QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes().setLimit(1)),
              None)
 
@@ -180,13 +203,15 @@ def read_in(task: Any, request: Any, gather: Callable[[Iterable[Any]], Any], fil
         file: The GeoPackage (``geopackage``). None for any other layer: one without a feature is believed.
 
     Returns:
-        None too, without a reading, for a GeoPackage whose filter keeps as many features as ``request`` has for limit.
+        None too, without a reading, for a GeoPackage whose filter keeps as many features as ``request``, that asks for
+        them all, has for limit.
 
     Raises:
         Unread: Nothing came from the GeoPackage, and nothing says that it has nothing to give.
     """
     from ..qgis.feature_count import COUNT_BUDGET, count_in_file
-    if file is not None and file.subsetString().strip() and request.filterRect().isNull():
+    if file is not None and file.subsetString().strip() and request.filterRect().isNull() \
+            and not request.filterFids() and request.filterExpression() is None:
         count = count_in_file(file, COUNT_BUDGET)  # left to it by ``to_read``; the band says that number too
         if count is not None and 0 < request.limit() <= count:
             return None
@@ -255,6 +280,10 @@ class LongReads:
     def is_reading(self, layer: Any) -> bool:
         """Whether ``layer`` is being read, filtered as it is now."""
         return self._key is not None and self._of == (layer.id(), layer.subsetString() or "")
+
+    def then(self, callback: Callable[[], Any]) -> None:
+        """``callback()`` once what ``is_reading`` is over."""
+        self._task.when_settled(callback)
 
     def taken(self, key: Hashable, state: Hashable = None) -> Optional[Tuple[Any]]:
         """``(what was read for key,)``, until nothing is read any more (``settle``): who asks keeps it; None when it was
