@@ -1781,7 +1781,8 @@ def test_the_pages_the_service_names_are_shown_and_open_and_a_reading_of_the_acc
     assert shown(links) == ["privacy"]
 
 
-def test_the_links_are_those_of_the_address_in_use_and_go_with_the_session(signed_in):
+def test_the_links_are_those_of_the_address_in_use_with_or_without_a_session(signed_in):
+    """2026-12-28: they went with the session, and the agreement, asked before the sign-in, named terms it did not link."""
     settings_module.remember_service(SERVICE, {"legal": PAGES})
     page = signed_in.page()
     address = [SERVICE]
@@ -1794,7 +1795,27 @@ def test_the_links_are_those_of_the_address_in_use_and_go_with_the_session(signe
     address[0] = SERVICE
     signed_in.store.set_cloud_ref(SERVICE, "")  # signed out
     page._actions()
-    assert shown(page.legal_links) == []
+    assert shown(page.legal_links) == ["terms", "privacy", "notice"]
+    assert settings_module.legal_links("https://cloud.example.org") == []
+
+
+def test_a_sign_in_that_starts_shows_the_pages_under_the_agreement_before_it_ends(cloud, kept_by_qgis, monkeypatch):
+    """The agreement is asked before the sign-in: nothing is asked of the service to show it, and the public document a
+    sign-in reads first is enough."""
+    cloud.service.says = {"legal": PAGES}
+    monkeypatch.setattr(settings_module, "cloud_ref", cloud.store.cloud_ref)
+    page, document = cloud.page(), "/.well-known/filtermate-agent"
+    dialog = panel_module.AgentSettingsDialog(
+        settings_module.AgentSettings(base_url=cloud.service.origin), settings_module.target_of, cloud_account=page)
+    turn(seconds=0.05)
+    assert shown(dialog.legal_links) == [] and shown(page.legal_links) == [] and not cloud.service.of(document)
+    open_page(cloud, page)
+    assert page.login.active and not cloud.store.cloud_ref(cloud.service.origin)  # waiting for the browser
+    assert shown(dialog.legal_links) == ["terms", "privacy", "notice"]
+    assert shown(page.legal_links) == ["terms", "privacy", "notice"]
+    page.cancel()
+    assert shown(dialog.legal_links) == ["terms", "privacy", "notice"]
+    dialog.deleteLater()
 
 
 def test_the_agreement_of_the_settings_shows_them_and_follows_the_address(signed_in, monkeypatch):

@@ -182,5 +182,7 @@ or returns is sent. The question shows the code first; the mode is off until you
 The model is one of those of your FilterMate Cloud plan, picked in the AGENT settings; FilterMate adds none of its
 own. When the service can choose the model for your plan, « Automatic » is listed with them: FilterMate Cloud then
 picks one for each request, and the model that answered is said beside it. When the service names its terms, privacy
-policy or legal notice, links to them are shown under the agreement and on the account page. For the levels of autonomy and the undo of
-a turn, see [docs/AGENT_MODE.md](AGENT_MODE.md).
+policy or legal notice, links to them are shown under the agreement and on the account page, signed in or not.
+FilterMate reads where they are when a sign-in starts, and asks nothing of the service before: until the first sign-in
+at an address, no link is shown. For the levels of autonomy and the undo of a turn, see
+[docs/AGENT_MODE.md](AGENT_MODE.md).

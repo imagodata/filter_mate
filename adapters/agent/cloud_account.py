@@ -327,6 +327,7 @@ class CloudLogin(QObject):
     cancelled = pyqtSignal()
     held = pyqtSignal()  # signed in in the browser; ``completed`` comes once ``hold`` no longer holds the session back
     page_opened = pyqtSignal()  # in the browser, or to open by hand (``address``); or that address is over
+    described = pyqtSignal()  # the public document of the service is read and kept: its legal pages, to link
 
     def __init__(self, parent=None, browser=None, hold=None, confirm=None):
         """``confirm(creates)``: asked before the browser opens when an account created now could not use the agent
@@ -485,6 +486,7 @@ class CloudLogin(QObject):
         discovery = Discovery.read(value, self.origin)
         self.trial_units = trial_units(value)
         remember_service(self.origin, value)
+        self.described.emit()
         if self.prompt != 'login' and opens_no_agent(value):  # said before an account is created, not after
             try:
                 goes_on = self.confirm(self.prompt == 'create')
@@ -643,6 +645,7 @@ class CloudAccountWidget(QWidget):
         self._prompt.timeout.connect(self._to_finish_in_qgis)
         self.login = CloudLogin(self, hold=self._must_wait, confirm=self._goes_on)
         self.login.page_opened.connect(self._page_opened)
+        self.login.described.connect(self._show_legal)
         self.login.held.connect(self._waits)
         self.login.completed.connect(self._connected)
         self.login.failed.connect(self._failed)
@@ -760,8 +763,12 @@ class CloudAccountWidget(QWidget):
             self.cancel()
             self._initial_note()
 
-    def _actions(self):
+    def _show_legal(self):
+        """The pages the service names, with or without a session: known as soon as a sign-in starts."""
         self.legal_links.show_links(legal_links(self._origin()))
+
+    def _actions(self):
+        self._show_legal()
         has_session, over = self.signed_in, self._over()
         renewable = has_session and not self._expired and not self.login.active
         available = renewable and not over
