@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **A widget moved in a layout session moves in its panel too**: Move up, Move down or a drag changed only what was
+  shown. Two spatial filters swapped gave another result at the next Filter while the panel said nothing, and the
+  agent or an export read the order of before. Once the session is done, the project keeps the order shown; the panel
+  says it has changes to apply, and one that filters by itself filters again. Discard changes nothing. The Undo of an
+  agent's request still works after you reordered the widgets, and keeps your order, unless the panel filtered again.
 - **The agent stops asking the same thing again**: when it has made the same calls three turns in a row and got the same
   answers, all of them successes, it has to answer with what it has. Only the calls that failed ended the steps; a
   call that worked, asked again and again, went on to the limit of the turns, each one paid for. A state read again
