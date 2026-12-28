@@ -6247,6 +6247,16 @@ Használja az Autót?</translation>
         <translation>Jogi nyilatkozat</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>Ez a szolgáltatás nem ad meg jogi oldalt.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>A szolgáltatás feltételeinek elolvasása</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Privacy</source>
         <translation>Adatvédelem</translation>

@@ -863,6 +863,25 @@ def _menu_writes():
     return found
 
 
+@pytest.mark.parametrize("words, rule, row_id", [param for param in _menu_writes() if param.values[1] == "panel_named"])
+def test_a_panel_chosen_after_the_at_sign_brings_its_tools_in_each_of_the_languages(words, rule, row_id):
+    """« @ » of the line to ask writes a panel as its menu does, without the colon (agent_ask.written): inside a
+    request, the tools of a panel come with it (28/12/2026: the title and the id alone brought none)."""
+    from core.modules import agent_ask
+    named = agent_ask.written(words, "Bâti (2024)", row_id)
+    assert named.endswith(")") or named.endswith("）"), named
+    found = decide("x " + named + " y")
+    assert rule in found.why and "set_module" in found.tools, (named, found)
+
+
+def test_a_panel_is_written_without_the_colon_and_never_without_its_id():
+    from core.modules import agent_ask
+    assert agent_ask.written("Panneau « {title} » ({id}) : ", "Sites", "m1") == "Panneau « Sites » (m1)"
+    assert agent_ask.written("面板“{title}”({id})：", "Sites", "m1") == "面板“Sites”(m1)"
+    assert agent_ask.written("Panel “{title}”: ", "Sites", "m1") == "“Sites” (m1)"  # a translation that lost the id
+    assert agent_ask.written("Panel “{title}” ({id}) {more}", "Sites", "m1") == "“Sites” (m1)"  # a broken mark
+
+
 @pytest.mark.parametrize("words, rule, row_id", _menu_writes())
 def test_what_the_menu_writes_is_read_in_each_of_the_languages(words, rule, row_id):
     """The two sentences of ModulesController.ask_agent, as each .ts translates them: the rule speaks, and what the

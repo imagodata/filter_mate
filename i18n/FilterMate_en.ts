@@ -6242,6 +6242,16 @@ Use Auto?</translation>
         <translation>Legal notice</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>This service names no legal page.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>Read the terms of this service</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Privacy</source>
         <translation>Privacy</translation>

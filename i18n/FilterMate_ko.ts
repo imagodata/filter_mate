@@ -6247,6 +6247,16 @@ Auto를 사용하시겠습니까?</translation>
         <translation>법적 고지</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>이 서비스는 법적 페이지를 제공하지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>이 서비스의 이용 약관 읽기</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Privacy</source>
         <translation>개인정보 보호</translation>
