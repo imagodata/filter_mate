@@ -40,8 +40,8 @@ class FilterMateCloudProvider:
         self._access_token_source = None
         self._answering = False  # the answer of the try under way has started to arrive
         self._try = None  # the last try: one before it may still wait for its session, and end after
-        self._sent_token = ''  # its access token
-        self._refused_token = ''  # the one the service refused, to renew before the next try (``renew_session``)
+        self._sent_token = ''  # nosec B105 - its access token, empty until a try
+        self._refused_token = ''  # nosec B105 - the one the service refused, to renew before the next try (``renew_session``)
         self._renewed = False  # done once for the request of the user under way
         self._belongs = {}  # the headers that say the request of the user (``belongs_to``)
         # Never the address AnthropicProvider goes to without one: the session of the account is for the service alone.
