@@ -374,7 +374,12 @@ Rules worth keeping:
   primary button, tints the bubble so that the text keeps 7:1; a reader that fails gives the color of FilterMate,
   silently. It applies at once to the open thread, and again when the panel is shown or Qt reports a change of palette. The setting says which color the system gives. Scope: this section (bubbles, cards that hold the turn,
   primary buttons, links, the send button); the rest of the dock keeps its colors.
-- **A skill joined at once** (`core/agent/preoffer.py`) shows as the step *Skill: <name>* (it read *load skill*).
+- **A skill joined at once** (`core/agent/preoffer.py`) shows as the step *Skill: <name>* (it read *load skill*). One
+  skill, or two when the request asks for two things one after the other (`_two_parts`): the study of a trade or data
+  brought in, then a new panel; data brought in (OpenStreetMap, open data), then its colours. In the order of the
+  request, with the tools of both, and only up to `MAX_JOINED` characters of instructions together (else the first
+  alone). `basemaps`, `configuration`, `find-skills`, `pyqgis` and `qgis-interface` are joined only when no other skill
+  is, `designer` before the skills of the styles and layouts it coordinates.
 - **A source that is not ticked**: the notes of the prompt tell the model to say so and to call `show_settings_link`
   with `sources`, a button to the tab, instead of answering that it cannot.
   The `datasets` skill stays available with all external sources off, when source inspection and settings links
@@ -937,6 +942,10 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   Processing on a layer) is not in its effects.
 - **The action bar.** While AGENT is open, Undo and Redo of the action bar, and Ctrl+Z / Ctrl+Y, walk this history; their
   tooltip names the request. Folded, they are the dock ones again.
+- **The history of the project** (right-click on Undo or Redo, or « History… » in the menu of Compare) lists the turns
+  of the agent among the filters of the user, each under its request with its steps. Once the agent did something, the
+  box « Agent only » lists those alone; Undo and Redo are not changed by it. Nothing tells a turn apart but the history
+  that holds it, and none of it is written in the project.
 - **In the conversation.** `undo_agent_step`, a tool of the chat alone, takes back the
   last request when the user asks for it, before any other change of the request; it can be redone.
 - New conversation forgets what was kept for the project; only the 20 latest projects are kept.
@@ -1152,7 +1161,8 @@ features of OpenStreetMap that carry given tags in an area, from an Overpass ser
   (a 200 that ends with a remark) is refused, never read as whole.
 - A busy server (429, 502, 503, 504) is the tool's to wait for, not the model's (2026-12-14: a model that read
   "busy" asked again at once, eight times in one request, reading its whole conversation again each time). The
-  request goes to the other Overpass servers the user ticked, in the chat only and never to one that is not ticked;
+  request goes to the other Overpass servers the user ticked, in the chat only and never to one that is not ticked
+  (the card of the call names them);
   once all are busy the tool waits (5, 15 then 30 s, or what `Retry-After` says) and asks again, as long as
   `osm.RETRY_WINDOW_S` (75 s) allows. Stop ends the wait. Two requests to one server are `osm.SPACING_S` (2 s)
   apart. A server that fails otherwise (silent, too slow, an error, an answer that is none) is left for the next
@@ -1962,7 +1972,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --model claude-haiku-5-5                                         # the API of Anthropic, costs money
 
-428 cases in French and English (54 shared, 269 with the skills, 71 of the modes and permissions, 34 of coverage; 428
+440 cases in French and English (54 shared, 281 with the skills, 71 of the modes and permissions, 34 of coverage; 440
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model is good enough to offer.

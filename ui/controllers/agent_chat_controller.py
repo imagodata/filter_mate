@@ -5687,6 +5687,28 @@ class AgentChatController(QObject):
                 return one_line(f"{source.title} · {display_source(source.address)}", 300)
         return one_line(platform, 100)
 
+    def _osm_other_labels(self, named: str) -> List[str]:
+        """The other OpenStreetMap servers a request for ``named`` may be sent to when it cannot answer: those of
+        the sources ticked, in the order the tool asks them (``filtermate_api/agent_tools._other_osm_servers``), two
+        at most (``osm_features.MAX_FALLBACKS``)."""
+        named = named.strip().lower()
+        values = load_settings()
+        ticked = enabled(all_sources(custom_from_json(values.custom_sources)), values.enabled_sources)
+        names = {model_name(source).lower(): source.address for source in ticked if source.kind == KIND_OVERPASS}
+        try:  # a server allowed by the configuration file counts as ticked
+            for name, (kind, address) in parse_extra_domains(self._accessor().configured_domains()).items():
+                if kind == KIND_OVERPASS:
+                    names.setdefault(name.lower(), address)
+        except Exception:  # the question is asked all the same
+            logger.debug("Agent: configured OpenStreetMap servers not read", exc_info=True)
+        asked = {names[named]} if named in names else set()
+        others = []
+        for name in sorted(names):
+            if name != named and names[name] not in asked:
+                asked.add(names[name])
+                others.append(self._osm_label(name))
+        return others[:2]
+
     @staticmethod
     def _previous_copy_line(layer) -> str:
         """What the copy to replace was (its date, features or image, its size on disk): the cost of the new one."""
@@ -6044,6 +6066,9 @@ class AgentChatController(QObject):
             else:
                 shown = "{}\n{}".format(self._osm_tags(call.arguments),
                                         self._osm_label(str(call.arguments.get("platform", OVERPASS_SERVERS[0].id))))
+                if others := self._osm_other_labels(str(call.arguments.get("platform", OVERPASS_SERVERS[0].id))):
+                    shown = "{}\n{}".format(shown, _tr("If it cannot answer, the same request goes to: {}").format(
+                        "; ".join(others)))
             if bbox := card_facts.work_area_bounds(call.arguments):
                 shown = f"{shown}\n{_service_request_area_text(bbox, raster=call.name != OSM_TOOL)}"
             text = _tr("The agent wants to add this layer to the project:\n{}\n\nA remote source is read from its "

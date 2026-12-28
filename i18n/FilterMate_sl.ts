@@ -528,7 +528,7 @@ Se strinjate?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Skill: {}</source>
-        <translation>Skill: {}</translation>
+        <translation>Veščina: {}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
@@ -1527,6 +1527,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 QGIS oddaljen vir bere z njegovega strežnika, vsebina plasti pa se lahko pošlje storitvi FilterMate Cloud. Se strinjate?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>Če ne more odgovoriti, gre ista zahteva na: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1640,7 +1645,7 @@ Njegova orodja bodo od vašega projekta videla le tisto, kar jim pošlje agent, 
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>Nove naročnine so za zdaj zaprte. Zavihek Cloud account v nastavitvah agenta bo prikazal pakete, ko se odprejo.</translation>
+        <translation>Nove naročnine so za zdaj zaprte. Zavihek Račun Cloud v nastavitvah agenta bo prikazal pakete, ko se odprejo.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1705,17 +1710,17 @@ Njegova orodja bodo od vašega projekta videla le tisto, kar jim pošlje agent, 
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>Izberite načrt v zavihku Cloud account v nastavitvah agenta.</translation>
+        <translation>Izberite načrt v zavihku Račun Cloud v nastavitvah agenta.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>Zavihek Cloud account v nastavitvah agenta prikazuje vaš račun in kaj ponuja.</translation>
+        <translation>Zavihek Račun Cloud v nastavitvah agenta prikazuje vaš račun in kaj ponuja.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>Preverite plačilo na portalu za obračun, v zavihku Cloud account v nastavitvah agenta.</translation>
+        <translation>Preverite plačilo na portalu za obračun, v zavihku Račun Cloud v nastavitvah agenta.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -3193,7 +3198,7 @@ Se strinjate z vsemi? Ne: ne izvede se nobeno.</translation>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>Preverite sejo FilterMate, naročnino in izbrani model v nastavitvah agenta.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3201,7 +3206,7 @@ Se strinjate z vsemi? Ne: ne izvede se nobeno.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>Znova se prijavite v FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -4028,7 +4033,7 @@ Uporabiti Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="4041"/>
         <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
-        <translation>Nareči zahtevo namesto tipkanja: izberite storitev, ki jo prepiše.</translation>
+        <translation>Narekujte zahtevo, namesto da jo tipkate: izberite storitev, ki jo prepiše.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -5792,27 +5797,27 @@ Uporabiti Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="781"/>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Dictate with the microphone</source>
-        <translation>Diktacija z mikrofonom</translation>
+        <translation>Narekovanje z mikrofonom</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>Nastavitve mikrofona...</translation>
+        <translation>Nastavitve mikrofona…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>Odpovedanje diktacije</translation>
+        <translation>Prekliči narekovanje</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>Ne snemajte in prepišite</translation>
+        <translation>Ustavi snemanje in prepiši</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Cancel transcription</source>
-        <translation>Preklic preklic</translation>
+        <translation>Prekliči prepis</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="800"/>
@@ -5917,11 +5922,11 @@ Uporabiti Auto?</translation>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>Podpora za račun…</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>Odpoved je predvidena za {}.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5930,11 +5935,11 @@ Uporabiti Auto?</translation>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>Zamenjaj račun</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>Preverite plačilo na portalu za obračunavanje.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5948,15 +5953,15 @@ Uporabiti Auto?</translation>
     </message>
     <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>Izberite različico</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>Izberite element</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>Izberite vektorski sloj za ta priljubljeni element</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5964,79 +5969,79 @@ Uporabiti Auto?</translation>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>Račun Cloud</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>Račun Cloud…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>Element v oblaku Cloud je izbrisan.</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>Knjižnica Cloud…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>Seja Cloud je shranjena. Osvežite račun.</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>Dokončajte postopek v Stripe, nato osvežite račun.</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>Potrjeno</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>Poveži FilterMate</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>Povežite se s svojim računom, nato ga osvežite.</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>Povezano. Izberite ponudbo, da aktivirate gostujočega agenta.</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>Povezano. Shranite nastavitve, da uporabite to sejo.</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>Kopirano v ta projekt.</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>Kopiraj različico v ta projekt…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>Kopiraj referenco za podporo</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>Kopiram „{}“ v trenutni projekt?</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>Ustvari račun</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>Trenutno obdobje se konča {} (lokalni čas).</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>Izbriši iz oblaka Cloud…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>Izbrišem „{}“ in vse njegove različice v oblaku Cloud?</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6044,11 +6049,11 @@ Uporabiti Auto?</translation>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>Počisti izbor vseh vidnih</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · 9 €/mesec brez davka</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6056,15 +6061,15 @@ Uporabiti Auto?</translation>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>Priljubljeno</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>Priljubljeni: {} / {} · Recepti: {} / {}. Uvoz in brisanje sta na voljo tudi po poteku.</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>Poraba FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6073,7 +6078,7 @@ Uporabiti Auto?</translation>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>Dokončajte prijavo v brskalniku, nato se vrnite v QGIS.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6137,27 +6142,27 @@ Uporabiti Auto?</translation>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>Haiku, optimiziran za FilterMate</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>Upravljaj obračunavanje</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>Upravljaj moj profil</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>Upravljaj naročnino</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>Klici modela (lokalni čas)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>Nove naročnine so trenutno zaprte.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6181,55 +6186,55 @@ Uporabiti Auto?</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>Brez bremenitve</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>Plačilo se potrjuje. Po plačilu osvežite račun.</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>V teku</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>Osebna knjižnica Cloud</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · 29 €/mesec brez davka</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>Recept</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>Znova se poveži</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>Osveži račun</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>Osveži knjižnico</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>Odstrani sejo</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>Preverite natančno vsebino pod „Pokaži podrobnosti“.</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>Shranite nastavitve, da prekinete povezavo s tem računom.</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>Shranjeno v vašo knjižnico Cloud.</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6237,51 +6242,51 @@ Uporabiti Auto?</translation>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>Izberi vse vidne</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>Pošlji priljubljeni element…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>Pošlji recept…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>Pošljem „{}“ v vašo zasebno knjižnico na {}?</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>Pošljem „{}“ na {} kot novo različico obstoječega elementa?</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>Prijavite se v brskalniku. Seja se hrani v zbirki podatkov za preverjanje pristnosti QGIS.</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>Odjava</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>Prijave ni bilo mogoče dokončati. Preverite povezavo in poskusite znova.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>Prijavljeni kot {}</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>Odjavljeni ste iz FilterMate Cloud.</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>Odjavljeni ste iz QGIS. Po potrebi preverite aktivne seje v brskalniku.</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>Specializirana navodila za GIS, krajša zgodovina in odgovori ter privzeto nizek napor sklepanja. Vaša dovoljenja in orodja ostanejo enaka. Na voljo s Claude Haiku 5.5.</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6289,59 +6294,59 @@ Uporabiti Auto?</translation>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>Naročnina: {} · preostale enote: {}</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>Referenca za podporo je kopirana.</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>Preizkusno obračunavanje. Pravo plačilo se ne zaračuna.</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>Računa Cloud ni bilo mogoče osvežiti. Poskusite znova.</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>Stran računa Cloud je bila zaprta.</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>Profila računa ni bilo mogoče odpreti.</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>Strani za obračunavanje ni bilo mogoče odpreti. Povežite se in preverite naročnino.</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>Brskalnika ni bilo mogoče odpreti.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>Trenutnega pogovora ni bilo mogoče zapreti. Poskusite znova.</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>Storitev za identiteto ni odgovorila.</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>Storitev za identiteto je vrnila neveljaven odgovor.</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>Storitev za identiteto je vrnila preveč podatkov.</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>Postopka v knjižnici ni bilo mogoče dokončati. Osvežite in poskusite znova.</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>Lokalnega sprejema prijave ni bilo mogoče zagnati.</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6349,47 +6354,47 @@ Uporabiti Auto?</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>Storitev te zahteve ni mogla dokončati. Preverite račun in poskusite znova.</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>Storitev je vrnila neberljiv odgovor.</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>Poročila o porabi ni bilo mogoče odpreti. Preverite povezavo in račun.</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>Trenutno ni plačane kvote.</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>Ta račun Cloud je začasno ustavljen. Obrnite se na podporo.</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>Ta element je bil spremenjen v drugi napravi. Pred posodobitvijo osvežite knjižnico.</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>Ta element presega omejitve knjižnice ali vsebuje nepodprto vsebino.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>Ta projekt nima združljivih elementov za pošiljanje.</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>Ta recept zahteva združljive korake in sloje z enoličnimi imeni v projektu.</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>Enote</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>Prikaži porabo…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6401,15 +6406,15 @@ Uporabiti Auto?</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>Vaša seja Cloud se je spremenila. Prijavite se znova.</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>Vaša seja Cloud je potekla. Prijavite se znova.</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>Vaš trenutni načrt nima prostora za ta element.</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8491,6 +8496,16 @@ Uporabiti Auto?</translation>
         <translation>Obrazci in relacije za vnos podatkov</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>Geokodiranje naslovov</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>Kmetijstvo in gozdarstvo</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>Pripravi satelitske posnetke in NDVI</translation>
@@ -8509,6 +8524,16 @@ Uporabiti Auto?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Postavitve za tisk in atlasi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>Mobilnost in promet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>Storitve lokalnih skupnosti</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -9251,177 +9276,177 @@ Uporabiti Auto?</translation>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>Filtrirajte številsko polje med dvema mejama.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>Filtrirajte polje tako, da označite vrednosti, ki jih želite obdržati.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>Prikaže število ali številski povzetek.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>Raziščite porazdelitev polja ali izraza.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>Predogled</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>Nadzorna plošča je polna. Če želite dodati gradnik, enega odstranite.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>Za izdelavo gradnika dodajte v projekt vektorski sloj.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>Izberite lokalni sloj ali ustvarite lokalno kopijo te storitve.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>To polje že ima gradnik za filtriranje. Izberite drugo polje, graf ali statistiko.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>Izberite številsko polje za obseg.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>Preverite polje grafa in izraze v možnostih gradnika.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>Izberite polje ali veljaven izraz.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>Izberite polje.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>Podatki predogleda niso na voljo.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>Nadzorne plošče ni bilo mogoče shraniti v projekt.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>Pred spremembo polja počistite filter tega gradnika.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>Polje gradnika ni več na voljo.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>Nadzorne plošče ni bilo mogoče shraniti ali obnoviti njenega filtra.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>Neposredno filtriranje je na voljo za grafe po polju, katerih območje ni obseg zemljevida.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>Polje grafa ni več na voljo.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>Te izbire v grafu ni mogoče shraniti kot filter.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>Ta gradnik se je spremenil. Znova odprite njegove nastavitve.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>Podatki grafa niso na voljo.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>V tem območju ni podatkov.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>Odstrani ta gradnik in njegov filter</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>Osveži meje obsega</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>Osveži razpoložljive vrednosti</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>Počisti filter tega gradnika</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>Filtriraj po tej izbiri</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>Filter uporabljen</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>Vrednosti: {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>Nadzorna plošča</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>Razveljavi spremembo nadzorne plošče</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>Razširi nadzorno ploščo</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>Strni nadzorno ploščo</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9431,7 +9456,7 @@ Uporabiti Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>Približaj na izbrane objekte</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9441,17 +9466,17 @@ Uporabiti Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>Počisti izbor na zemljevidu</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>Izbor na zemljevidu · {} na {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>Poišči vrednost</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -12936,7 +12961,7 @@ Več oznak ločite z vejicami.</translation>
     <message>
         <location filename="../ui/dialogs/favorite_summary.py" line="89"/>
         <source>buffer {0}</source>
-        <translation>buffer {0}</translation>
+        <translation>vmesni pas {0}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="324"/>
@@ -13485,12 +13510,12 @@ Do you want to reset to default settings?
 
 • Yes: Reset (a backup will be created)
 • No: Keep current configuration (may cause issues)</source>
-        <translation>An obsolete configuration ({}) has been detected.
+        <translation>Zaznana je bila zastarela konfiguracija ({}).
 
-Do you want to reset to default settings?
+Ali želite ponastaviti na privzete nastavitve?
 
-• Yes: Reset (a backup will be created)
-• No: Keep current configuration (may cause issues)</translation>
+• Da: ponastavi (ustvarjena bo varnostna kopija)
+• Ne: obdrži trenutno konfiguracijo (lahko povzroči težave)</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="491"/>
@@ -13505,12 +13530,12 @@ Do you want to reset to default settings?
 
 • Yes: Reset (a backup will be created if possible)
 • No: Cancel (the plugin may not work correctly)</source>
-        <translation>The configuration file is corrupted and cannot be read.
+        <translation>Konfiguracijska datoteka je poškodovana in je ni mogoče prebrati.
 
-Do you want to reset to default settings?
+Ali želite ponastaviti na privzete nastavitve?
 
-• Yes: Reset (a backup will be created if possible)
-• No: Cancel (the plugin may not work correctly)</translation>
+• Da: ponastavi (če bo mogoče, bo ustvarjena varnostna kopija)
+• Ne: prekliči (vtičnik morda ne bo deloval pravilno)</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="499"/>
@@ -13522,9 +13547,9 @@ Do you want to reset to default settings?
         <source>The configuration needs to be reset.
 
 Do you want to continue?</source>
-        <translation>The configuration needs to be reset.
+        <translation>Konfiguracijo je treba ponastaviti.
 
-Do you want to continue?</translation>
+Ali želite nadaljevati?</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="548"/>
@@ -13569,7 +13594,7 @@ Do you want to continue?</translation>
     <message>
         <location filename="../filter_mate.py" line="605"/>
         <source>Error during configuration migration: {}</source>
-        <translation>Error during configuration migration: {}</translation>
+        <translation>Napaka pri selitvi konfiguracije: {}</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="738"/>
@@ -13590,18 +13615,18 @@ Do you want to disable this setting now?
 
 • Yes: Disable filtering (recommended for FilterMate)
 • No: Keep current setting</source>
-        <translation>The QGIS setting 'Invalid features filtering' is currently set to '{mode}'.
+        <translation>Nastavitev QGIS 'Filtriranje neveljavnih objektov' je trenutno nastavljena na '{mode}'.
 
-FilterMate recommends disabling this setting (value 'Off') for the following reasons:
+FilterMate priporoča, da to nastavitev onemogočite (vrednost 'Off') iz naslednjih razlogov:
 
-• Features with invalid geometries could be silently excluded from exports and filters
-• FilterMate handles geometry validation internally with automatic repair options
-• Some legitimate data may have geometries considered as 'invalid' according to strict OGC rules
+• Objekti z neveljavno geometrijo so lahko brez opozorila izpuščeni iz izvozov in filtrov
+• FilterMate preverjanje geometrije izvaja sam, z možnostmi samodejnega popravila
+• Nekateri pravilni podatki imajo lahko geometrije, ki po strogih pravilih OGC veljajo za 'neveljavne'
 
-Do you want to disable this setting now?
+Ali želite to nastavitev zdaj onemogočiti?
 
-• Yes: Disable filtering (recommended for FilterMate)
-• No: Keep current setting</translation>
+• Da: onemogoči filtriranje (priporočeno za FilterMate)
+• Ne: obdrži trenutno nastavitev</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="768"/>
@@ -13622,22 +13647,22 @@ This will:
 - Delete the layer database
 
 QGIS must be restarted to apply the changes.</source>
-        <translation>Are you sure you want to reset to the default configuration?
+        <translation>Ali ste prepričani, da želite ponastaviti na privzeto konfiguracijo?
 
-This will:
-- Restore default settings
-- Delete the layer database
+S tem boste:
+- obnovili privzete nastavitve
+- izbrisali zbirko podatkov slojev
 
-QGIS must be restarted to apply the changes.</translation>
+Za uveljavitev sprememb je treba znova zagnati QGIS.</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1651"/>
         <source>The configuration has been reset.
 
 Please restart QGIS to apply the changes.</source>
-        <translation>The configuration has been reset.
+        <translation>Konfiguracija je bila ponastavljena.
 
-Please restart QGIS to apply the changes.</translation>
+Za uveljavitev sprememb znova zaženite QGIS.</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="414"/>
@@ -13874,17 +13899,17 @@ Prvi atribut: {1}</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>filtriraj</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>odstrani filter</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – zaznan način urejanja</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13893,21 +13918,21 @@ Prvi atribut: {1}</translation>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>Naslednji sloji so v načinu urejanja:
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+QGIS ne more uporabiti filtrov, dokler se sloj ureja.
+Kaj želite storiti?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>Shrani spremembe in {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>Zavrzi spremembe in {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
@@ -13917,7 +13942,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>Sprememb sloja „{0}“ ni bilo mogoče shraniti. Postopek je preklican.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14246,6 +14271,16 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>Zgodovina projekta</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>Samo agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>Prikaže le, kar je naredil agent, pod zahtevo, ki je to zahtevala.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
@@ -15102,7 +15137,7 @@ Objektov: {2:,}</translation>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3222"/>
         <source>Select CRS for export</source>
-        <translation>Select CRS for export</translation>
+        <translation>Izberite CRS za izvoz</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3744"/>
@@ -15182,7 +15217,7 @@ Objektov: {2:,}</translation>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3580"/>
         <source>Filter</source>
-        <translation>Filter</translation>
+        <translation>Filtriraj</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3642"/>
@@ -20857,12 +20892,12 @@ PDAL bere datoteko zunaj QGIS: 10 do 30 s na km², brez razredov pa do 5,5 GB po
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>Nastavitve QFieldCloud...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>Izvozi filtrirane sloje v QFieldCloud</translation>
     </message>
 </context>
 <context>
@@ -20870,17 +20905,17 @@ PDAL bere datoteko zunaj QGIS: 10 do 30 s na km², brez razredov pa do 5,5 GB po
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>Izvoz v QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>Aktivni filter</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>Ni aktivnega filtra</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
@@ -20890,22 +20925,22 @@ PDAL bere datoteko zunaj QGIS: 10 do 30 s na km², brez razredov pa do 5,5 GB po
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 slojev</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>Sloji:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>Projekt QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>Ime projekta:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20915,22 +20950,22 @@ PDAL bere datoteko zunaj QGIS: 10 do 30 s na km², brez razredov pa do 5,5 GB po
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>Ustvari novo</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>Posodobi obstoječega:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>Način:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>Načini slojev</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20950,82 +20985,82 @@ PDAL bere datoteko zunaj QGIS: 10 do 30 s na km², brez razredov pa do 5,5 GB po
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>Sloji: {0} (objekti: {1})</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>Sloji: {0} (ni aktivnega filtra)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>Manjka ime</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>Vnesite ime projekta.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>Ni povezave</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>QFieldCloud ni povezan. Najprej nastavite poverilnice.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>Ni slojev</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>Ni veljavnih slojev za izvoz.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>Napaka pri izvozu</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>Sloja &apos;{0}&apos; ni bilo mogoče izvoziti: {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>Izvoz GPKG ni uspel: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>Pošiljanje končano!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>Projekt je bil uspešno poslan v QFieldCloud!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>Projekt: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>Datoteke: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>Trajanje: {0:.1f}s</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21035,12 +21070,12 @@ PDAL bere datoteko zunaj QGIS: 10 do 30 s na km², brez razredov pa do 5,5 GB po
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>Opozorila:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>Pošiljanje končano</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
@@ -21050,14 +21085,14 @@ PDAL bere datoteko zunaj QGIS: 10 do 30 s na km², brez razredov pa do 5,5 GB po
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>Pošiljanje ni uspelo</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>Pošiljanje ni uspelo:
 
 {0}</translation>
     </message>
@@ -21067,12 +21102,12 @@ PDAL bere datoteko zunaj QGIS: 10 do 30 s na km², brez razredov pa do 5,5 GB po
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>Konfiguracija QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
         <source>Server</source>
-        <translation>Server</translation>
+        <translation>Strežnik</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="71"/>
@@ -21082,47 +21117,47 @@ PDAL bere datoteko zunaj QGIS: 10 do 30 s na km², brez razredov pa do 5,5 GB po
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>Poverilnice</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>uporabniško ime</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>Uporabniško ime:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>geslo (za prvo prijavo)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>Geslo:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>Žeton JWT (samodejno izpolnjen po prijavi)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>Prijava</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>Prijavite se z uporabniškim imenom in geslom, da pridobite žeton</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
         <source>Token:</source>
-        <translation>Token:</translation>
+        <translation>Žeton:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="102"/>
@@ -21132,87 +21167,87 @@ PDAL bere datoteko zunaj QGIS: 10 do 30 s na km², brez razredov pa do 5,5 GB po
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>Preizkusi povezavo</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>Prednostne nastavitve</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>Privzeti projekt:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>Po nalaganju sproži pakiranje</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>Žeton shranjen</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>Manjkajo polja</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>Vnesite URL, uporabniško ime in geslo.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>Prijavljanje...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>Prijavljeni kot {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>Prijava ni uspela: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>Manjka konfiguracija</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>Najprej nastavite URL in se prijavite.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>Preizkušanje povezave...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>Povezano! (dostopni projekti: {0})</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>Povezava ni uspela: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>Manjka URL</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>URL strežnika je obvezen.</translation>
     </message>
 </context>
 <context>
@@ -26221,7 +26256,7 @@ Mapa: {6}</translation>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">Jezik je spremenjen v &apos;{0}&apos;.</translation>
     </message>
 </context>
 <context>
@@ -26256,24 +26291,24 @@ Mapa: {6}</translation>
     </message>
     <message>
         <source>Choose a transcription model (at most 200 characters).</source>
-        <translation>Izberite model transkripcije (največ 200 znakov).</translation>
+        <translation>Izberite model za prepis (največ 200 znakov).</translation>
     </message>
     <message>
         <source>Choose a transcription service.</source>
-        <translation>Izberite storitev transkripcije.</translation>
+        <translation>Izberite storitev za prepis.</translation>
     </message>
     <message>
         <source>Choose whether to send recorded audio to this transcription service.</source>
-        <translation>Izberite, ali želite poslati posnetek na to storitev transkripcije.</translation>
+        <translation>Izberite, ali naj se posneti zvok pošlje tej storitvi za prepis.</translation>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
-        <translation>Pred snemanjem nastavite službo mikrofona.</translation>
+        <translation>Pred snemanjem nastavite storitev mikrofona.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>Diktiranje je bilo dodano v osnutek. Preverite ga, nato pritisnite Pošlji.</translation>
+        <translation>Narekovanje je dodano v osnutek. Preverite ga, nato pritisnite Pošlji.</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26286,12 +26321,12 @@ Mapa: {6}</translation>
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>Mikrofona so zavrnili. Aktivirajte ga v nastavitvah zasebnosti sistema.</translation>
+        <translation>Dostop do mikrofona je bil zavrnjen. Omogočite ga v nastavitvah zasebnosti sistema.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
         <source>Microphone configured. Click the microphone to dictate.</source>
-        <translation>Mikrofon je konfiguriran. Kliknite na mikrofon, da napišete.</translation>
+        <translation>Mikrofon je nastavljen. Kliknite mikrofon za narekovanje.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="21"/>
@@ -26310,7 +26345,7 @@ Mapa: {6}</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>
-        <translation>Ni bilo posnetka zvoka. Preverite mikrofon in poskusite znova.</translation>
+        <translation>Zvok ni bil posnet. Preverite mikrofon in poskusite znova.</translation>
     </message>
     <message>
         <source>No microphone is available. Check the device in Microphone settings.</source>
@@ -26318,7 +26353,7 @@ Mapa: {6}</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>Nobenega govora niso prepoznali. Poskusite ponovno snemati.</translation>
+        <translation>Govor ni bil prepoznan. Poskusite znova posneti.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
@@ -26332,18 +26367,18 @@ Mapa: {6}</translation>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>Zabeležitev... {} · {}</translation>
+        <translation>Snemanje… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>Odstranite shranjen ključ za transkripcijo</translation>
+        <translation>Odstrani shranjeni ključ za prepis</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>Prosim za dostop do mikrofona...</translation>
+        <translation>Zahtevanje dostopa do mikrofona…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26358,12 +26393,12 @@ Mapa: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>
         <source>Send recorded audio to this service for transcription</source>
-        <translation>Pošljite zasnovan audio na to storitev za transkripcijo</translation>
+        <translation>Pošlji posneti zvok tej storitvi za prepis</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>Začnite lokalno OpenAI-compatible Najprej transkripcijski strežnik. Od tega računalnika ni nobenega zvoka.</translation>
+        <translation>Najprej zaženite svoj lokalni strežnik za prepis, združljiv z OpenAI. Zvok ne zapusti tega računalnika.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26373,7 +26408,7 @@ Mapa: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="43"/>
         <source>System default microphone</source>
-        <translation>Standardni mikrofon sistema</translation>
+        <translation>Privzeti mikrofon sistema</translation>
     </message>
     <message>
         <source>The API key contains an invalid character.</source>
@@ -26381,15 +26416,15 @@ Mapa: {6}</translation>
     </message>
     <message>
         <source>The chat provider has no stored key for this transcription address.</source>
-        <translation>Ponudnik klepetov nima shranjenega ključa za ta naslov.</translation>
+        <translation>Ponudnik klepeta nima shranjenega ključa za ta naslov za prepis.</translation>
     </message>
     <message>
         <source>The local transcription service must run on this computer (localhost).</source>
-        <translation>Lokalna storitev transkripcije mora biti opravljena na tem računalniku (localhost).</translation>
+        <translation>Lokalna storitev za prepis mora teči na tem računalniku (localhost).</translation>
     </message>
     <message>
         <source>The microphone audio format is not supported.</source>
-        <translation>Glasbeni format mikrofona ni podprt.</translation>
+        <translation>Zvočna oblika mikrofona ni podprta.</translation>
     </message>
     <message>
         <source>The microphone could not be started. Check permissions and audio input settings.</source>
@@ -26401,50 +26436,50 @@ Mapa: {6}</translation>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>Zasnovan zvok je prazen ali presega limit diktacije.</translation>
+        <translation>Posneti zvok je prazen ali presega omejitev narekovanja.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>Izbrana storitev prejme posnetek zvoka in lahko zaračuna transkripcijo. Ključi so shranjeni v bazi podatkov za preverjanje pristnosti QGIS.</translation>
+        <translation>Izbrana storitev prejme posneti zvok in lahko prepis zaračuna. Ključi so shranjeni v zbirki podatkov za preverjanje pristnosti QGIS.</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
-        <translation>Sklepljen ključ za transkripcijo pripada drugemu servisnemu naslovu.</translation>
+        <translation>Shranjeni ključ za prepis pripada drugemu naslovu storitve.</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>Transkripcija je predolgo za diktacijo.</translation>
+        <translation>Prepis je predolg za narekovanje.</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
-        <translation>Odziv na transkripcijo je prevelik.</translation>
+        <translation>Odgovor s prepisom je prevelik.</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>Ne moremo se dotakniti transkripcijske službe. Preverite naslov in povezavo.</translation>
+        <translation>Storitve za prepis ni bilo mogoče doseči. Preverite njen naslov in povezavo.</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
-        <translation>Storitev transkripcije ni vrnila transkripcije JSON.</translation>
+        <translation>Storitev za prepis ni vrnila prepisa v obliki JSON.</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>Transkripcijski servis je zahtevo preusmeril. Preverite naslov v nastavitvah mikrofona.</translation>
+        <translation>Storitev za prepis je zahtevo preusmerila. Preverite njen naslov v nastavitvah mikrofona.</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
-        <translation>Transkripcijski servis je trajal preveč časa, da bi odgovoril.</translation>
+        <translation>Storitev za prepis je odgovarjala predolgo.</translation>
     </message>
     <message>
         <source>This transcription service needs an API key.</source>
-        <translation>Ta storitev transkripcije potrebuje API ključ.</translation>
+        <translation>Ta storitev za prepis potrebuje ključ API.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>Prepisovanje...</translation>
+        <translation>Prepisovanje…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26461,7 +26496,7 @@ Mapa: {6}</translation>
     </message>
     <message>
         <source>Transcription service</source>
-        <translation>Storitev transkripcije</translation>
+        <translation>Storitev za prepis</translation>
     </message>
     <message>
         <source>Service address</source>
@@ -26469,7 +26504,7 @@ Mapa: {6}</translation>
     </message>
     <message>
         <source>Transcription model</source>
-        <translation>Model transkripcije</translation>
+        <translation>Model za prepis</translation>
     </message>
     <message>
         <source>Language</source>
@@ -26493,17 +26528,17 @@ Mapa: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="76"/>
         <source>Microphone level: %p%</source>
-        <translation>raven mikrofona: %p%</translation>
+        <translation>Raven mikrofona: %p%</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
         <source>Record up to 10 seconds, then test transcription with the settings above.</source>
-        <translation>Zabeležite do 10 sekund, nato preizkusite transkripcijo z navedenimi nastavitvami.</translation>
+        <translation>Posnemite do 10 sekund, nato preizkusite prepis z zgornjimi nastavitvami.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>Nastavitve so se spremenile. Še enkrat testirajte transkripcijo.</translation>
+        <translation>Nastavitve so se spremenile. Znova preizkusite prepis.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26513,27 +26548,27 @@ Mapa: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>Preskus za zaustavitev mikrofona</translation>
+        <translation>Ustavi preizkus mikrofona</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
         <source>Speak into the microphone… {} / 10 s</source>
-        <translation>Govorite v mikrofon... {} 10 sekund.</translation>
+        <translation>Govorite v mikrofon… {} / 10 s</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>Pripravljena snemanje. Kliknite Test transcription, da preverite storitev.</translation>
+        <translation>Posnetek je pripravljen. Kliknite Preizkusi prepis, da preverite storitev.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
         <source>Cancel transcription</source>
-        <translation>Preklic preklic</translation>
+        <translation>Prekliči prepis</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
         <source>Transcription test succeeded.</source>
-        <translation>Pospešek je bil test transkripcije.</translation>
+        <translation>Preizkus prepisa je uspel.</translation>
     </message>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
@@ -26541,75 +26576,75 @@ Mapa: {6}</translation>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>Prekliči namestitev</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>Izberite način narekovanja. Prepoznano besedilo ostane v osnutku, dokler ga ne pošljete.</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>Kliknite v osnutek in pritisnite Windows + H za narekovanje. Glasovno tipkanje v sistemu Windows uporablja spletno storitev; mikrofon in zasebnost upravlja Windows.</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>Pythona za Whisper ni bilo mogoče zagnati. Uporabite sistemsko narekovanje ali nastavite lokalni strežnik.</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>Prenesem in namestim Whisper za FilterMate?
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+Pogon se prenese iz PyPI, osnovni večjezični model pa s Hugging Face (približno 150 MB za model in dodatno paketi pogona). Datoteke se hranijo v vašem profilu QGIS, ločeno od paketov Python v QGIS. Po namestitvi prepoznavanje teče lokalno na procesorju in zvok se nikamor ne nalaga. Namestitev lahko prekličete.</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>Prenašanje in preverjanje modela Whisper…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>V Sistemskih nastavitvah &gt; Tipkovnica omogočite Narekovanje, nato kliknite v osnutek in uporabite bližnjico za narekovanje ali tipko z mikrofonom. macOS pokaže, ali prepoznavanje teče na tem računalniku Mac ali na strežniku.</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>Obstoječi lokalni strežnik (napredno)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>Namesti Whisper</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>Pred izbiro tega načina narekovanja namestite Whisper.</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>Pred preizkusom prepisa namestite Whisper.</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>Namesti Whisper…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>Namesti ali popravi Whisper…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>Namestitev preklicana.</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>Nameščanje pogona Whisper…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>Nameščanje pogona in prenašanje modela…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>Sistemsko narekovanje (brez namestitve)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26653,39 +26688,39 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>V osnutku uporabite orodje za narekovanje svojega namiznega okolja, če je nameščeno. V Linuxu ni skupne bližnjice za narekovanje. Za narekovanje, ki ga upravlja FilterMate, izberite Whisper v tem računalniku.</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>Počakajte, da se namestitev konča, ali jo najprej prekličite.</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Whisper ni mogel dokončati. Preverite povezavo in prostor na disku ali uporabite sistemsko narekovanje.</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Whisper ni mogel prepisati govora. Odprite nastavitve mikrofona in popravite namestitev.</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Whisper je pripravljen. Preizkusite mikrofon in shranite.</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>Whisper v tem računalniku</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>Whisper v tem računalniku (po namestitvi brez povezave)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Whisper prepoznava govor v tem računalniku brez ključa API in brez strežnika. Ob namestitvi se preneseta pogon in večjezični model (približno 150 MB za model in dodatno paketi pogona). Posneti zvok se ne pošilja nobeni storitvi.</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Whisper je potreboval preveč časa. Poskusite znova ali uporabite sistemsko narekovanje.</translation>
     </message>
 </context>
 <context>
@@ -26814,7 +26849,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>Končana  ⁇  pripravljena za sporočilo</translation>
+        <translation>Končano — pripravljen na sporočilo</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26890,11 +26925,11 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Recording your voice</source>
-        <translation>Zapišemo tvoj glas.</translation>
+        <translation>Snemanje vašega glasu</translation>
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>Prepišem vaše posnetke.</translation>
+        <translation>Prepisovanje vašega posnetka</translation>
     </message>
 </context>
 </TS>

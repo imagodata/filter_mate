@@ -106,7 +106,8 @@ the implementation starts with sales closed.
 An earlier version of FilterMate could keep a key of yours for Anthropic, Mistral, OpenAI or another service in the
 authentication database of QGIS. The agent no longer uses it. If one is left, FilterMate names the services when you open
 the agent settings and asks, once, whether to delete the keys. It deletes nothing without your yes, and your accounts with
-these services do not change.
+these services do not change. One exception: a key an earlier version kept for transcription alone, which nothing reads any
+more, is deleted the first time the microphone settings are read.
 
 ## What stays on your computer
 
@@ -157,7 +158,9 @@ or returns is sent. The question shows the code first; the mode is off until you
 
 - **Public data the agent fetches:** open data portals (behind the "open data" setting), OpenStreetMap through an
   Overpass server you ticked, elevation and population tiles, basemaps. The request names a place or an area, never
-  your own data.
+  your own data. When that Overpass server cannot answer, the same request (the same tags and area) goes to the other
+  Overpass servers you ticked, two at most, and never to one you did not tick; the question the chat asks names them,
+  and its answer says which one gave the features.
 - **Downloads after a confirmation:** the segmentation model and its runtime, Whisper and its model, and portable
   Git for sharing favorites.
 - **The connectors you turned on** (MCP servers) receive what the agent asks them, and what they answer is sent like

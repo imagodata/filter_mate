@@ -20,6 +20,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from ...module_sandbox import ModuleSandbox
+
 
 ROOT = "filter_mate_a1"
 
@@ -60,6 +62,9 @@ def _install_stubs() -> None:
     )
 
 
+# The stand-ins below are this file's only: see tests/unit/module_sandbox.py.
+_SANDBOX = ModuleSandbox()
+_SANDBOX.open()
 _install_stubs()
 
 
@@ -95,6 +100,8 @@ _spec.loader.exec_module(_mod)
 
 
 ResultProcessor = _mod.ResultProcessor
+_SANDBOX.close()
+_stand_ins_during_tests = _SANDBOX.fixture()
 
 
 @pytest.fixture(autouse=True)
