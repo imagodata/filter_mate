@@ -154,6 +154,15 @@ class TestConnectWithFallback:
         with pytest.raises(RuntimeError, match="refused"):
             pg.pg_connect_with_fallback({"host": "db.example.org"})
 
+    def test_one_attempt_when_the_caller_cannot_wait_for_two(self, pg, monkeypatch):
+        """2026-12-27: QGIS quitting, a server that no longer answers held its window for both attempts."""
+        monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: _addrinfo((socket.AF_INET, "192.0.2.10")))
+        fake = FakePsycopg2(fail={0, 1})
+        monkeypatch.setattr(pg, "psycopg2", fake)
+        with pytest.raises(RuntimeError, match="refused"):
+            pg.pg_connect_with_fallback({"host": "db.example.org", "connect_timeout": 3}, max_attempts=1)
+        assert len(fake.calls) == 1 and fake.calls[0]["connect_timeout"] == 3
+
     def test_without_psycopg2(self, pg, monkeypatch):
         monkeypatch.setattr(pg, "psycopg2", None)
         with pytest.raises(RuntimeError, match="psycopg2"):

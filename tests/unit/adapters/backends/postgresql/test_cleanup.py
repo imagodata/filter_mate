@@ -437,6 +437,17 @@ class TestSessionBufferTables:
                          f'DROP TABLE "l""est"."fm_temp_buf_ab12cd34_{md5[::-1]}"']
         assert catalog.has("fm_temp_buf_zzzzzzzz_" + md5) and catalog.has("fm_temp_bufXab12cd34_user")
 
+    def test_a_table_a_text_in_use_names_stays(self):
+        """2026-12-27: a layer of the project, a saved project or a favorite may still read it."""
+        from tests.unit.pg_fakes import FakeConnection, FakePgCatalog
+        catalog = FakePgCatalog([("table", "ref", "fm_temp_buf_ab12cd34_a"), ("table", "ref", "fm_temp_buf_ab12cd34_b")])
+        cursor = FakeConnection(catalog).cursor()
+
+        dropped = _mod.drop_session_buffer_tables(
+            cursor, "ab12cd34", exclude_referenced_by=['EXISTS (SELECT 1 FROM "ref"."fm_temp_buf_ab12cd34_a")'])
+
+        assert dropped == ["ref.fm_temp_buf_ab12cd34_b"] and catalog.has("fm_temp_buf_ab12cd34_a")
+
     def test_a_refused_drop_does_not_abort_the_callers_transaction(self):
         from tests.unit.pg_fakes import FakeConnection, FakePgCatalog
         catalog = FakePgCatalog([("table", "ref", "fm_temp_buf_ab12cd34_a"), ("table", "ref", "fm_temp_buf_ab12cd34_b")],

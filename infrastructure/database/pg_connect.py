@@ -154,7 +154,7 @@ def build_connect_attempts(connect_kwargs: Dict[str, Any]):
     return attempts
 
 
-def pg_connect_with_fallback(connect_kwargs: Dict[str, Any], log_label: str = ''):
+def pg_connect_with_fallback(connect_kwargs: Dict[str, Any], log_label: str = '', max_attempts: Optional[int] = None):
     """
     Open a psycopg2 connection: fast attempt first, plain parameters as fallback.
 
@@ -162,6 +162,7 @@ def pg_connect_with_fallback(connect_kwargs: Dict[str, Any], log_label: str = ''
         connect_kwargs: psycopg2.connect keyword arguments (host, port, dbname
             or database, user, password, sslmode, ...)
         log_label: Short context for the log line (layer or pool name)
+        max_attempts: The most attempts made (default: all of them). One, when QGIS is quitting.
 
     Returns:
         An open psycopg2 connection.
@@ -173,7 +174,7 @@ def pg_connect_with_fallback(connect_kwargs: Dict[str, Any], log_label: str = ''
         raise RuntimeError("psycopg2 is not available")
 
     last_error: Optional[Exception] = None
-    for label, kwargs in build_connect_attempts(connect_kwargs):
+    for label, kwargs in build_connect_attempts(connect_kwargs)[:max_attempts]:
         started = time.perf_counter()
         try:
             connection = psycopg2.connect(**kwargs)
