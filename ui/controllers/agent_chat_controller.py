@@ -86,10 +86,12 @@ from ...core.agent.recipes import (
 from ...core.agent.messages import (
     ERROR_AUTH, ERROR_QUOTA, ROLE_ASSISTANT, ProviderError, ToolCallPart, ToolResultPart,
 )
-from ...core.agent.cloud_usage import WARNED
+from ...core.agent.cloud_usage import AUTOMATIC_MODEL, WARNED
+from ...core.agent.providers.effort import LEVELS as EFFORT_LEVELS
 from ...core.agent.providers import create_provider
 from ...adapters.agent.settings import (
-    account_state, account_units, effort_choices, models_offered, offers_are_full, output_limit, read_effort, sales_are_closed, write_effort,
+    account_first_payment, account_state, account_units, chooses_model, effort_choices, models_offered, offers_are_full,
+    offers_automatic, output_limit, read_effort, sales_are_closed, write_effort,
 )
 from ...core.agent.conversations import shown_path
 from ...core.agent.providers.base import without_credentials
@@ -305,10 +307,14 @@ PLACE_TOOLS = (SERVICE_TOOL, OSM_TOOL, ELEVATION_TOOL, POPULATION_TOOL)
 MAX_SUGGESTED_NAME = 60  # characters of a layer name in a button or in the request it sends
 
 
-def destination_text(model: str) -> str:
-    """Where the requests go, short, as the mockup heads the section: ``FilterMate Cloud · haiku-5-5``."""
-    name = model[len("claude-"):] if model.startswith("claude-") else model
-    return f"FilterMate Cloud · {name}" if name else "FilterMate Cloud"
+def destination_text(model: str, automatic: bool = False, answered: str = "") -> str:
+    """Where the requests go, short, as the mockup heads the section: ``FilterMate Cloud · haiku-5-5``.
+
+    ``automatic``: the service chooses the model, and ``answered`` is the one that answered, "" before any answer."""
+    def short(name):
+        return name[len("claude-"):] if name.startswith("claude-") else name
+    names = [QCoreApplication.translate("AgentPanel", "Automatic"), short(answered)] if automatic else [short(model)]
+    return " · ".join(["FilterMate Cloud"] + [name for name in names if name])
 
 
 def agent_enabled(config_data) -> bool:
@@ -717,9 +723,7 @@ class AgentChatController(QObject):
     def _refresh_ready(self) -> None:
         """Whether the agent can answer, without opening the key store (it may ask for the master password)."""
         values = load_settings()
-        destination = destination_text(values.model)
-        if getattr(self, "_posture", "") == AUTO:  # in view beside the model, as the level of autonomy was
-            destination += " · " + QCoreApplication.translate("AgentPanel", "Auto")
+        destination = self._destination(values)
         if self._header_label is not None:
             try:
                 from ..styles.mockup_design import tokens
@@ -733,6 +737,61 @@ class AgentChatController(QObject):
         self.panel.set_by_hand(self._panels() is not None)
         self.panel.set_effort_options(effort_choices(values) if values.ready else (), read_effort(values))
         self._show_units(values)
+
+    def _destination(self, values) -> str:
+        """Where the requests go, as the section says it: the model, or « Automatic » and the one that answered."""
+        destination = destination_text(values.model, chooses_model(values), getattr(self, "_served_model", ""))
+        if getattr(self, "_posture", "") == AUTO:  # in view beside the model, as the level of autonomy was
+            destination += " · " + QCoreApplication.translate("AgentPanel", "Auto")
+        return destination
+
+    def _answered_by(self, model: str) -> None:
+        """The model the service chose for an answer, or for a refusal: said where the model is shown."""
+        values = load_settings()
+        if model == getattr(self, "_served_model", "") or not chooses_model(values):
+            return
+        self._served_model = model
+        if self._header_label is None:
+            self.panel.set_destination(self._destination(values))
+            return
+        try:
+            self._header_label.setText(self._destination(values))
+        except RuntimeError:  # the header is gone with its dock
+            self._header_label = None
+
+    def on_served(self, served) -> None:
+        """What the service says it asked of the model for the answer that begins (the engine's listener)."""
+        if self._abandoned:
+            return
+        self._answered_by(served.model)
+        if served.model and served.model != load_settings().model:
+            self._other_model_answered = True  # its reasoning is not kept for the named one (``on_finished``)
+        self._say_lower_effort(served)
+
+    def _say_lower_effort(self, served) -> None:
+        """A level lower than the one asked, when the units left no longer cover it: said once, until an answer comes
+        at the level asked again, and once a thread. Not the ceiling of the model: the levels offered already follow it.
+        Not said of an account that had plenty at the last count: the end of the month's budget of the service lowers it
+        too (``_few_units``)."""
+        if served.asked_effort not in EFFORT_LEVELS or served.effort not in EFFORT_LEVELS:
+            return
+        if EFFORT_LEVELS.index(served.effort) >= EFFORT_LEVELS.index(served.asked_effort):
+            self._effort_said = False
+            return
+        values = load_settings()
+        limit = output_limit(replace(values, model=served.model) if served.model else values)
+        ceiling = min((value for value in (limit, served.asked_tokens) if value), default=0)
+        if ceiling and served.max_tokens is not None and served.max_tokens >= ceiling:
+            return
+        left = self.panel.units_gauge.left
+        if getattr(self, "_effort_said", False) or (left is not None and left.used < WARNED):
+            return
+        self._effort_said = True
+        note = _tr("The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.").format(
+            self.panel._effort_label(served.asked_effort), self.panel._effort_label(served.effort))
+        self._flush_answer()
+        self.panel.add_note(note)
+        self._record("note", note)
 
     def _show_units(self, values) -> None:
         """The units of the account signed in to, before any request: those of the last reading, whoever made it (the page
@@ -2064,10 +2123,10 @@ class AgentChatController(QObject):
             # What it is offered: other tools need another conversation with the model, under the same thread.
             offered = (dialog.send_values.isChecked(), dialog.chosen_sources(), dialog.chosen_custom_sources(),
                        dialog.expert_python.isChecked(), dialog.tool_families.isChecked(),
-                       dialog.haiku_optimized.isChecked())
+                       dialog.haiku_optimized.isChecked(), dialog.chosen_automatic())
             same_tools = offered == (values.send_values, values.enabled_sources, values.custom_sources,
                                      values.expert_python, values.tool_families,
-                                     getattr(values, 'haiku_optimized', False))
+                                     getattr(values, 'haiku_optimized', False), getattr(values, 'model_auto', False))
             save_settings(AgentSettings(model=dialog.chosen_model(),
                                         base_url=dialog.base_url.text().strip(), consent=dialog.consent.isChecked(),
                                         send_values=dialog.send_values.isChecked(), enabled_sources=dialog.chosen_sources(),
@@ -2076,6 +2135,7 @@ class AgentChatController(QObject):
                                         expert_python=dialog.expert_python.isChecked(),
                                         tool_families=dialog.tool_families.isChecked(),
                                         haiku_optimized=dialog.haiku_optimized.isChecked(),
+                                        model_auto=dialog.chosen_automatic(),
                                         tool_rules=json.dumps(dialog.chosen_tool_rules()),
                                         standing=json.dumps(dialog.chosen_standing()),
                                         memory=dialog.memory_enabled.isChecked(),
@@ -2129,8 +2189,10 @@ class AgentChatController(QObject):
         from ...core.agent.agent_options import apply_change
         values = load_settings()
         changes = {"enabled_sources": apply_change(values.enabled_sources, change)}
-        if change.model:
-            changes["model"] = change.model
+        if change.model == AUTOMATIC_MODEL:
+            changes["model_auto"] = True  # the model stays, to answer when the service does not choose
+        elif change.model:
+            changes["model"], changes["model_auto"] = change.model, False
         wanted = replace(values, **changes)
         save_settings(wanted)
         if wanted.model != values.model:
@@ -2142,8 +2204,10 @@ class AgentChatController(QObject):
             self._recap_from = len(self._transcript)
             self._say(_tr("The conversation goes on with {}; it is not told what came before.").format(
                 destination_text(wanted.model)))
-        elif wanted.enabled_sources != values.enabled_sources:
-            self._restart_engine()  # other tools: another conversation with the model, under the same thread
+        elif (wanted.enabled_sources, wanted.model_auto) != (values.enabled_sources, values.model_auto):
+            # Other tools, or the choice of the model given to the service or taken back: another conversation with the
+            # model, under the same thread, which takes up the one kept.
+            self._restart_engine()
             self._forget_costs()
         self._refresh_ready()
 
@@ -2187,7 +2251,10 @@ class AgentChatController(QObject):
                    for source in list(all_sources(custom_from_json(values.custom_sources))) + list(qgis_databases())
                    if source.id in values.enabled_sources]
         models, elsewhere = models_offered(values, MODEL_SUGGESTIONS) if values.ready else ([], [])
-        self.panel.fill_options(sources, [(model, model == values.model) for model in models], elsewhere=elsewhere)
+        automatic = chooses_model(values)
+        offered = {"automatic": automatic} if models and offers_automatic(values) else {}
+        self.panel.fill_options(sources, [(model, model == values.model and not automatic) for model in models],
+                                elsewhere=elsewhere, **offered)
         try:
             from ...adapters.agent import data_store
             pending = bool(data_store.pending_layers(QgsProject.instance()))
@@ -4179,6 +4246,7 @@ class AgentChatController(QObject):
         turn. Until it ends, what it reports is not shown (_abandoned).
         """
         self._tuning_offered = set()  # the model of the next conversation has not been told
+        self._served_model, self._other_model_answered = "", False  # nothing of the next one is known yet
         engine = self._engine
         if engine is not None and engine.busy:
             engine.cancel()
@@ -4217,6 +4285,7 @@ class AgentChatController(QObject):
         # The look at the map goes with the thread: its proposals would come into the next one (audit of 2026-11-30).
         self._look.cancel()
         self._restart_engine()
+        self._effort_said = False  # another thread: its note may be said again
         session_store.save(self._transcript_key, "")  # a reset must not resurrect the conversation just saved
         self._kept_session, self._deleted, self._unread, self._said = "", False, False, False
         aside = self._aside
@@ -4398,12 +4467,16 @@ class AgentChatController(QObject):
         self._policy.begin_request(continues)
         if self._engine is not None and getattr(self, "_engine_skills", None) not in (None, _own_skills()):
             self._restart_engine()  # a skill of the user written, changed or turned off since: it lists them as they are
+        if self._engine is not None and getattr(self, "_engine_chooses", None) not in (None, chooses_model(values)):
+            self._restart_engine()  # the account can, or can no longer, choose the model since the conversation was made
+            self._refresh_ready()
         if self._engine is None:
             self._building = True
             try:
                 with owned_by(CHAT_WAITS):
                     self._engine = self._build_engine()
                 self._engine_skills = _own_skills()
+                self._engine_chooses = chooses_model(load_settings())  # the settings may have been saved meanwhile
                 # A conversation taken up again remembers: no recap of the thread. One that starts with a thread
                 # already shown is told what it asked and did.
                 self._recap = "" if self._engine is None or self._engine.session.messages else transcript_recap(
@@ -6538,13 +6611,21 @@ class AgentChatController(QObject):
         if outcome.status != OUTCOME_DONE or self._abandoned:
             self._interface_handoffs = []
         self._took_line = None  # the words of the status line the cost completes, when the request ends with them
+        if outcome.error is not None and outcome.error.model and not abandoned:
+            self._answered_by(outcome.error.model)  # a refusal names the model the service chose
+        if getattr(self, "_other_model_answered", False) and not abandoned and self._engine is not None:
+            # The conversation is kept under the named model, which may be asked next: it must not be sent the
+            # reasoning another one signed. Once the request is over, so that none stays behind a message that changed.
+            self._engine.session.forget_thoughts()
+            self._other_model_answered = False
         if self._interface_handoffs:
             with self.panel.hold_queued():
                 self._finish_turn_view(outcome)
         else:
             self._finish_turn_view(outcome)
         # A session refused, or not read (the password of QGIS not given), would be again: it is not asked twice.
-        refused = getattr(outcome.error, "kind", "") == ERROR_AUTH
+        # A subscription asked for is no session refused: the reading says where a first payment is now.
+        refused = getattr(outcome.error, "kind", "") == ERROR_AUTH and outcome.error.code != "subscription_required"
         if not abandoned and generation == self._memory_generation and not refused:
             self.read_cost(self._request_id, self._took_line, "" if self._took_line is None else self._tokens_words())
         if not abandoned and generation == self._memory_generation and outcome.status != OUTCOME_DONE:
@@ -7051,7 +7132,8 @@ class AgentChatController(QObject):
         """Whether the last answer was shorter than the service announces and than it was asked: it does so when the
         units left do not cover a longer one. The end of its own budget of the month shortens them too: not said of
         an account that had plenty at the last count."""
-        limit, left = output_limit(load_settings()), self.panel.units_gauge.left
+        values, served = load_settings(), getattr(self, "_served_model", "")
+        limit, left = output_limit(replace(values, model=served) if served else values), self.panel.units_gauge.left
         written = self._engine.session.written if self._engine is not None else 0
         return bool(limit) and 0 < written < min(limit, self._engine_asks) and (left is None or left.used >= WARNED)
 
@@ -7083,9 +7165,9 @@ class AgentChatController(QObject):
         """What the panel says of a failure of the service, with the model and the address the settings hold now."""
         try:
             values = load_settings()
-            return error_words(error, model=values.model, address=values.target,
+            return error_words(error, model=error.model or values.model, address=values.target,
                                sales_closed=sales_are_closed(values.target), subscription=account_state(values),
-                               offers_full=offers_are_full(values.target))
+                               offers_full=offers_are_full(values.target), first_payment=account_first_payment(values))
         except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
             logger.exception("Agent: settings not read for the words of a failure")
             return error_words(error)

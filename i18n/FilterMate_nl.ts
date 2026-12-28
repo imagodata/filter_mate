@@ -1776,6 +1776,11 @@ De hulpmiddelen ervan zien van uw project alleen wat de agent hun stuurt, en wat
         <translation>De oudste afbeeldingen van de kaart zijn uit dit verzoek weggelaten: met die afbeeldingen was het te groot voor FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>De laatste eenheden dekken de denkinspanning “{}” niet meer: dit antwoord gebruikt “{}”.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Het antwoord van het model is afgekapt: het was te lang. Wat al ontvangen was, blijft meegeteld.</translation>
@@ -1982,6 +1987,11 @@ De hulpmiddelen ervan zien van uw project alleen wat de agent hun stuurt, en wat
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Momenteel te veel verzoeken: probeer het zo meteen opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Momenteel te veel verzoeken: probeer het over {} min. opnieuw.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Auto gebruiken?</translation>
         <translation>Accountondersteuning…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Juridische kennisgeving</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Privacy</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Voorwaarden</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Mijn account op de site</translation>
@@ -6282,6 +6307,11 @@ Auto gebruiken?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Voltooi de bewerking in Stripe en vernieuw daarna uw account.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Voltooi de bewerking in uw browser en vernieuw daarna uw account.</translation>
     </message>
     <message>
         <source>Confirmed</source>

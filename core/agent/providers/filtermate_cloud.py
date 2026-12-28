@@ -9,12 +9,13 @@ import hashlib
 import uuid
 
 from .anthropic_messages import AnthropicProvider
-from .base import HttpRequest
+from .base import HttpRequest, header, served_model
 from .. import served
 from ..cloud_session import DEFAULT_URL as CLOUD_URL
+from ..cloud_usage import AUTOMATIC_MODEL
 from ..messages import (
     ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, REASON_IDENTITY, REASON_SESSION, ProviderError, RequestNotSent,
-    TurnComplete,
+    Served, TurnComplete,
 )
 
 # Where the Messages API of the Anthropic format would be (``AnthropicProvider``), and where the service composes.
@@ -23,6 +24,8 @@ AGENT_ROUTE = "/v1/agent/messages"
 # The request of the user a call belongs to, and its kind (core/agent/request_kind.py): for the usage of the account.
 REQUEST_HEADER = "X-Agent-Request"
 KIND_HEADER = "X-Agent-Request-Kind"
+# « Automatic »: the service chooses the model. It names the one it chose in X-FilterMate-Model.
+MODEL_HEADER = "X-Agent-Model"
 # The service reads no larger request (``max_body_bytes`` of the service, and of the web server before it).
 MAX_REQUEST_BYTES = 2_000_000
 # The largest image of the map it is sent, in characters of base64: three of them leave room for the text of a request.
@@ -44,6 +47,7 @@ class FilterMateCloudProvider:
         self._refused_token = ''  # nosec B105 - the one the service refused, to renew before the next try (``renew_session``)
         self._renewed = False  # done once for the request of the user under way
         self._belongs = {}  # the headers that say the request of the user (``belongs_to``)
+        self._chooses = config.model_by_service
         # Never the address AnthropicProvider goes to without one: the session of the account is for the service alone.
         self._provider = AnthropicProvider(replace(config, base_url=config.base_url or CLOUD_URL, api_key='',
                                                    extra_headers={'Authorization': 'Bearer ' + config.api_key}))
@@ -68,6 +72,8 @@ class FilterMateCloudProvider:
         # A transport retry of the same serialized request must not run a second paid generation.
         request_id = str(uuid.uuid5(self._namespace, hashlib.sha256(request.body).hexdigest()))
         headers = dict(request.headers, **{'X-Request-ID': request_id}, **self._belongs)
+        if self._chooses:
+            headers[MODEL_HEADER] = AUTOMATIC_MODEL
         if self._access_token_source is not None:
             headers['Authorization'] = 'Bearer ' + self._access_token()
         url = request.url
@@ -94,14 +100,15 @@ class FilterMateCloudProvider:
     def retry_request(self, error):
         """Whether the try that failed with ``error`` may be asked again by itself, under the same identifier.
 
-        The service refuses an identifier it has already taken (409 request_already_submitted), and it settles a
-        request it took even when the model failed (an upstream failure, an error inside the stream). A new try
-        would be refused, or, under a new identifier, charged a second time. So only what the service cannot have
-        taken is asked again: no answer at all (if the request did arrive, the same identifier keeps it from
-        running twice) and the refusals at its door: 429, and a 503 that says when to come back (the identity
-        service down). A 503 without Retry-After may be the budget of the month used up, which the service finds
-        out after it took the identifier. Anything else goes back to the user, who decides to send it again: that
-        is a new request, with a new identifier.
+        The service refuses an identifier it has already run (409 request_already_submitted), and it settles a request
+        that reached the model even when the model failed (an upstream failure, an error inside the stream): a new try
+        would be refused, or, under a new identifier, charged a second time. A request it refused before any model was
+        called did not run, and its identifier may be sent again (a service of before kept it for the refusals that
+        came after its admission). So only what passes by itself is asked again: no answer at all (if the request did
+        arrive, the same identifier keeps it from running twice), a 429, and a 503 that says when to come back (the
+        identity service down). A 503 without Retry-After (the budget of the month, the paused trials, a model not set
+        up) does not pass within seconds. Anything else goes back to the user, who decides to send it again: that is a
+        new request, with a new identifier.
         """
         if self._answering:
             return False
@@ -124,8 +131,19 @@ class FilterMateCloudProvider:
         parent = self
         parser = self._provider.new_parser()
         self._answering = False
+        effort, tokens = self._provider.asked
 
         class Parser:
+            def served(self, headers):
+                """What the service says it asked of the model; nothing from one that says nothing."""
+                level, longest = header(headers, 'x-filtermate-effort'), header(headers, 'x-filtermate-max-tokens')
+                model = served_model(headers)
+                longest = int(longest) if longest.isascii() and longest.isdigit() and len(longest) < 10 else None
+                # Left to choose, a service that names no model has that said too: the name shown before goes.
+                if not level and not model and longest is None and not parent._chooses:
+                    return []
+                return [Served(model, level, longest, effort, tokens)]
+
             def feed(self, chunk):
                 if chunk:
                     parent._answering = True

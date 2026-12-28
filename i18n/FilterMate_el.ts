@@ -1776,6 +1776,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Οι παλαιότερες εικόνες του χάρτη αφαιρέθηκαν από αυτό το αίτημα: μαζί τους ήταν πολύ μεγάλο για το FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Οι τελευταίες μονάδες δεν καλύπτουν πια την προσπάθεια συλλογισμού «{}»: αυτή η απάντηση χρησιμοποιεί «{}».</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Η απάντηση του μοντέλου κόπηκε: ήταν πολύ μεγάλη. Ό,τι είχε ήδη ληφθεί παραμένει υπολογισμένο.</translation>
@@ -1982,6 +1987,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Πάρα πολλά αιτήματα προς το παρόν: δοκιμάστε ξανά σε λίγο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Πάρα πολλά αιτήματα προς το παρόν: δοκιμάστε ξανά σε {} λεπτά.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Use Auto?</source>
         <translation>Υποστήριξη λογαριασμού…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Νομική σημείωση</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Απόρρητο</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Όροι</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Ο λογαριασμός μου στον ιστότοπο</translation>
@@ -6282,6 +6307,11 @@ Use Auto?</source>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Ολοκληρώστε την ενέργεια στο Stripe και μετά ανανεώστε τον λογαριασμό σας.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Ολοκληρώστε την ενέργεια στο πρόγραμμα περιήγησής σας και μετά ανανεώστε τον λογαριασμό σας.</translation>
     </message>
     <message>
         <source>Confirmed</source>

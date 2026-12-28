@@ -1776,6 +1776,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>가장 오래된 지도 이미지를 이 요청에서 제외했습니다: 포함하면 FilterMate Cloud에 너무 컸습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>남은 유닛으로는 추론 노력 “{}”을(를) 감당할 수 없습니다. 이 답변은 “{}”을(를) 사용합니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>모델의 답변이 잘렸습니다: 너무 길었습니다. 이미 받은 부분은 사용량에 포함됩니다.</translation>
@@ -1982,6 +1987,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>요청이 너무 많습니다. 잠시 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>요청이 너무 많습니다. {}분 후 다시 시도하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Auto를 사용하시겠습니까?</translation>
         <translation>계정 지원…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>법적 고지</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>개인정보 보호</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>이용 약관</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>사이트의 내 계정</translation>
@@ -6282,6 +6307,11 @@ Auto를 사용하시겠습니까?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Stripe에서 작업을 완료한 다음 계정을 새로 고치세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>브라우저에서 작업을 완료한 다음 계정을 새로 고치세요.</translation>
     </message>
     <message>
         <source>Confirmed</source>

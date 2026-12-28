@@ -11,13 +11,15 @@ import logging
 import time
 from dataclasses import dataclass
 from typing import Any, List, Optional, Sequence, Tuple
+from urllib.parse import urlsplit
 
 from qgis.core import QgsApplication, QgsAuthMethodConfig, QgsSettings
-from qgis.PyQt.QtCore import QCoreApplication
+from qgis.PyQt.QtCore import QCoreApplication, QUrl
 
 from ...core.agent.cloud_session import Session, service_url
 from ...core.agent.cloud_usage import (
-    KEPT, Balance, account_models, balance_kept, model_choices, offers_full, output_limits, plan_of_models, sales_closed,
+    AUTOMATIC_MODEL, KEPT, Balance, account_models, balance_kept, model_choices, offers_full, output_limits,
+    plan_of_models, sales_closed,
 )
 from ...core.agent.permissions import clean_rules, clean_standing
 from ...core.agent.providers import CLOUD_URL
@@ -83,6 +85,9 @@ class AgentSettings:
     # (core/agent/request_log.py). Off: nothing is recorded any more (audit of 2026-11-24: the log is in clear in
     # the settings of QGIS, with no way to turn it off).
     keep_request_history: bool = True
+    # « Automatic » was chosen: FilterMate Cloud chooses the model, while the account says it can (``chooses_model``).
+    # ``model`` stays a real name, which answers when it does not.
+    model_auto: bool = False
 
     # "Never ask again" (2026-11-30), as JSON: a list of ``core.agent.permissions.standing_key`` (a tool, a file of this
     # computer or the host of an address added with add_layer). For the chat only: recipes read the
@@ -183,6 +188,37 @@ def _announced(origin: str) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+# The pages of the service its public document may name (``legal``), in the order they are shown.
+LEGAL_PAGES = ('terms', 'privacy', 'notice')
+MAX_LEGAL_ADDRESS = 300
+
+
+def _legal_address(value: Any) -> bool:
+    """Whether ``value`` is a whole https address to show and open: no credentials, no blank, not too long."""
+    if not isinstance(value, str) or len(value) > MAX_LEGAL_ADDRESS \
+            or any(char <= ' ' or char.isspace() or char in '<>"\\' for char in value):
+        return False
+    try:
+        parts = urlsplit(value)
+        parts.port  # raises for a port that is no number
+    except ValueError:
+        return False
+    return parts.scheme == 'https' and bool(parts.hostname) and '@' not in parts.netloc and QUrl(value).isValid()
+
+
+def _legal_pages(document: Any) -> dict:
+    said = document.get('legal') if isinstance(document, dict) else None
+    return {page: said[page] for page in LEGAL_PAGES if _legal_address(said.get(page))} if isinstance(said, dict) else {}
+
+
+def legal_links(origin: str) -> list:
+    """``(page, address)`` of the legal pages the public document of the service at ``origin`` named; [] signed out."""
+    if not cloud_ref(origin):
+        return []
+    kept = _announced(origin).get('legal')
+    return list(_legal_pages({'legal': kept}).items())
+
+
 def remember_service(origin: str, document: Any, account: str = '') -> None:
     """Keep what the service says of itself in ``document`` (the account, its usage, the public document), for the
     requests that follow; what it does not say this time stays as it was.
@@ -194,6 +230,12 @@ def remember_service(origin: str, document: Any, account: str = '') -> None:
     said = dict(known, **({} if limits is None else {'max_output_tokens': {**(output_limits(known) or {}), **limits}}),
                 **({} if closed is None else {'sales_closed': closed, 'offers_full': closed and offers_full(document)}),
                 **({'plan_of_models': plans} if plans else {}))
+    if isinstance(document, dict) and isinstance(document.get('support_available'), bool):
+        said['support_available'] = document['support_available']
+    if not account and isinstance(document, dict):  # the public document: what it no longer names goes
+        said.pop('legal', None)
+        if _legal_pages(document):
+            said['legal'] = _legal_pages(document)
     if account and isinstance(document, dict):
         said['account'] = dict({name: document[name] for name in KEPT if name in document},
                                ref=account, read_at=int(time.time()))
@@ -234,6 +276,30 @@ def offers_are_full(origin: str) -> bool:
     return _announced(origin).get('offers_full') is True
 
 
+def support_announced(origin: str) -> bool:
+    """Whether the service last said it has an address of support."""
+    return _announced(origin).get('support_available') is True
+
+
+def offers_automatic(values: AgentSettings) -> bool:
+    """Whether the service said, at the last reading of the account in use, that it can choose the model for it."""
+    return _account_kept(values).get('model_by_request') is True
+
+
+def chooses_model(values: AgentSettings) -> bool:
+    """Whether the service is asked to choose the model: « Automatic » was chosen, and it can."""
+    return getattr(values, 'model_auto', False) is True and offers_automatic(values)
+
+
+def account_first_payment(values: AgentSettings) -> str:
+    """A first payment at the last reading: "unfinished" (refused, or waiting for the bank: its page is open),
+    "processing" (nothing left to do on it), "" otherwise."""
+    kept = _account_kept(values)
+    if kept.get('subscription_status') == 'incomplete' and kept.get('checkout_pending') is True:
+        return 'unfinished'
+    return 'processing' if kept.get('checkout_processing') is True else ''
+
+
 def account_state(values: AgentSettings) -> str:
     """The state of the subscription of the account in use at the last reading; '' when it is not known."""
     state = _account_kept(values).get('subscription_status')
@@ -265,7 +331,8 @@ def load_settings() -> AgentSettings:
         tool_families=settings.value(_PREFIX + "offer_tools_by_task", True, type=bool),
         haiku_optimized=settings.value(_PREFIX + "haiku_optimized", False, type=bool),
         memory=settings.value(_PREFIX + "memory", True, type=bool),
-        keep_request_history=settings.value(_PREFIX + "keep_request_history", True, type=bool))
+        keep_request_history=settings.value(_PREFIX + "keep_request_history", True, type=bool),
+        model_auto=ours and settings.value(_PREFIX + "model_auto", False, type=bool))
 
 
 def save_settings(values: AgentSettings) -> None:
@@ -282,6 +349,7 @@ def save_settings(values: AgentSettings) -> None:
             name: str(settings.value(_PREFIX + name, '') or '') for name in ('preset', 'base_url', 'authcfg')}]))
     settings.setValue(_PREFIX + "preset", CLOUD_PRESET)
     settings.setValue(_PREFIX + "model", values.model)
+    settings.setValue(_PREFIX + "model_auto", values.model_auto)
     settings.setValue(_PREFIX + "base_url", values.base_url)
     settings.setValue(_PREFIX + "consent", values.consent)
     settings.setValue(_PREFIX + "send_values", values.send_values)
@@ -404,9 +472,11 @@ def provider_config(values: AgentSettings, key: Optional[str]) -> ProviderConfig
         raise ValueError(_tr('Sign in to FilterMate Cloud again'))
     optimized = values.optimized_haiku
     effort = read_effort(values)
+    automatic = chooses_model(values)  # then a level is sent only when the user chose one ("" sends none)
     return ProviderConfig(model=values.model, base_url=values.target, api_key=session.access_token,
                           max_tokens=output_limit(values) or (haiku_optimization.MAX_OUTPUT_TOKENS if optimized else MAX_TOKENS),
-                          effort=effort if optimized or effort else None, haiku_optimized=optimized)
+                          effort=effort if automatic or optimized or effort else None, haiku_optimized=optimized,
+                          model_by_service=automatic)
 
 
 def output_limit(values: AgentSettings) -> Optional[int]:
@@ -420,7 +490,9 @@ def effort_choices(values: AgentSettings) -> Tuple[str, ...]:
 
 
 def _effort_key(values: AgentSettings) -> str:
-    return json.dumps([CLOUD_PRESET, values.target, values.model], separators=(',', ':'))
+    # The level chosen under « Automatic » is its own: it is sent whatever model answers.
+    model = AUTOMATIC_MODEL if chooses_model(values) else values.model
+    return json.dumps([CLOUD_PRESET, values.target, model], separators=(',', ':'))
 
 
 def _effort_preferences() -> dict:
@@ -434,7 +506,9 @@ def _effort_preferences() -> dict:
 def read_effort(values: AgentSettings) -> str:
     """The effort in use for this model and server."""
     saved = _effort_preferences().get(_effort_key(values))
-    return effective_effort(values.model, saved, haiku_optimized=values.optimized_haiku, limit=output_limit(values))
+    # Under « Automatic » the low level of the Haiku profile is not sent of itself: it would win over the one of a skill.
+    return effective_effort(values.model, saved, haiku_optimized=values.optimized_haiku and not chooses_model(values),
+                            limit=output_limit(values))
 
 
 def write_effort(values: AgentSettings, effort: str) -> None:

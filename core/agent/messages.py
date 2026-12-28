@@ -141,6 +141,8 @@ class ProviderError:
     # The code a service gave with its refusal (``{"error": {"code": ...}}``), "" when it gave none: what the panel
     # recognizes even when a sentence came with it.
     code: str = ""
+    # The model a refusal of FilterMate Cloud names (``X-FilterMate-Model``), when the service chose it; "" otherwise.
+    model: str = ""
 
     @property
     def about_content(self) -> bool:
@@ -181,4 +183,15 @@ class StreamFailure:
     error: ProviderError
 
 
-StreamEvent = Union[TextDelta, TurnComplete, StreamFailure]
+@dataclass(frozen=True)
+class Served:
+    """What the service says it asked of the model for the answer that begins (the headers of FilterMate Cloud)."""
+
+    model: str = ""  # named only when the service chose it
+    effort: str = ""
+    max_tokens: Optional[int] = None
+    asked_effort: str = ""  # what the request asked, "" when it named no level
+    asked_tokens: int = 0
+
+
+StreamEvent = Union[TextDelta, TurnComplete, StreamFailure, Served]

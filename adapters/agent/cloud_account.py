@@ -22,8 +22,7 @@ from ...core.agent.cloud_usage import MICRO_USD_PER_UNIT, balance, offers_full
 from .bounded_http import HttpFailure, _qgis_proxy_factory, fetch, fetch_later, on_abort, owned_by
 from .settings import (
     KeyStoreError, cloud_ref, delete_own_key, key_in_reach, key_store_open, read_key, remember_service, set_cloud_ref,
-    store_key,
-)
+    store_key, support_announced, legal_links)
 
 logger = logging.getLogger("FilterMate.agent")
 MAX_CALLERS = 16  # the connections to the local callback whose request is waited for at once
@@ -70,6 +69,53 @@ def _sales_closed_words(status=None):
     return '{} {}'.format(_tr('The offers are full for now. Try again later.') if offers_full(status)
                           else _tr('New subscriptions are currently closed.'),
                           _tr('Your account already opens the recipes and the Processing algorithms of FilterMate.'))
+
+
+class LegalLinks(QWidget):
+    """The legal pages the service names, as links: nothing when it names none."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.buttons = {}
+        for page, words in (('terms', _tr('Terms')), ('privacy', _tr('Privacy')), ('notice', _tr('Legal notice'))):
+            button = self.buttons[page] = QPushButton(words, self)
+            button.setFlat(True)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setStyleSheet('text-decoration: underline;')
+            button.clicked.connect(lambda _checked=False, page=page: self._open(page))
+            row.addWidget(button)
+        row.addStretch()
+        self._addresses = {}
+        self.setVisible(False)
+
+    def show_links(self, links):
+        self._addresses = dict(links)
+        for page, button in self.buttons.items():
+            button.setVisible(page in self._addresses)
+            button.setToolTip(self._addresses.get(page, ''))
+        self.setVisible(bool(self._addresses))
+
+    def _open(self, page):
+        if page in self._addresses:
+            QDesktopServices.openUrl(QUrl(self._addresses[page]))
+
+
+def _on_the_service(address, origin):
+    """Whether ``address`` is a page of the service at ``origin`` itself: https, exactly its host and port, nothing before
+    them. Before a first payment it can ask for an agreement on a page of its own, which then leads to Stripe."""
+    if not address.isascii() or any(char <= ' ' or char == '\\' for char in address):  # read otherwise by a browser
+        return False
+    url, service = urlsplit(address), urlsplit(service_url(origin))
+    if url.scheme != 'https' or service.scheme != 'https' or not QUrl(address).isValid():
+        return False
+    host = service.netloc.lower()
+    host = host[:-4] if host.endswith(':443') else host
+    allowed = {host, service.netloc.lower()}
+    if service.port in (None, 443):
+        allowed.add(host + ':443')
+    return url.netloc.lower() in allowed
 
 
 def _refusal_words(status, code, path=''):
@@ -629,6 +675,7 @@ class CloudAccountWidget(QWidget):
         for button in (self.essential_button, self.pro_button, self.manage_button):
             offers.addWidget(button)
         layout.addLayout(offers)
+        self.legal_links = LegalLinks(self)
         self.connect_button.clicked.connect(self.sign_in)
         self.register_button.clicked.connect(lambda: self._connect('create'))
         self.cancel_button.clicked.connect(self.cancel_sign_in)
@@ -654,6 +701,7 @@ class CloudAccountWidget(QWidget):
         account_tools.addWidget(self.site_button)
         account_tools.addStretch()
         layout.addLayout(account_tools)
+        layout.addWidget(self.legal_links)
         self.profile_button.clicked.connect(self._profile)
         self.reference_button.clicked.connect(self._copy_reference)
         self.support_button.clicked.connect(self._support)
@@ -713,6 +761,7 @@ class CloudAccountWidget(QWidget):
             self._initial_note()
 
     def _actions(self):
+        self.legal_links.show_links(legal_links(self._origin()))
         has_session, over = self.signed_in, self._over()
         renewable = has_session and not self._expired and not self.login.active
         available = renewable and not over
@@ -730,7 +779,7 @@ class CloudAccountWidget(QWidget):
         self.remove_button.setEnabled(has_session and not self._busy and not self.login.active)
         self.manage_button.setEnabled(available and self._status.get('portal_available') is True and not self._busy)
         self.reference_button.setVisible(bool(self._status.get('account_reference')))
-        self.support_button.setVisible(self._status.get('support_available') is True or self._refused in SUSPENDED)
+        self.support_button.setVisible(self._has_support())
         self.site_button.setVisible(self._refused in ON_THE_SITE or self._unfinished(self._status))
         self.reference_button.setEnabled(available and not self._busy)
         offers = {item['code']: item for item in self._status.get('plans', [])}
@@ -1047,6 +1096,7 @@ class CloudAccountWidget(QWidget):
                 if isinstance(plans, list) else []  # what the page reads of them again and again
             self._status, self._expired = value, False
             remember_service(self._origin(), value, ref)
+            self._read_legal()
             state, left = value.get('subscription_status'), balance(value)
             if value.get('withdrawn') is True:  # whatever Stripe still says of it
                 words = self._withdrawn_words()
@@ -1115,8 +1165,29 @@ class CloudAccountWidget(QWidget):
             self.note.setText(_tr('Support reference copied.'))
 
     def _support(self):
-        if self._status.get('support_available') is True or self._refused in SUSPENDED:
+        if self._has_support():
             QDesktopServices.openUrl(QUrl(service_url(self._origin()) + '/account/help'))
+
+    def _read_legal(self):
+        """An account signed in before the service named its pages never read the public document: once, quietly."""
+        from .cloud_usage_reader import read_document  # here: the tests of the controller load this file without it
+        read_document(self._origin(), self._legal_read)
+
+    def _legal_read(self):
+        try:
+            self._actions()
+            self.account_read.emit()
+        except RuntimeError:  # the page was deleted while the document was on its way
+            pass
+
+    def _has_support(self):
+        """/account/help answers 404 without an address of support: only when the service said it has one. A suspended
+        account is refused its profile (403), so what an earlier reading said holds for it, even of another opening of
+        the settings; never read, it has « My account on the site », whose pages give the address when there is one."""
+        said = self._status.get('support_available')
+        if isinstance(said, bool):
+            return said
+        return self._refused in SUSPENDED and support_announced(self._origin())
 
     def _site(self):
         """The account on the site: what is paid, given up or closed there, which QGIS has no button for."""
@@ -1270,13 +1341,14 @@ class CloudAccountWidget(QWidget):
             value = self._asked_here(path, {'plan': plan} if plan else {})
             if not isinstance(value['url'], str):
                 raise ValueError()
-            url = urlsplit(value['url'])
-            host = 'checkout.stripe.com' if plan else 'billing.stripe.com'
-            if url.scheme != 'https' or url.hostname != host or url.username or url.password:
+            stripe = 'https://checkout.stripe.com' if plan else 'https://billing.stripe.com'
+            ours = bool(plan) and _on_the_service(value['url'], self._origin())
+            if not ours and not _on_the_service(value['url'], stripe):
                 raise ValueError()
             if not QDesktopServices.openUrl(QUrl(value['url'])):
                 raise ValueError()
-            self.note.setText(_tr('Complete the operation in Stripe, then refresh your account.'))
+            self.note.setText(_tr('Complete the operation in your browser, then refresh your account.') if ours else
+                              _tr('Complete the operation in Stripe, then refresh your account.'))
         except (ValueError, KeyStoreError, KeyError, TypeError) as exc:
             if getattr(exc, 'code', '') == 'sales_full' and self.refresh() and not self._status.get('checkout_available'):
                 return  # the last place went between the reading and the click: all are full, and the account says so
