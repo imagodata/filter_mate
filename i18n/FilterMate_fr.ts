@@ -1542,7 +1542,7 @@ L'installer dans la boîte à outils de traitements ?</translation>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
         <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
-        <translation>⚠ « Annuler » ne le rétablit pas. Cochez de nouveau les sources dans les paramètres de l'agent (onglet Sources).</translation>
+        <translation>⚠ « Annuler » ne le rétablit pas. Cochez de nouveau les sources dans les paramètres de l'agent (onglet Sources).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -3429,7 +3429,7 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
         <source>“Save as” made a copy of it, which stays in: {}</source>
-        <translation>« Enregistrer sous » en a fait une copie, qui reste dans : {}</translation>
+        <translation>« Enregistrer sous » en a fait une copie, qui reste dans : {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
@@ -3449,12 +3449,12 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
         <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
-        <translation>C'est définitif. Ce que l'agent a changé dans vos projets reste. Les demandes restent listées dans « Ce projet » jusqu'à la fermeture du projet, et dans « Tous les projets » jusqu'à ce que vous vidiez cette liste.</translation>
+        <translation>C'est définitif. Ce que l'agent a changé dans vos projets reste. Les demandes restent listées dans « Ce projet » jusqu'à la fermeture du projet, et dans « Tous les projets » jusqu'à ce que vous vidiez cette liste.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
         <source>Delete the conversation “{}” from this computer?</source>
-        <translation>Supprimer la conversation « {} » de cet ordinateur ?</translation>
+        <translation>Supprimer la conversation « {} » de cet ordinateur ?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
@@ -3695,7 +3695,7 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="105"/>
         <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
-        <translation>Ce compte a déjà un abonnement. Actualisez votre compte, puis ouvrez « {} ».</translation>
+        <translation>Ce compte a déjà un abonnement. Actualisez votre compte, puis ouvrez « {} ».</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="100"/>
