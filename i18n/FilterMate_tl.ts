@@ -350,6 +350,17 @@ Do you agree?</source>
 Sumasang-ayon po ba kayo?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Nais ng ahente na i-off ang mga ito:
+{}
+
+Sumasang-ayon po ba kayo?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>ipinapadala ang hinihingi ng ahente sa {}</translation>
@@ -523,12 +534,12 @@ Sumasang-ayon po ba kayo?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>{} tokens</source>
-        <translation>{} tokens</translation>
+        <translation>{} token</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Skill: {}</source>
-        <translation>Skill: {}</translation>
+        <translation>Kasanayan: {}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
@@ -581,6 +592,16 @@ Sumasang-ayon po ba kayo?</translation>
         <translation>Hindi ma-save ang memorya: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>isinusulat ng ibang QGIS ang memorya: subukan muli</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>hindi maalis ang isang lumang lock. Burahin ang file na ito, saka subukan muli: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Walang i-uundo.</translation>
@@ -626,6 +647,11 @@ Sumasang-ayon po ba kayo?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Pumayag na ipadala ang iyong data sa FilterMate Cloud para magamit ang agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Pumili ng model sa mga setting ng agent para magamit ang agent.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
@@ -690,7 +716,7 @@ Sumasang-ayon po ba kayo?</translation>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="702"/>
         <source>FilterMate agent</source>
-        <translation>FilterMate agent</translation>
+        <translation>Agent ng FilterMate</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="600"/>
@@ -1011,6 +1037,11 @@ I-install ito sa toolbox ng Processing?</translation>
         <translation>⚠ Inaalis ng I-undo ang mga layer na ginawa nito, hindi ang ginawa ng code ng script.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Hindi ito ibinabalik ng I-undo. Lagyan muli ng tsek ang mga source sa mga setting ng ahente (tab na Mga source).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
         <source>The agent wants to run this Python code in QGIS, with your rights: it can read and change anything QGIS and your account can, and undoing the turn does not take it back.
 
@@ -1062,6 +1093,33 @@ Patakbuhin?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="528"/>
         <source>The oldest requests of this conversation are now summed up in a few lines, to keep it short.</source>
         <translation>Ang pinakalumang mga kahilingan sa usapang ito ay ibinuod na sa ilang linya upang manatiling maikli.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Dinadala ng address ng layer na ito sa {}, isang site na hindi pinagmulan ng alinman sa iyong mga source o layer:
+{}
+
+Pupunta ang kahilingan sa site na iyon. Maaaring ipadala sa FilterMate Cloud ang laman ng layer. Isang beses nagtatanong ang agent sa bawat site. Sumasang-ayon ka ba?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Ang huling kahilingan ay gumamit ng {}. Natitirang unit: {}. Maaaring maubos ng susunod ang malaking bahagi nito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Gustong magdagdag ng agent ng layer mula sa {}, isang site na hindi pinagmulan ng alinman sa iyong mga source o layer:
+{}
+
+Ipinapadala ang buong address sa site na iyon, at maaaring may laman itong data ng iyong proyekto. Maaaring ipadala sa FilterMate Cloud ang laman ng layer. Isang beses nagtatanong ang agent sa bawat site. Sumasang-ayon ka ba?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
@@ -1527,6 +1585,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 Ang remote na source ay binabasa ng QGIS mula sa server nito, at ang laman ng layer ay maaaring ipadala sa FilterMate Cloud. Sumasang-ayon ka ba?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>Kung hindi ito makasagot, ang parehong kahilingan ay mapupunta sa: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1643,6 +1706,11 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
         <translation>Sarado muna ang mga bagong subscription. Ipapakita ng tab na Cloud account ng mga setting ng agent ang mga plan kapag nagbukas na.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>Puno ang mga alok sa ngayon. Iaalok muli ang mga ito ng tab na Cloud account ng mga setting ng agent kapag may bakanteng puwesto na.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
         <source>The agent of FilterMate Cloud is out of service for now.</source>
         <translation>Hindi muna gumagana ang agent ng FilterMate Cloud.</translation>
@@ -1666,6 +1734,26 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>Tumatakbo pa ang isa pang kahilingan ng account na ito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Maaaring nagbago ang iyong subscription samantala. Tingnan ito sa tab na Cloud account sa mga setting ng agent, pagkatapos ay ipadala muli ang kahilingan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>Iniwan ng FilterMate Cloud ang kahilingang ito bago sumagot ang modelo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Kung hindi mo hiniling na isara ito, makipag-ugnayan sa support.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>Naka-suspend o isinasara ang FilterMate Cloud account na ito.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -1991,6 +2079,61 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
         <translation>Hindi inalis, may mga hindi pa na-save na edit ang mga ito: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>Ine-edit: {}. I-save o itapon ang mga edit, pagkatapos ay subukan ulit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Iniwan kung ano ito, may mga edit na na-save dito mula noon: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Hindi na mailalapat muli ang mga edit ng mga ito: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Hindi naibalik, wala na ang file ng lokal na kopya: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Hindi naibalik, pinalitan ng mas bagong lokal na kopya ang binabasa nito: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Ipinapakita nang walang filter, tinanggihan ito ng source: {}. I-filter ulit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Hindi naibalik, tinanggihan ng source ang filter: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Hindi naibalik, hindi nabuksan ang source: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Hindi naibalik: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>I-redo, pagkatapos ay I-undo para subukan ulit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>I-undo, pagkatapos ay I-redo para subukan ulit.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2110,6 +2253,11 @@ Sumasang-ayon ka ba?</translation>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>Papalitan ang mga file na ito: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Itinatanong sa bawat pagkakataon ang pagpapalit ng file na hindi isinulat ng ahente.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2355,7 +2503,7 @@ Sumasang-ayon ka ba?</translation>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
         <source>Roughness</source>
-        <translation>Roughness</translation>
+        <translation>Gaspang</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="74"/>
@@ -2365,7 +2513,7 @@ Sumasang-ayon ka ba?</translation>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="73"/>
         <source>Aspect</source>
-        <translation>Aspect</translation>
+        <translation>Direksyon ng dalisdis</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
@@ -2375,7 +2523,7 @@ Sumasang-ayon ka ba?</translation>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="72"/>
         <source>Slope</source>
-        <translation>Slope</translation>
+        <translation>Dalisdis</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="66"/>
@@ -2416,6 +2564,16 @@ Sumasang-ayon ka ba?</translation>
         <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
         <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
         <translation>I-update ang FilterMate sa plugin manager ng QGIS, pagkatapos ay ipadala muli ang kahilingan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>Samantala, maaaring gumana ang bagong pag-uusap.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>I-install ang update ng FilterMate kung may inaalok ang plugin manager ng QGIS. Kung wala, maaaring hindi pa handa ang serbisyo para sa bersyong ito: subukan muli mamaya.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
@@ -2576,6 +2734,51 @@ Sumasang-ayon ka ba?</translation>
         <translation>Ipinapakita ang plano ng mga panel</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Inihinto. Nananatili ang na-save mong skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Huminto ang request sa gitna. Nananatili ang na-save mong skill. Hilingin sa agent na magpatuloy kapag handa ka na.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Mayroon kang {limit} skill, ang pinakamaraming binabasa: mag-alis muna ng isa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Hindi pa sumasagot ang agent: ipadala muna muli ang request.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Hindi na naaalala ng agent ang usapan sa itaas: magtanong muna dito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Kailangan nito ng tool na naka-off sa tab na Mga Tool ng mga setting ng agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Isinusulat ang skill mula sa usapan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>I-save ang usapang ito bilang skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Magtanong muna sa agent: walang laman ang usapang ito.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Binabasa ang panel {}</translation>
@@ -2679,6 +2882,11 @@ Sumasang-ayon ka ba?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Mananatili ang {} hakbang bago nito, at maaaring i-undo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Nakalimutan na ng agent ang kahilingang ito: hilingin lang ang natitirang gagawin.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3112,7 +3320,7 @@ Sang-ayon ka ba sa lahat? Kapag Hindi, walang patatakbuhin.</translation>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
-        <translation>Default export folder: {}</translation>
+        <translation>Default na folder ng export: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1519"/>
@@ -3176,6 +3384,46 @@ Sang-ayon ka ba sa lahat? Kapag Hindi, walang patatakbuhin.</translation>
         <translation>Hindi na mai-archive ang pag-uusap. Ito'y pinapanatili nang bukas.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Binura mula sa History. Maaaring manatili ang mga nasabi sa file nito hanggang magsimulang muli ang FilterMate: ginagamit ito ng ibang QGIS, o puno ang disk.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>Gumawa ang “I-save bilang” ng kopya nito, na mananatili sa: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Binura ang usapang ito mula sa ibang QGIS. Magsisimula ang bago.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Hindi pa na-save sa History ang mga nasabi: maaaring ginagamit ito ng ibang QGIS, o puno na ang disk. Nakatabi muna ito at mapupunta roon sa sandaling maaari na. Kung puno ang disk, magbakante ng espasyo bago mo isara ang QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Hindi maabot ang history ng mga usapan. Maaaring ginagamit ito ng ibang QGIS. Subukan muli.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Hindi na ito maibabalik. Mananatili ang binago ng agent sa iyong mga proyekto. Mananatiling nakalista ang mga kahilingan sa “Proyektong ito” hanggang magsara ang proyekto, at sa “Lahat ng proyekto” hanggang alisan mo ng laman ang listahang iyon.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Burahin ang usapang “{}” sa computer na ito?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Burahin ang lahat ng usapang itinabi sa computer na ito, para sa lahat ng proyekto?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>Custom skill; review at mga pahintulot pa rin ang naaangkop</translation>
     </message>
@@ -3193,7 +3441,7 @@ Sang-ayon ka ba sa lahat? Kapag Hindi, walang patatakbuhin.</translation>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>Suriin ang iyong FilterMate session, subscription at napiling model sa mga setting ng agent.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3201,7 +3449,7 @@ Sang-ayon ka ba sa lahat? Kapag Hindi, walang patatakbuhin.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>Mag-sign in muli sa FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -3707,7 +3955,7 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
     <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
-        <translation>Extent</translation>
+        <translation>Lawak</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_library.py" line="382"/>
@@ -3808,17 +4056,17 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="703"/>
         <source>FilterMate agent</source>
-        <translation>FilterMate agent</translation>
+        <translation>Agent ng FilterMate</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="255"/>
         <source>History</source>
-        <translation>History</translation>
+        <translation>Kasaysayan</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="212"/>
         <source>History…</source>
-        <translation>History…</translation>
+        <translation>Kasaysayan…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
@@ -4006,6 +4254,15 @@ Gamitin ang Auto?</translation>
         <translation>Auto mode</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Ginagawa ng Auto ang lahat nang hindi nagtatanong: nagbabasa ito mula sa web, nagsusulat ng mga export, nag-aalis ng mga layer at nagbubura ng mga feature. Nagtatanong pa rin ito bago magpatakbo ng code, magbago ng mga setting ng FilterMate, gumamit ng mga connector, magpadala ng address sa site na hindi nito kilala at magpalit ng file na hindi nito isinulat.
+
+Gamitin ang Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Bumalik sa history</translation>
@@ -4073,7 +4330,7 @@ Gamitin ang Auto?</translation>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
-        <translation>MICROPHONE</translation>
+        <translation>MIKROPONO</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3057"/>
@@ -4123,7 +4380,7 @@ Gamitin ang Auto?</translation>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3555"/>
         <source>Set up the microphone…</source>
-        <translation>I-set up ang microphone…</translation>
+        <translation>I-set up ang mikropono…</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="880"/>
@@ -5010,6 +5267,11 @@ Gamitin ang Auto?</translation>
         <translation>Iniingatan ang usapan sa computer na ito para sa bawat proyekto, hanggang magsimula ka ng bago.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Iniingatan sa computer na ito, sa iyong profile ng QGIS, ang huling 200 usapan. Mabubura mo ang mga ito sa History.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Kapag may tsek, maaari ring ipadala ang isang larawan ng mapa o ng isang tsart.</translation>
@@ -5476,6 +5738,11 @@ Gamitin ang Auto?</translation>
         <translation>ginagawa ito, gamit ang data ng iyong mga source; nagtatanong bago ang mga file, pag-alis, pagbura at ibang address</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>ginagawa ang lahat; nagtatanong bago ang code, mga setting, connector, bagong site at mga file mo</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5514,6 +5781,11 @@ Gamitin ang Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>ipinapakita ang bawat pagbabago bago ilapat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Mga maaaring gawin ng ahente: ang Sagutin ay nagbabasa nang walang binabago. Ang Magmungkahi ay nagpapakita ng bawat pagbabago bago ilapat. Ang Kumilos ay nagbabago ng proyekto at nagdadala ng data mula sa mga source na pinagana mo; nagtatanong ito bago magsulat ng file, mag-alis ng layer, magbura ng feature, pumunta sa anumang ibang address, at bago ang code, mga setting at mga connector. Ang Auto ay nagtatanong lang bago ang code, ang mga setting ng FilterMate, mga connector, address para sa bagong site at pagpapalit ng isa sa mga file mo.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -5573,7 +5845,7 @@ Gamitin ang Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_code.py" line="286"/>
         <source>Processing script</source>
-        <translation>Processing script</translation>
+        <translation>Script sa pagproseso</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_code.py" line="286"/>
@@ -5792,27 +6064,27 @@ Gamitin ang Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="781"/>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Dictate with the microphone</source>
-        <translation>I-dictate sa pamamagitan ng mikropono</translation>
+        <translation>Magdikta gamit ang mikropono</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>Mga setting ng microphone...</translation>
+        <translation>Mga setting ng mikropono…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>I-cancel ang dikta</translation>
+        <translation>Kanselahin ang pagdidikta</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>Ihinto ang pag-record at pag-transcribe</translation>
+        <translation>Ihinto ang pag-record at i-transcribe</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Cancel transcription</source>
-        <translation>I-cancel ang transkripsyon</translation>
+        <translation>Kanselahin ang transkripsyon</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="800"/>
@@ -5887,6 +6159,16 @@ Gamitin ang Auto?</translation>
         <translation>Bukas na pag-uusap</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Burahin ang lahat ng usapan…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Burahin ang usapang ito…</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
         <source>Project path unavailable</source>
         <translation>Hindi magagamit ang landas ng proyekto</translation>
@@ -5917,11 +6199,16 @@ Gamitin ang Auto?</translation>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>Suporta sa account…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Ang account ko sa site</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>Nakatakdang kanselahin sa {}.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5930,11 +6217,11 @@ Gamitin ang Auto?</translation>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>Palitan ang account</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>Suriin ang iyong bayad sa billing portal.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5942,21 +6229,31 @@ Gamitin ang Auto?</translation>
         <translation>{} · €{}/buwan, wala pang buwis</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · puno sa ngayon</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>Bubukas ang mga unit nito kasabay ng bayad, karaniwan sa loob ng isang oras. I-refresh ang iyong account pagkatapos.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>Umatras ka sa subscription na ito: hindi na sumasagot ang agent para dito.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>Pumili ng bersiyon</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>Pumili ng item</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>Piliin ang vector layer para sa paboritong ito</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5972,7 +6269,7 @@ Gamitin ang Auto?</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>Nabura ang item sa Cloud.</translation>
     </message>
     <message>
         <source>Cloud library…</source>
@@ -5980,63 +6277,63 @@ Gamitin ang Auto?</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>Nai-save ang Cloud session. I-refresh ang iyong account.</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>Kumpletuhin ang operasyon sa Stripe, pagkatapos ay i-refresh ang iyong account.</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>Nakumpirma</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>Ikonekta ang FilterMate</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>Kumonekta sa iyong account, pagkatapos ay i-refresh ito.</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>Nakakonekta. Pumili ng alok para i-activate ang naka-host na agent.</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>Nakakonekta. I-save ang mga setting para magamit ang session na ito.</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>Nakopya sa proyektong ito.</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>Kumopya ng bersiyon sa proyektong ito…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>Kopyahin ang reference para sa suporta</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>Kopyahin ang “{}” sa kasalukuyang proyekto?</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>Gumawa ng account</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>Matatapos ang kasalukuyang yugto sa {} (lokal na oras).</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>Burahin sa Cloud…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>Burahin ang “{}” at lahat ng bersiyon nito sa Cloud?</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6044,11 +6341,11 @@ Gamitin ang Auto?</translation>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>Alisin sa pagkakapili ang lahat ng nakikita</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · €9/buwan, wala pang buwis</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6056,15 +6353,15 @@ Gamitin ang Auto?</translation>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>Paborito</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>Mga paborito: {} / {} · Mga recipe: {} / {}. Puwede pa ring mag-import at magbura pagkatapos mag-expire.</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>Paggamit ng FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6073,7 +6370,7 @@ Gamitin ang Auto?</translation>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>Tapusin ang pag-sign in sa iyong browser, pagkatapos ay bumalik sa QGIS.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6137,27 +6434,62 @@ Gamitin ang Auto?</translation>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>Haiku na na-optimize para sa FilterMate</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>Pamahalaan ang pagsingil</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>Pamahalaan ang aking profile</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>Pamahalaan ang subscription</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>Mga tawag sa model (lokal na oras)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>Kasalukuyang sarado ang mga bagong subscription.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Kung mayroon ka nang account, mag-sign in gaya ng dati.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>Hindi tumatanggap ang FilterMate Cloud ng bagong subscription sa ngayon.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>Puno ang mga alok sa ngayon. Subukan muli mamaya.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>Wala nang bakanteng puwesto sa alok na ito sa ngayon. Subukan muli mamaya.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Magpatuloy sa pahina ng pag-sign in?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>Ang account na ginawa ngayon ay nagbubukas ng mga recipe at ng mga algorithm ng Processing ng FilterMate, pero hindi ng agent.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>Binubuksan na ng iyong account ang mga recipe at ang mga algorithm ng Processing ng FilterMate.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6175,29 +6507,69 @@ Gamitin ang Auto?</translation>
         <translation>Kapag naubos ang mga ito, hihinto ang agent hanggang magbukas ang mga bagong subscription.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>Kapag naubos ang mga ito, hihinto ang agent hanggang may bakanteng puwesto sa isang alok.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>Pumili ng plano para magpatuloy sa agent.</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>Walang singil</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>Kinukumpirma ang bayad. I-refresh ang iyong account pagkatapos ng Checkout.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>Hindi nito ihihinto ang subscription: kanselahin ito sa iyong account sa site ng FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>Wala nang pahina ng billing ang account na ito: walang mapapamahalaan doon. Magbubukas ng iba ang bagong subscription.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>Hindi pa tapos ang unang bayad ng iyong subscription. Ituloy o itigil ito sa iyong account sa site ng FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>Nagbabago ang pagsingil ng account na ito. Maghintay sandali, i-refresh ang iyong account, saka subukan muli.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>Wala pang pahina ng pagsingil ang account na ito.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>May subscription na ang account na ito. I-refresh ang iyong account, saka buksan ang “{}”.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>Bukas pa ang bayad para sa ibang alok. Tapusin o kanselahin ito sa iyong account sa site ng FilterMate Cloud, saka subukan muli.</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>Nakabinbin</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>Personal na Cloud library</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · €29/buwan, wala pang buwis</translation>
     </message>
     <message>
         <source>Recipe</source>
@@ -6205,31 +6577,31 @@ Gamitin ang Auto?</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>Kumonekta muli</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>I-refresh ang account</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>I-refresh ang library</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>Alisin ang session</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>Suriin ang eksaktong nilalaman sa ilalim ng “Show Details”.</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>I-save ang mga setting para idiskonekta ang account na ito.</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>Nai-save sa iyong Cloud library.</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6237,51 +6609,56 @@ Gamitin ang Auto?</translation>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>Piliin ang lahat ng nakikita</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>Magpadala ng paborito…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>Magpadala ng recipe…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>Ipadala ang “{}” sa iyong pribadong library sa {}?</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>Ipadala ang “{}” sa {} bilang bagong bersiyon ng umiiral na item?</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>Mag-sign in sa iyong browser. Itinatago ang session sa authentication database ng QGIS.</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>Mag-sign out</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>Hindi natapos ang pag-sign in. Suriin ang iyong koneksyon at subukang muli.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>Naka-sign in bilang {}</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>Naka-sign out na sa FilterMate Cloud.</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>Naka-sign out na sa QGIS. Kung kailangan, tingnan sa browser ang mga aktibong session.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Mag-sign out sa QGIS lang? Mananatiling bukas ang session sa FilterMate Cloud hanggang isara mo ito sa iyong account sa site.</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>Espesyalisadong mga tagubilin sa GIS, mas maikling history at mga sagot, at mababang pagsisikap sa pangangatwiran bilang default. Hindi nagbabago ang iyong mga pahintulot at tool. Magagamit sa Claude Haiku 5.5.</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6289,59 +6666,69 @@ Gamitin ang Auto?</translation>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>Subscription: {} · {} unit ang natitira</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>Nakopya ang reference para sa suporta.</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>Pagsingil na pansubok. Walang totoong bayad na kinokolekta.</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>Hindi ma-refresh ang Cloud account. Subukang muli.</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>Isinara ang pahina ng Cloud account.</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>Hindi mabuksan ang profile ng account.</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>Hindi mabuksan ang pahina ng pagsingil. Kumonekta at suriin ang iyong subscription.</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>Hindi mabuksan ang browser.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>Kung tumatakbo ang QGIS sa isang container o sa ibang computer, hindi matatapos ang pag-sign in sa iyong browser.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Buksan ang address na ito sa isang browser ng computer na ito para mag-sign in, saka bumalik sa QGIS.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>Hindi maisara ang kasalukuyang pag-uusap. Subukang muli.</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>Hindi sumagot ang serbisyo ng pagkakakilanlan.</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>Nagbalik ng di-wastong sagot ang serbisyo ng pagkakakilanlan.</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>Nagbalik ng sobrang daming data ang serbisyo ng pagkakakilanlan.</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>Hindi natapos ang operasyon sa library. I-refresh at subukang muli.</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>Hindi masimulan ang lokal na callback para sa pag-sign in.</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6349,47 +6736,57 @@ Gamitin ang Auto?</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>Hindi natapos ng serbisyo ang kahilingang ito. Suriin ang iyong account at subukang muli.</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>Nagbalik ng hindi mabasang sagot ang serbisyo.</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>Hindi mabuksan ang ulat ng paggamit. Suriin ang iyong koneksyon at account.</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>Walang kasalukuyang bayad na quota.</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>Nasuspinde ang Cloud account na ito. Makipag-ugnayan sa suporta.</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>Nabago ang item na ito sa ibang device. I-refresh ang library bago ito i-update.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Wala na ang item na ito sa iyong Cloud library. I-refresh ang library.</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>Lampas ang item na ito sa mga limitasyon ng library o may nilalamang hindi suportado.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>Hindi tinatanggap ng Cloud library ang pangalang ito. Bigyan ang item ng mas maikling pangalan, sa isang linya at walang di-nakikitang character (mayroon nito ang ilang emoji), saka ipadala muli.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>Walang katugmang item ang proyektong ito na maipapadala.</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>Kailangan ng recipe na ito ng mga katugmang hakbang at mga layer sa proyekto na may natatanging pangalan.</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>Mga unit</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>Tingnan ang paggamit…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6401,15 +6798,15 @@ Gamitin ang Auto?</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>Nagbago ang iyong Cloud session. Mag-sign in muli.</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>Nag-expire ang iyong Cloud session. Mag-sign in muli.</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>Walang puwang ang iyong kasalukuyang plano para sa item na ito.</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8491,6 +8888,16 @@ Gamitin ang Auto?</translation>
         <translation>Mga form at ugnayan para sa pagpasok ng datos</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>I-geocode ang mga address</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>Pagsasaka at kagubatan</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>Ihanda ang larawang satelayt at NDVI</translation>
@@ -8509,6 +8916,16 @@ Gamitin ang Auto?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Mga layout ng pag-print at atlas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>Mobilidad at transportasyon</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>Mga serbisyo ng lokal na pamahalaan</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -8744,6 +9161,51 @@ Gamitin ang Auto?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Mag-import ng skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Kapag na-save, tawagin ito gamit ang /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>I-save pa rin para sa bersyong ito, nang wala ang kahilingang iyon</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Humihingi ito ng FilterMate {version} o mas bago, at ito ay {running}: hindi ito mase-save nang ganito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Hindi ito mabasa muli matapos isulat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Wala itong mga tagubilin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Na-save ang skill: {title} (/{name}). Hindi ito inaalis ng I-undo. Binabawi ng I-undo ang huling request na nagbago sa proyekto.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Isinulat ito ng agent mula sa inyong usapan. Basahin lahat at baguhin ang gusto ninyo: walang nase-save hangga't hindi ninyo iki-click ang I-save. Kapag na-save na, skill na ninyo ito at ginagamit nang hindi na kayo tinatanong.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Isinusulat ng agent ang paraan sa usapang ito at binubuksan ang form: basahin ito, saka i-save. Nagpapadala ito ng request sa agent. Binibilang ito sa iyong mga unit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>I-save ang usapang ito bilang skill…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
@@ -9216,7 +9678,7 @@ Gamitin ang Auto?</translation>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="40"/>
         <source>Pie chart</source>
-        <translation>Pie chart</translation>
+        <translation>Pie tsart</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="44"/>
@@ -9251,22 +9713,22 @@ Gamitin ang Auto?</translation>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>I-filter ang numerikong field sa pagitan ng dalawang hangganan.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>I-filter ang field sa pamamagitan ng pag-tsek sa mga value na pananatilihin.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>Magpakita ng bilang o numerikong buod.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>Siyasatin ang distribusyon ng isang field o ekspresyon.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
@@ -9276,132 +9738,132 @@ Gamitin ang Auto?</translation>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>Puno na ang dashboard. Mag-alis ng widget para makapagdagdag ng iba.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>Magdagdag ng vector layer sa proyekto para makagawa ng widget.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>Pumili ng lokal na layer o gumawa ng lokal na kopya ng serbisyong ito.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>May widget na ng filter ang field na ito. Pumili ng ibang field, o ng tsart o estadistika.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>Pumili ng numerikong field para sa saklaw.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>Suriin ang field ng tsart at anumang ekspresyon sa mga opsyon ng widget.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>Pumili ng field o wastong ekspresyon.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>Pumili ng field.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>Hindi magagamit ang data ng preview.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>Hindi mai-save ang dashboard sa proyekto.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>I-clear muna ang filter ng widget na ito bago palitan ang field nito.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>Hindi na magagamit ang field ng widget.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>Hindi mai-save ang dashboard o maibalik ang filter nito.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>Magagamit ang direktang pag-filter sa mga tsart ng field na ang saklaw ay hindi ang lawak ng mapa.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>Hindi na magagamit ang field ng tsart.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>Hindi mai-save bilang filter ang piniling ito sa tsart.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>Nagbago ang widget na ito. Buksang muli ang mga setting nito.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>Hindi magagamit ang data ng tsart.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>Walang data sa saklaw na ito.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>Alisin ang widget na ito at ang filter nito</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>I-refresh ang mga hangganan ng saklaw</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>I-refresh ang mga magagamit na value</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>I-clear ang filter ng widget na ito</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>I-filter ang piniling ito</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>Nailapat ang filter</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>{} na value</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
@@ -9411,17 +9873,17 @@ Gamitin ang Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>I-undo ang pagbabago sa dashboard</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>I-expand ang dashboard</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>I-collapse ang dashboard</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9431,7 +9893,7 @@ Gamitin ang Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>I-zoom sa mga napiling feature</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9441,17 +9903,17 @@ Gamitin ang Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>I-clear ang pinili sa mapa</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>Pinili sa mapa · {} sa {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>Maghanap ng value</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -9631,7 +10093,7 @@ Gamitin ang Auto?</translation>
     <message>
         <location filename="../ui/widgets/zone_values_control.py" line="81"/>
         <source>Slope</source>
-        <translation>Slope</translation>
+        <translation>Dalisdis</translation>
     </message>
     <message>
         <location filename="../ui/widgets/cloud_cut_control.py" line="132"/>
@@ -9910,9 +10372,24 @@ Gamitin ang Auto?</translation>
         <translation>{0}: walang natatanging key field ang layer na ito at hindi mailista ang mga feature id nito sa filter nito (kailangan ng virtual layer ng natatanging id column, ang uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: hindi mailista ang mga feature ng layer na ito sa filter nito. Itinatago ng field nitong “FID” ang numero ng bawat isa. Palitan ang pangalan ng field na ito, pagkatapos ay mag-filter muli.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: hindi mailista ang mga feature ng layer na ito sa filter nito. Walang field na nagpapaiba sa isa't isa. Magdagdag ng field na may ibang value para sa bawat isa (halimbawa, isang numerong pinangalanang “id”), pagkatapos ay mag-filter muli.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} napiling feature, higit sa {2} na ipinapadala sa isang web service. Paliitin ang pinili o gumamit ng attribute filter.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} napiling feature, higit sa {2} na kayang ilista ng filter ng format ng file na ito. I-convert ang layer sa GeoPackage, pagkatapos ay mag-filter muli.</translation>
     </message>
 </context>
 <context>
@@ -10344,7 +10821,7 @@ Gamitin ang Auto?</translation>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="316"/>
         <source>raster expression</source>
-        <translation>raster expression</translation>
+        <translation>expression ng raster</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="317"/>
@@ -10519,7 +10996,7 @@ Gamitin ang Auto?</translation>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="1294"/>
         <source>3D view</source>
-        <translation>3D view</translation>
+        <translation>Tanaw na 3D</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="1605"/>
@@ -11670,6 +12147,11 @@ Gamitin ang Auto?</translation>
         <translation>{count} tugma</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Tinatayang distansya: ang 100 m na sinukat sa {0} ay {1} m sa lupa dito.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} ipinapakita</translation>
@@ -12534,7 +13016,7 @@ Kabuuang paborito: {0}
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="513"/>
         <source>Favorites Manager</source>
-        <translation type="obsolete">Favorites Manager</translation>
+        <translation type="obsolete">Manager ng mga Paborito</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_controller.py" line="513"/>
@@ -12796,7 +13278,7 @@ Paghiwalayin ang maraming tag gamit ang kuwit.</translation>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="595"/>
         <source>Source Layer:</source>
-        <translation>Source Layer:</translation>
+        <translation>Source na layer:</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="599"/>
@@ -13160,7 +13642,7 @@ I-click ang ★ indicator at piliin ang 'Idagdag ang kasalukuyang filter sa mga 
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="626"/>
         <source>Shared</source>
-        <translation>Shared</translation>
+        <translation>Nakabahagi</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="637"/>
@@ -13485,12 +13967,12 @@ Do you want to reset to default settings?
 
 • Yes: Reset (a backup will be created)
 • No: Keep current configuration (may cause issues)</source>
-        <translation>An obsolete configuration ({}) has been detected.
+        <translation>May natukoy na lumang pagsasaayos ({}).
 
-Do you want to reset to default settings?
+Gusto mo bang i-reset sa mga default na setting?
 
-• Yes: Reset (a backup will be created)
-• No: Keep current configuration (may cause issues)</translation>
+• Oo: I-reset (gagawa ng backup)
+• Hindi: Panatilihin ang kasalukuyang pagsasaayos (maaaring magdulot ng mga problema)</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="491"/>
@@ -13505,12 +13987,12 @@ Do you want to reset to default settings?
 
 • Yes: Reset (a backup will be created if possible)
 • No: Cancel (the plugin may not work correctly)</source>
-        <translation>The configuration file is corrupted and cannot be read.
+        <translation>Sira ang file ng pagsasaayos at hindi ito mabasa.
 
-Do you want to reset to default settings?
+Gusto mo bang i-reset sa mga default na setting?
 
-• Yes: Reset (a backup will be created if possible)
-• No: Cancel (the plugin may not work correctly)</translation>
+• Oo: I-reset (gagawa ng backup kung maaari)
+• Hindi: Kanselahin (maaaring hindi gumana nang tama ang plugin)</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="499"/>
@@ -13522,9 +14004,9 @@ Do you want to reset to default settings?
         <source>The configuration needs to be reset.
 
 Do you want to continue?</source>
-        <translation>The configuration needs to be reset.
+        <translation>Kailangang i-reset ang pagsasaayos.
 
-Do you want to continue?</translation>
+Gusto mo bang magpatuloy?</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="548"/>
@@ -13569,7 +14051,7 @@ Do you want to continue?</translation>
     <message>
         <location filename="../filter_mate.py" line="605"/>
         <source>Error during configuration migration: {}</source>
-        <translation>Error during configuration migration: {}</translation>
+        <translation>Error habang inililipat ang pagsasaayos: {}</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="738"/>
@@ -13590,18 +14072,18 @@ Do you want to disable this setting now?
 
 • Yes: Disable filtering (recommended for FilterMate)
 • No: Keep current setting</source>
-        <translation>The QGIS setting 'Invalid features filtering' is currently set to '{mode}'.
+        <translation>Ang setting ng QGIS na 'Pag-filter ng mga di-wastong feature' ay kasalukuyang nakatakda sa '{mode}'.
 
-FilterMate recommends disabling this setting (value 'Off') for the following reasons:
+Inirerekomenda ng FilterMate na i-disable ang setting na ito (halagang 'Off') dahil sa mga sumusunod:
 
-• Features with invalid geometries could be silently excluded from exports and filters
-• FilterMate handles geometry validation internally with automatic repair options
-• Some legitimate data may have geometries considered as 'invalid' according to strict OGC rules
+• Maaaring tahimik na hindi maisama sa mga export at filter ang mga feature na may di-wastong heometriya
+• Ang FilterMate mismo ang nagva-validate ng heometriya, na may mga opsyon sa awtomatikong pag-aayos
+• Ang ilang lehitimong datos ay maaaring may mga heometriyang itinuturing na 'di-wasto' ayon sa mahihigpit na tuntunin ng OGC
 
-Do you want to disable this setting now?
+Gusto mo bang i-disable ang setting na ito ngayon?
 
-• Yes: Disable filtering (recommended for FilterMate)
-• No: Keep current setting</translation>
+• Oo: I-disable ang pag-filter (inirerekomenda para sa FilterMate)
+• Hindi: Panatilihin ang kasalukuyang setting</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="768"/>
@@ -13622,22 +14104,22 @@ This will:
 - Delete the layer database
 
 QGIS must be restarted to apply the changes.</source>
-        <translation>Are you sure you want to reset to the default configuration?
+        <translation>Sigurado ka bang gusto mong i-reset sa default na pagsasaayos?
 
-This will:
-- Restore default settings
-- Delete the layer database
+Gagawin nito ang sumusunod:
+- Ibabalik ang mga default na setting
+- Buburahin ang database ng mga layer
 
-QGIS must be restarted to apply the changes.</translation>
+Kailangang i-restart ang QGIS para mailapat ang mga pagbabago.</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1651"/>
         <source>The configuration has been reset.
 
 Please restart QGIS to apply the changes.</source>
-        <translation>The configuration has been reset.
+        <translation>Na-reset na ang pagsasaayos.
 
-Please restart QGIS to apply the changes.</translation>
+I-restart ang QGIS para mailapat ang mga pagbabago.</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="414"/>
@@ -13719,7 +14201,7 @@ Please restart QGIS to apply the changes.</translation>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="7666"/>
         <source>Display expression: {0}</source>
-        <translation>Display expression: {0}</translation>
+        <translation>Expression ng display: {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="7683"/>
@@ -13862,6 +14344,11 @@ Unang attribute: {1}</translation>
         <translation>Na-recover ang {0} orphan na paborito: {1}</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>May ibang proyektong na-save sa ibabaw ng {0}: wala na ang mga setting at paborito ng FilterMate ng proyektong dating naroon.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="3124"/>
         <source>Layer loading failed - click to retry</source>
         <translation>Nabigo ang pag-load ng layer - i-click upang subukan muli</translation>
@@ -13874,17 +14361,17 @@ Unang attribute: {1}</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>i-filter</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>alisin ang filter</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – Natukoy ang Edit Mode</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13893,21 +14380,21 @@ Unang attribute: {1}</translation>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>Ang mga sumusunod na layer ay kasalukuyang nasa edit mode:
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+Hindi makapaglalapat ng mga filter ang QGIS habang ini-edit ang isang layer.
+Ano ang gusto mong gawin?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>I-save ang mga Pagbabago at {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>Itapon ang mga Pagbabago at {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
@@ -13917,7 +14404,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>Hindi mai-save ang mga pagbabago sa layer na &quot;{0}&quot;. Kinansela ang operasyon.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14215,12 +14702,12 @@ What would you like to do?</translation>
     <message>
         <location filename="../../ui/controllers/history_tips.py" line="54"/>
         <source>History: {}</source>
-        <translation>History: {}</translation>
+        <translation>Kasaysayan: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="303"/>
         <source>History: panel {}</source>
-        <translation>History: panel {}</translation>
+        <translation>Kasaysayan: panel {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/history_controller.py" line="303"/>
@@ -14246,6 +14733,16 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>History ng proyekto</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>Ahente lang</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>Ilista lang ang ginawa ng ahente, sa ilalim ng kahilingang humiling nito.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
@@ -14350,7 +14847,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="260"/>
         <source>History…</source>
-        <translation>History…</translation>
+        <translation>Kasaysayan…</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="487"/>
@@ -14638,7 +15135,7 @@ I-drop pa rin?</translation>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="928"/>
         <source>Output folder</source>
-        <translation>Output folder</translation>
+        <translation>Folder ng output</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget.py" line="1043"/>
@@ -15102,7 +15599,7 @@ Mga feature: {2:,}</translation>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3222"/>
         <source>Select CRS for export</source>
-        <translation>Select CRS for export</translation>
+        <translation>Piliin ang CRS para sa pag-export</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3744"/>
@@ -15147,7 +15644,7 @@ Mga feature: {2:,}</translation>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="1571"/>
         <source>Multi-layer filtering</source>
-        <translation>Multi-layer filtering</translation>
+        <translation>Pag-filter ng maraming layer</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="1658"/>
@@ -15157,7 +15654,7 @@ Mga feature: {2:,}</translation>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="1944"/>
         <source>Geospatial filtering</source>
-        <translation>Geospatial filtering</translation>
+        <translation>Geospatial na pag-filter</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="2034"/>
@@ -15167,7 +15664,7 @@ Mga feature: {2:,}</translation>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="2279"/>
         <source>Expression layer</source>
-        <translation>Expression layer</translation>
+        <translation>Layer ng expression</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="2391"/>
@@ -15177,12 +15674,12 @@ Mga feature: {2:,}</translation>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3322"/>
         <source>Output format</source>
-        <translation>Output format</translation>
+        <translation>Format ng output</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3580"/>
         <source>Filter</source>
-        <translation>Filter</translation>
+        <translation>I-filter</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3642"/>
@@ -15207,7 +15704,7 @@ Mga feature: {2:,}</translation>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="2994"/>
         <source>Datatype export</source>
-        <translation>Datatype export</translation>
+        <translation>Pag-export ng uri ng datos</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3075"/>
@@ -15590,7 +16087,7 @@ Na-resolve mula sa: {1}</translation>
     <message>
         <location filename="../extensions/favorites_sharing/ui/repo_manager_dialog.py" line="152"/>
         <source>Auth config id:</source>
-        <translation>Auth config id:</translation>
+        <translation>ID ng auth config:</translation>
     </message>
     <message>
         <location filename="../extensions/favorites_sharing/ui/repo_manager_dialog.py" line="144"/>
@@ -15620,7 +16117,7 @@ Na-resolve mula sa: {1}</translation>
     <message>
         <location filename="../extensions/favorites_sharing/ui/repo_manager_dialog.py" line="137"/>
         <source>Collection:</source>
-        <translation>Collection:</translation>
+        <translation>Koleksiyon:</translation>
     </message>
     <message>
         <location filename="../../extensions/favorites_sharing/ui/repo_manager_dialog.py" line="149"/>
@@ -15800,7 +16297,7 @@ Na-resolve mula sa: {1}</translation>
     <message>
         <location filename="../extensions/favorites_sharing/ui/repo_manager_dialog.py" line="163"/>
         <source>Test connection</source>
-        <translation>Test connection</translation>
+        <translation>Subukan ang koneksyon</translation>
     </message>
     <message>
         <location filename="../extensions/favorites_sharing/ui/repo_manager_dialog.py" line="261"/>
@@ -16397,6 +16894,16 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <source>Exception: {0}</source>
         <translation>Exception: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Mga layer na hindi naisama sa FilterMate: {0}. Gamitin ang F5 upang subukang muli. Sanhi: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>Hindi mabasa ang '{0}': {1}. Binabasa itong muli ng FilterMate kapag fini-filter ang mga layer nito.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -16578,12 +17085,12 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
     <message>
         <location filename="../ui/layout/widget_rows.py" line="14"/>
         <source>Output format</source>
-        <translation>Output format</translation>
+        <translation>Format ng output</translation>
     </message>
     <message>
         <location filename="../ui/layout/widget_rows.py" line="14"/>
         <source>Output folder</source>
-        <translation>Output folder</translation>
+        <translation>Folder ng output</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/layout_editor.py" line="1"/>
@@ -17457,7 +17964,7 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
     <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="185"/>
         <source>Subtitle</source>
-        <translation>Subtitle</translation>
+        <translation>Pangalawang pamagat</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/chooser_fields.py" line="186"/>
@@ -17523,6 +18030,11 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <location filename="../ui/controllers/modules_controller.py" line="1644"/>
         <source>Not filtered with the others, being edited: {names}</source>
         <translation>Hindi na-filter kasama ng iba, dahil ine-edit: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Hindi na-filter kasama ng iba, dahil protektado mula sa ahente: {names}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
@@ -17635,6 +18147,11 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <translation>Pinalitan ng isang mas huling filter ng panel na ito.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Hindi nabasa bilang seleksyon: nilaktawan ang filter. Sumulat ng paghahambing, gaya ng regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Hindi nabasa bilang seleksyon: nilaktawan ang filter. Sumulat ng paghahambing, gaya ng starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17658,6 +18175,16 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>Hindi pa nababasa ng FilterMate ang layer na {}: mag-filter muli maya-maya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Hindi nabasa ang mga layer na protektado mula sa ahente. I-click ang I-filter para ikaw mismo ang gumawa nito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Hindi maaaring i-filter ng agent ang mga layer na pinrotektahan mo mula rito: {}. I-click ang I-filter para ikaw mismo ang gumawa nito.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18318,6 +18845,11 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <translation>{0}: hindi nabasa mula sa web service ang mga key value ng mga napiling feature.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: hindi nabasa ang key ng ilang feature na ililista. Iniwan ang layer sa dati nitong kalagayan.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>ay pinananatili ang dating filter nito</translation>
@@ -18326,6 +18858,11 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>ay mananatiling walang filter</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Ang mga feature lang na ipinakita ng dating filter ang hinanap: hindi mababasa ang layer na ito kung wala iyon.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -18443,7 +18980,7 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="372"/>
         <source>Batch Processing</source>
-        <translation>Batch Processing</translation>
+        <translation>Batch na pagproseso</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="375"/>
@@ -19191,7 +19728,7 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
     <message>
         <location filename="../ui/widgets/point_cloud_filter_widget.py" line="167"/>
         <source>Elevation (Z)</source>
-        <translation type="obsolete">Elevation (Z)</translation>
+        <translation type="obsolete">Taas (Z)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/point_cloud_filter_widget.py" line="169"/>
@@ -19318,7 +19855,7 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
     <message>
         <location filename="../ui/dialogs/postgres_info_dialog.py" line="163"/>
         <source>Connection:</source>
-        <translation>Connection:</translation>
+        <translation>Koneksyon:</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/postgres_info_dialog.py" line="167"/>
@@ -19471,7 +20008,7 @@ Magpatuloy?</translation>
     <message>
         <location filename="../processing/algorithms/layer_operations_algorithms.py" line="158"/>
         <source>Output folder</source>
-        <translation>Output folder</translation>
+        <translation>Folder ng output</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/common.py" line="93"/>
@@ -19620,7 +20157,7 @@ Magpatuloy?</translation>
     <message>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="293"/>
         <source>Extent</source>
-        <translation>Extent</translation>
+        <translation>Lawak</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="294"/>
@@ -19727,7 +20264,7 @@ Kapag walang criteria, sakop ng footprint ang mga punto na ipinapakita ng point 
     <message>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="111"/>
         <source>Roughness (TRI)</source>
-        <translation>Roughness (TRI)</translation>
+        <translation>Gaspang (TRI)</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="116"/>
@@ -20593,7 +21130,7 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/favorites_sharing/ui/publish_dialog.py" line="171"/>
         <source>&lt;b&gt;1. Target collection&lt;/b&gt;</source>
-        <translation>&lt;b&gt;1. Target collection&lt;/b&gt;</translation>
+        <translation>&lt;b&gt;1. Target na koleksiyon&lt;/b&gt;</translation>
     </message>
     <message>
         <location filename="../extensions/favorites_sharing/ui/publish_dialog.py" line="184"/>
@@ -20857,12 +21394,12 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>Mga Setting ng QFieldCloud...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>I-export ang mga na-filter na layer sa QFieldCloud</translation>
     </message>
 </context>
 <context>
@@ -20870,17 +21407,17 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>I-export sa QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>Aktibong Filter</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>Walang aktibong filter</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
@@ -20890,22 +21427,22 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 layer</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>Mga layer:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>Proyekto sa QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>Pangalan ng proyekto:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20915,12 +21452,12 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>Gumawa ng bago</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>I-update ang umiiral:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
@@ -20930,7 +21467,7 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>Mga Mode ng Layer</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20950,82 +21487,82 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>{0} layer ({1} feature)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>{0} layer (walang aktibong filter)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>Kulang ang Pangalan</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>Maglagay ng pangalan ng proyekto.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>Hindi Nakakonekta</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>Hindi nakakonekta ang QFieldCloud. I-configure muna ang mga kredensyal.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>Walang Layer</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>Walang wastong layer na ie-export.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>Error sa Pag-export</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>Nabigong i-export ang layer na &apos;{0}&apos;: {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>Nabigo ang pag-export ng GPKG: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>Tapos na ang pagpapadala!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>Matagumpay na naipadala ang proyekto sa QFieldCloud!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>Proyekto: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>Mga file: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>Tagal: {0:.1f}s</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21035,12 +21572,12 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>Mga babala:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>Tapos na ang Pagpapadala</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
@@ -21050,14 +21587,14 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>Nabigo ang Pagpapadala</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>Nabigo ang pagpapadala:
 
 {0}</translation>
     </message>
@@ -21067,7 +21604,7 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>Konpigurasyon ng QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
@@ -21082,7 +21619,7 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>Mga kredensyal</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
@@ -21097,7 +21634,7 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>password (para sa unang pag-log in)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
@@ -21107,17 +21644,17 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>JWT token (awtomatikong napupunan pagkatapos mag-log in)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>Mag-log in</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>Mag-log in gamit ang username/password para makakuha ng token</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
@@ -21132,87 +21669,87 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>Subukan ang Koneksyon</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>Mga Kagustuhan</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>Default na proyekto:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>Simulan ang pag-package pagkatapos mag-upload</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>Na-store ang token</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>Kulang na mga Field</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>Punan ang URL, username at password.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>Nagla-log in...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>Naka-log in bilang {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>Nabigo ang pag-log in: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>Kulang ang Konpigurasyon</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>I-configure muna ang URL at mag-log in.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>Sinusubukan ang koneksyon...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>Nakakonekta! ({0} proyekto ang naa-access)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>Nabigo ang koneksyon: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>Kulang ang URL</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>Kailangan ang URL ng server.</translation>
     </message>
 </context>
 <context>
@@ -22089,7 +22626,7 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2186"/>
         <source>VALUE RANGE — band {0}</source>
-        <translation>VALUE RANGE — band {0}</translation>
+        <translation>SAKLAW NG HALAGA — band {0}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2380"/>
@@ -22364,7 +22901,7 @@ Binabasa ng PDAL ang file sa labas ng QGIS: 10 hanggang 30 s bawat km², at kapa
     <message>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2691"/>
         <source>Segmentation model</source>
-        <translation type="obsolete">Segmentation model</translation>
+        <translation type="obsolete">Modelo ng segmentation</translation>
     </message>
     <message>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2691"/>
@@ -22771,7 +23308,7 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
     </message>
     <message>
         <source>{} (average)</source>
-        <translation>{} (average)</translation>
+        <translation>{} (karaniwan)</translation>
     </message>
     <message>
         <location filename="../ui/controllers/ready_duos.py" line="82"/>
@@ -23596,7 +24133,7 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
     <message>
         <location filename="../ui/layout/relations_view.py" line="288"/>
         <source>key {field}</source>
-        <translation>key {field}</translation>
+        <translation>susi {field}</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="292"/>
@@ -25065,7 +25602,7 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
     <message>
         <location filename="../extensions/favorites_sharing/ui/shared_picker_dialog.py" line="77"/>
         <source>FilterMate — Shared Favorites</source>
-        <translation>FilterMate — Shared Favorites</translation>
+        <translation>FilterMate — Mga Nakabahaging Paborito</translation>
     </message>
     <message>
         <location filename="../extensions/favorites_sharing/ui/shared_picker_dialog.py" line="85"/>
@@ -25110,7 +25647,7 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
     <message>
         <location filename="../extensions/favorites_sharing/ui/shared_picker_dialog.py" line="248"/>
         <source>Collection: {0}</source>
-        <translation>Collection: {0}</translation>
+        <translation>Koleksiyon: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/favorites_sharing/ui/shared_picker_dialog.py" line="172"/>
@@ -25254,6 +25791,11 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Walang natitirang feature sa pinili sa '{0}': walang na-filter.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: hindi mabasa ang {1} napiling feature. Ginawa ang filter nang wala ang mga ito.</translation>
     </message>
 </context>
 <context>
@@ -26176,6 +26718,11 @@ Folder: {6}</translation>
         <translation>Ang AGENT ay nagfi-filter, naglalagay ng estilo at nagdadala ng data mula sa isang pangungusap, gamit ang FilterMate Cloud account. Kailangan din ito ng mga Processing algorithm ng FilterMate. Gumagana ang pag-filter, paggalugad, pag-export at ang iyong mga panel nang walang account.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>Hindi na gumagana sa AGENT ang sarili mong API key at ang Ollama: ang account ang pumalit sa mga ito.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
         <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
         <translation>FilterMate sa ilang hakbang: binubuksan ng button sa ilalim ng bawat isa ang tinutukoy nito. Ginagawa rin ang mga ito ng AGENT, kung saan mo ito binabasa, mula sa isang pangungusap.</translation>
@@ -26221,7 +26768,7 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">Binago ang wika sa &apos;{0}&apos;.</translation>
     </message>
 </context>
 <context>
@@ -26247,7 +26794,7 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="279"/>
         <source>Audio stays in memory and is discarded after transcription. The text is inserted in the draft; you review it and press Send yourself.</source>
-        <translation>Nananatili sa memorya ang audio at inaalis pagkatapos ng transkripsiyon. Inilalagay ang teksto sa draft; suriin ito at ikaw mismo ang pumindot sa Ipadala.</translation>
+        <translation>Nananatili sa memorya ang audio at inaalis pagkatapos ng transkripsyon. Inilalagay ang teksto sa draft; suriin ito at ikaw mismo ang pumindot sa Ipadala.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="41"/>
@@ -26256,7 +26803,7 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>Choose a transcription model (at most 200 characters).</source>
-        <translation>Pumili ng isang modelo ng transkripsyon (hindi bababa sa 200 character).</translation>
+        <translation>Pumili ng modelo ng transkripsyon (hindi hihigit sa 200 character).</translation>
     </message>
     <message>
         <source>Choose a transcription service.</source>
@@ -26264,7 +26811,7 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>Choose whether to send recorded audio to this transcription service.</source>
-        <translation>Pumili kung magpadala ka ba ng naka-record na audio sa transcription service na ito.</translation>
+        <translation>Piliin kung ipapadala ang naka-record na audio sa serbisyong ito ng transkripsyon.</translation>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
@@ -26273,7 +26820,7 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>Nagdagdag ng dikta sa draft. Suriin ito, at pagkatapos ay pindutin ang Ipadala.</translation>
+        <translation>Idinagdag sa draft ang idinikta. Suriin ito, pagkatapos ay pindutin ang Ipadala.</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26286,22 +26833,22 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>Ang pag-access sa microphone ay tinanggihan. I-enable ito sa mga setting ng privacy ng sistema.</translation>
+        <translation>Tinanggihan ang access sa mikropono. I-enable ito sa mga setting ng privacy ng system.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
         <source>Microphone configured. Click the microphone to dictate.</source>
-        <translation>Nag-configure ang microphone. I-click ang microphone upang idikta.</translation>
+        <translation>Na-configure na ang mikropono. I-click ang mikropono para magdikta.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="21"/>
         <source>Microphone settings</source>
-        <translation>Mga setting ng microphone</translation>
+        <translation>Mga setting ng mikropono</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
-        <translation>Mikro: {}</translation>
+        <translation>Mikropono: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="222"/>
@@ -26314,11 +26861,11 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>No microphone is available. Check the device in Microphone settings.</source>
-        <translation>Walang microphone. Suriin ang aparato sa mga setting ng mikropono.</translation>
+        <translation>Walang mikropono. Suriin ang device sa mga setting ng mikropono.</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>Walang pahayag ang kinikilala. Subukan ulit ang pag-record.</translation>
+        <translation>Walang nakilalang pananalita. Subukang mag-record muli.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
@@ -26332,18 +26879,18 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>Pag-recording ... {} · {}</translation>
+        <translation>Nagre-record… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>Alisin ang naka-imbak na key ng transcription</translation>
+        <translation>Alisin ang nakaimbak na key ng transkripsyon</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>Pinapayagan ang pag-access ng mikropono...</translation>
+        <translation>Humihiling ng access sa mikropono…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26363,7 +26910,7 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>Magsimula muna ng iyong lokal na OpenAI-compatible transcription server. Walang audio ang umalis sa computer na ito.</translation>
+        <translation>Simulan muna ang iyong lokal na server ng transkripsyon na compatible sa OpenAI. Walang audio na umaalis sa computer na ito.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26373,7 +26920,7 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="43"/>
         <source>System default microphone</source>
-        <translation>Default microphone ng sistema</translation>
+        <translation>Default na mikropono ng system</translation>
     </message>
     <message>
         <source>The API key contains an invalid character.</source>
@@ -26381,11 +26928,11 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>The chat provider has no stored key for this transcription address.</source>
-        <translation>Ang tagapagbigay ng chat ay walang naka-imbak na susi para sa address na ito.</translation>
+        <translation>Walang nakaimbak na key ang chat provider para sa address ng transkripsyon na ito.</translation>
     </message>
     <message>
         <source>The local transcription service must run on this computer (localhost).</source>
-        <translation>Ang lokal na serbisyo ng transkripsyon ay dapat magpatakbo sa computer na ito (localhost).</translation>
+        <translation>Dapat tumakbo sa computer na ito ang lokal na serbisyo ng transkripsyon (localhost).</translation>
     </message>
     <message>
         <source>The microphone audio format is not supported.</source>
@@ -26393,7 +26940,7 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>The microphone could not be started. Check permissions and audio input settings.</source>
-        <translation>Hindi maaaring i-start ang microphone. Suriin ang mga pahintulot at mga setting ng audio input.</translation>
+        <translation>Hindi masimulan ang mikropono. Suriin ang mga pahintulot at mga setting ng audio input.</translation>
     </message>
     <message>
         <source>The microphone stopped unexpectedly. Check the selected input device.</source>
@@ -26401,50 +26948,50 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>Ang naka-record na audio ay walang laman o higit sa limitasyon ng dikta.</translation>
+        <translation>Ang naka-record na audio ay walang laman o lampas sa limitasyon ng pagdidikta.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>Ang pinili na serbisyo ay tumatanggap ng naka-record na audio at maaaring magbayad para sa transkripsyon. Ang mga susi ay naka-imbak sa database ng pag-authenticate ng QGIS.</translation>
+        <translation>Tinatanggap ng napiling serbisyo ang naka-record na audio at maaaring maningil para sa transkripsyon. Nakaimbak ang mga key sa database ng pag-authenticate ng QGIS.</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
-        <translation>Ang naka-save na key ng transcription ay kabilang sa isa pang address ng serbisyo.</translation>
+        <translation>Ang nakaimbak na key ng transkripsyon ay para sa ibang address ng serbisyo.</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>Ang transcript ay masyadong mahaba para sa isang dikta.</translation>
+        <translation>Masyadong mahaba ang transcript para sa pagdidikta.</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
-        <translation>Ang pagtugon sa transcription ay masyadong malaki.</translation>
+        <translation>Masyadong malaki ang tugon ng transkripsyon.</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>Ang transcription service ay hindi makamit. Suriin ang address at koneksyon nito.</translation>
+        <translation>Hindi maabot ang serbisyo ng transkripsyon. Suriin ang address at koneksyon nito.</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
-        <translation>Ang transcription service ay hindi bumalik sa isang JSON transcript.</translation>
+        <translation>Hindi nagbalik ng JSON transcript ang serbisyo ng transkripsyon.</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>Binago ng transcription service ang kahilingan. Suriin ang address nito sa mga setting ng mikropono.</translation>
+        <translation>Ni-redirect ng serbisyo ng transkripsyon ang kahilingan. Suriin ang address nito sa mga setting ng mikropono.</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
-        <translation>Ang serbisyo ng transkripsyon ay tumagal ng masyadong mahaba upang sagutin.</translation>
+        <translation>Masyadong natagalan ang serbisyo ng transkripsyon sa pagsagot.</translation>
     </message>
     <message>
         <source>This transcription service needs an API key.</source>
-        <translation>Ang transcription service na ito ay nangangailangan ng isang API key.</translation>
+        <translation>Kailangan ng serbisyo ng transkripsyon na ito ang isang API key.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>Pag-transcribe...</translation>
+        <translation>Nagta-transcribe…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26457,7 +27004,7 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>Local server (OpenAI-compatible)</source>
-        <translation>Local server (OpenAI-compatible)</translation>
+        <translation>Lokal na server (compatible sa OpenAI)</translation>
     </message>
     <message>
         <source>Transcription service</source>
@@ -26477,7 +27024,7 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>Microphone</source>
-        <translation>Microphone</translation>
+        <translation>Mikropono</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>
@@ -26488,17 +27035,17 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="70"/>
         <source>Test transcription</source>
-        <translation>Subukan ang transkripsiyon</translation>
+        <translation>Subukan ang transkripsyon</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="76"/>
         <source>Microphone level: %p%</source>
-        <translation>antas ng mikropono: %p%</translation>
+        <translation>Antas ng mikropono: %p%</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
         <source>Record up to 10 seconds, then test transcription with the settings above.</source>
-        <translation>I-record hanggang sa 10 segundo, pagkatapos ay subukan ang transkripsyon gamit ang mga setting sa itaas.</translation>
+        <translation>Mag-record nang hanggang 10 segundo, pagkatapos ay subukan ang transkripsyon gamit ang mga setting sa itaas.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
@@ -26513,27 +27060,27 @@ Folder: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>Pagsusubukan ng microphone stop</translation>
+        <translation>Ihinto ang pagsubok sa mikropono</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
         <source>Speak into the microphone… {} / 10 s</source>
-        <translation>Magsalita sa microphone... {} / 10 s</translation>
+        <translation>Magsalita sa mikropono… {} / 10 s</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>Nag-record na. I-click ang Test transcription upang suriin ang serbisyo.</translation>
+        <translation>Handa na ang recording. I-click ang Subukan ang transkripsyon upang suriin ang serbisyo.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
         <source>Cancel transcription</source>
-        <translation>I-cancel ang transkripsyon</translation>
+        <translation>Kanselahin ang transkripsyon</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
         <source>Transcription test succeeded.</source>
-        <translation>Nagtagumpay ang transcription test.</translation>
+        <translation>Nagtagumpay ang pagsubok sa transkripsyon.</translation>
     </message>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
@@ -26541,75 +27088,75 @@ Folder: {6}</translation>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>Kanselahin ang pag-install</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>Piliin kung paano magdikta. Mananatili sa iyong draft ang nakilalang teksto hanggang ipadala mo ito.</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>Mag-click sa draft, pagkatapos ay pindutin ang Windows + H para magdikta. Gumagamit ng online na serbisyo ang voice typing ng Windows; pinamamahalaan ng Windows ang mga setting ng mikropono at privacy nito.</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>Hindi masimulan ang Python para sa Whisper. Gamitin ang pagdidikta ng system o mag-configure ng lokal na server.</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>I-download at i-install ang Whisper para sa FilterMate?
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+Ida-download ang engine mula sa PyPI at ang multilingual base model mula sa Hugging Face (mga 150 MB para sa model, dagdag pa ang mga package ng engine). Itatago ang mga file sa iyong QGIS profile, hiwalay sa mga Python package ng QGIS. Pagka-install, lokal na tatakbo sa CPU ang pagkilala at walang audio na ia-upload. Puwede mong kanselahin ang pag-install.</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>Dina-download at sinusuri ang Whisper model…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>I-enable ang Dictation sa System Settings &gt; Keyboard, pagkatapos ay mag-click sa draft at gamitin ang iyong Dictation shortcut o mikropono key. Ipinapakita ng macOS kung sa Mac na ito tumatakbo ang pagkilala o gumagamit ng server.</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>Umiiral na lokal na server (advanced)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>I-install ang Whisper</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>I-install muna ang Whisper bago piliin ang mode ng pagdidikta na ito.</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>I-install muna ang Whisper bago subukan ang transkripsyon.</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>I-install ang Whisper…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>I-install o ayusin ang Whisper…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>Kinansela ang pag-install.</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>Ini-install ang Whisper engine…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>Ini-install ang engine at dina-download ang model…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>Pagdidikta ng system (walang pag-install)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26639,53 +27186,53 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     <message>
         <location filename="../adapters/agent/speech_settings.py" line="75"/>
         <source>Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.</source>
-        <translation>Mag-sign in sa FilterMate Cloud sa mga setting ng ahente para ma-transcribe ang iyong dictation.</translation>
+        <translation>Mag-sign in sa FilterMate Cloud sa mga setting ng agent para ma-transcribe ang iyong idinikta.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="212"/>
         <source>FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper on this computer (Microphone settings).</source>
-        <translation>Hindi pa nagta-transcribe ng dictation ang FilterMate Cloud. Gamitin ang dictation ng iyong system o ang Whisper sa computer na ito (Mga setting ng mikropono).</translation>
+        <translation>Hindi pa nagta-transcribe ng pagdidikta ang FilterMate Cloud. Gamitin ang pagdidikta ng iyong system o ang Whisper sa computer na ito (Mga setting ng mikropono).</translation>
     </message>
     <message>
         <location filename="../core/agent/speech.py" line="108"/>
         <source>This dictation mode does not use a transcription model.</source>
-        <translation>Hindi gumagamit ng modelo ng transkripsyon ang dictation mode na ito.</translation>
+        <translation>Hindi gumagamit ng modelo ng transkripsyon ang mode ng pagdidikta na ito.</translation>
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>Gamitin sa draft ang tool sa pagdidikta ng iyong desktop kung may naka-install. Walang iisang shortcut ng system para sa pagdidikta sa Linux. Para sa pagdidiktang pinamamahalaan ng FilterMate, piliin ang Whisper sa computer na ito.</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>Hintaying matapos ang pag-install, o kanselahin muna ito.</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Hindi natapos ng Whisper ang gawain. Suriin ang koneksyon at ang bakanteng espasyo sa disk, o gamitin ang pagdidikta ng system.</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Hindi makapag-transcribe ang Whisper. Buksan ang mga setting ng mikropono para ayusin ang pag-install.</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Handa na ang Whisper. Subukan ang mikropono, pagkatapos ay i-save.</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>Whisper sa computer na ito</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>Whisper sa computer na ito (offline pagkatapos ma-install)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Kinikilala ng Whisper ang pananalita sa computer na ito, nang walang API key o server. Sa pag-install, ida-download ang engine at isang multilingual model (mga 150 MB para sa model, dagdag pa ang mga package ng engine). Walang na-record na audio na ipinapadala sa anumang serbisyo.</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Masyadong natagalan ang Whisper. Subukang muli o gamitin ang pagdidikta ng system.</translation>
     </message>
 </context>
 <context>
@@ -26814,7 +27361,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>Natapos  ⁇  handa para sa isang mensahe</translation>
+        <translation>Tapos na — handa na para sa mensahe</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26890,11 +27437,11 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Recording your voice</source>
-        <translation>Pag-record ng iyong boses</translation>
+        <translation>Nire-record ang iyong boses</translation>
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>Pag-transcribe ng iyong recording</translation>
+        <translation>Tina-transcribe ang iyong recording</translation>
     </message>
 </context>
 </TS>

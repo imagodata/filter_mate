@@ -28,11 +28,15 @@ class _ProviderReading:
 
     def __init__(self, provider: Any):
         self._uri = provider.dataSourceUri()
+        self._storage_type = provider.storageType()
         named = getattr(provider, 'geometryColumnName', None)  # QGIS 3.42 and later
         self._geometry_column = named() if named is not None else ''
 
     def dataSourceUri(self) -> str:
         return self._uri
+
+    def storageType(self) -> str:
+        return self._storage_type
 
     def geometryColumnName(self) -> str:
         return self._geometry_column

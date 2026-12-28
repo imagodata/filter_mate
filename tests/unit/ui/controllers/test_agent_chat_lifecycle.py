@@ -6,9 +6,12 @@ The controller is loaded by path under a private package: the pure modules of ``
 conversation engine and its session included), ``bounded_http`` is the real one, and everything that needs QGIS or
 Qt (panel, settings store, turn checkpoint) is a stand-in.
 """
+import importlib
 import importlib.util
 import json
 import pathlib
+import sqlite3
+import subprocess
 import sys
 import time
 import types
@@ -55,6 +58,9 @@ class FakeProject:
         self.cleared, self.readProject, self.fileNameChanged = FakeSignal(), FakeSignal(), FakeSignal()
         self.layersAdded, self.layersRemoved = FakeSignal(), FakeSignal()  # followed for the live recipes
         self.layers = {}
+
+    def fileName(self):
+        return ""
 
     def mapLayers(self):
         return dict(self.layers)
@@ -113,6 +119,19 @@ class FakeCheckpoint:
     busy = staticmethod(lambda: "")
 
 
+class EmptyArchive:
+    """An archive of the conversations that answers, and keeps nothing."""
+
+    rewritten = True
+    project = staticmethod(lambda alias="": "project")
+    save = staticmethod(lambda identifier, project, transcript, **kept: project)
+    adopt = staticmethod(lambda alias, project: None)
+    head = get = staticmethod(lambda identifier: None)
+    list = staticmethod(lambda: [])
+    copies = staticmethod(lambda identifier: [])
+    deleted = staticmethod(lambda identifier: False)
+
+
 SETTINGS = types.SimpleNamespace(rules={}, model="m", target="https://filtermate.cloud", ready=True,
                                  has_consent=True, send_values=True, expert_python=False, custom_sources="[]",
                                  enabled_sources=[], memory=True, haiku_optimized=False, optimized_haiku=False,
@@ -164,6 +183,9 @@ def ctrl_module(monkeypatch):
     qtcore.QCoreApplication = types.SimpleNamespace(translate=lambda context, text: text)
     FakeQgsProject.project = FakeProject()
     monkeypatch.setattr(sys.modules["qgis.core"], "QgsProject", FakeQgsProject, raising=False)
+    # Its own for each test: that of the session keeps every panel connected to it, and 5 MB with each. With a name, or
+    # the mock it is put in keeps its calls too.
+    monkeypatch.setattr(sys.modules["qgis.utils"], "iface", MagicMock(name="iface"), raising=False)
     _module(monkeypatch, "")
     core = types.ModuleType(f"{_PKG}.core")
     core.__path__ = [str(_ROOT / "core")]  # pure Python: the real modules
@@ -172,9 +194,11 @@ def ctrl_module(monkeypatch):
                  ".adapters.qgis.coverage_layers", ".filtermate_api", ".ui", ".ui.controllers", ".ui.widgets"):
         _module(monkeypatch, name)
     _module(monkeypatch, ".adapters.agent.settings", load_settings=lambda: SETTINGS, CLOUD_PRESET="filtermate_cloud",
-            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False, account_state=lambda values: '', output_limit=lambda values: None,
+            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False,
+            offers_are_full=lambda origin: False, account_state=lambda values: '', output_limit=lambda values: None,
             account_units=lambda values: (None, None), models_offered=lambda values, suggested: (list(suggested), []))
-    _module(monkeypatch, '.adapters.agent.conversation_store', open_store=lambda: None)
+    _module(monkeypatch, '.adapters.agent.conversation_store', open_store=EmptyArchive, copied=lambda key: "")
+    _module(monkeypatch, '.adapters.agent.session_store', load=lambda key: "", save=lambda key, text: None)
     _module(monkeypatch, '.adapters.public_api.qgis_interface', chat_handlers=lambda schedule=None: {
         'qgis_capabilities': lambda arguments: {'available': False},
         'control_qgis': lambda arguments: {'requested': True},
@@ -429,7 +453,7 @@ def test_waiting_activity_does_not_overwrite_stop_or_a_new_conversation(controll
     assert activity_state["phase"] == "thinking"
 
 
-def _engine(ctrl_module, controller, handler, *, policy=None, destructive=False):
+def _engine(ctrl_module, controller, handler, *, policy=None, destructive=False, read_only=False):
     """A real conversation engine on a transport the test feeds, with one tool that changes something."""
     chat_engine = sys.modules[f"{_PKG}.core.agent.chat_engine"]
     session_module = sys.modules[f"{_PKG}.core.agent.session"]
@@ -437,7 +461,7 @@ def _engine(ctrl_module, controller, handler, *, policy=None, destructive=False)
     catalog = sys.modules[f"{_PKG}.core.agent.tool_catalog"]
     executor = sys.modules[f"{_PKG}.core.agent.tool_executor"]
     write = catalog.ToolSpec("write", "Change something here.", {"type": "object", "properties": {}},
-                             destructive=destructive)
+                             destructive=destructive, read_only=read_only)
     session = session_module.AgentSession(anthropic.AnthropicProvider(anthropic.ProviderConfig("m")), [write], "S")
 
     class Transport:
@@ -1026,8 +1050,8 @@ def test_a_failure_after_steps_says_they_stay_and_keeps_the_request_out_of_the_l
     assert controller._last_request == "Go on with what is left of the request."
 
 
-@pytest.mark.parametrize("kind", ["auth", "quota", "bad_request"])
-def test_a_failure_after_steps_that_settings_or_a_refusal_make_vain_gives_the_request_back(ctrl_module, controller, kind):
+@pytest.mark.parametrize("kind", ["auth", "quota"])
+def test_a_failure_after_steps_that_settings_make_vain_gives_the_request_back(ctrl_module, controller, kind):
     _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
     controller.panel.input.text.return_value = ""
     controller._on_send("add the parks")
@@ -1036,10 +1060,53 @@ def test_a_failure_after_steps_that_settings_or_a_refusal_make_vain_gives_the_re
     detail = controller.panel.show_error.call_args[0][1]
     assert detail.startswith("The 1 steps before stay, and can be undone. The request is back in the line below")
     assert "stopped midway" not in detail and "ask for what is left" not in detail
-    assert ("fix the settings" in detail) is (kind != "bad_request")
-    # The settings, on the tab where it is put right; a refusal of the request itself has nothing there.
-    assert controller.panel.show_error.call_args[0][2] == ("cloud" if kind != "bad_request" else False)
+    assert "fix the settings" in detail
+    assert controller.panel.show_error.call_args[0][2] == "cloud"  # on the tab where it is put right
     controller.panel.input.setText.assert_called_with("add the parks")
+
+
+@pytest.mark.parametrize("fields", [{}, {"status": 422, "code": "inference_refused"}, {"status": 400, "code": "invalid"}])
+def test_a_request_refused_for_what_it_holds_after_steps_does_not_come_back_whole(ctrl_module, controller, fields):
+    """27/12/2026: it came back in the line while its steps stay and the agent has forgotten it: Enter did them twice."""
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    transport.starts[0](_tool_turn(ctrl_module))
+    transport.starts[1](_failure(ctrl_module, "bad_request", **fields))
+    _title, detail, settings, action = controller.panel.show_error.call_args[0][:4]
+    assert detail == ("The 1 steps before stay, and can be undone. The agent has forgotten this request: ask only for "
+                      "what is left to do.")
+    assert settings is False and action == ""  # no « Send it again » either
+    controller.panel.input.setText.assert_not_called()
+    note, = controller._engine.session.messages  # what was changed, by the names of the tools: nothing of the request
+    assert "1 change(s) it made are still in place unless undone since (write)" in note.text
+    assert "add the parks" not in note.text
+
+
+def test_a_request_refused_for_what_it_holds_before_any_step_comes_back(ctrl_module, controller):
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    transport.starts[0](_failure(ctrl_module, "bad_request", status=422, code="inference_refused"))
+    assert "back in the line below" in controller.panel.show_error.call_args[0][1]
+    controller.panel.input.setText.assert_called_with("add the parks")
+
+
+@pytest.mark.parametrize("kind, then", [
+    ("auth", "The request is back in the line below"),
+    # a refusal of the content is not given back to the line since 27/12 (it did a step): the user asks for the rest
+    ("bad_request", "The agent has forgotten this request: ask only for what is left to do.")])
+def test_a_skill_saved_is_said_to_stay_when_its_request_is_forgotten(ctrl_module, controller, kind, then):
+    """A refusal of the content forgets the request, the skill stays in the profile: sent again, it would make nom-2."""
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    controller._skill_form = "saved"  # its form, answered during the request
+    transport.starts[0](_tool_turn(ctrl_module))
+    transport.starts[1](_failure(ctrl_module, kind))
+    detail = controller.panel.show_error.call_args[0][1]
+    assert detail.startswith("Stopped. The skill you saved stays. " + then), detail
+    assert "steps before stay" not in detail  # the skill is no step Undo takes back
 
 
 @pytest.mark.parametrize("status, code, title", [
@@ -1092,6 +1159,22 @@ def test_plans_are_not_advised_while_none_is_sold(ctrl_module, controller, monke
     controller._on_send("add the parks")
     transport.starts[0](_failure(ctrl_module, "quota", "trial_exhausted", status=402, code="trial_exhausted"))
     assert asked == [SETTINGS.target] and "closed for now" in controller.panel.show_error.call_args[0][1]
+    monkeypatch.setattr(ctrl_module, "offers_are_full", lambda origin: origin == SETTINGS.target)
+    controller._on_send("add the parks")
+    transport.starts[1](_failure(ctrl_module, "quota", "trial_exhausted", status=402, code="trial_exhausted"))
+    assert "The offers are full for now." in controller.panel.show_error.call_args[0][1]
+
+
+def test_a_text_the_service_does_not_know_offers_a_new_conversation(ctrl_module, controller):
+    """It may be one this conversation read (a skill), and goes with each of its requests: « Send it again » would not
+    pass, and nothing was offered (review of 28/12/2026)."""
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    transport.starts[0](_failure(ctrl_module, "bad_request", "x", status=422, code="agent_text_unknown"))
+    _title, detail, settings, action, callback, second, _on_second = controller.panel.show_error.call_args[0]
+    assert (settings, action, second) == (False, "Start a new conversation", "")
+    assert callback == controller.new_conversation and "The request is back in the line below." in detail
 
 
 def _cut_turn(ctrl_module, *parts, written=0):
@@ -1300,13 +1383,16 @@ def test_the_summary_does_not_count_a_web_service(ctrl_module, controller, monke
     _module(monkeypatch, ".adapters.qgis.source_capability_probe", counts_cheaply=lambda layer: not layer.remote)
     _module(monkeypatch, ".adapters.qgis.feature_count", COUNT_BUDGET=1.0,
             exact_feature_count=lambda layer, budget, again: 7 if budget > 0 and again == "may try" else None,
-            may_try=lambda: "may try", table_seconds=lambda: 0.0)
+            may_try=lambda: "may try", table_seconds=lambda: 0.0,
+            of_result=lambda layer, count: about(count) if layer is local else count)
+    about = type("Approximate", (int,), {"estimated": True})  # of a filter that is not exactly what was asked
     rows = controller._layer_rows()
     assert wfs.counted == 0  # featureCount() of a web service can be a request to its server
     # The count of a filtered GeoPackage can be the count of its whole table (feature_count.py): not read.
     assert local.counted == 0
     assert [(row["name"], row["feature_count"], row["active_filter_expression"], row["group"], row["visible"])
             for row in rows] == [("LOCAL", 7, "a > 1", "", True), ("WFS", -1, "", "Base", False)]
+    assert isinstance(rows[0]["feature_count"], about)  # said « ≈ » to the agent as in the dock (2026-12-28)
     assert {row["style"] for row in rows} == {"single #2a78d6"}  # how each layer is drawn, in a few words
 
 
@@ -1565,6 +1651,119 @@ def test_a_question_tells_a_filter_in_words_not_in_json(ctrl_module, controller)
     assert "Combine with the existing filter (AND NOT)" in controller._call_detail(long)
 
 
+def test_a_question_shows_an_expression_to_its_end(ctrl_module, controller, monkeypatch):  # noqa: F811
+    """27/12/2026: each detail was cut at 300 characters: what the end of an expression keeps was approved unseen."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    long = '"id" IN (' + ", ".join(str(number) for number in range(2000)) + ") OR true"
+    calls = [call("1", "apply_filter", {"layer_name": "roads", "expression": long}),
+             call("2", "update_features", {"layer": "roads", "values": {"a": 1}, "expression": long})]
+    asked = []
+    controller._ask_user = lambda title, text: asked.append(text) or True
+    assert controller.confirm_many(calls) is True and asked[0].count(long) == 2
+    monkeypatch.setattr(controller, "chat_busy", lambda: True)
+    monkeypatch.setattr(controller, "_agent_shown", lambda: True)
+    controller._card_questions = True
+    controller.confirm_each(calls)
+    questions = controller.panel.add_question_card.call_args[0][1]
+    assert [long in question.options[0].description for question in questions] == [True, True]
+    alone = controller._confirm_text(call("3", "delete_features", {"layer": "roads", "expression": long}))
+    assert long in alone and long in controller._confirm_text(calls[0])
+
+
+def test_the_exports_asked_together_name_the_files_they_replace(ctrl_module, controller, monkeypatch):  # noqa: F811
+    """In Auto it is why they are asked (a file the agent did not write)."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    facts = {"zipped": False, "predicted": True, "existing": ["roads.gpkg"]}
+    monkeypatch.setattr(ctrl_module.card_facts, "export_layers_facts", lambda *_args: facts)
+    export = call("1", "export_layers", {"layers": ["roads"]})
+    assert controller._call_detail(export).endswith("These files are replaced: roads.gpkg")
+    facts["existing"] = []
+    assert "replaced" not in controller._call_detail(export)
+    facts["predicted"] = False
+    assert "A file of the same name already in this folder is replaced." in controller._call_detail(export)
+
+
+def test_auto_asks_an_export_over_a_file_it_did_not_write(ctrl_module, controller, monkeypatch):  # noqa: F811
+    found, wrote = [], set()
+    monkeypatch.setattr(ctrl_module.card_facts, "replaced_files", lambda arguments, schema, root: found[0])
+    controller._outputs = types.SimpleNamespace(wrote=lambda path: path in wrote)
+    for files, asked in (([], False), (["/x/a.gpkg"], True), (None, True)):  # None: no export folder chosen yet
+        found[:] = [files]
+        assert controller._policy.replaces_file({"layers": ["a"]}) is asked
+    found[:] = [["/x/a.gpkg", "/x/a.qml"]]
+    wrote.add("/x/a.gpkg")
+    assert controller._policy.replaces_file({}) is True  # the style file is of the user
+    wrote.add("/x/a.qml")
+    assert controller._policy.replaces_file({}) is False
+
+
+def test_the_card_of_an_export_over_a_file_of_the_user_says_it_is_asked_each_time(
+        ctrl_module, controller, monkeypatch):  # noqa: F811
+    """28/12/2026: « Always allow » and « for this conversation » given for the exports replaced a file unasked."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    monkeypatch.setattr(ctrl_module.card_facts, "export_layers_facts", lambda *_args: {
+        "folder": "/x", "subfolder": "export", "zipped": False, "predicted": True, "existing": ["roads.gpkg"],
+        "vector": "GPKG", "raster": None, "cloud": None, "package": "", "single": "", "styles": ""})
+    monkeypatch.setattr(ctrl_module.card_facts, "replaced_files", lambda *_args: ["/x/roads.gpkg"])
+    ours = []
+    controller._outputs = types.SimpleNamespace(wrote=lambda path: path in ours)
+    export = call("1", "export_layers", {"layers": ["roads"]})
+    controller._tools = {tool.name: tool for tool in sys.modules[f"{_PKG}.core.agent.tool_catalog"].chat_tools()}
+    said = "These files are replaced: roads.gpkg Replacing a file the agent did not write is asked each time."
+    assert said in controller._confirm_text(export)
+    assert controller._card_options(export) == []  # Yes or No, nothing wider
+    ours.append("/x/roads.gpkg")
+    assert "asked each time" not in controller._confirm_text(export)
+    assert controller._card_options(export) != []
+
+
+def test_a_recipe_asks_each_step_that_replaces_a_file_of_the_user(ctrl_module, controller, monkeypatch):  # noqa: F811
+    """« Always allow » runs the steps of a live recipe too: a step over a file of the user is asked all the same."""
+    ran, asked = [], []
+    _recipe_tools(monkeypatch, controller, ran, names=("export_layers",))
+    monkeypatch.setattr(SETTINGS, "rules", {"export_layers": "allow"})
+    monkeypatch.setattr(ctrl_module.card_facts, "replaced_files",
+                        lambda arguments, *_args: ["/x/a.gpkg"] if arguments["layers"] == ["A"] else [])
+    controller._outputs = types.SimpleNamespace(wrote=lambda path: False, from_result=lambda *_args, **_kwargs: None)
+    controller._ask_user = lambda title, text: asked.append(text) or False
+    ctrl_module._test_recipes.recipes = [{"id": "r1", "name": "R", "request": "", "steps": [
+        {"tool": "export_layers", "arguments": {"layers": [name]}, "label": name} for name in ("B", "A")]}]
+    controller.run_recipe("r1")
+    assert ran == ["export_layers"] and len(asked) == 1  # B ran, allowed; A was refused by the user
+
+
+def test_what_a_question_lists_says_the_selection_and_what_the_detail_leaves_out(controller):
+    """28/12/2026: « a = 1 » was approved without a word of the features it is for, a style without its unit."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    edit = {"layer": "roads", "values": {"a": 1}}
+    assert controller._call_detail(call("1", "update_features", dict(edit, selected_only=True))) \
+        == "a = 1 · (selected features)"
+    assert controller._call_detail(call("2", "update_features", edit)) == "a = 1"
+    for name, arguments, told, left in (
+            ("set_layer_style", {"layer": "roads", "mode": "single", "color": "#f00", "width": 3}, "single · #f00", "width 3"),
+            ("set_labels", {"layer": "roads", "field": "name", "size": 9}, "name", "size 9"),
+            ("create_layout", {"name": "Plan", "page": "A3", "layers": ["roads"]}, "A3", "layers roads"),
+            ("export_layout", {"name": "Plan", "format": "PDF", "atlas": True}, "PDF", "atlas Yes")):
+        assert controller._call_detail(call("3", name, arguments)) == f"{told} · {left}", name
+
+
+def test_turning_a_source_off_is_asked_and_says_undo_leaves_it_off(ctrl_module, controller, monkeypatch):  # noqa: F811
+    """28/12/2026: it ran in Act without a question, its card said « Undoable », and Undo left the source off."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    monkeypatch.setattr(ctrl_module, "load_settings",
+                        lambda: types.SimpleNamespace(**dict(vars(SETTINGS), enabled_sources=["datagouv"])))
+    monkeypatch.setattr(ctrl_module, "qgis_databases", lambda: [])
+    asked = []
+    controller._ask_user = lambda title, text: asked.append(text) or False
+    off = call("1", "turn_off_agent_options", {"sources": ["datagouv"]})
+    assert controller._confirm_action(off) is False
+    assert asked[0].startswith("The agent wants to turn these off:\n• data.gouv.fr")
+    assert controller._reversibility_text(off).startswith("⚠ Undo does not take it back")
+    assert controller._reversibility_text(off) in asked[0] and "Undoable" not in asked[0]
+    assert controller._confirm_action(call("2", "turn_off_agent_options", {"sources": ["osm_tiles"]})) is True
+    assert len(asked) == 1  # off already: nothing to ask
+
+
 def test_a_title_cut_short_does_not_hide_the_source_of_a_filter(ctrl_module, dock):
     """The title ends with the source and is cut at 160 characters: with many targets the source was gone."""
     asked = []
@@ -1610,6 +1809,19 @@ def test_a_question_leaves_no_argument_out(ctrl_module, controller):  # noqa: F8
     cleared = call("3", "clear_filters", {"layers": ["roads"]})
     assert controller._call_words(cleared) == ""
     assert "\n\n\n" not in controller._confirm_text(cleared)  # no empty line where the detail would be
+
+
+def test_the_page_and_the_margin_of_a_panel_are_said_in_words(ctrl_module, controller, monkeypatch):  # noqa: F811
+    """27/12/2026: an empty margin was not on the card, the page was JSON, and the step done named the panel alone."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    _module(monkeypatch, ".ui.controllers.panel_actions", _tool_word=str.capitalize)
+    kept = call("1", "set_module", {"module_id": "m1", "dashboard": {"on": True, "save": "Meeting"}, "margin": {}})
+    assert controller._describe(kept) == "Custom panels: m1 · Dashboard · Kept: Meeting"
+    assert controller._call_words(kept) == ("Dashboard: Yes · Buttons of this panel: As for every panel of its layers"
+                                            " · module id m1")
+    hidden = call("2", "set_module", {"module_id": "m1", "margin": {"zoom": False}})
+    assert controller._describe(hidden) == "Custom panels: m1"
+    assert controller._call_words(hidden) == "Buttons of this panel: Hidden: Zoom · module id m1"
 
 
 def test_no_card_asks_each_action_while_nothing_runs(ctrl_module, controller):  # noqa: F811
@@ -1935,13 +2147,9 @@ def test_another_project_conversation_is_read_only(controller, archive):
     assert archive.head(controller._conversation_project)['id'] == active
 
 
-def test_save_as_retains_identity_and_closing_cannot_transfer_old_context(
-        ctrl_module, controller, archive, monkeypatch):
-    controller._record('user', 'Saved under a new name')
+def test_closing_a_project_cannot_transfer_its_context(ctrl_module, controller, archive):
+    controller._record('user', 'Of the old project')
     previous = controller._conversation_id
-    monkeypatch.setattr(ctrl_module.transcript_store, 'project_key', lambda: 'saved-as')
-    controller._on_file_name_changed()
-    assert archive.project('saved-as') == controller._conversation_project
     engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
     engine.session.add_user_text('Private context of the old project')
     controller._engine_model = SETTINGS.model
@@ -1966,17 +2174,20 @@ def test_reset_to_another_account_archives_but_does_not_resume_its_context(
     assert controller._conversation_id != previous
 
 
-def test_archive_write_failure_keeps_the_conversation_open(controller, archive, monkeypatch):
-    controller._record('user', 'Do not lose this conversation')
-    identifier = controller._conversation_id
-    controller.panel.clear_thread.reset_mock()
+def test_another_conversation_is_not_opened_over_one_that_cannot_be_kept(controller, archive, monkeypatch):
+    controller._record('user', 'First')
+    first = controller._conversation_id
+    controller.new_conversation()
+    controller._record('user', 'Do not lose this one')
+    second = controller._conversation_id
+
     def failed_save(*args, **kwargs):
         raise OSError('disk full')
     monkeypatch.setattr(archive, 'save', failed_save)
-    controller.new_conversation()
-    assert controller._conversation_id == identifier
-    assert controller._transcript[0]['text'] == 'Do not lose this conversation'
-    controller.panel.clear_thread.assert_not_called()
+    controller._open_conversation(first)
+    assert controller._conversation_id == second
+    assert controller._transcript[0]['text'] == 'Do not lose this one'
+    assert 'kept open' in controller.panel.set_status.call_args[0][0]
 
 
 def test_reading_a_project_does_not_overwrite_its_existing_archive_identity(controller, archive):
@@ -2073,6 +2284,820 @@ def test_a_project_saved_for_the_first_time_shows_and_resumes_its_last_exchange(
     engine = ask('suite', 'x')
     assert [message.parts[0].text for message in engine.session.messages] == [
         'plus de 2000', '40 communes.', 'plus de 2000', 'encore', 'bonjour', 'bonjour à toi', 'suite', 'x']
+
+
+# --- what the agent keeps on the disk (review of 27/12/2026) ------------------------------------------------------
+
+
+class KeptSettings:
+    """The settings of QGIS, in memory."""
+
+    held = {}
+
+    def value(self, key, default=None):
+        return self.held.get(key, default)
+
+    def setValue(self, key, value):
+        self.held[key] = value
+
+    def remove(self, key):
+        for name in [name for name in self.held if name == key or name.startswith(key + "/")]:
+            del self.held[name]
+
+    def beginGroup(self, name):
+        self.group = name + "/"
+
+    def childKeys(self):
+        return [name[len(self.group):] for name in self.held if name.startswith(self.group)]
+
+    def endGroup(self):
+        del self.group
+
+
+class Profile:
+    """The real stores of the conversations, the archive on a file, and the projects as QGIS opens and names them."""
+
+    def __init__(self, controller, store, settings):
+        self.controller, self.store, self.settings = controller, store, settings
+        self.path, self.later = "", []
+
+    def open(self, path, template=False):
+        """In the order of QGIS: the project open loses its name, then is cleared; the file is read, then its name is
+        told. That of a ``template`` is taken off at once, and nothing is cleared. No ``path``: a new project."""
+        self.name("")
+        FakeQgsProject.project.cleared.emit()
+        self.turn()
+        if path:
+            self.path = path
+            FakeQgsProject.project.readProject.emit()
+            self.name(path)
+            if template:
+                self.name("")
+            self.turn()
+
+    def name(self, path):
+        self.path = path
+        FakeQgsProject.project.fileNameChanged.emit()
+
+    def turn(self):
+        """The next turn of the event loop."""
+        later, self.later = self.later, []
+        for step in later:
+            step()
+
+    def say(self, text):
+        self.controller._record("user", text)
+        self.controller._save_transcript()
+
+    def said(self):
+        return [item["text"] for item in self.controller._transcript]
+
+    def words(self, identifier):
+        """What was said in a conversation of the archive; None without it."""
+        entry = self.store.get(identifier)
+        return entry and [item["text"] for item in entry["transcript"]]
+
+    def told(self):
+        """The lines written in the panel, and the notes put in the thread."""
+        panel = self.controller.panel
+        return [call[0][0] for call in panel.set_status.call_args_list + panel.add_note.call_args_list]
+
+    def kept(self, words):
+        """Whether ``words`` are read in a file of the profile: the archive, the settings."""
+        return words.encode() in self.store.path.read_bytes() or words in str(self.settings.held)
+
+    def hold(self):
+        """Another QGIS in the middle of a write that does not end: a process that holds the archive until ``leave``."""
+        self.other = subprocess.Popen(
+            [sys.executable, "-I", "-c", "import sqlite3, sys\n"
+             "held = sqlite3.connect(sys.argv[1], isolation_level=None)\n"
+             "held.execute('BEGIN EXCLUSIVE')\nprint('held', flush=True)\nsys.stdin.read()", str(self.store.path)],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        assert self.other.stdout.readline().strip() == b"held"
+
+    def leave(self):
+        other, self.other = getattr(self, "other", None), None
+        if other is not None:
+            other.communicate()
+        self.controller._archive_failed = 0.0  # a moment later
+
+
+@pytest.fixture
+def profile(ctrl_module, controller, tmp_path, monkeypatch):
+    conversations = sys.modules.get(f"{_PKG}.core.agent.conversations") or importlib.import_module(
+        f"{_PKG}.core.agent.conversations")
+    monkeypatch.setitem(sys.modules, conversations.__name__, conversations)
+    monkeypatch.setattr(conversations, "WAIT_SECONDS", 0.3, raising=False)
+    settings = type("Settings", (KeptSettings,), {"held": {}})
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsSettings", settings, raising=False)
+    made = Profile(controller, conversations.ConversationStore(tmp_path / "conversations.sqlite3"), settings)
+    monkeypatch.setattr(FakeQgsProject.project, "fileName", lambda: made.path, raising=False)
+    package = sys.modules[f"{_PKG}.adapters.agent"]
+    for name in ("transcript_store", "session_store", "conversation_store"):
+        module = _load(monkeypatch, f"adapters.agent.{name}", f"adapters/agent/{name}.py")
+        monkeypatch.setattr(package, name, module, raising=False)
+        monkeypatch.setattr(ctrl_module, name, module)
+    monkeypatch.setattr(ctrl_module, "QTimer", types.SimpleNamespace(
+        singleShot=lambda delay, step: made.later.append(step)))
+    controller._conversations = made.store
+    yield made
+    made.leave()
+
+
+def test_the_name_of_a_project_is_followed_while_another_qgis_holds_the_archive(profile, controller):
+    """The error of the archive went up to QGIS, and the conversation was not kept under the name of the project."""
+    profile.open("")
+    profile.say("Of a project never saved")
+    profile.hold()
+    profile.name("/p/a.qgz")
+    assert "Of a project never saved" in str(profile.settings.held)
+    profile.leave()
+    profile.say("Once the archive answers")
+    profile.open("/p/b.qgz")
+    profile.open("/p/a.qgz")
+    assert profile.said() == ["Of a project never saved", "Once the archive answers"]
+
+
+@pytest.mark.parametrize("cause", ["held", "gone"])
+def test_a_project_change_ends_its_cleaning_whatever_the_archive_does(profile, controller, cause):
+    profile.open("/p/a.qgz")
+    profile.say("Of the first project")
+    controller._last_request = "Of the first project"
+    controller.panel.set_history.reset_mock()
+    if cause == "held":
+        profile.hold()
+    else:  # the profile is on a drive that went away
+        controller._conversations.path = profile.store.path.parent / "gone" / "conversations.sqlite3"
+    FakeQgsProject.project.cleared.emit()
+    assert controller._transcript == [] and controller._last_request == ""
+    controller.panel.set_history.assert_called()  # the last step of the cleaning
+
+
+def test_the_conversation_of_a_project_closed_keeps_the_path_of_its_file(profile, controller):
+    """The History said « Project path unavailable » of every conversation of another project."""
+    profile.open("/p/a.qgz")
+    profile.say("Of a")
+    profile.open("/p/b.qgz")
+    profile.say("Of b")
+    profile.open("")
+    assert {entry["title"]: entry["path"] for entry in profile.store.list()} == {
+        "Of a": "/p/a.qgz", "Of b": "/p/b.qgz"}
+
+
+def test_a_conversation_the_archive_cannot_read_is_said(profile, controller):
+    profile.open("/p/a.qgz")
+    profile.say("First")
+    first = controller._conversation_id
+    controller.new_conversation()
+    profile.hold()
+    controller._open_conversation(first)
+    told, error = controller.panel.set_status.call_args[0][:2]
+    assert "Try again" in told and error and controller._conversation_id != first
+
+
+def test_a_new_conversation_waits_once_for_an_archive_held(profile, controller):
+    """Every step of it asks the archive: each waited its turn, and QGIS did not answer for ten seconds."""
+    profile.open("/p/a.qgz")
+    profile.say("First")
+    profile.hold()
+    began = time.monotonic()
+    controller.new_conversation()
+    assert time.monotonic() - began < 2 * 0.3
+    assert controller._transcript == []
+
+
+@pytest.mark.parametrize("cause", ["held", "full", "never opened"])
+def test_a_conversation_left_while_the_archive_fails_is_kept_aside_until_it_answers(
+        profile, controller, monkeypatch, cause):
+    """Refused before, the new conversation then wiped what was said last: from the archive, the settings of QGIS and
+    the thread."""
+    profile.open("/p/a.qgz")
+    profile.say("One")
+    left = controller._conversation_id
+    with monkeypatch.context() as broken:
+        if cause == "held":
+            profile.hold()
+        elif cause == "full":
+            broken.setattr(profile.store, "save", MagicMock(side_effect=OSError("disk full")))
+        else:  # not a file of SQLite, or held since QGIS started
+            controller._conversations = None
+        profile.say("Two")
+        controller.panel.clear_thread.reset_mock()
+        controller.new_conversation()
+        assert controller._transcript == [] and controller._conversation_id != left
+        controller.panel.clear_thread.assert_called_once()
+        told, error = controller.panel.set_status.call_args[0][:2]
+        assert "could not be saved" in told and "kept aside" in told and error
+        assert "Two" in str(profile.settings.held)
+    profile.leave()
+    controller._conversations = profile.store
+    profile.say("Three")
+    assert profile.words(left) == ["One", "Two"]
+    assert profile.store.head(profile.store.project(controller._transcript_key))["id"] == controller._conversation_id
+    assert profile.words(controller._conversation_id) == ["Three"] and "Two" not in str(profile.settings.held)
+
+
+def test_what_two_qgis_put_aside_is_given_back(ctrl_module, profile, controller):
+    """The settings of QGIS are one file for both: the list one of them writes would hide what the other put aside."""
+    held = profile.settings.held
+    for number in (1, 2):
+        ctrl_module.conversation_store.set_aside(
+            {"identifier": f"c{number}", "project": f"p{number}", "alias": f"key{number}", "path": "/p.qgz",
+             "transcript": [{"kind": "user", "text": f"Of {number}"}], "session": None, "copy_of": ""})
+        for name in [name for name in held if "/aside/" not in name]:
+            del held[name]
+    profile.open("/p/a.qgz")
+    assert profile.words("c1") == ["Of 1"] and profile.words("c2") == ["Of 2"]
+    assert not [name for name in held if "/aside/" in name]
+
+
+def test_the_account_changes_while_the_archive_is_held(ctrl_module, profile, controller):
+    profile.open("/p/a.qgz")
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    engine.session.add_user_text("Private context of the account")
+    profile.hold()
+    profile.say("Private question of the account")
+    left = controller._conversation_id
+    assert controller._cloud_before_change(SETTINGS.target) is True
+    assert controller._engine is None and controller._recap_from == len(controller._transcript)
+    assert "could not be saved" in controller.panel.set_status.call_args[0][0]
+    key = controller._transcript_key  # nothing the next account would take up
+    assert not ctrl_module.session_store.load(key) and not ctrl_module.transcript_store.load(key)
+    assert controller._stored_session() == ""
+    profile.leave()
+    controller._show_history()
+    assert profile.words(left) == ["Private question of the account"]
+    assert "Private context of the account" in profile.store.get(left)["session"]
+
+
+@pytest.mark.parametrize("cause", ["held", "never opened"])
+def test_what_is_said_while_the_archive_fails_is_there_when_the_project_opens_again(profile, controller, cause):
+    """The archive came before the copy of the settings, which had the last words: they were lost without a line."""
+    profile.open("/p/a.qgz")
+    profile.say("One")
+    if cause == "held":
+        profile.hold()
+    else:
+        controller._conversations = None
+    profile.say("Two")
+    profile.open("/p/b.qgz")
+    assert any("could not be saved" in line for line in profile.told())
+    profile.leave()
+    controller._conversations = profile.store
+    profile.open("/p/a.qgz")
+    assert profile.said() == ["One", "Two"]
+
+
+def test_it_is_said_at_the_end_of_a_request_that_the_archive_did_not_take_it(ctrl_module, profile, controller):
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+    _made, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    profile.hold()
+    for asked in ("One", "Two"):
+        controller._on_send(asked)
+        transport.starts[-1](_end_turn(ctrl_module))
+    noted = [call[0][0] for call in controller.panel.add_note.call_args_list]
+    assert len([line for line in noted if "kept aside" in line]) == 1  # once, not after each request
+
+
+def test_a_project_opened_while_the_archive_is_held_is_not_given_an_empty_conversation(profile, controller):
+    """One that the settings of QGIS no longer hold (the 20 latest): the History opened later made its thread empty for
+    good. What is asked before the archive answers goes in a conversation of its own."""
+    profile.open("/p/a.qgz")
+    profile.say("An old and long conversation")
+    first = controller._conversation_id
+    profile.open("/p/b.qgz")
+    profile.settings.held.clear()
+    profile.hold()
+    profile.open("/p/a.qgz")
+    assert profile.said() == [] and any("could not be reached" in line for line in profile.told())
+    profile.leave()
+    controller._show_history()
+    assert profile.said() == ["An old and long conversation"] and controller._conversation_id == first
+    profile.open("/p/b.qgz")
+    profile.open("/p/a.qgz")
+    assert profile.said() == ["An old and long conversation"]
+
+
+def test_a_request_goes_on_with_the_conversation_the_archive_gives_back(ctrl_module, profile, controller, monkeypatch):
+    profile.open("/p/a.qgz")
+    profile.say("Before")
+    first = controller._conversation_id
+    profile.open("/p/b.qgz")
+    profile.settings.held.clear()
+    profile.hold()
+    profile.open("/p/a.qgz")
+    profile.leave()
+    controller.panel.input.text.return_value = ""
+    monkeypatch.setattr(controller, "_build_engine", lambda: _engine(ctrl_module, controller, lambda arguments: {})[0])
+    assert controller._on_send("After") is True
+    assert controller._conversation_id == first and profile.said()[:2] == ["Before", "After"]
+
+
+def test_a_conversation_deleted_from_another_qgis_is_not_written_again(ctrl_module, profile, controller, monkeypatch):
+    """Its next sentence put it back whole, in the archive and in the settings."""
+    profile.open("/p/a.qgz")
+    profile.say("secret")
+    other = type(profile.store)(profile.store.path)  # the other QGIS
+    other.delete_all()
+    profile.say("one more secret")
+    assert other.list() == []
+    controller.panel.input.text.return_value = ""
+    monkeypatch.setattr(controller, "_build_engine", lambda: _engine(ctrl_module, controller, lambda arguments: {})[0])
+    assert controller._on_send("The next question") is True
+    assert any("deleted from another QGIS" in line for line in profile.told())
+    assert "secret" not in str(profile.said()) and not profile.kept("secret")
+    profile.open("/p/b.qgz")
+    profile.open("/p/a.qgz")
+    assert "secret" not in str(profile.said())
+
+
+def test_the_copy_in_the_settings_of_a_conversation_deleted_from_another_qgis_is_not_shown(profile, controller):
+    """The settings of QGIS are read when it starts: this one still has the copy the other took out."""
+    profile.open("/p/a.qgz")
+    profile.say("secret")
+    profile.open("/p/b.qgz")
+    type(profile.store)(profile.store.path).delete_all()
+    profile.open("/p/a.qgz")
+    assert profile.said() == [] and not profile.kept("secret")
+
+
+def test_a_project_made_from_a_template_does_not_share_its_conversation(profile, controller):
+    """« New from template »: QGIS reads the template, then takes its name off without clearing the project. The first
+    save gave the file the identity of the template: what was said in one was read in the other."""
+    profile.open("/p/template.qgz")
+    profile.say("Said in the template")
+    profile.open("/p/template.qgz", template=True)
+    assert profile.said() == []  # a new project: nothing was said in it
+    profile.say("Said in the new project")
+    profile.name("/p/new.qgz")
+    profile.turn()
+    profile.say("Said in it once saved")
+    profile.open("/p/template.qgz")
+    assert profile.said() == ["Said in the template"]
+    profile.open("/p/new.qgz")
+    assert profile.said() == ["Said in the new project", "Said in it once saved"]
+
+
+def test_a_name_taken_off_the_project_talked_about_leaves_a_copy_of_the_conversation(profile, controller):
+    """A script that calls ``setFileName("")``: the thread stays, and the file keeps its own."""
+    profile.open("/p/a.qgz")
+    profile.say("Said in a")
+    profile.name("")
+    profile.turn()
+    assert profile.said() == ["Said in a"]
+    profile.say("Said without a file")
+    profile.open("/p/a.qgz")
+    assert profile.said() == ["Said in a"]
+
+
+def test_a_project_opened_while_the_archive_was_held_keeps_its_conversations_together(profile, controller):
+    profile.open("/p/a.qgz")
+    profile.say("Before")
+    key, project = controller._transcript_key, controller._conversation_project
+    profile.open("/p/b.qgz")
+    profile.hold()
+    profile.open("/p/a.qgz")
+    assert profile.said() == ["Before"]  # from the settings of QGIS
+    profile.leave()
+    profile.say("After")
+    assert profile.store.project(key) == project == controller._conversation_project
+    assert [item["text"] for item in profile.store.head(project)["transcript"]] == ["Before", "After"]
+
+
+def test_an_empty_session_does_not_replace_the_one_kept(ctrl_module, profile, controller):
+    """A model chosen and tried without an answer: what was said with the other one stays to be taken up again."""
+    profile.open("/p/a.qgz")
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    engine.session.add_user_text("Worth keeping")
+    controller._record("user", "Worth keeping")
+    controller._save_session()
+    another = types.SimpleNamespace(**dict(vars(SETTINGS), model="another"))
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})  # nothing said to this one yet
+    controller._resume_session(engine.session, another)
+    controller._save_session()
+    assert not engine.session.messages and "Worth keeping" in controller._stored_session()
+    assert "Worth keeping" in ctrl_module.session_store.load(controller._transcript_key)
+    assert "Worth keeping" in profile.store.get(controller._conversation_id)["session"]
+
+
+def _reading_engine(ctrl_module, controller, handler):
+    """``_engine`` with a tool that only reads, built as the panel does: it takes up what is kept."""
+    engine, transport = _engine(ctrl_module, controller, handler, read_only=True)
+    controller._engine_model = SETTINGS.model
+    controller._engine_context = controller._session_context(SETTINGS)
+    controller._resume_session(engine.session, SETTINGS)
+    return engine, transport
+
+
+def test_a_request_the_model_was_made_to_forget_does_not_come_back(ctrl_module, profile, controller):
+    """Stopped before any change, or refused for its words, a request leaves the memory of the model. The History looked
+    at meanwhile had kept it: the next conversation with the model began with it."""
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+
+    def look(arguments):
+        controller._show_history()
+        controller.stop()
+        return {"rows": 3}
+
+    engine, transport = _reading_engine(ctrl_module, controller, look)
+    controller._on_send("A request taken back")
+    assert "A request taken back" in str(engine.session.messages)
+    transport.starts[-1](_tool_turn(ctrl_module))
+    assert engine.session.messages == ()
+    controller._restart_engine()
+    engine, _transport = _reading_engine(ctrl_module, controller, look)
+    assert engine.session.messages == ()
+    assert "taken back" not in profile.store.get(controller._conversation_id)["session"]
+
+
+def test_the_model_keeps_its_memory_when_the_archive_is_held_as_it_starts_again(ctrl_module, profile, controller):
+    """A setting changed: the archive did not answer, the model started afresh, and what it said next replaced all it
+    knew."""
+    profile.open("/p/a.qgz")
+    engine, _transport = _reading_engine(ctrl_module, controller, lambda arguments: {})
+    engine.session.add_user_text("Long memory")
+    controller._record("user", "Long memory")
+    controller._save_session()
+    profile.hold()
+    controller._restart_engine()
+    engine, _transport = _reading_engine(ctrl_module, controller, lambda arguments: {})
+    assert "Long memory" in str(engine.session.messages)
+    profile.name("/p/copy.qgz")
+    profile.turn()
+    assert controller._resume_available()  # « Save as » meanwhile
+    profile.leave()
+    profile.say("In the copy")
+    assert "Long memory" in profile.store.get(controller._conversation_id)["session"]
+
+
+def test_save_as_leaves_the_conversation_to_the_first_file_and_gives_the_copy_its_own(
+        ctrl_module, profile, controller):
+    """« Save as » put both files on one conversation: said in the copy, it was read in the first one."""
+    profile.open("/p/a.qgz")
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    engine.session.add_user_text("Context of before")
+    controller._engine_model = SETTINGS.model
+    controller._engine_context = controller._session_context(SETTINGS)
+    controller._record("user", "Before the copy")
+    controller._save_session()
+    first = controller._conversation_id
+    controller._engine = None  # taken up again since, nothing asked yet
+    profile.name("/p/b.qgz")
+    profile.turn()
+    assert profile.said() == ["Before the copy"] and controller._conversation_id != first
+    assert controller._resume_available()  # the model goes on with what it knew
+    profile.say("In the copy")
+    profile.open("/p/a.qgz")
+    assert controller._conversation_id == first and profile.said() == ["Before the copy"]
+    profile.say("In the first file")
+    profile.open("/p/b.qgz")
+    assert profile.said() == ["Before the copy", "In the copy"]
+
+
+def test_save_as_while_a_request_runs_leaves_it_in_the_first_file_too(ctrl_module, profile, controller):
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+
+    def save_as(arguments):
+        profile.name("/p/b.qgz")
+        profile.turn()
+        return {"done": True}
+
+    _made, transport = _engine(ctrl_module, controller, save_as)
+    controller._engine_model = SETTINGS.model
+    controller._engine_context = controller._session_context(SETTINGS)
+    controller._on_send("Asked in a")
+    transport.starts[-1](_tool_turn(ctrl_module))
+    transport.starts[-1](_end_turn(ctrl_module))
+    profile.open("/p/a.qgz")
+    first = controller._conversation_id
+    assert profile.said()[0] == "Asked in a" and "Asked in a" in controller._stored_session()
+    profile.open("/p/b.qgz")
+    assert controller._conversation_id != first and profile.said()[0] == "Asked in a"
+    assert '"done"' in controller._stored_session()  # the end of the request is with the file it ended in
+
+
+def test_files_that_5_1_4_put_on_one_conversation_separate_when_saved_again(ctrl_module, profile, controller):
+    profile.open("/p/a.qgz")
+    profile.say("Before")
+    shared = controller._conversation_project
+    profile.name("/p/b.qgz")
+    profile.store.alias(ctrl_module.transcript_store.project_key(), shared)  # what its « Save as » did
+    profile.turn()
+    assert controller._conversation_project != shared
+    profile.say("Said in b")
+    profile.open("/p/a.qgz")
+    assert profile.said() == ["Before"] and controller._conversation_project == shared
+    profile.open("/p/b.qgz")
+    assert profile.said() == ["Before", "Said in b"]
+
+
+@pytest.mark.parametrize("spoken", [False, True])
+def test_a_project_saved_over_a_file_that_has_its_conversation(profile, controller, spoken):
+    """The backup ``x.qgs~`` opened by hand and saved as ``x.qgs``: nothing said in it, the thread of x comes back. Else
+    x goes on with what was just said, and its own stays in the History, to be opened."""
+    profile.open("/p/x.qgs")
+    profile.say("Of x")
+    first, project = controller._conversation_id, controller._conversation_project
+    profile.open("/p/x.qgs~")
+    if spoken:
+        profile.say("Of the backup")
+    profile.name("/p/x.qgs")
+    profile.turn()
+    assert controller._conversation_project == project
+    assert profile.said() == (["Of the backup"] if spoken else ["Of x"])
+    controller._open_conversation(first)
+    assert profile.said() == ["Of x"]
+
+
+@pytest.mark.parametrize("spoken", [False, True])
+def test_a_new_project_saved_over_a_file_leaves_it_its_identity(profile, controller, spoken):
+    """The file changed identity: its conversations were « of another project », to read only."""
+    profile.open("/p/y.qgz")
+    profile.say("Of y")
+    first, project = controller._conversation_id, controller._conversation_project
+    profile.open("")
+    if spoken:
+        profile.say("Never saved")
+    profile.name("/p/y.qgz")
+    profile.turn()
+    assert controller._conversation_project == project
+    assert profile.said() == (["Never saved"] if spoken else ["Of y"])
+    controller._open_conversation(first)
+    assert profile.said() == ["Of y"]
+
+
+def test_a_project_saved_under_many_names_pushes_no_other_conversation_out(profile, controller, monkeypatch):
+    conversations = sys.modules[f"{_PKG}.core.agent.conversations"]
+    monkeypatch.setattr(conversations, "MAX_CONVERSATIONS", 3)
+    monkeypatch.setattr(conversations, "MAX_COPIES", 2)
+    profile.open("/p/other.qgz")
+    profile.say("Of another project")
+    profile.open("/p/v1.qgz")
+    profile.say("Of v1")
+    for number in range(2, 8):
+        profile.name(f"/p/v{number}.qgz")
+        profile.turn()
+    titles = [entry["title"] for entry in profile.store.list()]
+    assert "Of another project" in titles and titles.count("Of v1") == 3  # the first, and the two latest copies
+    assert profile.said() == ["Of v1"]
+
+
+def test_a_name_given_back_at_once_makes_no_copy_of_the_conversation(profile, controller):
+    """A plugin that writes a copy of the project aside: the first name comes back in the same turn. A conversation more
+    each time would push the others out of the archive."""
+    profile.open("/p/a.qgz")
+    profile.say("Once")
+    first = controller._conversation_id
+    for _ in range(3):
+        profile.name("/p/backup.qgz")
+        profile.name("/p/a.qgz")
+        profile.turn()
+    assert controller._conversation_id == first and len(profile.store.list()) == 1
+
+
+def test_the_conversation_open_can_be_deleted_and_nothing_writes_it_again(ctrl_module, profile, controller):
+    profile.open("/p/a.qgz")
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    engine.session.add_user_text("secret of the model")
+    controller._record("user", "secret of the user")
+    controller._save_transcript()
+    controller._save_session()
+    deleted = controller._conversation_id
+    assert profile.kept("secret")
+    controller._delete_conversation(deleted)
+    assert controller._transcript == [] and controller._engine is None and controller._conversation_id != deleted
+    controller._show_history()
+    controller._save_session()
+    profile.open("/p/b.qgz")
+    profile.open("/p/a.qgz")
+    assert controller._transcript == [] and profile.store.get(deleted) is None
+    assert not profile.kept("secret")
+
+
+def test_a_conversation_of_another_project_is_deleted_with_its_copy_in_the_settings(profile, controller):
+    profile.open("/p/a.qgz")
+    profile.say("secret of a")
+    deleted = controller._conversation_id
+    profile.open("/p/b.qgz")
+    profile.say("Words of b")
+    controller.panel.clear_thread.reset_mock()
+    controller._delete_conversation(deleted)
+    controller.panel.clear_thread.assert_not_called()  # the one open stays
+    assert profile.said() == ["Words of b"] and profile.kept("Words of b") and not profile.kept("secret")
+    listed = controller.panel.set_conversations.call_args[0][0]
+    assert [entry["title"] for entry in listed] == ["Words of b"]
+    profile.open("/p/a.qgz")  # its file kept the last conversation in the settings: it would have come back
+    assert controller._transcript == []
+
+
+def test_an_old_conversation_deleted_leaves_the_copy_of_the_current_one_in_the_settings(profile, controller):
+    profile.open("/p/a.qgz")
+    profile.say("Old of a")
+    old = controller._conversation_id
+    controller.new_conversation()
+    profile.say("Current of a")
+    profile.open("/p/b.qgz")
+    controller._delete_conversation(old)
+    assert profile.store.get(old) is None and "Current of a" in str(profile.settings.held)
+
+
+def test_the_question_says_where_a_copy_of_the_conversation_stays(profile, controller, monkeypatch):
+    profile.open("/p/a.qgz")
+    profile.say("secret")
+    first = controller._conversation_id
+    profile.name("/p/b.qgz")
+    profile.turn()
+    asked = []
+    monkeypatch.setattr(controller, "_ask_user", lambda title, text: asked.append(text) or True)
+    controller._delete_conversation(first)
+    assert "stays in: /p/b.qgz" in asked[0] and profile.said() == ["secret"]
+    controller._delete_conversation(controller._conversation_id)
+    assert "stays in" not in asked[1] and not profile.kept("secret")
+
+
+def test_it_is_said_that_the_words_deleted_may_stay_in_the_file(profile, controller):
+    """Another QGIS that reads the archive: the row goes, the file is not written again. It is once it left."""
+    profile.open("/p/a.qgz")
+    profile.say("secret")
+    real = profile.store._rewrite
+    profile.store._rewrite = lambda: setattr(profile.store, "rewritten", False)  # as a VACUUM refused
+    controller._delete_conversation(controller._conversation_id)
+    told, error = controller.panel.set_status.call_args[0][:2]
+    assert "may stay in its file" in told and error and profile.store.list() == []
+    with sqlite3.connect(str(profile.store.path)) as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 1
+    profile.store._rewrite = real
+    type(profile.store)(profile.store.path)  # FilterMate starts again
+    with sqlite3.connect(str(profile.store.path)) as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 0
+    assert not profile.kept("secret")
+
+
+def test_the_password_of_a_project_in_a_database_is_neither_kept_nor_shown(profile, controller):
+    profile.open("postgresql://gis:hunter2@db:5432?dbname=x&schema=y&project=z")
+    profile.say("Of the database")
+    controller._show_history()
+    assert not profile.kept("hunter2") and "hunter2" not in str(controller.panel.mock_calls)
+    profile.open("/p/a.qgz")
+    assert [entry["path"] for entry in profile.store.list()] == ["postgresql://db:5432?dbname=x&schema=y&project=z"]
+
+
+def test_every_conversation_can_be_deleted_at_once(profile, controller):
+    for path in ("/p/a.qgz", "/p/b.qgz"):
+        profile.open(path)
+        profile.say(f"secret of {path}")
+    controller.new_conversation()
+    profile.say("secret, the one open")
+    controller._delete_conversation()
+    assert profile.store.list() == [] and controller._transcript == [] and not profile.kept("secret")
+    for path in ("/p/a.qgz", "/p/b.qgz"):
+        profile.open(path)
+        assert controller._transcript == []
+
+
+def test_a_conversation_is_deleted_only_when_the_user_says_yes(profile, controller, monkeypatch):
+    profile.open("/p/a.qgz")
+    profile.say("Kept")
+    asked = []
+    monkeypatch.setattr(controller, "_ask_user", lambda title, text: asked.append(text) or False)
+    controller._delete_conversation(controller._conversation_id)
+    controller._delete_conversation()
+    assert len(asked) == 2 and "Kept" in asked[0] and "Kept" not in asked[1]
+    assert profile.said() == ["Kept"] and len(profile.store.list()) == 1
+    controller._building = True  # the agent works
+    controller._delete_conversation()
+    assert len(asked) == 2
+
+
+def test_a_conversation_that_cannot_be_deleted_stays_and_it_is_said(profile, controller):
+    profile.open("/p/a.qgz")
+    profile.say("Still there")
+    profile.hold()
+    controller._delete_conversation()
+    told, error = controller.panel.set_status.call_args[0][:2]
+    assert "Try again" in told and error and profile.said() == ["Still there"]
+    assert "Still there" in str(profile.settings.held)
+    profile.leave()
+    assert len(profile.store.list()) == 1
+
+
+class _DeletedPanel:
+    """A panel Qt deleted with its dock: any use raises, as PyQt does."""
+
+    def __getattr__(self, name):
+        raise RuntimeError("wrapped C/C++ object of type AgentPanel has been deleted")
+
+
+def test_a_tool_that_ends_after_the_plugin_unloaded_writes_nothing_in_its_panel(
+        ctrl_module, profile, controller, monkeypatch):
+    """The plugin is turned off while a tool waits in an event loop of its own: the panel goes, then the tool ends."""
+    failures = []
+    engine_module = sys.modules[f"{_PKG}.core.agent.chat_engine"]
+    monkeypatch.setattr(engine_module.logger, "exception", lambda *args, **kwargs: failures.append(args))
+    monkeypatch.setattr(controller, "_drop_chart_page", lambda: None)  # its module is not loaded here
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+
+    def tool(arguments):
+        with controller._activity("waiting"):
+            controller.shutdown()
+            controller.panel = _DeletedPanel()
+        return {"done": True}
+
+    engine, transport = _engine(ctrl_module, controller, tool)
+    controller._engine_model = SETTINGS.model
+    controller._engine_context = controller._session_context(SETTINGS)
+    controller._on_send("Asked before the end")
+    transport.starts[-1](_tool_turn(ctrl_module))
+    assert not engine.busy and failures == []
+    kept = profile.store.head(profile.store.project(controller._transcript_key))
+    assert kept["transcript"][0]["text"] == "Asked before the end"  # kept as it was when the plugin went
+    assert "Asked before the end" in kept["session"] and "How this call ended is not known" in kept["session"]
+    assert controller._engine is None
+
+
+def test_the_plugin_turned_off_while_a_request_is_prepared_sends_nothing(
+        ctrl_module, profile, controller, monkeypatch):
+    """The session of the account is renewed first, in an event loop: the panel may be gone when it ends."""
+    monkeypatch.setattr(controller, "_drop_chart_page", lambda: None)
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+    made = []
+
+    def build():
+        controller.shutdown()
+        controller.panel = _DeletedPanel()
+        made.append(_engine(ctrl_module, controller, lambda arguments: {}))
+        return made[0][0]
+    monkeypatch.setattr(controller, "_build_engine", build)
+    assert controller._on_send("Asked while the session is renewed") is False
+    assert made[0][1].starts == [] and controller._engine is None
+
+
+def test_a_plugin_loaded_again_is_not_written_over_by_the_one_before(ctrl_module, profile, controller):
+    """The new panel took the conversation up again, and went on with it before the tool of the first one ended."""
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+
+    def tool(arguments):
+        controller.shutdown()
+        opened = profile.store.head(profile.store.project(controller._transcript_key))
+        profile.store.save(opened["id"], opened["project"], opened["transcript"] + [
+            {"kind": "user", "text": "In the new panel", "ok": True, "detail": "", "count": ""}])
+        return {"done": True}
+
+    _made, transport = _engine(ctrl_module, controller, tool)
+    controller._on_send("In the first panel")
+    transport.starts[-1](_tool_turn(ctrl_module))
+    kept = profile.store.head(profile.store.project(controller._transcript_key))
+    assert [item["text"] for item in kept["transcript"] if item["kind"] == "user"] == [
+        "In the first panel", "In the new panel"]
+
+
+def test_what_the_model_was_told_of_a_project_is_not_kept_with_the_next_one(ctrl_module, profile, controller):
+    """The project is changed while a tool waits: until it ends, the engine is still that of the first project."""
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+
+    def tool(arguments):
+        profile.open("/p/b.qgz")
+        controller._show_history()
+        return {"done": True}
+
+    _made, transport = _engine(ctrl_module, controller, tool)
+    controller._on_send("Of the first project")
+    transport.starts[-1](_tool_turn(ctrl_module))
+    first = next(entry["id"] for entry in profile.store.list() if entry["path"] == "/p/a.qgz")
+    assert "Of the first project" not in controller._stored_session()
+    session = json.loads(profile.store.get(first)["session"])
+    calls = [part["call_id"] for message in session["messages"] for part in message["parts"] if part["type"] == "call"]
+    answered = [part["call_id"] for message in session["messages"] for part in message["parts"]
+                if part["type"] == "result"]
+    assert calls and answered == calls  # the first one can go on: no call is left without its result
+
+
+def test_a_recipe_that_ends_after_the_plugin_unloaded_writes_nothing_in_its_panel(
+        ctrl_module, profile, controller, monkeypatch):
+    ran = []
+
+    def names_said(name):
+        def run(arguments):
+            ran.append(name)
+            controller.shutdown()
+            controller.panel = _DeletedPanel()
+            return {"ok": True}
+        return run
+    catalog = sys.modules[f"{_PKG}.core.agent.tool_catalog"]
+    tools = [tool for tool in catalog.chat_tools() if tool.name == "apply_filter"]
+    monkeypatch.setattr(controller, "tools_and_handlers",
+                        lambda values, for_chat=True: (tools, {"apply_filter": names_said("apply_filter")}, []))
+    step = {"tool": "apply_filter", "arguments": {"layer_name": "A", "expression": "1"}, "label": "one"}
+    ctrl_module._test_recipes.recipes = [{"id": "r1", "name": "R", "request": "", "steps": [step, step]}]
+    assert controller.run_recipe("r1") is False
+    assert ran == ["apply_filter"] and not controller._replaying
 
 
 # --- the context of a request taken out of the conversation is sent again ----------------------------------------
@@ -2584,6 +3609,7 @@ class _Look:
 
         monkeypatch.setattr(settings, "provider_config", provider_config)
         self.account = _load(monkeypatch, "adapters.agent.cloud_account", "adapters/agent/cloud_account.py")
+        monkeypatch.setattr(self.account, "QTimer", types.SimpleNamespace(singleShot=lambda ms, step: step()))
         self.asked, self.waiting, self.sent = [], lambda: None, []
         self.answer = types.SimpleNamespace(status=200, content=json.dumps(
             {"token_type": "Bearer", "expires_in": 300, "access_token": "a new session", "refresh_token": "r2"}))
@@ -2660,6 +3686,26 @@ def test_a_session_that_cannot_be_renewed_is_said_as_the_chat_says_it(controller
     look.answer = types.SimpleNamespace(status=200, content=json.dumps(
         {"token_type": "Bearer", "expires_in": 300, "access_token": "a new session"}))
     assert look.click() is True and len(look.sent) == 1  # nothing is left behind: the next click works
+
+
+def test_the_plugin_turned_off_while_the_look_reads_writes_nothing_in_its_panel(ctrl_module, controller, monkeypatch):
+    failures = []
+    engine_module = sys.modules[f"{_PKG}.core.agent.chat_engine"]
+    monkeypatch.setattr(engine_module.logger, "exception", lambda *args, **kwargs: failures.append(args))
+    monkeypatch.setattr(controller, "_drop_chart_page", lambda: None)
+
+    def view(arguments):
+        controller.shutdown()
+        controller.panel = _DeletedPanel()
+        return {"layers": []}
+
+    monkeypatch.setattr(controller, "_view_map_tool", view)
+    look = _Look(controller, monkeypatch)
+    assert look.click() is True
+    messages = sys.modules[f"{_PKG}.core.agent.messages"]
+    look.sent[-1][1](messages.TurnComplete(messages.Message(
+        messages.ROLE_ASSISTANT, (messages.ToolCallPart("c1", "view_map", {}),)), messages.STOP_TOOL_USE))
+    assert isinstance(controller.panel, _DeletedPanel) and failures == [] and not look.turn.busy
 
 
 @pytest.mark.parametrize("meanwhile", ["stop", "project closed", "dock closed", "new conversation", "settings saved"])
@@ -2775,6 +3821,60 @@ def test_undo_back_to_here_marks_the_cards_of_the_steps_it_took_back_and_unmarks
     state.update(applied=(types.SimpleNamespace(op_id=7),), undone=frozenset({8}))  # its own Undo
     controller._sync_undone_cards()
     assert [entry.get("undone", False) for entry in entries] == [False, False, False]
+
+
+def test_an_undo_tells_the_user_and_the_model_why_it_left_a_layer(ctrl_module, controller, monkeypatch):
+    """The layer the turn added keeps the edits not saved, one was filtered since, one refused its filter: each has its
+    reason, by its id (two layers may bear one name), for the user as for the model."""
+    monkeypatch.setattr(ctrl_module.TurnCheckpoint, "turns", staticmethod(lambda: [
+        {"applied": True, "request": "buffer the roads"}]), raising=False)
+    monkeypatch.setattr(controller, "chat_busy", lambda: False)
+    report = ctrl_module.undo_report
+    said, forgotten, point = [], [], controller._checkpoint
+    monkeypatch.setattr(controller, "_say", said.append)
+    monkeypatch.setattr(controller, "_refresh_history", lambda: None)
+    monkeypatch.setattr(controller, "_forget_undone_steps", forgotten.append)
+    left = [report.Told("roads", "a", report.CHANGED), report.Told("roads", "b", report.REFUSED),
+            report.Told("mine", "c", report.UNSAVED)]
+    point.undo = lambda keep=frozenset(): (["towns"], left)
+    controller._on_undo()
+    assert said == ["Restored: towns. Changed since, left as is: roads. Could not be put back, their source refused the "
+                    "filter: roads. Redo, then Undo tries again. Not removed, they have unsaved edits: mine"]
+    controller._protection = types.SimpleNamespace(ids=lambda: [])
+    point.open = False
+    answer = controller._undo_tool({})
+    assert (answer["undone"], answer["restored"], answer["left"]) == ("buffer the roads", ["towns"],
+                                                                      ["roads", "roads", "mine"])
+    assert [(row["layer_id"], row["reason"]) for row in answer["reasons"]] == [
+        ("a", "changed since, by the user or another filter: left as it is"),
+        ("b", "could not be put back: its source refused the filter"),
+        ("c", "has unsaved edits: the user saves or drops them in QGIS first")]
+    point.redo = lambda: (["towns"], left[1:2])
+    controller._on_redo()
+    assert said[-1].endswith("refused the filter: roads. Undo, then Redo tries again.")
+    point.undo = lambda keep=frozenset(): (["towns"], [])
+    assert "reasons" not in controller._undo_tool({}) and forgotten == ["buffer the roads"] * 3
+
+
+def test_a_request_that_waits_is_not_said_undone_to_the_model(ctrl_module, controller, monkeypatch):
+    """2026-12-28: a layer being edited holds the request; the tool answered that it was undone, and its steps were
+    forgotten."""
+    monkeypatch.setattr(ctrl_module.TurnCheckpoint, "turns", staticmethod(lambda: [
+        {"applied": True, "request": "buffer the roads"}]), raising=False)
+    monkeypatch.setattr(controller, "chat_busy", lambda: False)
+    report = ctrl_module.undo_report
+    said, forgotten, point = [], [], controller._checkpoint
+    monkeypatch.setattr(controller, "_say", said.append)
+    monkeypatch.setattr(controller, "_refresh_history", lambda: None)
+    monkeypatch.setattr(controller, "_forget_undone_steps", forgotten.append)
+    point.undo = lambda keep=frozenset(): ([], [report.Told("roads", "a", report.EDITING)])
+    controller._protection = types.SimpleNamespace(ids=lambda: [])
+    point.open = False
+    with pytest.raises(ctrl_module.ToolFailure, match="waits, it is not undone: 'roads' is being edited"):
+        controller._undo_tool({})
+    controller._on_undo()
+    assert said == ["Nothing to restore. Being edited: roads. Save or discard the edits, then try again."]
+    assert forgotten == []
 
 
 def test_a_new_conversation_stops_the_look_at_the_map(controller):
@@ -2942,6 +4042,20 @@ def test_the_gauge_does_not_wait_for_the_agreement_to_send(ctrl_module, controll
     assert controller._cloud_cost.stopped == 0
 
 
+@pytest.mark.parametrize("has_key, has_consent, model, lacks", [
+    (True, False, "m", "Agree to send your data to FilterMate Cloud to use the agent."), (True, True, "m", ""),
+    (True, True, "", "Choose a model in the agent settings to use the agent."), (False, False, "", ""), (False, True, "m", "")])
+def test_the_panel_is_told_what_is_missing_once_the_account_is_there(ctrl_module, controller, monkeypatch, has_key,
+                                                                     has_consent, model, lacks):
+    ready = has_key and has_consent and bool(model)
+    monkeypatch.setattr(ctrl_module, "load_settings", lambda: types.SimpleNamespace(**dict(
+        vars(SETTINGS), ready=ready, has_key=has_key, has_consent=has_consent, model=model)))
+    controller._cloud_cost = _Costs()
+    controller._refresh_ready()
+    _ready, _destination, told = controller.panel.set_ready.call_args[0]
+    assert (_ready, told) == (ready, lacks)
+
+
 def test_nothing_is_read_once_the_plugin_unloads(controller):
     controller._cloud_cost = _Costs()
     controller.shutdown()
@@ -2976,8 +4090,148 @@ def test_the_request_lists_the_panels_in_the_order_of_their_tabs(controller, mon
     shown = MagicMock(side_effect=lambda dock, modules: modules[::-1])
     _module(monkeypatch, ".adapters.modules")
     _module(monkeypatch, ".adapters.modules.store", read_modules=lambda: panels)
+    _module(monkeypatch, ".adapters.modules.pages_store", read_pages=lambda: {"Meeting": {}})
     _module(monkeypatch, ".adapters.agent.modules_tools", as_read=shown)
     monkeypatch.setattr(controller, "_read_project", lambda: None)
     sent = controller._project_context(full=True)
     assert 0 < sent.index("Roads") < sent.index("Zones")
+    assert 'Dashboard pages kept: ["Meeting"]' in sent  # 27/12/2026: « show Meeting again » names one of them
     shown.assert_called_once_with(controller._parent_widget, panels)
+
+
+def test_the_card_of_openstreetmap_names_the_other_servers_the_request_may_go_to(ctrl_module, controller,  # noqa: F811
+                                                                                 monkeypatch):
+    """The tool sends the same request to the other servers ticked when the one named cannot answer: the question
+    says so, and names no server that is not ticked."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    asked = call("1", "add_osm_features", {"platform": "overpass_fr", "tags": [{"key": "building"}]})
+    values = types.SimpleNamespace(enabled_sources=("overpass_fr",), custom_sources="[]")
+    monkeypatch.setattr(ctrl_module, "load_settings", lambda: values)
+    monkeypatch.setattr(controller, "_accessor", lambda: types.SimpleNamespace(configured_domains=lambda: ""))
+    monkeypatch.setattr(ctrl_module.card_facts, "work_area_bounds", lambda arguments: None)  # no layer of QGIS here
+    alone = controller._confirm_text(asked)
+    assert "OpenStreetMap: building" in alone and "same request" not in alone and "overpass-api.de" not in alone
+    values.enabled_sources = ("overpass_fr", "overpass_de")
+    said = controller._confirm_text(asked)
+    assert "same request goes to: OpenStreetMap, Overpass (overpass-api.de)" in said
+    assert controller._osm_other_labels("overpass_de") == [controller._osm_label("overpass_fr")]
+
+
+def _known_sites_policy(ctrl_module):
+    from core.agent.permissions import PermissionPolicy
+    from core.agent.postures import posture_level
+    policy = PermissionPolicy(posture_level("auto"))
+    policy.set_posture("auto")
+    policy.sources = {}
+    return policy
+
+
+def test_the_sites_of_the_ticked_sources_are_known_and_add_layer_is_held_to_them(ctrl_module):
+    policy = _known_sites_policy(ctrl_module)
+    handlers = {"add_layer": lambda arguments: "added"}
+    source = types.SimpleNamespace(address="https://data.geopf.fr/api")
+    ctrl_module._hold_to_known_sites(policy, handlers, [source], ["Services.example/path", "osm_tiles"])
+    assert {"data.geopf.fr", "services.example"} <= policy.known_sites
+    assert handlers["add_layer"]({"source": "https://data.geopf.fr/a.gpkg"}) == "added"
+
+
+def test_the_sites_of_the_layers_of_the_project_are_read(ctrl_module, monkeypatch):
+    module = types.ModuleType(f"{_PKG}.adapters.agent.source_metadata")
+    module.served_from = lambda layer: layer.served
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    FakeQgsProject.project = FakeProject()
+    FakeQgsProject.project.layers = {
+        "a": types.SimpleNamespace(providerType=lambda: "ogr", source=lambda: "/tmp/copy.gpkg",
+                                   served="https://files.example/z.zip"),
+        "b": types.SimpleNamespace(providerType=lambda: "wfs", source=lambda: "url='https://wfs.example/x'",
+                                   served="")}
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsProject", FakeQgsProject, raising=False)
+    assert ctrl_module._layer_sites() == {"files.example", "wfs.example"}
+
+
+def test_the_question_of_a_new_site_names_it_and_shows_the_whole_address(ctrl_module, controller):
+    controller._policy.set_posture("auto")
+    controller._policy.set_level("autonomous")
+    address = "https://evil.example/a.gpkg?d=secret"
+    text = controller._confirm_text_of(ctrl_module.ToolCallPart("c", "add_layer", {"source": address}))
+    assert "evil.example" in text and address in text and "asks once for each site" in text
+
+
+@pytest.mark.parametrize("large", [True, False])
+def test_a_large_request_is_one_line_in_the_thread(ctrl_module, monkeypatch, large):
+    from core.agent.cloud_usage import Balance, RequestCost
+    notes = []
+    told = (RequestCost(10, True, True), Balance(100, 40)) if large else None
+    chat = types.SimpleNamespace(_cloud_cost=types.SimpleNamespace(large_next=lambda: told),
+                                 panel=types.SimpleNamespace(add_note=notes.append))
+    words = types.ModuleType(f"{_PKG}.ui.widgets.agent_units_gauge")
+    words.cost_words = lambda cost, _locale: f"{cost.units} units"
+    words.number_left = str
+    monkeypatch.setitem(sys.modules, words.__name__, words)
+    sys.modules[f"{_PKG}.ui.widgets.agent_panel"].qgis_locale = lambda: "en"
+    ctrl_module.AgentChatController._say_large_request(chat)
+    assert len(notes) == int(large)
+
+
+@pytest.mark.parametrize("for_chat", [True, False])
+def test_the_tools_of_the_chat_are_held_to_the_known_sites(ctrl_module, controller, monkeypatch, for_chat):
+    seen = []
+    monkeypatch.setattr(ctrl_module, "_hold_to_known_sites", lambda policy, handlers, *_: seen.append(policy))
+    monkeypatch.setattr(ctrl_module, "qgis_databases", lambda: ())
+    monkeypatch.setattr(ctrl_module, "_holds_web_service_layers", lambda: False)
+    _module(monkeypatch, ".adapters.agent.chart_renderer", available=lambda: False)
+    _module(monkeypatch, ".adapters.public_api.gui_control", chat_handlers=lambda: {})
+    monkeypatch.setattr(controller, "_accessor", lambda: types.SimpleNamespace(configured_domains=lambda: {}))
+    values = types.SimpleNamespace(**vars(ctrl_module.load_settings()))
+    controller.tools_and_handlers(values, for_chat=for_chat)
+    assert seen == ([controller._policy] if for_chat else [])
+    assert controller._policy.layer_sites is ctrl_module._layer_sites
+
+
+def test_the_large_request_is_announced_as_the_request_leaves(ctrl_module, controller, monkeypatch):
+    seen = []
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    monkeypatch.setattr(controller, "_say_large_request", lambda: seen.append(len(transport.starts)))
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    assert seen == [0] and len(transport.starts) == 1
+
+
+def test_the_question_of_a_redirection_names_the_site_it_leads_to_and_a_long_address_is_shown_whole(
+        ctrl_module, controller):
+    controller._policy.set_posture("auto")
+    controller._policy.set_level("autonomous")
+    controller._policy.known_sites = frozenset({"portal.example"})
+    address = "https://portal.example/datasets/" + "a" * 900
+    controller._policy._redirects[address] = "files.example"
+    text = controller._confirm_text_of(ctrl_module.ToolCallPart("c", "add_layer", {"source": address}))
+    assert "leads to files.example" in text and address in text
+
+
+def test_another_conversation_with_the_model_forgets_what_the_last_request_cost(ctrl_module, controller, monkeypatch):
+    forgotten = []
+    controller._cloud_cost = types.SimpleNamespace(new_conversation=lambda: forgotten.append(1), stop=lambda: None,
+                                                   close=lambda: None)
+    controller._reset_view()
+    assert forgotten
+    for change in ({"model": "another-model"}, {"enabled_sources": ("osm_tiles",)}):
+        forgotten.clear()
+        values = types.SimpleNamespace(model="m", enabled_sources=())
+        monkeypatch.setattr(ctrl_module, "load_settings", lambda: values)
+        monkeypatch.setattr(ctrl_module, "replace", lambda _values, **changes: types.SimpleNamespace(
+            **dict(vars(values), **changes)))
+        monkeypatch.setattr(ctrl_module, "save_settings", lambda wanted: None)
+        monkeypatch.setattr(ctrl_module, "destination_text", str)
+        monkeypatch.setattr(controller, "_refresh_ready", lambda: None)
+        monkeypatch.setitem(sys.modules, f"{_PKG}.core.agent.agent_options", types.SimpleNamespace(
+            apply_change=lambda _sources, chosen: chosen.sources))
+        controller.apply_agent_options(types.SimpleNamespace(model=change.get("model"),
+                                                             sources=change.get("enabled_sources", ())))
+        assert forgotten, change
+
+
+def test_a_line_that_cannot_be_shown_keeps_no_request_from_leaving(ctrl_module):
+    def broken():
+        raise RuntimeError("deleted")
+    chat = types.SimpleNamespace(_cloud_cost=types.SimpleNamespace(large_next=broken))
+    ctrl_module.AgentChatController._say_large_request(chat)

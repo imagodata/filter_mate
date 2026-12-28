@@ -66,7 +66,8 @@ def left(way: str, shown: Optional[int], kept: Optional[int], everywhere: Option
         None when a number this word needs is not known, or when the number found contradicts the word (« Add » that
         would hide features, « Refine » that would show more): something was not read as the engines read it. When
         ``shown`` is what PostgreSQL estimates (``feature_count.Estimate``), nothing is compared with it, and what is
-        found from it is an estimate too.
+        found from it is an estimate too. The count of a result that is not exactly what was asked is compared
+        (``feature_count.Approximate``).
     """
     if way == EXCLUDE:
         found = rest if rest is not None else None if shown is None or kept is None else shown - kept
@@ -82,11 +83,11 @@ def left(way: str, shown: Optional[int], kept: Optional[int], everywhere: Option
         return found
     if found < 0:
         return None
-    if getattr(shown, "estimated", False):  # feature_count.Estimate
-        return type(shown)(found) if derived else found
-    if found < shown if way == ADD and filtered else found > shown:
-        return None
-    return found
+    about = getattr(shown, "estimated", False)
+    if not about or getattr(shown, "counted", False):
+        if found < shown if way == ADD and filtered else found > shown:
+            return None
+    return type(shown)(found) if about and derived else found
 
 
 class _NotSure(Exception):

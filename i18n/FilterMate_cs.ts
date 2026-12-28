@@ -350,6 +350,17 @@ Do you agree?</source>
 Souhlasíte?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Agent chce vypnout tyto položky:
+{}
+
+Souhlasíte?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>odešle na {} to, oč agent požádá</translation>
@@ -581,6 +592,16 @@ Souhlasíte?</translation>
         <translation>Paměť se nepodařilo uložit: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>paměť právě zapisuje jiný QGIS: zkuste to znovu</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>starý zámek nelze odstranit. Smažte tento soubor a zkuste to znovu: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Není co vrátit.</translation>
@@ -626,6 +647,11 @@ Souhlasíte?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Pro použití agenta souhlaste s odesláním svých dat do FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Chcete-li agenta používat, vyberte model v nastavení agenta.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
@@ -1011,6 +1037,11 @@ Nainstalovat ho do sady nástrojů Processing?</translation>
         <translation>⚠ Vrácení odstraní vrstvy, které vytvořil, ale ne to, co udělal kód skriptu.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Příkaz Zpět to nevrátí. Zaškrtněte zdroje znovu v nastavení agenta (karta Zdroje).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
         <source>The agent wants to run this Python code in QGIS, with your rights: it can read and change anything QGIS and your account can, and undoing the turn does not take it back.
 
@@ -1062,6 +1093,33 @@ Spustit?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="528"/>
         <source>The oldest requests of this conversation are now summed up in a few lines, to keep it short.</source>
         <translation>Nejstarší požadavky této konverzace jsou nyní shrnuty do několika řádků, aby zůstala krátká.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Adresa této vrstvy vede na {}, web, ze kterého nepochází žádný z vašich zdrojů ani vrstev:
+{}
+
+Požadavek jde na tento web. Obsah vrstvy může být odeslán do FilterMate Cloud. Agent se ptá jednou pro každý web. Souhlasíte?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Poslední požadavek stál {}. Zbývající jednotky: {}. Další z nich může spotřebovat velkou část.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Agent chce přidat vrstvu z {}, z webu, ze kterého nepochází žádný z vašich zdrojů ani vrstev:
+{}
+
+Na tento web se odešle celá adresa a ta může obsahovat data z vašeho projektu. Obsah vrstvy může být odeslán do FilterMate Cloud. Agent se ptá jednou pro každý web. Souhlasíte?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
@@ -1527,6 +1585,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 QGIS čte vzdálený zdroj z jeho serveru a obsah vrstvy může být odeslán do FilterMate Cloud. Souhlasíte?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>Pokud nemůže odpovědět, stejný požadavek se odešle na: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1640,7 +1703,12 @@ Jeho nástroje uvidí z vašeho projektu jen to, co jim agent pošle, a jejich o
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>Nová předplatná jsou prozatím uzavřena. Karta Cloud account v nastavení agenta ukáže tarify, jakmile se otevřou.</translation>
+        <translation>Nová předplatná jsou prozatím uzavřena. Karta Účet Cloud v nastavení agenta ukáže tarify, jakmile se otevřou.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>Nabídky jsou teď plně obsazené. Karta Cloud account v nastavení agenta je znovu nabídne, jakmile se uvolní místo.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1666,6 +1734,26 @@ Jeho nástroje uvidí z vašeho projektu jen to, co jim agent pošle, a jejich o
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>Jiný požadavek tohoto účtu stále běží.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Vaše předplatné se mezitím mohlo změnit. Zkontrolujte ho na kartě Cloud account v nastavení agenta a pak odešlete požadavek znovu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud od tohoto požadavku upustil dříve, než model odpověděl.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Pokud jste o jeho zavření nežádali, kontaktujte podporu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>Tento účet FilterMate Cloud je pozastaven nebo se právě zavírá.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -1705,17 +1793,17 @@ Jeho nástroje uvidí z vašeho projektu jen to, co jim agent pošle, a jejich o
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>Vyberte tarif na kartě Cloud account v nastavení agenta.</translation>
+        <translation>Vyberte tarif na kartě Účet Cloud v nastavení agenta.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>Karta Cloud account v nastavení agenta ukazuje váš účet a co nabízí.</translation>
+        <translation>Karta Účet Cloud v nastavení agenta ukazuje váš účet a co nabízí.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>Zkontrolujte platbu na fakturačním portálu, z karty Cloud account v nastavení agenta.</translation>
+        <translation>Zkontrolujte platbu na fakturačním portálu, z karty Účet Cloud v nastavení agenta.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -1991,6 +2079,61 @@ Jeho nástroje uvidí z vašeho projektu jen to, co jim agent pošle, a jejich o
         <translation>Neodebráno, mají neuložené úpravy: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>Právě se upravuje: {}. Uložte nebo zahoďte úpravy a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Ponecháno beze změny, mezitím v nich byly uloženy úpravy: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Jejich úpravy nelze znovu použít: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Nepodařilo se obnovit, soubor místní kopie už neexistuje: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Nepodařilo se obnovit, čtenou kopii nahradila novější místní kopie: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Zobrazeno bez filtru, zdroj ho odmítl: {}. Vyfiltrujte znovu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Nepodařilo se obnovit, zdroj odmítl filtr: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Nepodařilo se obnovit, zdroj se neotevřel: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Nepodařilo se obnovit: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>Znovu a pak Vrátit to zkusí ještě jednou.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>Vrátit a pak Znovu to zkusí ještě jednou.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2110,6 +2253,11 @@ Souhlasíte?</translation>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>Tyto soubory budou nahrazeny: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Na nahrazení souboru, který agent nezapsal, se ptá pokaždé.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2418,6 +2566,16 @@ Souhlasíte?</translation>
         <translation>Aktualizujte FilterMate ve správci zásuvných modulů QGIS a pak odešlete požadavek znovu.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>Nová konverzace mezitím může projít.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>Nainstalujte aktualizaci FilterMate, pokud ji správce zásuvných modulů QGIS nabízí. Jinak služba možná ještě není na tuto verzi připravena: zkuste to později.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>Zkontrolujte adresu v nastavení a také datum a čas v tomto počítači.</translation>
@@ -2576,6 +2734,51 @@ Souhlasíte?</translation>
         <translation>Zobrazuji plán panelů</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Zastaveno. Uložený skill zůstává.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Požadavek se zastavil v půli. Uložený skill zůstává. Požádejte agenta o pokračování, až budete chtít.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Máte {limit} skillů, víc se nenačte: nejprve jeden odeberte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Agent ještě neodpověděl: nejprve pošlete požadavek znovu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Agent si konverzaci výše už nepamatuje: nejprve se ho na něco zeptejte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>K tomu je potřeba nástroj vypnutý na kartě Nástroje v nastavení agenta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Psaní skillu z konverzace</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Ulož tuto konverzaci jako skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Nejprve se agenta na něco zeptejte: tato konverzace je prázdná.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Čtu panel {}</translation>
@@ -2679,6 +2882,11 @@ Souhlasíte?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Předchozích {} kroků zůstává a lze je vrátit zpět.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Agent tento požadavek zapomněl: požádejte jen o to, co ještě zbývá udělat.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3176,6 +3384,46 @@ Souhlasíte se všemi? Ne: neprovede se žádná.</translation>
         <translation>Ta konverzace nemohla být archivována. Je otevřená.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Smazáno z Historie. To, co bylo řečeno, může v jejím souboru zůstat, dokud se FilterMate znovu nespustí: používá jej jiný QGIS nebo je plný disk.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>Příkaz „Uložit jako“ vytvořil její kopii, která zůstává v: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Tato konverzace byla smazána z jiného QGIS. Začíná nová.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>To, co bylo řečeno, se zatím nepodařilo uložit do Historie: možná ji používá jiný QGIS nebo je plný disk. Je to uloženo stranou a přesune se tam, jakmile to půjde. Pokud je disk plný, uvolněte místo, než QGIS zavřete.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Historie konverzací není dostupná. Možná ji používá jiný QGIS. Zkuste to znovu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Tuto akci nelze vrátit. Co agent změnil ve vašich projektech, zůstane. Požadavky zůstanou uvedeny na kartě „Tento projekt“, dokud se projekt nezavře, a na kartě „Všechny projekty“, dokud tento seznam nevyprázdníte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Smazat konverzaci „{}“ z tohoto počítače?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Smazat všechny konverzace uložené na tomto počítači, pro všechny projekty?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>Využití vlastních dovedností; přezkoumání a oprávnění jsou stále použitelné</translation>
     </message>
@@ -3193,7 +3441,7 @@ Souhlasíte se všemi? Ne: neprovede se žádná.</translation>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>Zkontrolujte v nastavení agenta svou relaci FilterMate, předplatné a vybraný model.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3201,7 +3449,7 @@ Souhlasíte se všemi? Ne: neprovede se žádná.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>Znovu se přihlaste k FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -4004,6 +4252,15 @@ Použít Auto?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto mode</source>
         <translation>Režim Auto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto dělá vše bez ptaní: čte web, zapisuje exporty, odebírá vrstvy a maže prvky. Stále se ptá před spuštěním kódu, změnou nastavení FilterMate, použitím konektorů, odesláním adresy na neznámý web a nahrazením souboru, který sám nezapsal.
+
+Použít Auto?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
@@ -5010,6 +5267,11 @@ Použít Auto?</translation>
         <translation>Konverzace se uchovává na tomto počítači pro každý projekt, dokud nezačnete novou.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Posledních 200 konverzací se uchovává na tomto počítači, ve vašem profilu QGIS. Smazat je můžete v Historii.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Je-li zaškrtnuto, může se odeslat i obrázek mapy nebo grafu.</translation>
@@ -5476,6 +5738,11 @@ Použít Auto?</translation>
         <translation>udělá to, s daty vašich zdrojů; ptá se před soubory, odebráním, mazáním a jinými adresami</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>dělá vše; ptá se před kódem, nastavením, konektory, novými weby a vašimi soubory</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5514,6 +5781,11 @@ Použít Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>ukazuje každou změnu před provedením</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Co smí agent dělat: Odpovědět čte a nic nemění. Navrhnout ukáže každou změnu před provedením. Jednat mění projekt a přináší data zdrojů, které jste zapnuli; ptá se před zápisem souborů, odebráním vrstev, smazáním prvků, jakoukoli jinou adresou, kódem, nastavením a konektory. Auto se ptá jen před kódem, nastavením FilterMate, konektory, adresou pro nový web a nahrazením vašeho souboru.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -5797,22 +6069,22 @@ Použít Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>Nastavení mikrofonu...</translation>
+        <translation>Nastavení mikrofonu…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>Zrušit diktaci</translation>
+        <translation>Zrušit diktování</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>Přestaňte nahrávat a přepisovat .</translation>
+        <translation>Zastavit nahrávání a přepsat</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Cancel transcription</source>
-        <translation>Zrušit transkripci</translation>
+        <translation>Zrušit přepis</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="800"/>
@@ -5887,6 +6159,16 @@ Použít Auto?</translation>
         <translation>Otevřená konverzace</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Smazat všechny konverzace…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Smazat tuto konverzaci…</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
         <source>Project path unavailable</source>
         <translation>Cesta projektu není k dispozici</translation>
@@ -5917,11 +6199,16 @@ Použít Auto?</translation>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>Podpora k účtu…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Můj účet na webu</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>Zrušení naplánováno na {}.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5930,11 +6217,11 @@ Použít Auto?</translation>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>Změnit účet</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>Zkontrolujte platbu na fakturačním portálu.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5942,21 +6229,31 @@ Použít Auto?</translation>
         <translation>{} · €{}/měsíc bez daně</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · teď obsazeno</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>Jeho jednotky se otevřou s platbou, obvykle do hodiny. Potom obnovte svůj účet.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>Od tohoto předplatného jste odstoupili: agent už na něj neodpovídá.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>Vyberte verzi</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>Vyberte položku</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>Vyberte vektorovou vrstvu pro tuto oblíbenou položku</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5964,79 +6261,79 @@ Použít Auto?</translation>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>Účet Cloud</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>Účet Cloud…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>Položka v Cloudu byla smazána.</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>Knihovna Cloud…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>Relace Cloud byla uložena. Obnovte svůj účet.</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>Dokončete operaci ve Stripe a potom obnovte svůj účet.</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>Potvrzeno</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>Připojit FilterMate</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>Připojte se ke svému účtu a potom jej obnovte.</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>Připojeno. Vyberte nabídku a aktivujte hostovaného agenta.</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>Připojeno. Uložte nastavení, abyste mohli tuto relaci používat.</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>Zkopírováno do tohoto projektu.</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>Zkopírovat verzi do tohoto projektu…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>Zkopírovat referenci pro podporu</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>Zkopírovat „{}“ do aktuálního projektu?</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>Vytvořit účet</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>Aktuální období končí {} (místní čas).</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>Smazat z Cloudu…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>Smazat „{}“ a všechny verze v Cloudu?</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6044,11 +6341,11 @@ Použít Auto?</translation>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>Zrušit výběr všech viditelných</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · 9 €/měsíc bez DPH</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6056,15 +6353,15 @@ Použít Auto?</translation>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>Oblíbená položka</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>Oblíbené: {} / {} · Recepty: {} / {}. Import a mazání zůstávají dostupné i po vypršení.</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>Spotřeba FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6073,7 +6370,7 @@ Použít Auto?</translation>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>Dokončete přihlášení v prohlížeči a potom se vraťte do QGIS.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6137,27 +6434,62 @@ Použít Auto?</translation>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>Haiku optimalizovaný pro FilterMate</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>Spravovat fakturaci</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>Spravovat můj profil</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>Spravovat předplatné</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>Volání modelu (místní čas)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>Nová předplatná jsou momentálně uzavřena.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Pokud už účet máte, přihlaste se jako obvykle.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud teď nepřijímá nová předplatná.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>Nabídky jsou teď plně obsazené. Zkuste to znovu později.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>V této nabídce teď není volné místo. Zkuste to znovu později.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Pokračovat na přihlašovací stránku?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>Účet vytvořený nyní otevírá recepty a algoritmy FilterMate v Processingu, ale ne agenta.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>Váš účet už otevírá recepty a algoritmy FilterMate v Processingu.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6175,61 +6507,101 @@ Použít Auto?</translation>
         <translation>Až se vyčerpají, agent se zastaví, dokud se neotevřou nová předplatná.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>Až se vyčerpají, agent se zastaví, dokud se v některé nabídce neuvolní místo.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>Chcete-li s agentem pokračovat, vyberte tarif.</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>Bez poplatku</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>Platba se potvrzuje. Po zaplacení obnovte svůj účet.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>Předplatné se tím nezastaví: zrušte ho ve svém účtu na webu FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>Tento účet už nemá stránku fakturace: není tam co spravovat. Nové předplatné otevře jinou.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>První platba za vaše předplatné není dokončená. Pokračujte v ní nebo ji zrušte ve svém účtu na webu FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>Vyúčtování tohoto účtu se právě mění. Chvíli počkejte, obnovte svůj účet a pak to zkuste znovu.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>Tento účet zatím nemá stránku s vyúčtováním.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>Tento účet už má předplatné. Obnovte svůj účet a pak otevřete „{}“.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>Platba za jinou nabídku je stále otevřená. Dokončete ji nebo ji zrušte ve svém účtu na webu FilterMate Cloud a pak to zkuste znovu.</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>Čeká</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>Osobní knihovna Cloud</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · 29 €/měsíc bez DPH</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>Recept</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>Připojit znovu</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>Obnovit účet</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>Obnovit knihovnu</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>Odebrat relaci</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>Zkontrolujte přesný obsah v části „Zobrazit podrobnosti“.</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>Uložením nastavení odpojíte tento účet.</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>Uloženo do vaší knihovny Cloud.</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6237,51 +6609,56 @@ Použít Auto?</translation>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>Vybrat všechny viditelné</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>Odeslat oblíbenou položku…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>Odeslat recept…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>Odeslat „{}“ do vaší soukromé knihovny na {}?</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>Odeslat „{}“ na {} jako novou verzi existující položky?</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>Přihlaste se v prohlížeči. Relace se uchovává v autentizační databázi QGIS.</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>Odhlásit se</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>Přihlášení se nepodařilo dokončit. Zkontrolujte připojení a zkuste to znovu.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>Přihlášen účet {}</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>Odhlášeno z FilterMate Cloud.</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>V QGIS jste odhlášeni. V případě potřeby zkontrolujte aktivní relace v prohlížeči.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Odhlásit se jen z QGIS? Relace zůstane u FilterMate Cloud otevřená, dokud ji nezavřete ve svém účtu na webu.</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>Speciální pokyny pro GIS, kratší historie a odpovědi a ve výchozím stavu nízké úsilí při uvažování. Vaše oprávnění a nástroje se nemění. Dostupné s Claude Haiku 5.5.</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6289,59 +6666,69 @@ Použít Auto?</translation>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>Předplatné: {} · zbývající jednotky: {}</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>Reference pro podporu zkopírována.</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>Testovací fakturace. Nevybírá se žádná skutečná platba.</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>Účet Cloud se nepodařilo obnovit. Zkuste to znovu.</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>Stránka účtu Cloud byla zavřena.</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>Profil účtu se nepodařilo otevřít.</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>Fakturační stránku se nepodařilo otevřít. Připojte se a zkontrolujte své předplatné.</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>Prohlížeč se nepodařilo otevřít.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>Pokud QGIS běží v kontejneru nebo na jiném počítači, přihlášení se ve vašem prohlížeči nemůže dokončit.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Otevřete tuto adresu v prohlížeči na tomto počítači, přihlaste se a pak se vraťte do QGIS.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>Aktuální konverzaci se nepodařilo zavřít. Zkuste to znovu.</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>Přihlašovací služba neodpověděla.</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>Přihlašovací služba vrátila neplatnou odpověď.</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>Přihlašovací služba vrátila příliš mnoho dat.</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>Operaci s knihovnou se nepodařilo dokončit. Obnovte ji a zkuste to znovu.</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>Místní příjem přihlášení se nepodařilo spustit.</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6349,47 +6736,57 @@ Použít Auto?</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>Služba nemohla tento požadavek dokončit. Zkontrolujte svůj účet a zkuste to znovu.</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>Služba vrátila nečitelnou odpověď.</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>Přehled spotřeby se nepodařilo otevřít. Zkontrolujte připojení a účet.</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>Momentálně není k dispozici žádná placená kvóta.</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>Tento účet Cloud byl pozastaven. Kontaktujte podporu.</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>Tato položka se změnila na jiném zařízení. Před úpravou obnovte knihovnu.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Tato položka už ve vaší knihovně Cloud není. Obnovte knihovnu.</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>Tato položka překračuje limity knihovny nebo obsahuje nepodporovaný obsah.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>Knihovna Cloud tento název nepřijímá. Dejte položce kratší název, na jednom řádku a bez neviditelných znaků (některá emoji je obsahují), a pak ji odešlete znovu.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>Tento projekt neobsahuje žádné kompatibilní položky k odeslání.</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>Tento recept vyžaduje kompatibilní kroky a jedinečně pojmenované vrstvy v projektu.</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>Jednotky</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>Zobrazit spotřebu…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6401,15 +6798,15 @@ Použít Auto?</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>Vaše relace Cloud se změnila. Přihlaste se znovu.</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>Platnost vaší relace Cloud vypršela. Přihlaste se znovu.</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>Ve vašem současném tarifu není pro tuto položku místo.</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -7565,7 +7962,7 @@ Použít Auto?</translation>
     <message>
         <location filename="../ui/controllers/agent_library.py" line="69"/>
         <source>Processing</source>
-        <translation>Processing</translation>
+        <translation>Zpracování</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_processing.py" line="37"/>
@@ -8491,6 +8888,16 @@ Použít Auto?</translation>
         <translation>Formuláře a relace pro zadávání dat</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>Geokódovat adresy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>Zemědělství a lesnictví</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>Připravit družicové snímky a NDVI</translation>
@@ -8509,6 +8916,16 @@ Použít Auto?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Tisková rozvržení a atlasy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>Mobilita a doprava</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>Služby obcí a měst</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -8744,6 +9161,51 @@ Použít Auto?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Importovat skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Po uložení jej vyvoláte pomocí /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Přesto uložit pro tuto verzi bez tohoto požadavku</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Vyžaduje FilterMate {version} nebo novější a toto je {running}: v této podobě jej nelze uložit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Po zapsání se ho nepodařilo znovu načíst.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Neobsahuje žádné pokyny.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Skill uložen: {title} (/{name}). Vrátit ho neodstraní. Zpět vrátí poslední požadavek, který změnil projekt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Agent to napsal z vaší konverzace. Přečtěte si vše a upravte, co chcete: nic se neuloží, dokud nekliknete na Uložit. Po uložení je to váš skill a používá se bez dalšího dotazu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Agent sepíše postup z této konverzace a otevře formulář: přečtete si ho a pak uložíte. Tím se agentovi odešle požadavek. Počítá se do vašich jednotek.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Uložit tuto konverzaci jako skill…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
@@ -9251,177 +9713,177 @@ Použít Auto?</translation>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>Filtrovat číselné pole mezi dvěma mezemi.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>Filtrovat pole zaškrtnutím hodnot, které chcete zachovat.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>Zobrazit počet nebo číselný souhrn.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>Prozkoumat rozložení hodnot pole nebo výrazu.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>Náhled</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>Řídicí panel je plný. Chcete-li přidat další widget, některý odeberte.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>Chcete-li vytvořit widget, přidejte do projektu vektorovou vrstvu.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>Vyberte místní vrstvu nebo vytvořte místní kopii této služby.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>Toto pole už má filtrovací widget. Vyberte jiné pole, graf nebo statistiku.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>Pro rozsah vyberte číselné pole.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>Zkontrolujte pole grafu a případné výrazy v možnostech widgetu.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>Vyberte pole nebo platný výraz.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>Vyberte pole.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>Data náhledu nejsou k dispozici.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>Řídicí panel se nepodařilo uložit do projektu.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>Před změnou pole zrušte filtr tohoto widgetu.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>Pole widgetu už není k dispozici.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>Řídicí panel se nepodařilo uložit nebo obnovit jeho filtr.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>Přímé filtrování je dostupné u grafů z pole, jejichž rozsahem dat není rozsah mapy.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>Pole grafu už není k dispozici.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>Tuto volbu v grafu nelze uložit jako filtr.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>Tento widget se změnil. Otevřete znovu jeho nastavení.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>Data grafu nejsou k dispozici.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>V tomto rozsahu nejsou žádná data.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>Odebrat tento widget a jeho filtr</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>Obnovit meze rozsahu</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>Obnovit dostupné hodnoty</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>Zrušit filtr tohoto widgetu</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>Filtrovat tuto volbu</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>Filtr použit</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>Hodnoty: {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>Řídicí panel</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>Vrátit zpět změnu řídicího panelu</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>Rozbalit řídicí panel</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>Sbalit řídicí panel</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9431,7 +9893,7 @@ Použít Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>Přiblížit na vybrané prvky</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9441,17 +9903,17 @@ Použít Auto?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>Zrušit výběr na mapě</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>Výběr na mapě · {} na {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>Najít hodnotu</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -9910,9 +10372,24 @@ Použít Auto?</translation>
         <translation>{0}: tato vrstva nemá jedinečné klíčové pole a ID jejích prvků nelze vypsat v jejím filtru (virtuální vrstva vyžaduje sloupec s jedinečným ID, uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: prvky této vrstvy nelze vypsat v jejím filtru. Její pole „FID“ skrývá číslo každého z nich. Přejmenujte toto pole a filtrujte znovu.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: prvky této vrstvy nelze vypsat v jejím filtru. Žádné pole je od sebe neodlišuje. Přidejte pole s jinou hodnotou pro každý z nich (například číslo s názvem „id“) a filtrujte znovu.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: vybráno {1} prvků, více než {2} odesílaných webové službě. Zúžte výběr nebo použijte atributový filtr.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: vybráno {1} prvků, více než {2}, které dokáže filtr tohoto formátu souboru vypsat. Převeďte vrstvu do formátu GeoPackage a filtrujte znovu.</translation>
     </message>
 </context>
 <context>
@@ -11352,7 +11829,7 @@ Použít Auto?</translation>
     <message>
         <location filename="../ui/layout/main_action.py" line="5"/>
         <source>Export</source>
-        <translation>Export</translation>
+        <translation>Exportovat</translation>
     </message>
     <message>
         <location filename="../ui/widgets/criteria_band.py" line="40"/>
@@ -11668,6 +12145,11 @@ Použít Auto?</translation>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} odpovídajících</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Přibližná vzdálenost: 100 m měřených v {0} je zde {1} m na zemi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -12376,12 +12858,12 @@ Ne = Nahradit všechny stávající</translation>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="230"/>
         <source>Export...</source>
-        <translation>Export...</translation>
+        <translation>Exportovat...</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="233"/>
         <source>Import...</source>
-        <translation>Import...</translation>
+        <translation>Importovat...</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="259"/>
@@ -12935,7 +13417,7 @@ Oddělte více štítků čárkami.</translation>
     <message>
         <location filename="../ui/dialogs/favorite_summary.py" line="89"/>
         <source>buffer {0}</source>
-        <translation>buffer {0}</translation>
+        <translation>obalová zóna {0}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/favorites_manager.py" line="324"/>
@@ -13861,6 +14343,11 @@ První atribut: {1}</translation>
         <translation>Obnoveno {0} osiřelých oblíbených: {1}</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>Přes {0} byl uložen jiný projekt: nastavení a oblíbené položky FilterMate původního projektu jsou pryč.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="3124"/>
         <source>Layer loading failed - click to retry</source>
         <translation>Načtení vrstvy selhalo — klikněte pro opakování</translation>
@@ -13873,17 +14360,17 @@ První atribut: {1}</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>filtrovat</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>zrušit filtr</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – zjištěn režim editace</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13892,31 +14379,31 @@ První atribut: {1}</translation>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>Následující vrstvy jsou právě v režimu editace:
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+QGIS nemůže použít filtry, dokud se vrstva upravuje.
+Co chcete udělat?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>Uložit změny a {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>Zahodit změny a {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
         <source>Cancel</source>
-        <translation>Cancel</translation>
+        <translation>Zrušit</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>Nepodařilo se uložit změny vrstvy &quot;{0}&quot;. Operace byla zrušena.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14245,6 +14732,16 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>Historie projektu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>Jen agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>Vypsat jen to, co udělal agent, pod požadavkem, který o to žádal.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
@@ -14921,7 +15418,7 @@ Přesto odstranit?</translation>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="71"/>
         <source>Auto-centroid {0}</source>
-        <translation>Auto-centroid {0}</translation>
+        <translation>Automatický centroid {0}</translation>
     </message>
     <message>
         <location filename="../ui/managers/optimization_manager.py" line="58"/>
@@ -15106,7 +15603,7 @@ Prvky: {2:,}</translation>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3744"/>
         <source>Export</source>
-        <translation>Export</translation>
+        <translation>Exportovat</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="2330"/>
@@ -16390,6 +16887,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Exception: {0}</source>
         <translation>Výjimka: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Vrstvy vynechané z FilterMate: {0}. Stiskněte F5 a zkuste to znovu. Příčina: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>Soubor „{0}“ se nepodařilo přečíst: {1}. FilterMate jej přečte znovu při filtrování jeho vrstev.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17518,6 +18025,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Nefiltrováno spolu s ostatními, protože se upravuje: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Nefiltrováno spolu s ostatními, protože je chráněno před agentem: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Prostorový seznam</translation>
@@ -17628,6 +18140,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Nahrazeno pozdějším filtrem tohoto panelu.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Nečte se jako výběr: filtr se přeskočí. Napište porovnání, například regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Nečte se jako výběr: filtr se přeskočí. Napište porovnání, například starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17651,6 +18168,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate vrstvu {} ještě nenačetl: zkuste filtrovat znovu za chvíli.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Vrstvy chráněné před agentem se nepodařilo přečíst. Klikněte na Filtrovat a udělejte to sami.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Agent nemůže filtrovat vrstvy, které jste před ním chránili: {}. Klikněte na Filtrovat a udělejte to sami.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18311,6 +18838,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}: hodnoty klíčů vybraných prvků se nepodařilo načíst z webové služby.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: klíč některých prvků, které se mají vypsat, se nepodařilo načíst. Vrstva zůstala beze změny.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>zachovává předchozí filtr</translation>
@@ -18319,6 +18851,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>zůstává nevyfiltrovaná</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Prohledány byly jen prvky, které zobrazoval předchozí filtr: tuto vrstvu bez něj nelze přečíst.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -20850,12 +21387,12 @@ PDAL čte soubor mimo QGIS: 10 až 30 s na km², a bez tříd až 5,5 GB paměti
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>Nastavení QFieldCloud...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>Exportovat filtrované vrstvy do QFieldCloud</translation>
     </message>
 </context>
 <context>
@@ -20863,42 +21400,42 @@ PDAL čte soubor mimo QGIS: 10 až 30 s na km², a bez tříd až 5,5 GB paměti
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>Exportovat do QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>Aktivní filtr</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>Žádný aktivní filtr</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
         <source>Filter:</source>
-        <translation>Filter:</translation>
+        <translation>Filtr:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 vrstev</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>Vrstvy:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>Projekt QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>Název projektu:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20908,22 +21445,22 @@ PDAL čte soubor mimo QGIS: 10 až 30 s na km², a bez tříd až 5,5 GB paměti
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>Vytvořit nový</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>Aktualizovat existující:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>Režim:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>Režimy vrstev</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20938,87 +21475,87 @@ PDAL čte soubor mimo QGIS: 10 až 30 s na km², a bez tříd až 5,5 GB paměti
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="184"/>
         <source>Export</source>
-        <translation>Export</translation>
+        <translation>Exportovat</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>Vrstvy: {0} (prvky: {1})</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>Vrstvy: {0} (žádný aktivní filtr)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>Chybí název</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>Zadejte název projektu.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>Nepřipojeno</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>QFieldCloud není připojen. Nejprve nastavte přihlašovací údaje.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>Žádné vrstvy</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>Žádné platné vrstvy k exportu.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>Chyba exportu</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>Vrstvu „{0}“ se nepodařilo exportovat: {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>Export do GPKG selhal: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>Odeslání dokončeno!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>Projekt byl úspěšně odeslán do QFieldCloud!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>Projekt: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>Soubory: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>Doba trvání: {0:.1f}s</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21028,29 +21565,29 @@ PDAL čte soubor mimo QGIS: 10 až 30 s na km², a bez tříd až 5,5 GB paměti
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>Upozornění:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>Odeslání dokončeno</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
         <source>Error: {0}</source>
-        <translation>Error: {0}</translation>
+        <translation>Chyba: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>Odeslání selhalo</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>Odeslání selhalo:
 
 {0}</translation>
     </message>
@@ -21060,7 +21597,7 @@ PDAL čte soubor mimo QGIS: 10 až 30 s na km², a bez tříd až 5,5 GB paměti
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>Konfigurace QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
@@ -21075,42 +21612,42 @@ PDAL čte soubor mimo QGIS: 10 až 30 s na km², a bez tříd až 5,5 GB paměti
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>Přihlašovací údaje</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>uživatelské jméno</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>Uživatelské jméno:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>heslo (pro první přihlášení)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>Heslo:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>Token JWT (po přihlášení se vyplní automaticky)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>Přihlásit se</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>Přihlaste se jménem a heslem a získejte token</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
@@ -21125,87 +21662,87 @@ PDAL čte soubor mimo QGIS: 10 až 30 s na km², a bez tříd až 5,5 GB paměti
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>Otestovat připojení</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>Předvolby</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>Výchozí projekt:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>Po nahrání spustit vytvoření balíčku</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>Token uložen</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>Chybí údaje</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>Vyplňte URL, uživatelské jméno a heslo.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>Přihlašování...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>Přihlášen uživatel {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>Přihlášení selhalo: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>Chybí konfigurace</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>Nejprve nastavte URL a přihlaste se.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>Testování připojení...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>Připojeno! (dostupné projekty: {0})</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>Připojení selhalo: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>Chybí URL</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>URL serveru je povinná.</translation>
     </message>
 </context>
 <context>
@@ -23484,7 +24021,7 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>Řídicí panel</translation>
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
@@ -25248,6 +25785,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Výběr vrstvy „{0}“ neponechává žádný prvek: nic nebylo filtrováno.</translation>
     </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: počet vybraných prvků, které nebylo možné přečíst: {1}. Filtr byl vytvořen bez nich.</translation>
+    </message>
 </context>
 <context>
     <name>SqlUtils</name>
@@ -26169,6 +26711,11 @@ Složka: {6}</translation>
         <translation>AGENT filtruje, styluje a přidává data z jedné věty, s účtem FilterMate Cloud. Algoritmy FilterMate v Processingu jej potřebují také. Filtrování, prozkoumávání, export a vaše panely fungují bez účtu.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>Vlastní klíč API a Ollama už s AGENT nefungují: nahrazuje je účet.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
         <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
         <translation>FilterMate v několika krocích: tlačítko pod každým otevře to, o čem mluví. AGENT, kde to právě čtete, je udělá i podle věty.</translation>
@@ -26214,7 +26761,7 @@ Složka: {6}</translation>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">Jazyk změněn na „{0}“.</translation>
     </message>
 </context>
 <context>
@@ -26240,7 +26787,7 @@ Složka: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="279"/>
         <source>Audio stays in memory and is discarded after transcription. The text is inserted in the draft; you review it and press Send yourself.</source>
-        <translation>Zvuk zůstává v paměti a po přepisu se odstraní. Text se vloží do rozepsané zprávy; zkontrolujte jej a sami klikněte na Odeslat.</translation>
+        <translation>Zvuk zůstává v paměti a po přepisu se odstraní. Text se vloží do konceptu; zkontrolujte jej a sami klikněte na Odeslat.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="41"/>
@@ -26249,24 +26796,24 @@ Složka: {6}</translation>
     </message>
     <message>
         <source>Choose a transcription model (at most 200 characters).</source>
-        <translation>Vyberte si model transkripce (nejvíce 200 znaků).</translation>
+        <translation>Vyberte model přepisu (nejvýše 200 znaků).</translation>
     </message>
     <message>
         <source>Choose a transcription service.</source>
-        <translation>Vyberte si transkripční službu.</translation>
+        <translation>Vyberte službu pro přepis.</translation>
     </message>
     <message>
         <source>Choose whether to send recorded audio to this transcription service.</source>
-        <translation>Vyberte si, zda chcete poslat nahrávku na tuto službu.</translation>
+        <translation>Zvolte, zda se má nahraný zvuk odesílat této službě pro přepis.</translation>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
-        <translation>Před nahrávkou nastavujte službu mikrofonu.</translation>
+        <translation>Před nahráváním nastavte službu mikrofonu.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>Do návrhu se přidá diktace. Přezkoumejte to, pak stiskněte Poslat.</translation>
+        <translation>Nadiktovaný text byl přidán do konceptu. Zkontrolujte jej a potom stiskněte Odeslat.</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26279,7 +26826,7 @@ Složka: {6}</translation>
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>Přístup k mikrofonu byl zamítnut. Vypněte to v nastavení soukromí systému.</translation>
+        <translation>Přístup k mikrofonu byl zamítnut. Povolte jej v nastavení ochrany osobních údajů v systému.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
@@ -26303,7 +26850,7 @@ Složka: {6}</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>
-        <translation>Žádný zvuk nebyl zaznamenán. Zkontroluj mikrofon a zkus to znovu.</translation>
+        <translation>Nebyl zaznamenán žádný zvuk. Zkontrolujte mikrofon a zkuste to znovu.</translation>
     </message>
     <message>
         <source>No microphone is available. Check the device in Microphone settings.</source>
@@ -26311,7 +26858,7 @@ Složka: {6}</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>Žádné řeči nebyly rozpoznány. Zkus znovu nahrát.</translation>
+        <translation>Nebyla rozpoznána žádná řeč. Zkuste nahrávání zopakovat.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
@@ -26325,18 +26872,18 @@ Složka: {6}</translation>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>Na záznam... {} · {}</translation>
+        <translation>Nahrávání… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>Odstranit uložený klíč od transkripce</translation>
+        <translation>Odstranit uložený klíč k přepisu</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>Žádám o přístup k mikrofonu...</translation>
+        <translation>Žádost o přístup k mikrofonu…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26351,12 +26898,12 @@ Složka: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>
         <source>Send recorded audio to this service for transcription</source>
-        <translation>Pošlete nahrávku na tuto službu pro transkripci</translation>
+        <translation>Odeslat nahraný zvuk této službě k přepisu</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>Začněte svou místní OpenAI-compatible Nejprve transkripční server. Žádný zvuk neopouští tento počítač.</translation>
+        <translation>Nejprve spusťte svůj místní server pro přepis kompatibilní s OpenAI. Žádný zvuk neopouští tento počítač.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26374,11 +26921,11 @@ Složka: {6}</translation>
     </message>
     <message>
         <source>The chat provider has no stored key for this transcription address.</source>
-        <translation>Poskytovatel chatu nemá ukládaný klíč k této adresě.</translation>
+        <translation>Poskytovatel chatu nemá pro tuto adresu přepisu uložený klíč.</translation>
     </message>
     <message>
         <source>The local transcription service must run on this computer (localhost).</source>
-        <translation>Lokální transkripční služba musí být spuštěna na tomto počítači (localhost).</translation>
+        <translation>Místní služba pro přepis musí běžet na tomto počítači (localhost).</translation>
     </message>
     <message>
         <source>The microphone audio format is not supported.</source>
@@ -26394,50 +26941,50 @@ Složka: {6}</translation>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>Záznamový zvuk je prázdný nebo překračuje limit diktace.</translation>
+        <translation>Nahraný zvuk je prázdný nebo překračuje limit diktování.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>Vybraná služba přijímá nahrávaný zvuk a může za transkripci účtovat. Klíče jsou uloženy v databázi autentizace QGIS.</translation>
+        <translation>Vybraná služba obdrží nahraný zvuk a může si za přepis účtovat poplatek. Klíče se ukládají do databáze ověřování QGIS.</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
-        <translation>Uložený klíč z transkripce patří k jiné službě.</translation>
+        <translation>Uložený klíč k přepisu patří k jiné adrese služby.</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>Zpráva je příliš dlouhá na diktaci.</translation>
+        <translation>Přepis je na diktování příliš dlouhý.</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
-        <translation>Odpověď na transkripci je příliš velká.</translation>
+        <translation>Odpověď s přepisem je příliš velká.</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>Transkripční služba nebyla dostupná. Zkontrolujte adresu a spojení.</translation>
+        <translation>Služba pro přepis není dostupná. Zkontrolujte její adresu a připojení.</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
-        <translation>Transkripční služba nevrátila transkripci JSON.</translation>
+        <translation>Služba pro přepis nevrátila přepis ve formátu JSON.</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>Transkripční služba přesměrovala žádost. Zkontrolujte adresu v nastavení mikrofonu.</translation>
+        <translation>Služba pro přepis požadavek přesměrovala. Zkontrolujte její adresu v nastavení mikrofonu.</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
-        <translation>Transkripční služba trvala příliš dlouho na odpověď.</translation>
+        <translation>Službě pro přepis trvala odpověď příliš dlouho.</translation>
     </message>
     <message>
         <source>This transcription service needs an API key.</source>
-        <translation>Tato transkripční služba potřebuje API klíč.</translation>
+        <translation>Tato služba pro přepis vyžaduje klíč API.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>Přepisování...</translation>
+        <translation>Přepisování…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26454,7 +27001,7 @@ Složka: {6}</translation>
     </message>
     <message>
         <source>Transcription service</source>
-        <translation>Transkripční služba</translation>
+        <translation>Služba pro přepis</translation>
     </message>
     <message>
         <source>Service address</source>
@@ -26462,7 +27009,7 @@ Složka: {6}</translation>
     </message>
     <message>
         <source>Transcription model</source>
-        <translation>Modul transkripce</translation>
+        <translation>Model přepisu</translation>
     </message>
     <message>
         <source>Language</source>
@@ -26491,12 +27038,12 @@ Složka: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
         <source>Record up to 10 seconds, then test transcription with the settings above.</source>
-        <translation>Zaznamenajte do 10 sekund, pak zkontrolujte transkripci pomocí výše uvedených nastavení.</translation>
+        <translation>Nahrajte až 10 sekund a potom otestujte přepis s výše uvedeným nastavením.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>Nastavení se změnily. Zase testujte transkripci.</translation>
+        <translation>Nastavení se změnilo. Otestujte přepis znovu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26506,27 +27053,27 @@ Složka: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>Zastavovací zkouška mikrofonu</translation>
+        <translation>Zastavit test mikrofonu</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
         <source>Speak into the microphone… {} / 10 s</source>
-        <translation>Mluv do mikrofonu... {} / 10 s</translation>
+        <translation>Mluvte do mikrofonu… {} / 10 s</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>Zhlédnutí připravené. Klikněte na Test transcription, abyste prověřili službu.</translation>
+        <translation>Nahrávka je připravena. Klikněte na Otestovat přepis a ověřte službu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
         <source>Cancel transcription</source>
-        <translation>Zrušit transkripci</translation>
+        <translation>Zrušit přepis</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
         <source>Transcription test succeeded.</source>
-        <translation>Transkripční test byl úspěšný.</translation>
+        <translation>Test přepisu proběhl úspěšně.</translation>
     </message>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
@@ -26534,75 +27081,75 @@ Složka: {6}</translation>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>Zrušit instalaci</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>Zvolte způsob diktování. Rozpoznaný text zůstane v konceptu, dokud jej neodešlete.</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>Klikněte do konceptu a diktujte po stisknutí Windows + H. Hlasové zadávání ve Windows využívá online službu; nastavení mikrofonu a soukromí spravuje Windows.</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>Nepodařilo se spustit Python pro Whisper. Použijte diktování systému nebo nastavte lokální server.</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>Stáhnout a nainstalovat Whisper pro FilterMate?
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+Modul se stáhne z PyPI a vícejazyčný základní model z Hugging Face (asi 150 MB pro model a k tomu balíčky modulu). Soubory se uchovávají ve vašem profilu QGIS, odděleně od balíčků Pythonu v QGIS. Po instalaci probíhá rozpoznávání místně na procesoru a žádný zvuk se nenahrává na server. Instalaci můžete zrušit.</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>Stahování a kontrola modelu Whisper…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>Zapněte Diktování v Nastavení systému &gt; Klávesnice, potom klikněte do konceptu a použijte zkratku pro diktování nebo klávesu mikrofonu. macOS uvádí, zda rozpoznávání probíhá na tomto Macu, nebo na serveru.</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>Existující lokální server (pokročilé)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>Nainstalovat Whisper</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>Před výběrem tohoto režimu diktování nainstalujte Whisper.</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>Před testováním přepisu nainstalujte Whisper.</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>Nainstalovat Whisper…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>Nainstalovat nebo opravit Whisper…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>Instalace zrušena.</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>Instalace modulu Whisper…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>Instalace modulu a stahování modelu…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>Diktování systému (bez instalace)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26646,39 +27193,39 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>V konceptu použijte nástroj pro diktování vašeho desktopového prostředí, pokud je nainstalován. V Linuxu neexistuje společná zkratka pro systémové diktování. Chcete-li diktování řízené FilterMate, zvolte Whisper v tomto počítači.</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>Počkejte na dokončení instalace, nebo ji nejprve zrušte.</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Whisper nemohl dokončit operaci. Zkontrolujte připojení a volné místo na disku, nebo použijte diktování systému.</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Whisper nemohl zvuk přepsat. Otevřete nastavení mikrofonu a opravte instalaci.</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Whisper je připraven. Otestujte mikrofon a potom uložte.</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>Whisper v tomto počítači</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>Whisper v tomto počítači (po instalaci offline)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Whisper rozpoznává řeč v tomto počítači, bez klíče API a bez serveru. Instalace stáhne modul a vícejazyčný model (asi 150 MB pro model a k tomu balíčky modulu). Žádný nahraný zvuk se neposílá žádné službě.</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Whisperu to trvalo příliš dlouho. Zkuste to znovu nebo použijte diktování systému.</translation>
     </message>
 </context>
 <context>
@@ -26807,7 +27354,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>Skončil  ⁇  připravený na zprávu</translation>
+        <translation>Hotovo — připraveno na zprávu</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26883,11 +27430,11 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Recording your voice</source>
-        <translation>Nahráváte svůj hlas.</translation>
+        <translation>Nahrávání vašeho hlasu</translation>
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>Přepisování vašeho záznamu</translation>
+        <translation>Přepisování vaší nahrávky</translation>
     </message>
 </context>
 </TS>

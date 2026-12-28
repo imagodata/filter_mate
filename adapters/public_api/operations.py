@@ -519,6 +519,7 @@ def _install_registry(project) -> None:
 
 def _collect(task, project, report: OperationReport) -> OperationReport:
     """Copy the outcomes of a finished cross filter task into ``report``."""
+    from ..qgis.result_notes import result_note
     if getattr(task, 'source_conflict', False):
         report.details['source_conflict'] = True
     if task.error:
@@ -542,6 +543,9 @@ def _collect(task, project, report: OperationReport) -> OperationReport:
         if outcome.success:
             report.done[outcome.layer_id] = label
             per_layer[label] = {"kept": outcome.kept_count, "seconds": round(outcome.elapsed, 2)}
+            why = result_note(layer) if layer is not None and hasattr(layer, 'subsetString') else ''
+            if why:  # the filter does not keep exactly what was asked (2026-12-28)
+                per_layer[label]['approximate'] = why
             if outcome.details.get('capture_resampled'):
                 per_layer[label]['resampled'] = True
                 per_layer[label]['capture_grid'] = outcome.details.get('capture_grid')
@@ -1372,9 +1376,9 @@ def _pack(report: OperationReport, staging: str, folder: str, stem: str,
 
 
 def _for_model(message: str) -> str:
-    """A failure message for the model: no absolute path of this machine (audit of 2026-11-24)."""
-    from ...infrastructure.logging.redaction import mask_home_dir
-    return mask_home_dir(message)
+    """A failure message for the model: no secret, no absolute path of this machine (audit of 2026-11-24)."""
+    from ...infrastructure.logging.redaction import mask_for_model
+    return mask_for_model(message)
 
 
 def _discard(report: OperationReport, reason: str) -> None:

@@ -29,6 +29,7 @@ import re
 import os
 import threading
 import uuid
+from contextlib import nullcontext
 from typing import Any, Dict, List, Optional
 
 from qgis.core import (
@@ -43,6 +44,7 @@ from qgis.PyQt.QtCore import pyqtSignal
 
 # Import logging configuration (migrated to infrastructure.logging)
 from ...infrastructure.logging import setup_logger
+from ...infrastructure.logging.redaction import mask_sensitive_text
 from ...infrastructure.utils.thread_utils import main_thread_only
 from ...config.config import ENV_VARS
 
@@ -352,7 +354,9 @@ class FilterEngineTask(QgsTask):
         self._layer_facts = None
         try:
             from ...infrastructure.utils.layer_facts import capture_layer_facts
-            self._layer_facts = capture_layer_facts([source_layer] if source_layer is not None else ())
+            self._layer_facts = capture_layer_facts(
+                [source_layer] if source_layer is not None else (),
+                unfiltered=self._history_layer_ids(self.task_parameters.get('task') or {}) if task_action == 'filter' else ())
         except Exception:  # nosec B110 - the worker then reads the layers themselves, as before
             pass
 
@@ -375,6 +379,9 @@ class FilterEngineTask(QgsTask):
         # Store warnings from worker thread for display in finished()
         # Cannot call iface.messageBar() from worker thread - would cause crash
         self.warning_messages = []
+        self._result_notes = []  # [(why, the ids of the layers to filter it is about, None for all)]: _note_result
+        self._noted_filters = []  # [(layer, filter, why)]: _write_result_notes
+        self._distance_notes = {}  # {the CRS a distance is drawn in: why it is not the one asked}: _distance_note
 
         # Phase E13: Initialize extracted helper classes
         self.geom_cache = GeometryCache()
@@ -490,6 +497,13 @@ class FilterEngineTask(QgsTask):
 
         # Phase 3 C1 Pass 2: Additional extracted handlers
         self._init_handler = InitializationHandler()
+        # (the distance, the geometries it is drawn around, their extent), read here on the main thread (2026-12-28)
+        self._drawn_around = 0.0, [], None
+        if task_action == 'filter' and source_layer is not None:
+            try:
+                self._drawn_around = self._init_handler.drawn_around(self.task_parameters, source_layer)
+            except Exception as exc:  # catch-all safety net: the distance is then drawn as around the whole layer
+                logger.debug(f"The source features of the distance were not read: {exc}")
         self._source_geom_preparer = SourceGeometryPreparer()
         self._subset_handler = SubsetManagementHandler()
 
@@ -982,11 +996,14 @@ class FilterEngineTask(QgsTask):
 
     def _configure_metric_crs(self):
         """Configure CRS for metric calculations. Delegates to InitializationHandler."""
+        distance, shapes, _extent = self._drawn_around
         result = self._init_handler.configure_metric_crs(
             source_crs=self.source_crs,
             source_layer=self.source_layer,
             project=self.PROJECT,
             source_layer_crs_authid=self.source_layer_crs_authid,
+            shapes=shapes,
+            distance=distance,
         )
         self.has_to_reproject_source_layer = result['has_to_reproject']
         self.source_layer_crs_authid = result['crs_authid']
@@ -1235,7 +1252,8 @@ class FilterEngineTask(QgsTask):
             from ..services.task_run_orchestrator import execute_task_run
 
             # Execute main orchestration
-            with recording_history_inserts(self._history_inserted_ids):
+            with recording_history_inserts(self._history_inserted_ids), \
+                    self._layer_facts.read_first() if self._layer_facts is not None else nullcontext():
                 result = execute_task_run(
                     task_action=self.task_action,
                     task_parameters=self.task_parameters,
@@ -1356,10 +1374,6 @@ class FilterEngineTask(QgsTask):
     # ========================================================================
     # V3 TaskBridge Delegation Methods (Strangler Fig Pattern)
     # ========================================================================
-
-    def _try_v3_attribute_filter(self, task_expression, task_features):
-        """Try v3 attribute filter. Delegates to V3BridgeHandler."""
-        return self._v3_bridge.try_v3_attribute_filter(task_expression, task_features)
 
     def _try_v3_spatial_filter(self, layer, layer_props, predicates):
         """Try v3 spatial filter. Delegates to V3BridgeHandler."""
@@ -1675,6 +1689,7 @@ class FilterEngineTask(QgsTask):
             project=getattr(self, 'PROJECT', None),
             geom_cache=getattr(self, 'geom_cache', None),
             geometry_to_wkt_fn=self._geometry_to_wkt,
+            note_result_fn=self._note_result,
             get_optimization_thresholds_fn=self._get_optimization_thresholds,
             predicates=self._predicate_names(),
             selection_reads_whole_layer=self._get_source_combine_operator() not in ('AND', 'AND NOT'),
@@ -1724,6 +1739,92 @@ class FilterEngineTask(QgsTask):
     def _store_warning_message(self, message):
         """Store a warning message for display in UI thread (thread-safe callback)."""
         self._geometry_handler.store_warning_message(message, self.warning_messages)
+
+    def _note_result(self, why, layer_ids=None, warn=False):
+        """What is kept in layers to filter is not exactly what was asked (any thread, 2026-12-27): the one entry of the
+        engines for it. A selected feature that cannot be read, a layer read through its filter...
+
+        Once their filters are set, their counts are said « ≈ » with this reason under the mouse, as long as they hold
+        those filters (adapters/qgis/result_notes.py).
+
+        Args:
+            why: One translated sentence, without the name of a layer to filter.
+            layer_ids: The ids of the layers it is about; None for all the layers to filter.
+            warn: Said in the message bar too, once, as ``_store_warning_message`` does.
+        """
+        if warn:
+            self._store_warning_message(why)
+        self._result_notes.append((why, None if layer_ids is None else set(layer_ids)))
+
+    def _write_result_notes(self, filters):
+        """finished(): what is not exact in the filters about to be set, said beside the counts.
+
+        Before they are set (2026-12-28): what reads a count as soon as the filter changes finds the note. A filter that
+        is refused leaves the one of before, which has its own.
+
+        Args:
+            filters: [(layer, filter)] of the task.
+        """
+        self._noted_filters = []
+        if self.task_action != 'filter':
+            return
+        from ...adapters.qgis.result_notes import note_result, result_note
+        source_id = self.source_layer.id() if self.source_layer is not None else None
+        combined = self._get_combine_operator() is not None
+        for layer, expression in filters:
+            layer_id = layer.id()
+            if layer_id == source_id:
+                continue
+            notes = [why for why, layer_ids in self._result_notes if layer_ids is None or layer_id in layer_ids]
+            notes.append(self._distance_note(layer))
+            if combined:  # the OGR engine reads through the filter of before, and writes the keys it finds alone
+                notes.append(result_note(layer))
+            why = "\n".join(dict.fromkeys(line for note in notes for line in note.split("\n") if line))
+            note_result(layer, expression, why)
+            self._noted_filters.append((layer, expression, why))
+
+    def _follow_written_filters(self, not_set):
+        """finished(): the filters are set. One that was written otherwise (a type cast of PostgreSQL) keeps its note.
+
+        Args:
+            not_set: The ids of the layers that still have the filter of before: it was refused, or a timer sets it.
+        """
+        from ...adapters.qgis.result_notes import note_result
+        for layer, expression, why in self._noted_filters:
+            held = layer.subsetString()
+            if why and held != expression and layer.id() not in not_set:
+                note_result(layer, held, why)
+
+    def _distance_note(self, target):
+        """The distance drawn around the source for the layer ``target`` is not the one asked on the ground: why, or ""
+        (main thread)."""
+        _distance, _shapes, around = self._drawn_around
+        drawn_in = self._distance_crs(target) if around is not None else None
+        if drawn_in is None:
+            return ""
+        from ..geometry.crs_utils import approximate_ground
+        from ...adapters.qgis.result_notes import approximate_distance_text
+        if drawn_in.toWkt() not in self._distance_notes:  # once for each CRS, not for each layer
+            ground = approximate_ground(drawn_in, around, self.source_crs)
+            self._distance_notes[drawn_in.toWkt()] = approximate_distance_text(drawn_in, ground) if ground else ""
+        return self._distance_notes[drawn_in.toWkt()]
+
+    def _distance_crs(self, target):
+        """The CRS the engine that filtered ``target`` drew the distance in; None on the ellipsoid (a geography)."""
+        from qgis.core import QgsCoordinateReferenceSystem
+        used = self.task_parameters.get('actual_backends', {}).get(target.id())
+        if (used or provider_key_of(target)) in ('postgresql', QGIS_PROVIDER_POSTGRES):
+            from_table = provider_key_of(self.source_layer) == QGIS_PROVIDER_POSTGRES
+            if self.param_buffer_expression:  # PostgreSQLSqlBuilder: a table of the buffers of the source, in its SRID
+                if from_table:
+                    return None if self.source_crs.isGeographic() else self.source_crs
+            elif not target.crs().isGeographic():  # PostgreSQLSqlBuilder._source_in_target_srid
+                return target.crs()
+            elif from_table and self.source_crs.isGeographic():
+                return None
+        if self.has_to_reproject_source_layer:
+            return QgsCoordinateReferenceSystem(self.source_layer_crs_authid)
+        return self.source_crs
 
     def _get_buffer_distance_parameter(self):
         """Get buffer distance parameter. Delegates to GeometryHandler."""
@@ -2039,7 +2140,8 @@ class FilterEngineTask(QgsTask):
             # Afficher AUSSI dans la console QGIS
             from qgis.core import QgsMessageLog, Qgis as QgisLevel
             QgsMessageLog.logMessage(
-                f"FilterMate ERROR: {type(e).__name__}: {str(e)}",
+                # 2026-12-28: the error of a provider quotes its connection (password, key of an address)
+                f"FilterMate ERROR: {type(e).__name__}: {mask_sensitive_text(str(e))}",
                 "FilterMate", QgisLevel.Critical
             )
             raise  # Re-raise pour que finished() puisse le capturer
@@ -3334,6 +3436,8 @@ class FilterEngineTask(QgsTask):
             restore_deferred_history_fn=self._discard_own_history_of,
             discard_history_fn=self._discard_canceled_history,
             close_connections_fn=self._close_main_thread_connections,
+            note_results_fn=self._write_result_notes,
+            follow_filters_fn=self._follow_written_filters,
         )
         # 2026-10-17: the views of canceled tasks nothing reads, then the connection a view
         # cleanup opened on the main thread: closed now

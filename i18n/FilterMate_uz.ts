@@ -350,6 +350,17 @@ Do you agree?</source>
 Rozimisiz?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Agent quyidagilarni o'chirmoqchi:
+{}
+
+Rozimisiz?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>agent so'raganini {} manziliga yuboradi</translation>
@@ -523,12 +534,12 @@ Rozimisiz?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>{} tokens</source>
-        <translation>{} tokens</translation>
+        <translation>{} token</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Skill: {}</source>
-        <translation>Skill: {}</translation>
+        <translation>Ko‘nikma: {}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
@@ -581,6 +592,16 @@ Rozimisiz?</translation>
         <translation>Xotirani saqlab bo'lmadi: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>boshqa QGIS xotirani yozyapti: qayta urinib ko'ring</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>eski qulfni olib tashlab bo'lmadi. Bu faylni o'chiring, so'ng qayta urinib ko'ring: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Bekor qilinadigan narsa yo'q.</translation>
@@ -626,6 +647,11 @@ Rozimisiz?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Agentdan foydalanish uchun ma'lumotlaringiz FilterMate Cloud'ga yuborilishiga rozilik bering.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Agentdan foydalanish uchun agent sozlamalarida model tanlang.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
@@ -1011,6 +1037,11 @@ Uni qayta ishlash asboblar qutisiga o'rnatamizmi?</translation>
         <translation>⚠ Bekor qilish u yaratgan qatlamlarni olib tashlaydi, skript kodi qilgan ishni emas.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Bekor qilish buni qaytarmaydi. Manbalarni agent sozlamalarida (Manbalar yorlig'i) qayta belgilang.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
         <source>The agent wants to run this Python code in QGIS, with your rights: it can read and change anything QGIS and your account can, and undoing the turn does not take it back.
 
@@ -1062,6 +1093,33 @@ Ishga tushirilsinmi?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="528"/>
         <source>The oldest requests of this conversation are now summed up in a few lines, to keep it short.</source>
         <translation>Ushbu suhbatning eng eski so'rovlari qisqa bo'lishi uchun endi bir necha qatorda umumlashtirildi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Bu qatlam manzili {} saytiga olib boradi; manbalaringiz va qatlamlaringizning birortasi bu saytdan kelmagan:
+{}
+
+So'rov shu saytga boradi. Qatlam tarkibi FilterMate Cloud'ga yuborilishi mumkin. Agent har bir sayt uchun bir marta so'raydi. Rozimisiz?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Oxirgi so'rov {} sarfladi. Qolgan birliklar: {}. Keyingisi ularning katta qismini sarflashi mumkin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Agent {} saytidan qatlam qo'shmoqchi; manbalaringiz va qatlamlaringizning birortasi bu saytdan kelmagan:
+{}
+
+Manzil to'liq shu saytga yuboriladi va unda loyihangiz ma'lumotlari bo'lishi mumkin. Qatlam tarkibi FilterMate Cloud'ga yuborilishi mumkin. Agent har bir sayt uchun bir marta so'raydi. Rozimisiz?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
@@ -1527,6 +1585,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 Masofaviy manbani QGIS uning serveridan o'qiydi, qatlam tarkibi esa FilterMate Cloud xizmatiga yuborilishi mumkin. Rozimisiz?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>Agar u javob bera olmasa, xuddi shu so'rov bu yerga yuboriladi: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1640,7 +1703,12 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>Yangi obunalar hozircha yopiq. Ular ochilganda agent sozlamalaridagi Cloud account yorlig'i tariflarni ko'rsatadi.</translation>
+        <translation>Yangi obunalar hozircha yopiq. Ular ochilganda agent sozlamalaridagi Cloud hisobi yorlig'i tariflarni ko'rsatadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>Takliflar hozircha to'lgan. Bo'sh joy paydo bo'lganda agent sozlamalaridagi Cloud account yorlig'i ularni yana taklif qiladi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1666,6 +1734,26 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>Bu hisobning boshqa so'rovi hali bajarilmoqda.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Obunangiz shu orada o'zgargan bo'lishi mumkin. Uni agent sozlamalarining Cloud account yorlig'ida tekshiring, so'ng so'rovni qayta yuboring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud model javob berishidan oldin bu so'rovdan voz kechdi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Agar uni yopishni so'ramagan bo'lsangiz, yordam xizmatiga murojaat qiling.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>Bu FilterMate Cloud hisobi to'xtatib qo'yilgan yoki yopilmoqda.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -1705,17 +1793,17 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>Agent sozlamalaridagi Cloud account yorlig‘ida tarifni tanlang.</translation>
+        <translation>Agent sozlamalaridagi Cloud hisobi yorlig‘ida tarifni tanlang.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>Agent sozlamalarining Cloud account yorlig'i hisobingizni va u taklif qiladigan narsalarni ko'rsatadi.</translation>
+        <translation>Agent sozlamalarining Cloud hisobi yorlig'i hisobingizni va u taklif qiladigan narsalarni ko'rsatadi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>To'lovni agent sozlamalarining Cloud account yorlig'idan billing portalida tekshiring.</translation>
+        <translation>To'lovni agent sozlamalarining Cloud hisobi yorlig'idan billing portalida tekshiring.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -1991,6 +2079,61 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
         <translation>Olib tashlanmadi, ularda saqlanmagan tahrirlar bor: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>Tahrirlanmoqda: {}. Tahrirlarni saqlang yoki bekor qiling, so'ng qayta urinib ko'ring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>O'z holicha qoldirildi, shundan beri unda tahrirlar saqlangan: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Ularning tahrirlarini qayta qo'llab bo'lmaydi: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Tiklab bo'lmadi, mahalliy nusxa fayli endi yo'q: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Tiklab bo'lmadi, o'qilayotgan nusxa o'rnini yangiroq mahalliy nusxa egalladi: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Filtrsiz ko'rsatilmoqda, manbasi uni rad etdi: {}. Qayta filtrlang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Tiklab bo'lmadi, manba filtrni rad etdi: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Tiklab bo'lmadi, manba ochilmadi: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Tiklab bo'lmadi: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>«Qayta bajarish», so'ng «Bekor qilish» yana urinib ko'radi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>«Bekor qilish», so'ng «Qayta bajarish» yana urinib ko'radi.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2110,6 +2253,11 @@ Rozimisiz?</translation>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>Ushbu fayllar almashtiriladi: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Agent yozmagan faylni almashtirish har safar so'raladi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2418,6 +2566,16 @@ Rozimisiz?</translation>
         <translation>FilterMate'ni QGIS plaginlar boshqaruvchisida yangilang, so'ng so'rovni qayta yuboring.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>Shu orada yangi suhbat o'tishi mumkin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>QGIS plaginlar boshqaruvchisi taklif qilsa, FilterMate yangilanishini o'rnating. Aks holda xizmat bu versiyaga hali tayyor bo'lmasligi mumkin: keyinroq qayta urinib ko'ring.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>Sozlamalarda manzilni, shuningdek bu kompyuterning sana va vaqtini tekshiring.</translation>
@@ -2576,6 +2734,51 @@ Rozimisiz?</translation>
         <translation>Panellar rejasi ko'rsatilmoqda</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>To'xtatildi. Saqlagan skillingiz qoladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>So'rov yarmida to'xtadi. Saqlagan skillingiz qoladi. Tayyor bo'lganda agentdan davom etishni so'rang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Sizda {limit} ta skill bor, bundan ortig'i o'qilmaydi: avval bittasini olib tashlang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Agent hali javob bermadi: avval so'rovingizni qayta yuboring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Agent yuqoridagi suhbatni endi eslamaydi: avval undan biror narsa so'rang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Buning uchun agent sozlamalarining Asboblar yorlig'ida o'chirilgan asbob kerak.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Suhbatdan skill yozilmoqda</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Bu suhbatni skill sifatida saqla.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Avval agentdan biror narsa so'rang: bu suhbat bo'sh.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>{} paneli o‘qilmoqda</translation>
@@ -2679,6 +2882,11 @@ Rozimisiz?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Oldingi {} qadam qoladi va bekor qilinishi mumkin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Agent bu so‘rovni unutdi: faqat qolgan ishni so‘rang.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3176,6 +3384,46 @@ Hammasiga rozimisiz? Yo‘q tanlansa, hech biri bajarilmaydi.</translation>
         <translation>Suhbatni arxivga qo'yish mumkin emas. U ochiq saqlanib qolgan.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Tarixdan o'chirildi. Aytilganlar FilterMate qayta ishga tushguncha uning faylida qolishi mumkin: uni boshqa QGIS ishlatyapti yoki disk to'lgan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“Boshqacha saqlash” uning nusxasini yaratdi, u shu yerda qoladi: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Bu suhbat boshqa QGIS'dan o'chirildi. Yangisi boshlanadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Aytilganlarni hali Tarixga saqlab bo'lmadi: ehtimol, uni boshqa QGIS ishlatyapti yoki disk to'lgan. Ular alohida saqlanmoqda va imkon bo'lishi bilan o'sha yerga o'tadi. Disk to'lgan bo'lsa, QGIS'ni yopishdan oldin joy bo'shating.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Suhbatlar tarixiga kirib bo'lmadi. Ehtimol, uni boshqa QGIS ishlatyapti. Qayta urinib ko'ring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Buni qaytarib bo'lmaydi. Agent loyihalaringizda o'zgartirgan narsalar qoladi. So'rovlar loyiha yopilguncha “Bu loyiha”da, siz o'sha ro'yxatni bo'shatguningizcha esa “Barcha loyihalar”da qoladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>“{}” suhbati ushbu kompyuterdan o'chirilsinmi?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Ushbu kompyuterda saqlangan barcha loyihalarning hamma suhbatlari o'chirilsinmi?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>O'rnatilgan malaka; ko'rib chiqish va ruxsatnomalar hali ham amalda</translation>
     </message>
@@ -3193,7 +3441,7 @@ Hammasiga rozimisiz? Yo‘q tanlansa, hech biri bajarilmaydi.</translation>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>Agent sozlamalarida FilterMate seansingizni, obunangizni va tanlangan modelni tekshiring.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3201,7 +3449,7 @@ Hammasiga rozimisiz? Yo‘q tanlansa, hech biri bajarilmaydi.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>FilterMate Cloud‘ga qayta kiring</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -4004,6 +4252,15 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto mode</source>
         <translation>Auto rejimi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto hamma narsani so'ramasdan bajaradi: vebdan o'qiydi, eksportlarni yozadi, qatlamlarni olib tashlaydi va obyektlarni o'chiradi. U kodni bajarishdan, FilterMate sozlamalarini o'zgartirishdan, ulagichlardan foydalanishdan, notanish saytga manzil yuborishdan va o'zi yozmagan faylni almashtirishdan oldin baribir so'raydi.
+
+Auto rejimi ishlatilsinmi?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
@@ -5010,6 +5267,11 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Suhbat har bir loyiha uchun ushbu kompyuterda, yangisini boshlaguningizcha saqlanadi.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Oxirgi 200 ta suhbat ushbu kompyuterda, QGIS profilingizda saqlanadi. Ularni Tarixda o'chirishingiz mumkin.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Belgilanganda xarita yoki diagramma tasviri ham yuborilishi mumkin.</translation>
@@ -5476,6 +5738,11 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>bajaradi, manbalaringiz ma'lumotlari bilan; fayllar, olib tashlash, o'chirish va boshqa manzillardan oldin so'raydi</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>hammasini bajaradi; kod, sozlamalar, ulagichlar, yangi saytlar va fayllaringizdan oldin so'raydi</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Avto</translation>
@@ -5514,6 +5781,11 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>har bir o'zgarishni qo'llashdan oldin ko'rsatadi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Agent nima qila oladi: Javob berish o'qiydi va hech narsani o'zgartirmaydi. Taklif qilish har bir o'zgarishni qo'llashdan oldin ko'rsatadi. Bajarish loyihani o'zgartiradi va siz yoqqan manbalar ma'lumotlarini olib keladi; fayl yozish, qatlamni olib tashlash, obyektni o'chirish, boshqa har qanday manzil, kod, sozlamalar va konnektorlardan oldin so'raydi. Auto faqat kod, FilterMate sozlamalari, ulagichlar, yangi saytga manzil va faylingizni almashtirishdan oldin so'raydi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -5792,27 +6064,27 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="781"/>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Dictate with the microphone</source>
-        <translation>Mikrofon bilan diktatsiya qilish</translation>
+        <translation>Mikrofon orqali diktovka qilish</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>Mikrofon sozlamalari...</translation>
+        <translation>Mikrofon sozlamalari…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>Diktatsiyani bekor qilish</translation>
+        <translation>Diktovkani bekor qilish</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>Yozib olishni toʻxtatish va transkriptatsiya qilish</translation>
+        <translation>Yozishni toʻxtatish va transkripsiya qilish</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Cancel transcription</source>
-        <translation>Transkripsiya bekor qilish</translation>
+        <translation>Transkripsiyani bekor qilish</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="800"/>
@@ -5887,6 +6159,16 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Ochiq suhbat</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Barcha suhbatlarni o'chirish…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Bu suhbatni o'chirish…</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
         <source>Project path unavailable</source>
         <translation>Loyiha yoʻli mavjud emas</translation>
@@ -5917,11 +6199,16 @@ Auto rejimi ishlatilsinmi?</translation>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>Hisob bo‘yicha yordam…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Saytdagi hisobim</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>Bekor qilish {} sanasiga rejalashtirilgan.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5930,11 +6217,11 @@ Auto rejimi ishlatilsinmi?</translation>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>Hisobni almashtirish</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>To‘lovingizni to‘lov portalida tekshiring.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5942,21 +6229,31 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>{} · €{}/oy, soliqsiz</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · hozircha to'lgan</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>Birliklari to'lov bilan ochiladi, odatda bir soat ichida. Shunda hisobingizni yangilang.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>Siz bu obunadan voz kechgansiz: agent endi u bo'yicha javob bermaydi.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>Versiyani tanlash</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>Elementni tanlash</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>Bu sevimli uchun vektor qatlamini tanlang</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5964,79 +6261,79 @@ Auto rejimi ishlatilsinmi?</translation>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>Cloud hisobi</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>Cloud hisobi…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>Cloud elementi o‘chirildi.</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>Cloud kutubxonasi…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>Cloud seansi saqlandi. Hisobingizni yangilang.</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>Amalni Stripe‘da yakunlang, so‘ng hisobingizni yangilang.</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>Tasdiqlandi</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>FilterMate‘ni ulash</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>Hisobingizga kiring, so‘ng uni yangilang.</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>Ulandi. Bulutdagi agentni yoqish uchun tarifni tanlang.</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>Ulandi. Shu seansdan foydalanish uchun sozlamalarni saqlang.</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>Bu loyihaga nusxalandi.</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>Versiyani bu loyihaga nusxalash…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>Yordam so‘rovi kodini nusxalash</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>“{}” joriy loyihaga nusxalansinmi?</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>Hisob yaratish</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>Joriy davr {} da tugaydi (mahalliy vaqt).</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>Cloud‘dan o‘chirish…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>“{}” va uning Cloud‘dagi barcha versiyalari o‘chirilsinmi?</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6044,11 +6341,11 @@ Auto rejimi ishlatilsinmi?</translation>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>Barcha ko‘rinayotganlarning tanlovini bekor qilish</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · €9/oy, soliqsiz</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6056,15 +6353,15 @@ Auto rejimi ishlatilsinmi?</translation>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>Sevimli</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>Sevimlilar: {} / {} · Retseptlar: {} / {}. Muddat tugagandan keyin ham import va o‘chirish mumkin.</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>FilterMate Cloud sarfi</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6073,7 +6370,7 @@ Auto rejimi ishlatilsinmi?</translation>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>Brauzerda kirishni yakunlang, so‘ng QGIS‘ga qayting.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6137,27 +6434,62 @@ Auto rejimi ishlatilsinmi?</translation>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>FilterMate uchun optimallashtirilgan Haiku</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>To‘lovlarni boshqarish</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>Profilimni boshqarish</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>Obunani boshqarish</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>Model chaqiruvlari (mahalliy vaqt)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>Hozircha yangi obunalar yopiq.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Agar hisobingiz allaqachon bo'lsa, odatdagidek kiring.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud hozircha yangi obunalarni qabul qilmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>Takliflar hozircha to'lgan. Keyinroq qayta urinib ko'ring.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>Hozircha bu taklifda bo'sh joy qolmagan. Keyinroq qayta urinib ko'ring.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Kirish sahifasiga o'tilsinmi?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>Hozir yaratilgan hisob FilterMate retseptlari va Processing algoritmlarini ochadi, lekin agentni ochmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>Hisobingiz FilterMate retseptlari va Processing algoritmlarini allaqachon ochadi.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6175,61 +6507,101 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Ular tugagach, yangi obunalar ochilguncha agent to‘xtab turadi.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>Ular tugagach, takliflardan birida bo'sh joy paydo bo'lguncha agent to'xtab turadi.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>Agent bilan davom etish uchun tarif tanlang.</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>To‘lovsiz</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>To‘lov tasdiqlanmoqda. Checkout‘dan so‘ng hisobingizni yangilang.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>Bu obunani to'xtatmaydi: uni FilterMate Cloud saytidagi hisobingizda bekor qiling.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>Bu hisobda endi to'lovlar sahifasi yo'q: u yerda boshqaradigan narsa yo'q. Yangi obuna boshqa sahifa ochadi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>Obunangizning birinchi to'lovi yakunlanmagan. Uni FilterMate Cloud saytidagi hisobingizda davom ettiring yoki bekor qiling.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>Bu hisobning to'lovlari hozir o'zgarmoqda. Biroz kuting, hisobingizni yangilang, so'ng qayta urinib ko'ring.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>Bu hisobda hali to'lovlar sahifasi yo'q.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>Bu hisobda allaqachon obuna bor. Hisobingizni yangilang, so'ng “{}” ni oching.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>Boshqa taklifning to'lovi hali ochiq. Uni FilterMate Cloud saytidagi hisobingizda yakunlang yoki bekor qiling, so'ng qayta urinib ko'ring.</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>Kutilmoqda</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>Shaxsiy Cloud kutubxonasi</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · €29/oy, soliqsiz</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>Retsept</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>Qayta ulanish</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>Hisobni yangilash</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>Kutubxonani yangilash</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>Seansni olib tashlash</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>Aniq tarkibni “Show Details” ostida tekshiring.</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>Bu hisobdan uzilish uchun sozlamalarni saqlang.</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>Cloud kutubxonangizga saqlandi.</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6237,51 +6609,56 @@ Auto rejimi ishlatilsinmi?</translation>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>Barcha ko‘rinayotganlarni tanlash</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>Sevimlini yuborish…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>Retseptni yuborish…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>“{}” {} dagi shaxsiy kutubxonangizga yuborilsinmi?</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>“{}” {} ga mavjud elementning yangi versiyasi sifatida yuborilsinmi?</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>Brauzerda kiring. Seans QGIS autentifikatsiya ma’lumotlar bazasida saqlanadi.</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>Chiqish</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>Kirishni yakunlab bo‘lmadi. Ulanishni tekshirib, qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>{} sifatida kirilgan</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>FilterMate Cloud‘dan chiqdingiz.</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>QGIS‘dan chiqildi. Zarur bo‘lsa, faol seanslarni brauzerda tekshiring.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Faqat QGIS'dan chiqilsinmi? Saytdagi hisobingizda yopmaguningizcha seans FilterMate Cloud'da ochiq qoladi.</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>GAT bo‘yicha maxsus ko‘rsatmalar, qisqaroq tarix va javoblar hamda sukut bo‘yicha past fikrlash darajasi. Ruxsatlaringiz va vositalaringiz o‘zgarmaydi. Claude Haiku 5.5 bilan mavjud.</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6289,59 +6666,69 @@ Auto rejimi ishlatilsinmi?</translation>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>Obuna: {} · {} birlik qoldi</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>Yordam so‘rovi kodi nusxalandi.</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>Sinov to‘lovi. Haqiqiy to‘lov olinmaydi.</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>Cloud hisobini yangilab bo‘lmadi. Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>Cloud hisobi sahifasi yopildi.</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>Hisob profilini ochib bo‘lmadi.</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>To‘lov sahifasi ochilmadi. Ulaning va obunangizni tekshiring.</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>Brauzerni ochib bo‘lmadi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>Agar QGIS konteynerda yoki boshqa kompyuterda ishlayotgan bo'lsa, kirish brauzeringizda yakunlana olmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Kirish uchun bu manzilni shu kompyuterdagi brauzerda oching, so'ng QGIS'ga qayting.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>Joriy suhbatni yopib bo‘lmadi. Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>Kirish xizmati javob bermadi.</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>Kirish xizmati yaroqsiz javob qaytardi.</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>Kirish xizmati juda ko‘p ma’lumot qaytardi.</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>Kutubxona amalini bajarib bo‘lmadi. Yangilab, qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>Kirish javobini qabul qiluvchi mahalliy xizmat ishga tushmadi.</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6349,47 +6736,57 @@ Auto rejimi ishlatilsinmi?</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>Xizmat bu so‘rovni bajara olmadi. Hisobingizni tekshirib, qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>Xizmat o‘qib bo‘lmaydigan javob qaytardi.</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>Sarf hisobotini ochib bo‘lmadi. Ulanish va hisobingizni tekshiring.</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>Hozirda to‘langan kvota yo‘q.</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>Bu Cloud hisobi to‘xtatib qo‘yilgan. Yordam xizmatiga murojaat qiling.</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>Bu element boshqa qurilmada o‘zgartirilgan. Uni yangilashdan oldin kutubxonani yangilang.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Bu element endi Cloud kutubxonangizda yo'q. Kutubxonani yangilang.</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>Bu element kutubxona cheklovlaridan oshadi yoki qo‘llab-quvvatlanmaydigan tarkibdan foydalanadi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>Cloud kutubxonasi bu nomni qabul qilmaydi. Elementga bir qatorli, ko'rinmas belgilarsiz qisqaroq nom bering (ayrim emojilarda ular bor), so'ng uni qayta yuboring.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>Bu loyihada yuborish uchun mos elementlar yo‘q.</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>Bu retsept uchun mos qadamlar va loyihada noyob nomli qatlamlar kerak.</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>Birliklar</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>Sarfni ko‘rish…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6401,15 +6798,15 @@ Auto rejimi ishlatilsinmi?</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>Cloud seansingiz o‘zgardi. Qayta kiring.</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>Cloud seansingiz muddati tugadi. Qayta kiring.</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>Joriy tarifingizda bu element uchun joy yo‘q.</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8491,6 +8888,16 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Ma’lumot kiritish uchun shakllar va bog‘lanishlar</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>Manzillarni geokodlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>Qishloq va oʻrmon xoʻjaligi</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>Sun’iy yo‘ldosh tasvirlari va NDVI tayyorlash</translation>
@@ -8509,6 +8916,16 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Bosma maketlar va atlaslar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>Harakatlanish va transport</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>Mahalliy hokimiyat xizmatlari</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -8744,6 +9161,51 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Skill import qilish…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Saqlangach, uni /{name} bilan chaqirasiz.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Baribir shu versiya uchun, bu talabsiz saqlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>U FilterMate {version} yoki undan yangisini talab qiladi, bu esa {running}: shu holicha saqlab bo'lmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Yozilgandan keyin uni qayta o'qib bo'lmadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Unda ko'rsatmalar yo'q.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Skill saqlandi: {title} (/{name}). Bekor qilish uni o'chirmaydi. Bekor qilish loyihani o'zgartirgan oxirgi so'rovni qaytaradi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Agent buni suhbatingizdan yozdi. Hammasini o'qing va xohlaganingizni o'zgartiring: Saqlash tugmasini bosmaguningizcha hech narsa saqlanmaydi. Saqlangach, u sizning skillingiz bo'lib, qayta so'ramasdan ishlatiladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Agent bu suhbatdagi usulni yozib, shaklni ochadi: uni o'qib, keyin saqlaysiz. Bunda agentga so'rov yuboriladi. U birliklaringizdan hisoblanadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Bu suhbatni skill sifatida saqlash…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
@@ -9251,177 +9713,177 @@ Auto rejimi ishlatilsinmi?</translation>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>Sonli maydonni ikki chegara orasida filtrlash.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>Saqlanadigan qiymatlarni belgilab, maydonni filtrlash.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>Son yoki sonli xulosani ko‘rsatish.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>Maydon yoki ifoda qiymatlarining taqsimotini o‘rganish.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>Oldindan ko‘rish</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>Boshqaruv paneli to‘la. Boshqasini qo‘shish uchun vidjetni olib tashlang.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>Vidjet yaratish uchun loyihaga vektor qatlami qo‘shing.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>Mahalliy qatlamni tanlang yoki bu xizmatning mahalliy nusxasini yarating.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>Bu maydonda allaqachon filtr vidjeti bor. Boshqa maydon yoki diagramma yoxud statistikani tanlang.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>Oraliq uchun sonli maydonni tanlang.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>Vidjet sozlamalarida diagramma maydoni va ifodalarni tekshiring.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>Maydon yoki yaroqli ifoda tanlang.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>Maydonni tanlang.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>Oldindan ko‘rish ma’lumotlari mavjud emas.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>Boshqaruv panelini loyihada saqlab bo‘lmadi.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>Maydonini o‘zgartirishdan oldin bu vidjet filtrini tozalang.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>Vidjet maydoni endi mavjud emas.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>Boshqaruv panelini saqlab yoki uning filtrini tiklab bo‘lmadi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>To‘g‘ridan-to‘g‘ri filtrlash ma’lumot qamrovi xarita qamrovi bo‘lmagan maydon diagrammalari uchun mavjud.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>Diagramma maydoni endi mavjud emas.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>Bu diagramma tanlovini filtr sifatida saqlab bo‘lmaydi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>Bu vidjet o‘zgardi. Uning sozlamalarini qayta oching.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>Diagramma ma’lumotlari mavjud emas.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>Bu qamrovda ma’lumot yo‘q.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>Bu vidjet va uning filtrini olib tashlash</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>Oraliq chegaralarini yangilash</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>Mavjud qiymatlarni yangilash</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>Bu vidjet filtrini tozalash</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>Shu tanlov bo‘yicha filtrlash</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>Filtr qo‘llandi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>{} ta qiymat</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>Boshqaruv paneli</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>Boshqaruv panelidagi o‘zgarishni bekor qilish</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>Boshqaruv panelini yoyish</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>Boshqaruv panelini ixchamlashtirish</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9431,7 +9893,7 @@ Auto rejimi ishlatilsinmi?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>Tanlangan obyektlarga masshtablash</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9441,17 +9903,17 @@ Auto rejimi ishlatilsinmi?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>Xaritadagi tanlovni tozalash</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>Xaritadagi tanlov · {} ta, qatlam: {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>Qiymatni topish</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -9910,9 +10372,24 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>{0}: bu qatlamda noyob kalit maydoni yo'q va uning obyekt identifikatorlarini filtrida sanab bo'lmaydi (virtual qatlamga noyob id ustuni, uid kerak).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: bu qatlam obyektlarini uning filtrida sanab bo'lmaydi. Uning “FID” maydoni har bir obyekt raqamini yashiradi. Bu maydon nomini o'zgartiring, keyin qayta filtrlang.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: bu qatlam obyektlarini uning filtrida sanab bo'lmaydi. Hech bir maydon ularni bir-biridan ajratmaydi. Har bir obyekt uchun turli qiymatli maydon qo'shing (masalan, “id” nomli son), keyin qayta filtrlang.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} ta tanlangan obyekt, veb-xizmatga yuboriladigan {2} tadan ko'p. Tanlovni toraytiring yoki atribut filtrini ishlating.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} ta tanlangan obyekt, bu fayl formatining filtri sanab bera oladigan {2} tadan ko'p. Qatlamni GeoPackage formatiga o'tkazing, keyin qayta filtrlang.</translation>
     </message>
 </context>
 <context>
@@ -11670,6 +12147,11 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>{count} ta mos</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Taxminiy masofa: {0} da oʻlchangan 100 m bu yerda yerdagi {1} m ga teng.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} ta ko‘rsatilgan</translation>
@@ -12381,7 +12863,7 @@ Yo'q = Barcha mavjudlarni almashtirish</translation>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="233"/>
         <source>Import...</source>
-        <translation>Import...</translation>
+        <translation>Import qilish...</translation>
     </message>
     <message>
         <location filename="../ui/controllers/favorites_menu_builder.py" line="259"/>
@@ -13862,6 +14344,11 @@ Birinchi atribut: {1}</translation>
         <translation>{0} yetim sevimli tiklandi: {1}</translation>
     </message>
     <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>{0} ustiga boshqa loyiha saqlandi: undagi avvalgi loyihaning FilterMate sozlamalari va sevimlilari yoʻqoldi.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_app.py" line="3124"/>
         <source>Layer loading failed - click to retry</source>
         <translation>Qatlam yuklash muvaffaqiyatsiz - qayta urinish uchun bosing</translation>
@@ -13874,17 +14361,17 @@ Birinchi atribut: {1}</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>filtrlash</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>filtrni olib tashlash</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – Tahrirlash rejimi aniqlandi</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13893,21 +14380,21 @@ Birinchi atribut: {1}</translation>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>Quyidagi qatlam(lar) hozir tahrirlash rejimida:
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+Qatlam tahrirlanayotganda QGIS filtrlarni qo‘llay olmaydi.
+Nima qilmoqchisiz?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>O‘zgarishlarni saqlash va {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>O‘zgarishlarni rad etish va {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
@@ -13917,7 +14404,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>&quot;{0}&quot; qatlami uchun o‘zgarishlarni saqlab bo‘lmadi. Amal bekor qilindi.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14246,6 +14733,16 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>Loyiha tarixi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>Faqat agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>Faqat agent qilgan ishlarni, ularni so'ragan so'rov ostida ko'rsatish.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
@@ -16397,6 +16894,16 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <source>Exception: {0}</source>
         <translation>Istisno: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>FilterMate'dan tashqarida qolgan qatlamlar: {0}. Qayta urinish uchun F5 tugmasini bosing. Sababi: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}' faylini o'qib bo'lmadi: {1}. Qatlamlari filtrlanganda FilterMate uni qayta o'qiydi.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17525,6 +18032,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Boshqalar bilan birga filtrlanmadi, tahrirlanmoqda: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Boshqalar bilan birga filtrlanmadi, agentdan himoyalangan: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Fazoviy ro‘yxat</translation>
@@ -17635,6 +18147,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Ushbu panelning keyingi filtri bilan almashtirildi.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Tanlov sifatida o‘qilmadi: filtr o‘tkazib yuboriladi. regexp_match(&quot;name&quot;, '^A') kabi taqqoslash yozing.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Tanlov sifatida o‘qilmadi: filtr o‘tkazib yuboriladi. starts_with(&quot;name&quot;, 'A') = true kabi taqqoslash yozing.</translation>
@@ -17658,6 +18175,16 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate {} qatlamini hali o‘qimagan: birozdan keyin qayta filtrlang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Agentdan himoyalangan qatlamlarni o'qib bo'lmadi. Buni o'zingiz qilish uchun “Filtrlash” tugmasini bosing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Agent undan himoya qilgan qatlamlaringizni filtrlay olmaydi: {}. Buni o‘zingiz qilish uchun “Filtrlash” tugmasini bosing.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18318,6 +18845,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>{0}: tanlangan obyektlarning kalit qiymatlarini veb-xizmatdan o'qib bo'lmadi.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: sanab o'tiladigan ayrim obyektlarning kalitini o'qib bo'lmadi. Qatlam avvalgidek qoldirildi.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>oldingi filtrini saqlab qoladi</translation>
@@ -18326,6 +18858,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>filtrsiz qoladi</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Faqat oldingi filtr koʻrsatgan obyektlar orasida qidirildi: bu qatlamni usiz oʻqib boʻlmaydi.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -20857,12 +21394,12 @@ PDAL faylni QGIS dan tashqarida o'qiydi: har km² ga 10 dan 30 s gacha, sinflars
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>QFieldCloud sozlamalari...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>Filtrlangan qatlamlarni QFieldCloud‘ga eksport qilish</translation>
     </message>
 </context>
 <context>
@@ -20870,42 +21407,42 @@ PDAL faylni QGIS dan tashqarida o'qiydi: har km² ga 10 dan 30 s gacha, sinflars
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>QFieldCloud‘ga eksport qilish</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>Faol filtr</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>Faol filtr yo‘q</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
         <source>Filter:</source>
-        <translation>Filter:</translation>
+        <translation>Filtr:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 ta qatlam</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>Qatlamlar:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>QFieldCloud loyihasi</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>Loyiha nomi:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20915,22 +21452,22 @@ PDAL faylni QGIS dan tashqarida o'qiydi: har km² ga 10 dan 30 s gacha, sinflars
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>Yangisini yaratish</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>Mavjudini yangilash:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>Rejim:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>Qatlam rejimlari</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20950,82 +21487,82 @@ PDAL faylni QGIS dan tashqarida o'qiydi: har km² ga 10 dan 30 s gacha, sinflars
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>{0} ta qatlam ({1} ta obyekt)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>{0} ta qatlam (faol filtr yo‘q)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>Nom kiritilmagan</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>Loyiha nomini kiriting.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>Ulanmagan</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>QFieldCloud ulanmagan. Avval hisob ma’lumotlarini sozlang.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>Qatlamlar yo‘q</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>Eksport qilish uchun yaroqli qatlamlar yo‘q.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>Eksport xatosi</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>&apos;{0}&apos; qatlamini eksport qilib bo‘lmadi: {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>GPKG eksporti amalga oshmadi: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>Yuborish yakunlandi!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>Loyiha QFieldCloud‘ga muvaffaqiyatli yuborildi!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>Loyiha: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>Fayllar: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>Davomiyligi: {0:.1f} s</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21035,29 +21572,29 @@ PDAL faylni QGIS dan tashqarida o'qiydi: har km² ga 10 dan 30 s gacha, sinflars
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>Ogohlantirishlar:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>Yuborish yakunlandi</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
         <source>Error: {0}</source>
-        <translation>Error: {0}</translation>
+        <translation>Xatolik: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>Yuborib bo‘lmadi</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>Yuborib bo‘lmadi:
 
 {0}</translation>
     </message>
@@ -21067,7 +21604,7 @@ PDAL faylni QGIS dan tashqarida o'qiydi: har km² ga 10 dan 30 s gacha, sinflars
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>QFieldCloud sozlamasi</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
@@ -21082,42 +21619,42 @@ PDAL faylni QGIS dan tashqarida o'qiydi: har km² ga 10 dan 30 s gacha, sinflars
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>Hisob ma’lumotlari</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>foydalanuvchi nomi</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>Foydalanuvchi nomi:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>parol (birinchi kirish uchun)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>Parol:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>JWT tokeni (kirgandan so‘ng avtomatik to‘ldiriladi)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>Kirish</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>Token olish uchun foydalanuvchi nomi va parol bilan kiring</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
@@ -21132,87 +21669,87 @@ PDAL faylni QGIS dan tashqarida o'qiydi: har km² ga 10 dan 30 s gacha, sinflars
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>Ulanishni sinash</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>Afzalliklar</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>Standart loyiha:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>Yuklashdan so‘ng paketlashni ishga tushirish</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>Token saqlandi</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>Maydonlar to‘ldirilmagan</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>URL, foydalanuvchi nomi va parolni kiriting.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>Kirilmoqda...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>{0} sifatida kirildi</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>Kirib bo‘lmadi: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>Sozlamalar to‘liq emas</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>Avval URL‘ni sozlang va tizimga kiring.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>Ulanish sinalmoqda...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>Ulandi! ({0} ta loyihaga kirish mumkin)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>Ulanib bo‘lmadi: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>URL kiritilmagan</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>Server URL manzili talab qilinadi.</translation>
     </message>
 </context>
 <context>
@@ -23491,7 +24028,7 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>Boshqaruv paneli</translation>
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
@@ -25255,6 +25792,11 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>'{0}' tanlovida birorta ham obyekt qolmaydi: hech narsa filtrlanmadi.</translation>
     </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: tanlangan {1} ta obyektni o'qib bo'lmadi. Filtr ularsiz tuzildi.</translation>
+    </message>
 </context>
 <context>
     <name>SqlUtils</name>
@@ -26176,6 +26718,11 @@ Papka: {6}</translation>
         <translation>AGENT FilterMate Cloud hisobi bilan bitta gapdan filtrlaydi, uslub beradi va ma’lumot keltiradi. FilterMate'ning Processing algoritmlariga ham bu hisob kerak. Filtrlash, ko'rib chiqish, eksport va panellaringiz hisobsiz ishlaydi.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>O'z API kalitingiz va Ollama endi AGENT bilan ishlamaydi: ularning o'rnini hisob egallaydi.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
         <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
         <translation>FilterMate bir necha qadamda: har biri ostidagi tugma u haqida gapirgan joyni ochadi. Buni o‘qiyotgan joyingiz — AGENT ularni bitta gapdan ham bajaradi.</translation>
@@ -26221,7 +26768,7 @@ Papka: {6}</translation>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">Til o‘zgartirildi: &apos;{0}&apos;.</translation>
     </message>
 </context>
 <context>
@@ -26256,7 +26803,7 @@ Papka: {6}</translation>
     </message>
     <message>
         <source>Choose a transcription model (at most 200 characters).</source>
-        <translation>Transkripsiya modelini tanlang (kamida 200 belgi).</translation>
+        <translation>Transkripsiya modelini tanlang (ko‘pi bilan 200 belgi).</translation>
     </message>
     <message>
         <source>Choose a transcription service.</source>
@@ -26264,16 +26811,16 @@ Papka: {6}</translation>
     </message>
     <message>
         <source>Choose whether to send recorded audio to this transcription service.</source>
-        <translation>Ushbu transkripsiya xizmatiga audio yozib yuborishni tanlang.</translation>
+        <translation>Yozib olingan audio ushbu transkripsiya xizmatiga yuborilsinmi, tanlang.</translation>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
-        <translation>Yozishdan oldin mikrofon xizmatini o'rnating.</translation>
+        <translation>Yozib olishdan oldin mikrofon xizmatini sozlang.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>Loyihaga diktatsiya qo'shildi. Uni ko'rib chiqing, so'ngra yuborishni bosing.</translation>
+        <translation>Diktovka qoralamaga qo‘shildi. Uni ko‘rib chiqing, so‘ng Yuborish tugmasini bosing.</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26286,12 +26833,12 @@ Papka: {6}</translation>
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>Mikrofondan foydalanish rad etildi. Uni tizimning maxfiylik sozlamalarida qo'llash.</translation>
+        <translation>Mikrofondan foydalanish rad etildi. Uni tizimning maxfiylik sozlamalarida yoqing.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
         <source>Microphone configured. Click the microphone to dictate.</source>
-        <translation>Mikrofon sozlangan. Mikrofonni bosing.</translation>
+        <translation>Mikrofon sozlandi. Diktovka qilish uchun mikrofonni bosing.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="21"/>
@@ -26318,12 +26865,12 @@ Papka: {6}</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>Hech qanday nutq tanilmagan. Yana tomosha qilishga harakat qiling.</translation>
+        <translation>Hech qanday nutq tanilmadi. Qayta yozib ko‘ring.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
         <source>Previously selected microphone (unavailable)</source>
-        <translation>Oldin tanlangan mikrofon (olmaydi)</translation>
+        <translation>Oldin tanlangan mikrofon (mavjud emas)</translation>
     </message>
     <message>
         <source>Qt Multimedia is unavailable in this QGIS installation.</source>
@@ -26332,18 +26879,18 @@ Papka: {6}</translation>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>Yozib olish ... {} · {}</translation>
+        <translation>Yozib olinmoqda… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>Oʻrnatilgan transkripsiya kalitini olib tashlash</translation>
+        <translation>Saqlangan transkripsiya kalitini olib tashlash</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>Mikrofondan foydalanishingizni so'raymiz...</translation>
+        <translation>Mikrofondan foydalanishga ruxsat so‘ralmoqda…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26358,12 +26905,12 @@ Papka: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>
         <source>Send recorded audio to this service for transcription</source>
-        <translation>Transkripsiya uchun ushbu xizmatga audio yozib yuborish</translation>
+        <translation>Yozib olingan audioni transkripsiya uchun ushbu xizmatga yuborish</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>Mahalliy ishingizni boshlash OpenAI-compatible Avvalo transkripsiya serverini. Kompyuterdan hech qanday ovoz chiqmaydi.</translation>
+        <translation>Avval OpenAI bilan mos mahalliy transkripsiya serveringizni ishga tushiring. Audio bu kompyuterdan tashqariga chiqmaydi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26389,7 +26936,7 @@ Papka: {6}</translation>
     </message>
     <message>
         <source>The microphone audio format is not supported.</source>
-        <translation>Mikrofon audio formatini qo'llab-quvvatlamaydi.</translation>
+        <translation>Mikrofonning audio formati qo‘llab-quvvatlanmaydi.</translation>
     </message>
     <message>
         <source>The microphone could not be started. Check permissions and audio input settings.</source>
@@ -26401,36 +26948,36 @@ Papka: {6}</translation>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>Yozib olingan audio bo'sh yoki dikta qilish chegarasidan oshadi.</translation>
+        <translation>Yozib olingan audio bo‘sh yoki diktovka chegarasidan oshadi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>Tanlangan xizmat yozib olingan ovozni qabul qiladi va transkripsiya uchun pul to'lashi mumkin. kalitlar QGIS autentifikatsiya ma'lumotlar bazasida saqlanadi.</translation>
+        <translation>Tanlangan xizmat yozib olingan audioni qabul qiladi va transkripsiya uchun haq olishi mumkin. Kalitlar QGIS autentifikatsiya maʼlumotlar bazasida saqlanadi.</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
-        <translation>O'rnatilgan transkripsiya kaliti boshqa xizmat manziliga tegishli.</translation>
+        <translation>Saqlangan transkripsiya kaliti boshqa xizmat manziliga tegishli.</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>Transkripsiya diktatsiya qilish uchun juda uzoq.</translation>
+        <translation>Transkripsiya diktovka uchun juda uzun.</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
-        <translation>Transkripsiya reaksiyasi juda katta.</translation>
+        <translation>Transkripsiya javobi juda katta.</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>Transkripsiya xizmatiga murojaat qilish mumkin emas edi. Manzilini va u bilan bog'liqligini tekshiring.</translation>
+        <translation>Transkripsiya xizmatiga ulanib bo‘lmadi. Uning manzilini va ulanishni tekshiring.</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
-        <translation>Transkripsiya xizmati JSON transkriptasini qaytarmadi.</translation>
+        <translation>Transkripsiya xizmati JSON formatida transkripsiya qaytarmadi.</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>Transkripsiya xizmati iltimosni o'zgartirdi. Mikrofon sozlamalarida uning manzilini tekshiring.</translation>
+        <translation>Transkripsiya xizmati so‘rovni boshqa manzilga yo‘naltirdi. Mikrofon sozlamalarida uning manzilini tekshiring.</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
@@ -26444,7 +26991,7 @@ Papka: {6}</translation>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>Transkriptatsiya qilish...</translation>
+        <translation>Transkripsiya qilinmoqda…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26503,7 +27050,7 @@ Papka: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>Sozlamalar o'zgardi. Tekroriy transkripsiya sinovini o'tkazing.</translation>
+        <translation>Sozlamalar o‘zgardi. Transkripsiyani qayta sinab ko‘ring.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26513,7 +27060,7 @@ Papka: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>Mikrofonni toʻxtatish testi</translation>
+        <translation>Mikrofon sinovini to‘xtatish</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
@@ -26523,12 +27070,12 @@ Papka: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>Yozuv tayyor. Xizmatni tekshirish uchun Test transkripsiyasini bosing.</translation>
+        <translation>Yozuv tayyor. Xizmatni tekshirish uchun Transkripsiyani sinash tugmasini bosing.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
         <source>Cancel transcription</source>
-        <translation>Transkripsiya bekor qilish</translation>
+        <translation>Transkripsiyani bekor qilish</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
@@ -26541,75 +27088,75 @@ Papka: {6}</translation>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>O‘rnatishni bekor qilish</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>Diktovka usulini tanlang. Tanilgan matn siz yubormaguningizcha qoralamada qoladi.</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>Qoralama ichiga bosing, so‘ng diktovka qilish uchun Windows + H tugmalarini bosing. Windows ovozli yozuvi onlayn xizmatdan foydalanadi; mikrofon va maxfiylik sozlamalarini Windows boshqaradi.</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>Whisper uchun Python‘ni ishga tushirib bo‘lmadi. Tizim diktovkasidan foydalaning yoki mahalliy serverni sozlang.</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>FilterMate uchun Whisper yuklab olinib, o‘rnatilsinmi?
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+Dvigatel PyPI‘dan, ko‘p tilli base modeli esa Hugging Face‘dan yuklab olinadi (model uchun taxminan 150 MB, qo‘shimcha dvigatel paketlari). Fayllar QGIS profilingizda, QGIS Python paketlaridan alohida saqlanadi. O‘rnatilgandan so‘ng tanish protsessorda mahalliy ishlaydi va hech qanday audio yuklanmaydi. O‘rnatishni bekor qilishingiz mumkin.</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>Whisper modeli yuklab olinmoqda va tekshirilmoqda…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>System Settings &gt; Keyboard bo‘limida Dictation‘ni yoqing, so‘ng qoralama ichiga bosing va diktovka tugmalar birikmasi yoki mikrofon tugmasidan foydalaning. Tanish shu Mac‘da yoki serverda bajarilishini macOS ko‘rsatadi.</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>Mavjud mahalliy server (kengaytirilgan)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>Whisper‘ni o‘rnatish</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>Bu diktovka rejimini tanlashdan oldin Whisper‘ni o‘rnating.</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>Transkripsiyani sinashdan oldin Whisper‘ni o‘rnating.</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>Whisper‘ni o‘rnatish…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>Whisper‘ni o‘rnatish yoki tuzatish…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>O‘rnatish bekor qilindi.</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>Whisper dvigateli o‘rnatilmoqda…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>Dvigatel o‘rnatilmoqda va model yuklab olinmoqda…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>Tizim diktovkasi (o‘rnatishsiz)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26653,39 +27200,39 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>Ish stolingizda diktovka vositasi o‘rnatilgan bo‘lsa, qoralamada undan foydalaning. Linux‘da tizim diktovkasi uchun umumiy tugmalar birikmasi yo‘q. Diktovkani FilterMate boshqarishi uchun shu kompyuterdagi Whisper‘ni tanlang.</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>O‘rnatish tugashini kuting yoki avval uni bekor qiling.</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Whisper ishni tugata olmadi. Ulanish va diskdagi bo‘sh joyni tekshiring yoki tizim diktovkasidan foydalaning.</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Whisper transkripsiya qila olmadi. O‘rnatishni tuzatish uchun mikrofon sozlamalarini oching.</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Whisper tayyor. Mikrofonni sinang, so‘ng saqlang.</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>Shu kompyuterdagi Whisper</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>Shu kompyuterdagi Whisper (o‘rnatilgandan so‘ng oflayn)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Whisper nutqni shu kompyuterda API kalitisiz va serversiz taniydi. O‘rnatishda dvigatel va ko‘p tilli model yuklab olinadi (model uchun taxminan 150 MB, qo‘shimcha dvigatel paketlari). Yozib olingan audio hech qanday xizmatga yuborilmaydi.</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Whisper juda uzoq ishladi. Qayta urinib ko‘ring yoki tizim diktovkasidan foydalaning.</translation>
     </message>
 </context>
 <context>
@@ -26894,7 +27441,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>Yozuvingizni transkripsiyalash</translation>
+        <translation>Yozuvingizni transkripsiya qilish</translation>
     </message>
 </context>
 </TS>

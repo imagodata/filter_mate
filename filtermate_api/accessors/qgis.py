@@ -220,19 +220,32 @@ def _unavailable(exc: ImportError) -> str:
     return "FilterMate operations unavailable: see the FilterMate log"
 
 
+def _mask(value):
+    """``value`` without secrets nor the home folder (``redaction.mask_for_model``).
+
+    Imported here, not through ``_plugin_module``: a double of the operations must not stand for the mask.
+    """
+    try:
+        from ...infrastructure.logging.redaction import mask_for_model
+    except (ImportError, ValueError):  # ``filtermate_api`` as a top-level package (tests)
+        from infrastructure.logging.redaction import mask_for_model
+    return mask_for_model(value)
+
+
 def _client_messages(report):
     """``(error, failed)`` of ``report`` for a client: unexpected exceptions replaced by INTERNAL_ERROR.
 
-    Validation messages (bad selection, layer not found, busy) are kept.
+    Validation messages (bad selection, layer not found, busy) are kept, without secrets nor the home folder: a
+    provider quotes the source it could not read.
     """
     error = report.error or None
     if error and report.details.get("internal_error"):
         error = INTERNAL_ERROR
-    failed = dict(report.failed)
+    failed = {label: _mask(message) for label, message in report.failed.items()}
     for label in report.details.get("internal_failures") or ():
         if label in failed:
             failed[label] = INTERNAL_ERROR
-    return error, failed
+    return _mask(error), failed
 
 
 def _report_busy(report) -> None:
@@ -900,7 +913,7 @@ class QGISFilterMateAccessor:
     @staticmethod
     def _cross_result(report) -> CrossFilterResult:
         error, failed = _client_messages(report)
-        warnings = {name: info.get("partial") or info.get("by_extent") or info.get("captured")
+        warnings = {name: _mask(info.get("partial") or info.get("by_extent") or info.get("captured"))
                     for name, info in (report.details.get("layers") or {}).items()
                     if isinstance(info, dict) and (info.get("partial") or info.get("by_extent") or info.get("captured"))}
         kept = {name: info["kept"] for name, info in (report.details.get("layers") or {}).items()

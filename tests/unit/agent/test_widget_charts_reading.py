@@ -154,3 +154,16 @@ def test_the_rest_of_a_filter_given_is_read_from_it(adapter):
     read = layer.read
     assert agent_widgets.other_filters(applied, "\"town\" = 2 AND \"kind\" IN ('a')") == ('"town" = 2',)
     assert layer.read == read
+
+
+def test_the_count_of_a_filter_that_is_not_exactly_the_one_asked_is_said_about(adapter, monkeypatch):
+    """2026-12-28: a widget of the agent wrote 45 where FILTERING says « ≈ 45 »."""
+    agent_widgets, layer = adapter
+    base = _PKG + ".adapters.qgis"
+    for name, content in (("", {}), (".source_capability_probe", {"counts_cheaply": lambda layer: True}),
+                          (".feature_count", {"exact_feature_count": lambda layer: 45,
+                                              "of_result": lambda layer, count: (layer.id(), count)})):
+        module = types.ModuleType(base + name)
+        module.__dict__.update(content)
+        monkeypatch.setitem(sys.modules, base + name, module)
+    assert agent_widgets.stat_value({"kind": "stat", "layer_id": "L1", "aggregate": "count"}) == ("L1", 45)

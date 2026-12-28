@@ -164,15 +164,21 @@ def zoom(monkeypatch):
         if not hasattr(sys.modules[name], "__path__"):
             monkeypatch.delitem(sys.modules, name, raising=False)
     module = importlib.import_module(PKG + ".adapters.modules.result_zoom")
-    world = types.SimpleNamespace(module=module, moved=[], metric_for=[])
+    world = types.SimpleNamespace(module=module, moved=[], metric_for=[], around=[])
     project = types.SimpleNamespace(transformContext=lambda: None)
+
+    def metric_crs_for(crs, layer, shapes, distance):
+        if crs.metric:
+            return None
+        world.metric_for.append(crs)
+        world.around.append((layer, [shape.boundingBox().corners() for shape in shapes], distance))
+        return METRIC
     for name, value in (("QgsRectangle", Rect), ("QgsCoordinateTransform", Transform), ("QgsFeatureRequest", Request),
                         ("QgsExpression", Expression), ("QgsExpressionContext", Context),
                         ("QgsGeometry", types.SimpleNamespace(fromRect=lambda rect: rect)),
                         ("QgsExpressionContextUtils", types.SimpleNamespace(globalProjectLayerScopes=lambda _l: [])),
                         ("QgsProject", types.SimpleNamespace(instance=lambda: project)),
-                        ("is_geographic_crs", lambda crs: crs.geographic), ("is_metric_crs", lambda crs: crs.metric),
-                        ("get_optimal_metric_crs", lambda geometry, crs: world.metric_for.append(crs) or METRIC),
+                        ("metric_crs_for", metric_crs_for),
                         ("navigate_extent", lambda canvas, extent, feature_margin: world.moved.append(extent)),
                         ("key_expression", lambda key, keys, numeric: f'"{key}" IN {tuple(keys)}' if keys else None)):
         monkeypatch.setattr(module, name, value)
@@ -202,6 +208,15 @@ def test_a_buffer_on_a_layer_in_degrees_is_metres_in_the_metric_crs_of_the_pass(
     (box,) = zoom.moved
     assert moved and zoom.metric_for == [DEGREES]
     assert box.corners() == pytest.approx((200000 - 50, 4800000 - 50, 201000 + 50, 4801000 + 50))
+
+
+@pytest.mark.parametrize("settings, distance", [({"buffer_value": 50}, 50), ({"buffer_value_expression": "width"}, 1.0)])
+def test_the_metric_crs_is_that_of_the_features_chosen(zoom, settings, distance):
+    """2026-12-28: in a layer of a continent the pass takes the zone of what is chosen, the zoom took that of the
+    middle of the layer."""
+    layer = Layer(DEGREES, [Feature((2.0, 48.0, 2.01, 48.01), width=7), Feature(None, width=7), Feature((3, 48, 3, 48), width=7)])
+    zoom.run(layer, chosen=(1, 2, 3), **settings)
+    assert zoom.around == [(layer, [(2.0, 48.0, 2.01, 48.01), (3, 48, 3, 48)], distance)]
 
 
 def test_without_a_buffer_the_extent_stays_in_the_crs_of_the_layer(zoom):

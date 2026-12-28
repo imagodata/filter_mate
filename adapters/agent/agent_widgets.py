@@ -148,12 +148,13 @@ def filter_of(layer) -> str:
 
 
 def _cheap_count(layer) -> Optional[int]:
-    """The features of ``layer`` as filtered now, an ``Estimate`` when PostgreSQL only estimates them. featureCount() of
-    a web service can ask its server, on the main thread, at each refresh: not read."""
-    from ..qgis.feature_count import exact_feature_count
+    """The features of ``layer`` as filtered now, an ``Estimate`` when PostgreSQL only estimates them or its filter is
+    not exactly the one asked. featureCount() of a web service can ask its server, on the main thread, at each refresh:
+    not read."""
+    from ..qgis.feature_count import exact_feature_count, of_result
     from ..qgis.source_capability_probe import counts_cheaply
     count = exact_feature_count(layer) if counts_cheaply(layer) else None
-    return count if isinstance(count, int) and count >= 0 else None
+    return of_result(layer, count) if isinstance(count, int) and count >= 0 else None
 
 
 def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=None, ahead=None) -> Optional[float]:

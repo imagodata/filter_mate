@@ -35,7 +35,7 @@ _BY_KIND = {
     SETTINGS: ("add_project_note", "agent_options", "apply_settings_profile", "change_settings", "control_qgis",
                "describe_settings", "diagnose_performance", "export_settings_profile", "get_setting",
                "remove_project_note", "remove_recipe", "save_recipe", "show_settings_link", "turn_off_agent_options",
-               "turn_on_agent_options"),
+               "turn_on_agent_options", "propose_skill"),
     # They change the view or nothing that lasts; the tools that only read come here by themselves (``tool_kind``).
     ANALYSIS: ("bookmark", "flash_features", "set_active_layer", "show_message", "undo_agent_step", "zoom_to"),
 }

@@ -25,11 +25,33 @@ from .validation_utils import is_sip_deleted
 logger = logging.getLogger('FilterMate.Infrastructure.LayerFacts')
 
 
-def capture_layer_facts(layers: Iterable[Any] = ()) -> Optional[layer_facts.LayerFactsSnapshot]:
+def _unfiltered(layer: Any) -> Any:
+    """A second memory layer with the features of ``layer``, those its subset hides too; None for a layer that a worker
+    opens again by itself (a file, a database). The features are shared, not copied, until the layer is edited.
+
+    None too for a layer with a spatial index in QGIS 4: its copy makes one of its own there, 1.3 s for 300,000 points
+    (4.4.0) that the user would wait for. The worker reads that layer itself, as before (2026-12-28).
+    """
+    if layer.providerType() != 'memory':
+        return None
+    from qgis.core import Qgis, QgsFeatureSource
+    if Qgis.versionInt() >= 40000 and layer.hasSpatialIndex() == QgsFeatureSource.SpatialIndexPresence.SpatialIndexPresent:
+        return None
+    from ...adapters.backends.source_refusal import memory_copy
+    copy = memory_copy(layer)
+    if copy is not None:
+        copy.lacks_edits = layer.isEditable()  # those not saved yet are in the layer only (source_refusal.own_reading)
+    return copy
+
+
+def capture_layer_facts(layers: Iterable[Any] = (),
+                        unfiltered: Iterable[str] = ()) -> Optional[layer_facts.LayerFactsSnapshot]:
     """Main thread: read the layers of the project, and ``layers``, for the worker of a task being created.
 
     Args:
         layers: Layers the task is given that may not be in the project (yet, or any more).
+        unfiltered: The ids of the layers whose features the worker reads: the memory layers of them hand theirs over
+            here (source_refusal.memory_copy, own_reading).
 
     Returns:
         The snapshot the task keeps and releases in finished(), None when the project cannot be read
@@ -39,7 +61,9 @@ def capture_layer_facts(layers: Iterable[Any] = ()) -> Optional[layer_facts.Laye
         from qgis.core import QgsProject
         found = list(QgsProject.instance().mapLayers().values())
         found.extend(layer for layer in layers if not isinstance(layer, str))
-        return layer_facts.capture(found, is_sip_deleted)
+        read = set(unfiltered)
+        return layer_facts.capture(
+            found, is_sip_deleted, (lambda layer: _unfiltered(layer) if layer.id() in read else None) if read else None)
     except Exception as exc:  # catch-all safety net: a task must start without them
         logger.debug(f"Layer facts not captured: {exc}")
         return None

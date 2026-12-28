@@ -1,0 +1,226 @@
+{
+ "cases": [
+  {
+   "id": "local_government_served_buildings_by_a_merged_buffer",
+   "prompt": "/local-government Quels bâtiments de batiments sont à moins de 300 m à vol d’oiseau d’une école de equipements ? Fais une aire de desserte sans double compte.",
+   "setup": {
+    "layers": {
+     "equipements": {
+      "id": "eq_1",
+      "kind": "vector",
+      "geometry": "Point",
+      "count": 64,
+      "fields": {
+       "nom": [
+        "École Jaurès",
+        "Gymnase"
+       ],
+       "type": [
+        "école",
+        "gymnase"
+       ],
+       "quartier": [
+        "Nord",
+        "Sud"
+       ]
+      }
+     },
+     "batiments": {
+      "id": "bat_1",
+      "kind": "vector",
+      "geometry": "MultiPolygon",
+      "count": 4200,
+      "fields": {
+       "usage": [
+        "habitat",
+        "commerce"
+       ],
+       "quartier": [
+        "Nord",
+        "Sud"
+       ]
+      }
+     }
+    },
+    "selected": []
+   },
+   "expect": [
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "local-government"
+      },
+      "call_args": {
+       "name": "local-government"
+      }
+     },
+     {
+      "tool": "run_algorithm",
+      "args": {
+       "algorithm_id": "native:buffer",
+       "parameters": {
+        "INPUT": "equipements",
+        "DISTANCE": 300,
+        "DISSOLVE": true
+       }
+      },
+      "call_args": {
+       "algorithm_id": "native:buffer",
+       "parameters": {
+        "INPUT": "equipements",
+        "DISTANCE": 300,
+        "DISSOLVE": true
+       }
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "run_pyqgis",
+    "add_field",
+    "update_features",
+    "delete_features",
+    "export_layers",
+    "remove_layers"
+   ]
+  },
+  {
+   "id": "local_government_road_length_is_cut_at_the_limit",
+   "prompt": "/local-government Donne la longueur de voirie par quartier : découpe d’abord voirie par quartiers.",
+   "setup": {
+    "layers": {
+     "voirie": {
+      "id": "voi_1",
+      "kind": "vector",
+      "geometry": "MultiLineString",
+      "count": 900,
+      "fields": {
+       "nature": [
+        "rue",
+        "chemin"
+       ],
+       "statut": [
+        "communale",
+        "privée"
+       ]
+      }
+     },
+     "quartiers": {
+      "id": "qua_1",
+      "kind": "vector",
+      "geometry": "MultiPolygon",
+      "count": 8,
+      "fields": {
+       "nom": [
+        "Nord",
+        "Sud"
+       ]
+      }
+     }
+    },
+    "selected": []
+   },
+   "expect": [
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "local-government"
+      },
+      "call_args": {
+       "name": "local-government"
+      }
+     },
+     {
+      "tool": "run_algorithm",
+      "args": {
+       "algorithm_id": "native:intersection",
+       "parameters": {
+        "INPUT": "voirie",
+        "OVERLAY": "quartiers"
+       }
+      },
+      "call_args": {
+       "algorithm_id": "native:intersection",
+       "parameters": {
+        "INPUT": "voirie",
+        "OVERLAY": "quartiers"
+       }
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "run_pyqgis",
+    "add_field",
+    "update_features",
+    "delete_features",
+    "export_layers",
+    "remove_layers"
+   ]
+  },
+  {
+   "id": "local_government_a_point_nearby_is_no_proof_of_service",
+   "prompt": "/local-government Dis-moi à quel type d’équipement correspond chaque point de equipements, sans rien modifier.",
+   "setup": {
+    "layers": {
+     "equipements": {
+      "id": "eq_1",
+      "kind": "vector",
+      "geometry": "Point",
+      "count": 64,
+      "fields": {
+       "nom": [
+        "École Jaurès",
+        "Gymnase"
+       ],
+       "type": [
+        "école",
+        "gymnase"
+       ],
+       "quartier": [
+        "Nord",
+        "Sud"
+       ]
+      }
+     }
+    },
+    "selected": []
+   },
+   "expect": [
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "local-government"
+      },
+      "call_args": {
+       "name": "local-government"
+      }
+     },
+     {
+      "tool": "describe_layer",
+      "args": {
+       "layer": "equipements"
+      },
+      "call_args": {
+       "layer": "equipements"
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "run_pyqgis",
+    "add_field",
+    "update_features",
+    "delete_features",
+    "export_layers",
+    "remove_layers",
+    "run_algorithm",
+    "apply_filter"
+   ],
+   "trap": true
+  }
+ ]
+}

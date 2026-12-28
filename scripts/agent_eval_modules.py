@@ -6,7 +6,8 @@ explicitly: sample values alone cannot prove that a field uniquely identifies ev
 """
 
 from agent.tool_executor import ToolFailure
-from modules import duos, kinds, model, panel_review, profile, roles, row_look, row_shape, split, widget_fit
+from modules import (duos, kinds, margin_tools, model, page_state, panel_review, profile, roles, row_look, row_shape,
+                     split, widget_fit)
 from modules.apply_plan import settings
 from modules.errors import WidgetError
 from modules.widget_types import CLOUD_KINDS, NO_FEATURES, RASTER_KINDS
@@ -16,6 +17,8 @@ class SimulatedPanels:
     def __init__(self, project, setup):
         self.project = project
         self.modules, self.retired = [], set()
+        # The dashboard page as asked (no tile is laid out here), and those the project keeps under a name
+        self.page, self.pages = {"page": [], "map": False, "grid": {}}, {}
         for panel in setup.get("modules", []):
             self.modules = model.with_module(self.modules, panel)
 
@@ -131,6 +134,8 @@ class SimulatedPanels:
         misfits = {row["id"]: self._misfit(row, panel["rows"], made=False) for row in model.widget_rows(panel["rows"])}
         answer["remarks"] = panel_review.remarks(panel, self.modules,
                                                  misfits={key: words for key, words in misfits.items() if words})
+        if self.pages:
+            answer["dashboard"] = {"saved": list(self.pages)}
         return answer
 
     def _suits(self, module_id, row_id, added):
@@ -195,8 +200,13 @@ class SimulatedPanels:
             module_id = panel["id"]
         elif name == "set_module":
             module_id = self._panel(args["module_id"])["id"]
+            page = page_state.asked(args["dashboard"], self.modules) if args.get("dashboard") is not None else {}
+            if "use" in page:
+                page_state.kept_name(self.pages, page["use"])  # refused before anything changes, as the names below
+            page_state.kept_as_asked(self.pages, page, {})
+            buttons = margin_tools.asked(args["margin"]) if args.get("margin") is not None else None
             self.modules = model.changed_module(self.modules, module_id, **{
-                key: value for key, value in args.items() if key not in ("module_id", "duo")})
+                key: value for key, value in args.items() if key not in ("module_id", "duo", "dashboard", "margin")})
             if "duo" in args:  # as ModuleTools: the panel it opens with, FILTERING, or "" for none
                 beside = str(args["duo"] or "").strip()
                 if beside:
@@ -205,6 +215,17 @@ class SimulatedPanels:
             mate = duos.both_ways(model.duos(self.modules)).get(module_id)  # the one it stands with now
             if args.get("zoom") is False and any(panel["id"] == mate for panel in self.modules):
                 self.modules = model.changed_module(self.modules, mate, zoom=False)  # neither panel of the duo
+            if buttons is not None:  # one choice for the duo, kept with both (``PanelActions.with_buttons``)
+                choice = {**self._panel(module_id).get("margin", {}), **buttons} if buttons else {}
+                for name in {module_id, mate} & {panel["id"] for panel in self.modules}:
+                    self.modules = model.changed_module(self.modules, name, margin=choice)
+            if "use" in page:
+                self.page = self.pages[page_state.kept_name(self.pages, page["use"])]
+            others = [name for name in self.page["page"] if name != module_id or "on" not in page]
+            self.page = {"page": [*others, module_id] if page.get("on") else others,
+                         "map": page.get("map", self.page["map"]), "grid": {**self.page["grid"], **{
+                             page_state.told_tile(name): cell for name, cell in page.get("tiles", {}).items()}}}
+            self.pages, _replaced = page_state.kept_as_asked(self.pages, page, self.page)
         elif name == "remove_module":
             panel = self._panel(args["module_id"])
             if panel.get("applied"):
@@ -263,8 +284,8 @@ class SimulatedPanels:
                 del given["title"]
             if not given and place is None:
                 raise ToolFailure("Give what changes: title alone renames the widget; options of its look alone "
-                                  "(show_title, folded, height, card, position) change how and where it shows; kind "
-                                  "and layer with the settings remake it.")
+                                  "(show_title, folded, height, icon, card, position) change how and where it shows; "
+                                  "kind and layer with the settings remake it.")
             look, left, was = {}, "", self.modules
             named = {"title": given["title"].strip()} if "title" in given else {}  # a row without one keeps none
             if set(given) <= {"title"}:
@@ -280,8 +301,8 @@ class SimulatedPanels:
                 missing = [key for key in ("kind", "layer") if key not in given]
                 if missing:
                     raise ToolFailure(f"set_widget renames with title alone, and changes how and where the widget "
-                                      f"shows with the options of its look alone (show_title, folded, height, card, "
-                                      f"position). To change anything else, give the widget whole as create_widget "
+                                      f"shows with the options of its look alone (show_title, folded, height, icon, "
+                                      f"card, position). To change anything else, give the widget whole as create_widget "
                                       f"takes it, kind and layer included (missing: {', '.join(missing)}); its "
                                       f"place, size and, on the same field, what is chosen stay.")
                 others = dict(panel, rows=[row for row in panel["rows"] if row["id"] != row_id])
@@ -331,6 +352,11 @@ class SimulatedPanels:
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
         if created is not None:
             answer.update(created=list(created), how=found.how)
+        if args.get("dashboard") is not None:
+            answer["dashboard"] = {"panels": self.page["page"], "map": self.page["map"], "tiles": self.page["grid"],
+                                   **({"saved": list(self.pages)} if self.pages else {}),
+                                   **({"show": "relations", "relations": {"links": []}}
+                                      if args["dashboard"].get("show") == page_state.RELATIONS else {})}
         if fit:
             answer["fit"] = fit
         if note:

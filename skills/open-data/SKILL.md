@@ -36,7 +36,7 @@ named mcp_..., from the next turn on.
 
 1. Use search_datasets to find datasets by keywords.
 2. add_layer adds one of their resources (GeoJSON or GeoPackage first) or a local data file; the user confirms it, except
-   from the host of a source they ticked, or in the Auto mode of the chat.
+   from the host of a source they ticked, or in Auto for a known site.
    A local las, laz or copc.laz file is added as a point cloud.
 3. Use add_service_layer directly to add a known WFS layer. Preview only when asked.
    IGN cartographic communes: `ADMINEXPRESS-COG-CARTO.LATEST:commune`. For 2026: `ADMINEXPRESS-COG.2026:commune`.

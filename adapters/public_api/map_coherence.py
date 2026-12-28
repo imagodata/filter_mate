@@ -17,7 +17,7 @@ the state of the project the model is sent will tell its style (next slice).
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Set
 
 from ...core.agent import map_coherence as rule
 from ...core.agent import palettes
@@ -31,6 +31,9 @@ logger = logging.getLogger('FilterMate.MapCoherence')
 
 MAX_COLORS = 8  # of one layer, as read
 ROLES = ('', 'backdrop', 'elevation', 'population', 'placed')
+# The ids of the layers the tools of the agent added to the project: the undo of a turn takes those away, never one the
+# user loaded while a tool was downloading or computing (``adapters/agent/turn_effects.EffectsRecorder.after_call``).
+ADDED: Set[str] = set()
 
 
 # --- reading the tree -------------------------------------------------------------------------------------------------
@@ -320,6 +323,11 @@ def _style_raster(layer, role: str) -> str:
     return f'{ramp} ramp over the people per pixel'
 
 
+def note_added(layer) -> None:
+    """``layer`` was added to the project by a tool: every tool that adds one itself, without ``settle``, says it here."""
+    ADDED.add(layer.id())
+
+
 def settle(layer, role: str = '', user_file: bool = False) -> str:
     """Add ``layer`` to the project where its kind goes in the tree, and give a vector layer or a raster its starting
     style; the words that tell the user and the model what was done.
@@ -341,6 +349,7 @@ def settle(layer, role: str = '', user_file: bool = False) -> str:
         logger.warning('place of %s not found', layer.name(), exc_info=True)
         index = 0
     QgsProject.instance().addMapLayer(layer, False)
+    note_added(layer)
     _root().insertLayer(index, layer)
     placed = _neighbours(layer)
     styled = ''

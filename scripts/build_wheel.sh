@@ -8,8 +8,12 @@
 # Only what git tracks goes in, as for the plugin zip: the build runs on a copy
 # of the tracked files, so notes, logs and scratch files of the checkout stay out.
 #
+# Refused from a tree where the texts of the agent are in words or that opens without an account: build from a
+# checkout of the public repository. --local builds it all the same, for this machine: its version ends in "+local",
+# which PyPI refuses.
+#
 # Usage:
-#   bash scripts/build_wheel.sh
+#   bash scripts/build_wheel.sh [--local]
 # =============================================================================
 
 set -euo pipefail
@@ -17,6 +21,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 DIST="$ROOT/dist"
+LOCAL=0
+for argument in "$@"; do
+    case "$argument" in
+        --local) LOCAL=1 ;;
+        *) echo "Unknown option: $argument" >&2; exit 2 ;;
+    esac
+done
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
@@ -27,6 +38,22 @@ fi
 
 echo "[1/3] Copying the tracked files..."
 (cd "$ROOT" && git ls-files -z | tar --null --files-from=- --ignore-failed-read -cf - 2>/dev/null) | tar -xf - -C "$STAGE"
+
+if [ "$LOCAL" = 1 ]; then
+    # A version with "+local" is refused by PyPI: this wheel installs, and cannot be published.
+    python3 -c 'import re, sys; p = sys.argv[1]; t = open(p, encoding="utf-8").read(); open(p, "w", encoding="utf-8").write(re.sub(r"(?m)^(version=[^\s+]+)", r"\1+local", t))' "$STAGE/metadata.txt"
+    echo "Local wheel: for this machine only, never to be shared."
+else
+    # A package of the plugin goes by the rules of the zip: the texts of the agent named, and an account (a version on PyPI
+    # cannot be taken back). The full check where its script is; the public repository has the named copy only.
+    if [ -f "$SCRIPT_DIR/served_stubs.py" ]; then
+        python3 "$SCRIPT_DIR/served_stubs.py" "$STAGE" --publishable
+    elif [ ! -f "$STAGE/core/agent/served_sizes.json" ]; then
+        echo "ERROR: the texts of the agent are in words and the copy opens without an account: nothing built." >&2
+        echo "Build from a checkout of the public repository of the version." >&2
+        exit 1
+    fi
+fi
 
 echo "[2/3] Building the wheel..."
 mkdir -p "$DIST"

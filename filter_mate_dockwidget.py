@@ -3403,7 +3403,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             self.widgets["FILTERING"]["BUFFER_VALUE"]["WIDGET"].setExpressionsEnabled(True)
             self.widgets["FILTERING"]["BUFFER_VALUE"]["WIDGET"].setClearValue(0.0)
 
-        if self.PROJECT and hasattr(self, 'widgets') and 'EXPORTING' in self.widgets:
+        # Not once the lines of the project are read (tick_lines_of_project): its own projection went over the one it holds
+        if self.PROJECT and hasattr(self, 'widgets') and 'EXPORTING' in self.widgets and self._export_lines_due:
             self.widgets["EXPORTING"]["PROJECTION_TO_EXPORT"]["WIDGET"].setCrs(self.PROJECT.crs())
 
         # REMOVED duplicate call - already called above (FIX-009)
@@ -3734,8 +3735,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             return
         try:
             editor = getattr(self, '_fm_layout_editor', None)
-            if editor is not None and editor._version == 1:
-                editor.sync()
+            if editor is not None:
+                if editor._version == 1:
+                    editor.sync()
                 editor.restore_panels()
             else:
                 panels.restore()

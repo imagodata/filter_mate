@@ -111,7 +111,9 @@ def test_a_text_refused_writes_nothing_and_leaves_the_skill_as_it_was(store, tmp
 
 def test_no_more_skills_are_written_than_are_read(store):
     for number in range(store.skills.MAX_EXTRA):
+        assert not store.full()
         store.save(draft(store, title=f"Skill n{number}"))
+    assert store.full()
     with pytest.raises(store.skills.SkillError) as full:
         store.save(draft(store))
     assert full.value.code == store.skills.TOO_MANY and len(store.skills.EXTRA) == store.skills.MAX_EXTRA
@@ -280,3 +282,10 @@ def test_a_link_in_the_place_of_the_folder_is_never_written_through(store, tmp_p
     with pytest.raises(store.skills.SkillError) as link:
         store.save(draft(store))
     assert link.value.code == store.skills.LINK and list(target.iterdir()) == []
+
+
+def test_looking_whether_the_profile_is_full_makes_no_folder(store):
+    assert not store.full() and not store.user_folder().exists()
+    assert store.next_name("Naming") == "naming" and not store.user_folder().exists()
+    store.save(draft(store))
+    assert store.next_name("Naming") == "naming-2"

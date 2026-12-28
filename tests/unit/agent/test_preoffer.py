@@ -493,7 +493,6 @@ def test_what_asks_for_no_conversation_starts_none(text, skill):
 @pytest.mark.parametrize("text, skill, first", [
     # review of 26/12/2026: the conversation spoke from the start and took the place of what is asked first, or of
     # the rule that says more of the panel
-    ("Ajoute les bâtiments depuis OSM, puis construisons un tableau de bord", "openstreetmap", "add_osm_features"),
     ("Découpe mon panneau en deux selon mes besoins", "panel-design", None),
     ("Relis mon tableau de bord, est-il adapté à mon métier ?", "panel-review", "describe_module"),
     ("Faisons un panneau pour le MNT", "panel-widgets", None),
@@ -602,9 +601,6 @@ def test_what_a_panel_holds_is_read_after_the_panel(text, skill):
     ("Analyse la couche des parcelles, colore-la par usage et crée un tableau de bord", "cartography"),
     ("Analyse la couche des routes, fais un tampon de 100 m et crée un tableau de bord", "analysis"),
     # ... what names the data read, or comes after the panels, asks for nothing before them
-    ("Analyse mes données, surtout le réseau d'eau, et crée un tableau de bord", "panel-studio"),
-    ("Analyse les données du réseau d'eau, surtout les graphiques, et crée un tableau de bord", "panel-studio"),
-    ("Analyse les données du réseau d'eau et crée un tableau de bord, puis colore les communes", "panel-studio"),
     ("Analyse la couche de la zone tampon et crée un tableau de bord", "panel-studio"),
     ("Analyse la couche des parcelles, puis fais un tableau de bord et colore les communes", "panel-studio"),
     # one layer pointed at and one panel made: an order; a project, a dashboard or a proposal are not
@@ -1593,6 +1589,82 @@ def test_what_only_looks_like_a_layout_brings_no_more(text, skill):
     assert found.skills == (() if skill is None else (skill,)) and "panel_layout" not in found.why, found
 
 
+@pytest.mark.parametrize("text", [
+    "Mets le panneau Sites sur le tableau de bord", "Envoie ce panneau sur la page du tableau de bord",
+    "Retire le panneau Sites du tableau de bord", "Enlève mon panneau de la page du tableau de bord",
+    "Agrandis la tuile du graphique sur le tableau de bord", "Affiche la carte sur le tableau de bord",
+    "Ajoute la carte au tableau de bord", "Put the Sites panel on the dashboard page", "Send this panel to the dashboard",
+    "Take the Sites panel off the dashboard", "Move the chart tile to the right of the dashboard",
+    "Show the map on the dashboard"])
+def test_a_panel_a_tile_or_the_map_of_the_dashboard_page_brings_what_sets_it(text):
+    """27/12/2026: these brought create_widget and the card of the dashboards to make, never set_module."""
+    found = decide(text)
+    assert found.skills == ("panel-design",) and "set_module" in found.tools, found
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Fais-moi un tableau de bord", "modules"), ("Ajoute un graphique au tableau de bord", "modules"),
+    ("Mets un nouveau panneau sur le tableau de bord", "modules"), ("Add a chart to my dashboard", "modules"),
+    ("Crée un panneau Sites sur le tableau de bord", "modules")])
+def test_a_dashboard_or_a_widget_to_make_is_not_a_panel_put_on_the_page(text, skill):
+    found = decide(text)
+    assert found.skills == (skill,) and "panel_layout" not in found.why, found
+
+
+@pytest.mark.parametrize("text", [
+    # what the CHANGELOG quotes
+    "Put the Sites panel on the dashboard", "Take it off the dashboard", "Make the chart larger, at the right",
+    "Show the map on the dashboard", "Keep this page as Meeting", "Show the Meeting page again",
+    "Show the Relations tab of the panels window",
+    # several panels, « le », the map taken out
+    "Mets tous les panneaux sur le tableau de bord", "Mets les panneaux Sites et Zones sur le tableau de bord",
+    "Put all the panels on the dashboard", "Enlève-le du tableau de bord", "Masque la carte du tableau de bord",
+    "Hide the map on the dashboard",
+    # a tile
+    "Agrandis le graphique sur le tableau de bord", "Mets le graphique à droite sur le tableau de bord",
+    # the page kept, shown again, renamed, forgotten
+    "Enregistre cette disposition du tableau de bord sous Réunion", "Garde cette page sous le nom Réunion",
+    "Garde ce tableau de bord sous le nom Réunion", "Remets la page Réunion", "Remets la disposition Réunion du tableau de bord",
+    "Affiche de nouveau la page Réunion du tableau de bord", "Supprime la page Réunion du tableau de bord",
+    "Oublie la page de tableau de bord Réunion", "Renomme la page Réunion en Comité", "Save this dashboard layout as Meeting",
+    "keep this dashboard as Meeting", "Show the Meeting dashboard page again", "Delete the Meeting dashboard page",
+    # the window
+    "Ouvre la fenêtre des panneaux", "Affiche le tableau de bord", "Ouvre l'onglet Relations de la fenêtre des panneaux",
+    "Montre les relations entre les panneaux",
+    # the buttons of the margin
+    "Cache le bouton Zoom de la marge du panneau Sites", "Masque les boutons à côté du panneau Sites",
+    "Hide the Flash button of the Sites panel"])
+def test_what_set_module_does_with_the_page_is_offered_however_it_is_asked(text):
+    """Follow-up of 27/12/2026: most of these brought create_widget alone, or nothing at all."""
+    found = decide(text)
+    assert found.skills == ("panel-design",) and "set_module" in found.tools, found
+
+
+def test_the_pages_that_are_kept_are_read_and_an_icon_is_set_on_its_widget():
+    for text in ("Quelles pages de tableau de bord sont enregistrées ?", "Montre-moi mes tableaux de bord enregistrés",
+                 "List the saved dashboard pages"):
+        assert decide(text).tools[0] == "describe_module", decide(text)
+    for text in ("Change l'icône du widget des usages", "Mets une icône d'arbre au filtre spatial du panneau Sites",
+                 "Change the icon of the Sites panel"):
+        assert decide(text).tools[:2] == ("set_widget", "set_module"), decide(text)
+    made = decide("Crée un panneau Sites et mets-le sur le tableau de bord")  # made first, then sent
+    assert made.tools == ("create_module", "create_widget", "set_module") and made.skills == ("modules",), made
+
+
+@pytest.mark.parametrize("text", [
+    "Show the map on the dashboard of my Power BI", "Montre la carte dans mon tableau de bord Excel",
+    "Mets-les sur le tableau de bord Power BI", "Enregistre cette page en PDF", "Supprime la page 2 de la mise en page",
+    "Garde cette vue sous le nom Centre-ville", "Ajoute-le au tableau de bord", "Ne cache pas la carte du tableau de bord",
+    "Ajoute un bouton par commune au panneau Sites", "Add a button for each district to the panel",
+    "La marge d'erreur des mesures du panneau", "Montre les relations entre les couches",
+    "Ouvre l'onglet Relations des propriétés du projet", "Mets une icône d'arbre sur la couche des arbres",
+    "Make the labels larger", "Agrandis la carte", "Enlève les panneaux solaires de la carte"])
+def test_another_page_another_button_and_another_icon_do_not_bring_the_tools_of_a_panel(text):
+    found = decide(text)
+    assert not {"panel_page", "pages_kept", "tile_sized", "panel_margin", "panel_icon", "panel_layout"} & set(found.why), found
+    assert "set_module" not in found.tools or "custom_tabs" in found.why, found
+
+
 def test_a_form_keeps_its_tools():
     for text in ("Organise les widgets du formulaire de la couche communes", "Mets les widgets du formulaire côte à côte"):
         assert {"set_form", "relations"} <= set(decide(text).tools), decide(text)
@@ -1615,3 +1687,189 @@ def test_a_form_keeps_its_tools():
 def test_the_chart_that_suits_a_panel_is_advised_from_its_fields(text, skill):
     found = decide(text)
     assert found.skills == (() if skill is None else (skill,)), found
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Calcule la longueur de voirie communale par quartier", "local-government"),
+    ("Find the areas without access to public facilities", "local-government"),
+    ("Vérifie l'adressage de la commune", "local-government"),
+    ("Analyse la desserte en transport en commun des quartiers", "mobility"),
+    ("Analyse les accidents de la route des cinq dernières années", "mobility"),
+    ("Count the road accidents by year and severity", "mobility"),
+    ("Calcule la surface par culture sur les parcelles agricoles", "farming-forestry"),
+    ("Trouve les parcelles de forêt à plus de 30 % de pente", "farming-forestry"),
+    ("Calcule la surface disponible pour l'épandage", "farming-forestry"),
+    ("Work out the area of each crop type per farm", "farming-forestry"),
+    ("Analysiere die Haltestellen im öffentlichen Verkehr", "mobility"),
+    ("Calcola la superficie delle particelle agricole", "farming-forestry"),
+    ("Géocode mon tableau d'adresses", "geocoding"),
+    ("Transforme ces adresses en points", "geocoding"),
+    ("Geocode the addresses of the table clients", "geocoding"),
+    ("Fais un géocodage inverse de mes points", "geocoding"),
+    ("Geolocate my addresses from the CSV file", "geocoding"),
+    ("Geocodifica las direcciones de la tabla", "geocoding"),
+])
+def test_three_trades_more_and_the_geocoding_of_a_table(text, skill):
+    """27/12/2026: local authority services, mobility, farming and forestry, and the addresses of a table."""
+    assert decide(text).skills == (skill,), decide(text)
+    assert not decide(text, facts=po.Facts(posture="act")).skills
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Ajoute les arrêts de bus de Toulouse", "openstreetmap"),
+    ("Colore les pistes cyclables en vert", "cartography"),
+    ("Calcule des isochrones depuis les arrêts de bus", "network-analysis"),
+    ("Fais un tableau de bord des accidents", "modules"),
+    ("Vérifie le réseau d'eau sous la voirie", "water-networks"),
+    # the older trades and methods come first
+    ("Repère les points chauds des accidents", "spatial-statistics"),
+    ("Calcule le nombre d'équipements publics pour 1000 habitants", "indicators"),
+    ("Compte les équipements publics en zone inondable", "natural-risks"),
+    # one address the user writes is for the geocoder alone, and words that only look like those of a trade
+    ("Géocode l'adresse 12 rue de la Paix à Paris", ""),
+    ("Zoom sur l'adresse de la mairie", ""),
+    ("Cherche la table dont la colonne geocode_score est vide", ""),
+    ("Filtre les forêts", ""),
+    ("Check the random forest classification", ""),
+    ("Crop the elevation to the study area and check it", ""),
+    ("Cherche une photo du panneau solaire sur la ferme", ""),
+])
+def test_the_new_trades_give_way_to_what_the_request_asks(text, skill):
+    assert decide(text).skills == ((skill,) if skill else ()), decide(text)
+# --- two things of two natures asked one after the other: two skills (27/12/2026) ----------------------------------------
+
+@pytest.mark.parametrize("text, skills", [
+    ("étudie les couches FTTH et crée un panneau des PM", ("telecom-fiber", "panel-studio")),
+    ("Study the FTTH layers and create a panel of the PM", ("telecom-fiber", "panel-studio")),
+    ("zones humides sous l'emprise, puis un panneau pour les suivre", ("environment", "modules")),
+    ("Analyse le réseau FTTH et fais un tableau de bord", ("telecom-fiber", "modules")),
+    ("Identifie les zones inondables qui touchent les bâtiments, puis crée un panneau", ("natural-risks", "modules")),
+    ("Repère les doublons et crée un tableau de bord", ("data-quality", "modules")),
+    ("Ajoute les bâtiments de Toulouse depuis OSM puis crée un panneau", ("openstreetmap", "modules")),
+    # the turn is read in the words as written, with their accents
+    ("Ajoute les bâtiments depuis OSM, après quoi crée un panneau", ("openstreetmap", "modules")),
+    ("Ajoute les bâtiments depuis OSM, puis construisons un tableau de bord", ("openstreetmap", "panel-studio")),
+    # The study of a trade before the panels: the conversation joined alone until 27/12/2026
+    ("Analyse mes données, surtout le réseau d'eau, et crée un tableau de bord", ("water-networks", "panel-studio")),
+    ("Analyse les données du réseau d'eau, surtout les graphiques, et crée un tableau de bord",
+     ("water-networks", "panel-studio")),
+    ("Analyse les données du réseau d'eau et crée un tableau de bord, puis colore les communes",
+     ("water-networks", "panel-studio")),
+    ("Ajoute les bâtiments de Toulouse depuis OSM et colore-les par type", ("openstreetmap", "cartography")),
+    ("Charge les écoles depuis data.gouv et mets-les en rouge", ("open-data", "cartography")),
+])
+def test_two_things_of_two_natures_join_both_skills_in_the_order_of_the_request(text, skills):
+    offer = decide(text)
+    if "OSM, puis construisons" in text:
+        assert offer.tools[0] == "add_osm_features"  # what is asked first stays first
+    assert offer.skills == skills
+    assert [reason for reason in offer.why if reason.startswith("skill:")] == ["skill:" + name for name in skills]
+
+
+@pytest.mark.parametrize("text, tools", [
+    # A panel said with no verb still brings the tools that make it
+    ("zones humides sous l'emprise, puis un panneau pour les suivre", ("create_module", "create_widget")),
+    ("Ajoute les bâtiments de Toulouse depuis OSM puis crée un panneau",
+     ("add_osm_features", "create_module", "create_widget")),
+    ("Charge les écoles depuis data.gouv et mets-les en rouge", ("search_datasets", "set_layer_style")),
+])
+def test_two_skills_come_with_the_tools_of_both_within_the_budget(text, tools):
+    offer = decide(text)
+    assert set(tools) <= set(offer.tools)
+    assert len(offer.tools) <= po.MAX_TOOLS and sum(tool_weight(HELD[name]) for name in offer.tools) <= po.MAX_CHARS
+
+
+@pytest.mark.parametrize("text, skill", [
+    # One thing asked, or two that one skill and the tools serve: as before
+    ("Colore les communes par population.", "cartography"),
+    ("crée un panneau et colore les communes", "modules"),
+    ("Crée un panneau Zones avec une liste, puis relis-le", "modules"),
+    ("Colore les communes par population puis fais une mise en page A3", "cartography"),
+    ("Calcule un tampon de 100 m puis crée un panneau", "modules"),
+    ("Analyse la couche de la zone tampon et crée un tableau de bord", "panel-studio"),
+    ("Analyse le réseau d'eau puis fais une mise en page A3", "water-networks"),
+    ("Ajoute les bâtiments depuis OSM puis réorganise mon panneau", "openstreetmap"),
+    # The panel is there already, or is no panel of the dock
+    ("Ajoute les bâtiments depuis OSM puis mets un compteur dans le panneau Sites", "openstreetmap"),
+    ("Charge les écoles depuis OSM puis un panneau de signalisation", "openstreetmap"),
+])
+def test_what_asks_for_one_thing_still_joins_one_skill(text, skill):
+    assert decide(text).skills == (skill,)
+
+
+def test_two_skills_too_heavy_together_leave_the_first_alone(monkeypatch):
+    text = "Ajoute les bâtiments de Toulouse depuis OSM puis crée un panneau"
+    both = sum(po._joined_weight(name) for name in ("openstreetmap", "modules"))
+    monkeypatch.setattr(po, "MAX_JOINED", both)
+    assert decide(text).skills == ("openstreetmap", "modules")
+    monkeypatch.setattr(po, "MAX_JOINED", both - 1)
+    assert decide(text).skills == ("openstreetmap",)
+    # The catalogues with a style are above the cap of the plugin
+    monkeypatch.undo()
+    assert decide("Cherche des données ouvertes sur les écoles, puis colore-les par type").skills == ("datasets",)
+
+
+def test_a_skill_of_two_parts_keeps_to_the_conversation_the_mode_and_the_skills_offered():
+    text = "zones humides sous l'emprise, puis un panneau pour les suivre"
+    assert decide(text, loaded={"environment"}).skills == ()
+    assert decide(text, facts=po.Facts(layers=1, posture="act")).skills == ()  # no vector layer for a panel
+    assert decide(text, po.Facts(kinds=VECTOR.kinds, layers=2, posture=po.RESPOND)).skills == ()
+    assert po.decide(text, VECTOR, HELD, skills={"modules"}, weigh=tool_weight).skills == ()
+    assert decide("Ajoute les bâtiments depuis OSM puis crée un panneau", loaded={"modules"}).skills == ("openstreetmap",)
+
+
+def test_two_skills_are_recorded_as_two_calls_of_the_same_turn():
+    session = _session()
+    session.add_user_text("Charge les écoles depuis OSM puis crée un panneau.", "state")
+    pairs = session.preload_skills(("openstreetmap", "modules"),
+                                   lambda name: json.dumps({"skill": name, "title": "t", "instructions": "x"}))
+    assert [call.arguments["name"] for call, _result in pairs] == ["openstreetmap", "modules"]
+    assert len({call.call_id for call, _result in pairs}) == 2
+    assert [message.role for message in session.messages] == ["user", ROLE_ASSISTANT, "user"]
+
+
+def test_a_request_of_many_turns_is_read_once():
+    """``_two_parts`` reads the start of the request without reading its turns again (else 2 ** turns)."""
+    assert decide("zones humides puis un panneau et " * 100).skills
+
+
+# --- the six skills no word joined (27/12/2026) --------------------------------------------------------------------------
+
+EXPERT = dict(HELD, run_pyqgis=TOOLS["run_pyqgis"]) if "run_pyqgis" in TOOLS else HELD
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Explique-moi l'interface de QGIS", "qgis-interface"),
+    ("Where is this in the QGIS window?", "qgis-interface"),
+    ("Quel fond de carte me conseilles-tu pour cette zone ?", "basemaps"),
+    ("Which basemap should I use here?", "basemaps"),
+    ("Il me faut un fond de carte hors ligne", "basemaps"),
+    ("Aide-moi à configurer FilterMate", "configuration"),
+    ("Set up FilterMate for large layers", "configuration"),
+    ("Cherche un skill pour les réseaux de gaz", "find-skills"),
+    ("Is there a skill for hydrology?", "find-skills"),
+    ("Exécute ce code PyQGIS", "pyqgis"),
+    ("Run a python script that counts features", "pyqgis"),
+    ("Harmonise les styles et la mise en page de la carte", "designer"),
+    ("Coordinate the styles, map themes and print layouts", "designer"),
+    ("In the advanced Designer workspace, propose refined layer styles for this project.", "designer"),
+])
+def test_the_six_skills_are_joined_by_words_that_ask_for_them(text, skill):
+    assert decide(text, held=EXPERT).skills == (skill,)
+
+
+@pytest.mark.parametrize("text, skills", [
+    # One precise action: its tool is enough, or another skill has the request
+    ("Ouvre la table attributaire des routes", ()),
+    ("Ajoute un fond de carte sombre", ()),
+    ("Quels fonds de carte sont dans le projet ?", ()),
+    ("Rends l'interface de FilterMate en anglais", ()),
+    ("Configure les réglages d'export dans FilterMate", ("panels",)),
+    ("Où sont mes skills ?", ()),
+    ("Écris-moi un script PyQGIS qui compte les entités", ()),
+    ("Fais une mise en page A3 avec un style cohérent", ("layouts",)),
+    # A question: the style is not joined (as before), the advice on the basemap is
+    ("Colore les communes par population, et quel fond de carte mettre ?", ("basemaps",)),
+])
+def test_the_words_near_the_six_skills_bring_what_they_brought(text, skills):
+    assert decide(text, held=EXPERT).skills == skills

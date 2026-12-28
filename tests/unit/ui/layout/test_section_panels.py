@@ -268,6 +268,28 @@ def test_a_section_that_is_not_there_keeps_its_place_in_the_panel_it_shared():
         ("configuration", "agent", "filtering"),)
 
 
+@pytest.mark.parametrize("saved, now, moved, kept", (
+    ("agent,filtering+exporting", (), ("configuration",), "agent,filtering+exporting"),  # put back in the dock
+    ("agent,filtering+exporting", (("configuration",),), ("configuration",), "agent,filtering+exporting,configuration"),
+    ("agent,filtering+exporting", (("configuration", "filtering"),), ("configuration",),
+     "agent,configuration+filtering+exporting"),  # at its place among those of its panel that are kept apart
+    ("agent,exporting", (("configuration", "filtering"),), ("configuration",), "agent,exporting,configuration"),
+    ("agent,filtering+exporting", (("filtering",), ("configuration",)), ("filtering",), "agent,exporting,filtering"),
+    ("agent+filtering", (("exporting",),), ("filtering",), "agent"),  # AGENT, not in that project, stays apart
+    ("", (("exporting", "filtering"), ("agent",)), ("exporting", "filtering"), "exporting+filtering"),
+))
+def test_the_profile_follows_the_section_moved_and_no_other(saved, now, moved, kept):
+    assert panels.format_groups(panels.with_moved(panels.parse_groups(saved), now, moved)) == kept
+
+
+def test_the_profile_follows_the_order_the_chips_were_dragged_into():
+    def order(saved, dragged):
+        return panels.format_groups(panels.with_order(panels.parse_groups(saved), dragged))
+    assert order("agent,filtering+configuration+exporting", ("exporting", "filtering")) == (
+        "agent,exporting+configuration+filtering")
+    assert order("agent,exporting", ("exporting", "filtering")) == "agent,exporting"  # FILTERING is not apart there
+
+
 # --- where a section goes when nothing says where -------------------------------------
 
 def test_the_lower_sections_go_together_as_in_the_dock():

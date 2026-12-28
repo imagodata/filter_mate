@@ -10,6 +10,8 @@ parts behind placeholders while a rewrite runs, then put them back verbatim.
 
 - ``'...'`` is a string literal; ``''`` and ``\\'`` (QGIS) inside it are
   escaped quotes. ``$$...$$`` / ``$tag$...$tag$`` (PostgreSQL) is a literal too.
+  A backslash is a plain character in the SQL of PostgreSQL and SQLite:
+  ``'C:\\'`` is whole. See :func:`_mask` for which one a text is read as.
 - ``"..."`` is an identifier, ``""`` inside it is an escaped quote.
 - ``-- ...`` (to the end of the line, newline included) and ``/* ... */`` are
   comments: hidden like the rest, so nothing inside them is rewritten.
@@ -33,15 +35,26 @@ _PLACEHOLDER_RE = re.compile('[\x02\x04\x06](\\d+)[\x03\x05\x07]')
 
 # One quoted run per match, scanned by the regex engine (a Python loop per
 # character cost ~0.1 s per MB of subset).
-_QUOTED_RE = re.compile(
-    r"""'(?:[^'\\]+|\\(?:.|\Z)|'')*(?:'|\Z)"""          # 'literal', '' and \' escapes
-    r'''|"(?:[^"]+|"")*(?:"|\Z)'''                      # "identifier"
+_QGIS_LITERAL = r"""'(?:[^'\\]+|\\(?:.|\Z)|'')*(?:'|(?P<open>\Z))"""  # 'literal', '' and \' escapes
+_SQL_LITERAL = r"""'(?:[^']+|'')*(?:'|(?P<open>\Z))"""  # 'literal', '' escapes only
+_OTHER_QUOTED = (
+    r'''|"(?:[^"]+|"")*(?:"|(?P<open_name>\Z))'''       # "identifier"
     r"""|\$(?P<tag>(?:[A-Za-z_]\w*)?)\$(?:.*?\$(?P=tag)\$|.*\Z)"""  # $$dollar quoted$$
     r"""|--[^\n]*\n?"""                                  # -- comment
     r"""|/\*(?:.*?\*/|.*\Z)"""                           # /* comment */
-    r"""|[\x02-\x07]+""",                                # the placeholders' own characters
-    re.DOTALL,
+    r"""|[\x02-\x07]+"""                                 # the placeholders' own characters
 )
+_QUOTED_RE = re.compile(_QGIS_LITERAL + _OTHER_QUOTED, re.DOTALL)
+_SQL_QUOTED_RE = re.compile(_SQL_LITERAL + _OTHER_QUOTED, re.DOTALL)
+# What an SQL or a QGIS text never holds outside its quotes: two values side by side, without an operator or a
+# keyword between them (a word before a literal is one: date '2026-12-28', E'...'), or an operator at the end.
+_KEYWORDS = (r'(?:AND|OR|XOR|NOT|IN|IS|I?LIKE|BETWEEN|SIMILAR|ESCAPE|COLLATE|REGEXP|GLOB|MATCH|DIV|ISNULL|NOTNULL|CASE'
+             r'|WHEN|THEN|ELSE|END|AS|SELECT|DISTINCT|FROM|JOIN|ON|WHERE|GROUP|ORDER|BY|HAVING|LIMIT|OFFSET|UNION|ASC|DESC)\b')
+_SLIP_RE = re.compile(
+    rf'[\x03\x05)]\s*(?!{_KEYWORDS})(?:[\w$\x02\x04]|@\w)|(?<![\w.$@])(?!{_KEYWORDS})\w+\s+(?!{_KEYWORDS})(?:[\w$]|@\w)'
+    r'|[,=<>|+%/^~-]\s*\Z',
+    re.IGNORECASE)
+_COMMENT_RE = re.compile('\x06\\d+\x07')
 _MASKED_CHARS = ("'", '"', '$', '-', '/', '\x02', '\x03', '\x04', '\x05', '\x06', '\x07')
 
 
@@ -63,9 +76,32 @@ def mask_quoted(text: str) -> Tuple[str, Sequence[str]]:
 
 @functools.lru_cache(maxsize=8)
 def _mask(text: str) -> Tuple[str, Tuple[str, ...]]:
+    """Mask ``text``, ``\\'`` read as an escaped quote (QGIS) unless SQL reads the text better.
+
+    2026-12-27: ``"path" = 'C:\\' AND "note" = 'a  b'``, the subset of a
+    PostgreSQL or SQLite layer, was cut in the middle of the next value, whose
+    text was then rewritten. A quote taken for an escaped one turns the rest
+    inside out: the words of a value stand outside the quotes, next to each
+    other, and a quote or a parenthesis may stay open. The reading with fewer
+    of these slips is the right one, then the one whose comments hold no lone
+    apostrophe; QGIS when both read as well.
+    """
+    masked, parts, slips = _hide_quoted(_QUOTED_RE, text)
+    if any(slips):
+        as_sql = _hide_quoted(_SQL_QUOTED_RE, text)
+        if as_sql[2] < slips:
+            masked, parts, _ = as_sql
+    return masked, parts
+
+
+def _hide_quoted(pattern, text: str) -> Tuple[str, Tuple[str, ...], Tuple[int, int]]:
+    """(masked text, quoted parts, slips of this reading and of its comments: looked for in a text with ``\\'``)."""
     parts: List[str] = []
+    slips = lone = 0
 
     def _hide(match):
+        nonlocal slips, lone
+        slips += match.lastgroup in ('open', 'open_name')
         quoted = match.group()
         first = quoted[0]
         if first in ("'", '$'):
@@ -74,10 +110,16 @@ def _mask(text: str) -> Tuple[str, Tuple[str, ...]]:
             opening, closing = '\x04', '\x05'
         else:  # comment, stray control characters
             opening, closing = '\x06', '\x07'
+            lone += quoted.count("'") % 2
         parts.append(quoted)
         return f'{opening}{len(parts) - 1}{closing}'
 
-    return _QUOTED_RE.sub(_hide, text), tuple(parts)
+    masked = pattern.sub(_hide, text)
+    if "\\'" not in text:
+        return masked, tuple(parts), (0, 0)
+    outside = _COMMENT_RE.sub(' ', masked)
+    slips += (outside.count('(') != outside.count(')')) + len(_SLIP_RE.findall(outside))
+    return masked, tuple(parts), (slips, lone)
 
 
 def unmask_quoted(masked: str, parts: Sequence[str]) -> str:
@@ -144,12 +186,13 @@ def qgis_literals_to_sql(parts: List[str]) -> List[str]:
     """QGIS string literals of ``parts`` written as SQL ones: ``\\'`` -> ``''``, ``\\\\`` -> ``\\``.
 
     For the QGIS -> SQL converters only (a QGIS expression may escape a quote
-    with a backslash; SQL standard strings cannot).
+    with a backslash; SQL standard strings cannot). The quote that closes the
+    literal is never an escaped one: ``'C:\\'`` stays as it is.
     """
     def _convert(part):
         if not part.startswith("'") or '\\' not in part:
             return part
-        return re.sub(r"\\(['\\])", lambda m: "''" if m.group(1) == "'" else '\\', part)
+        return "'" + re.sub(r"\\(['\\])", lambda m: "''" if m.group(1) == "'" else '\\', part[1:-1]) + part[-1]
 
     return [_convert(part) for part in parts]
 

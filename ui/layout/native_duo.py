@@ -746,12 +746,14 @@ class NativeDuo(QObject):
     def _count_exported(self) -> None:
         """At the right of each layer, the features it shows: those Export writes."""
         from qgis.core import QgsProject, QgsVectorLayer
+        from ...adapters.qgis.result_notes import result_note
         from ..controllers.target_counts import number
         layers = [QgsProject.instance().mapLayer(layer_id or "") for layer_id in self.exported.list.layer_ids()]
+        layers = [layer for layer in layers if isinstance(layer, QgsVectorLayer)]
         self.exported.list.set_figures({
             layer_id: _tr("{count} shown").format(count=number(count)) for layer_id, count
-            in self.shown.of([layer for layer in layers if isinstance(layer, QgsVectorLayer)]).items()
-            if count is not None})
+            in self.shown.of(layers).items() if count is not None},
+            {layer.id(): result_note(layer) for layer in layers if result_note(layer)})
 
     def _asks_band(self) -> bool:
         """The relation and the distance are in the band: not when the project shows one of their rows elsewhere."""
@@ -800,7 +802,8 @@ class NativeDuo(QObject):
             return "", ""
         from .native_filtering import told
         cards = self.filtering
-        return self.counts.total(), told(cards.outcomes_of(cards.way())), self.nearer()
+        said = told(cards.outcomes_of(cards.way()))
+        return self.counts.total(), "\n".join(part for part in (said, self.counts.why()) if part), self.nearer()
 
     def nearer(self) -> Optional[int]:
         """The distance to try, in metres, when what is chosen keeps nothing in the layers to filter without one:
@@ -927,7 +930,7 @@ class NativeDuo(QObject):
         self.sync_export_keys()
         if self.filtering is not None:
             self.filtering.sync()
-            self.filtering.list.set_figures(self.counts.figures())
+            self.filtering.list.set_figures(self.counts.figures(), self.counts.reasons())
             self.filtering.say_outcomes(self.counts.outcomes())
             self.counts.follow_select()
             if self.filtering.holder() is not None:  # in the band of EXPLORING or in the one of the panels
@@ -946,7 +949,7 @@ class NativeDuo(QObject):
     # --- what the band says -----------------------------------------------------------------
 
     def _say_figures(self) -> None:
-        self.filtering.list.set_figures(self.counts.figures())
+        self.filtering.list.set_figures(self.counts.figures(), self.counts.reasons())
         self.filtering.say_outcomes(self.counts.outcomes())
         extras = self.extras()
         if extras is not None and self.filtering.joined:

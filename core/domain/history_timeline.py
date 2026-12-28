@@ -426,10 +426,11 @@ def _effects_since(items: Sequence[TimelineItem], target: TimelineItem) -> List[
 
 
 # What going back to before a step undoes beside the filters: what makes the map (a layer added, removed, shown,
-# hidden, restyled, renamed, moved in the tree, the CRS of the project). Not the data (edits), nor what is the
-# agent's own or the user's elsewhere (notes, panels, recipes, settings, bookmarks, themes, a selection, a layout).
+# hidden, restyled, renamed, moved in the tree, read from its local copy, the CRS of the project). Not the data (edits),
+# nor what is the agent's own or the user's elsewhere (notes, panels, recipes, settings, bookmarks, themes, a selection,
+# a layout).
 BACK_EFFECTS = frozenset({"added", "removed", "visibility", "style", "current_style", "tree", "layer_name",
-                          "project_crs"})
+                          "project_crs", "local_copy"})
 
 
 def _as_done(effects: Sequence[Tuple[Any, ...]], reversed_: bool) -> List[Tuple[Any, ...]]:

@@ -124,3 +124,14 @@ def test_a_plain_proj_string_without_a_grid_passes_the_gate():
 def test_a_crs_of_its_own_comes_back_named_never_empty():
     asked = "+proj=aea +lat_1=46 +lat_2=49 +ellps=GRS80 +units=m"
     assert project_control.set_project_crs(asked)["crs"] == asked
+
+
+def test_a_layer_is_summed_up_with_why_its_count_is_not_that_of_what_was_asked(monkeypatch):
+    """2026-12-28: the dock said « ≈ 33 », the agent told 33 as an exact number."""
+    layer = MagicMock()
+    monkeypatch.setattr(project_control, "exact_feature_count", lambda layer: 33)
+    monkeypatch.setattr(project_control, "layer_kind", lambda layer: types.SimpleNamespace(value="vector"))
+    for why, said in (("a distance too short", {"approximate": "a distance too short"}), ("", {})):
+        monkeypatch.setattr(project_control, "result_note", lambda layer, why=why: why)
+        summary = project_control._summary(layer)
+        assert summary["feature_count"] == 33 and {key: summary[key] for key in summary if key == "approximate"} == said

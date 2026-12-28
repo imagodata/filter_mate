@@ -35,6 +35,18 @@ def test_the_parts_read_as_before():
     assert decided_part([]) == ""
 
 
+def test_a_pass_stopped_by_a_protected_layer_is_told_and_is_no_decision_of_the_user():
+    from core.agent.request_context import pass_stopped
+    told = pass_stopped("Sites", ["Parcelles", "Bâti"])
+    assert '\'Sites\' did not filter' in told and '["Parcelles", "Bâti"], protected from you' in told
+    assert decided_part([told]) == told
+    assert decided_part(["a: yes", told, "b: no"]) == (
+        "What you proposed on a card, as the user decided it in the thread: a: yes; b: no\n" + told)
+    assert "could not be read" in pass_stopped("Sites", [])
+    linked = pass_stopped("Sites", ["Parcelles"], whole=False)
+    assert "filtered at the end of your turn, but not" in linked and "Parcelles" in linked
+
+
 # --- what changed only (lot 3) --------------------------------------------------------------------------------------
 
 from core.agent.project_summary import UNCHANGED, project_state, project_update  # noqa: E402
@@ -137,3 +149,11 @@ def test_layer_updates_keep_the_existing_tolerance_for_map_movement():
     view = {"available": True, "extent": [0, 0, 1000, 1000], "project_crs": "EPSG:2154"}
     before = project_state(ROWS, [], view)
     assert project_update(ROWS, [], {**view, "extent": [0.0001, 0, 1000, 1000]}, before) == UNCHANGED
+
+
+def test_the_pages_the_project_keeps_are_named_after_its_panels():
+    """27/12/2026: the names were told of a panel of the page alone; « show Meeting again » names one of them."""
+    tab = {"id": "m1", "title": "Sites", "place": "top", "rows": []}
+    assert modules_part([tab], {"Réunion": {}, "Site": {}}).endswith('. Dashboard pages kept: ["Réunion", "Site"]')
+    assert modules_part([tab], {}) == modules_part([tab]) and "pages kept" not in modules_part([tab])
+    assert modules_part([], {"Réunion": {}}) == ""  # no panel to show there

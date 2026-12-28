@@ -517,6 +517,7 @@ class PanelCriteria:
 
     def _counted(self, layers: Any, how: str, least: int = 0, guess: bool = True) -> List[Counted]:
         """``guess``: what ``_shows`` says of a layer not read in time."""
+        from ...adapters.qgis.result_notes import result_note
         said: Dict[str, Counted] = {}
         for layer in layers:
             try:
@@ -528,6 +529,7 @@ class PanelCriteria:
                 count, about = -1, False
                 if layer is not None and layer.isValid() and hasattr(layer, how):  # not a cloud: it has no features
                     count, about = self._shows(layer, guess) if how == "featureCount" else (getattr(layer, how)(), False)
+                    about = about or how == "featureCount" and bool(result_note(layer))
                 if count >= least:  # a provider that does not know says -1
                     total = self._of(layer, how, count)
                     said[layer.id()] = Counted(layer.id(), layer.name(), _number(count, about),

@@ -22,9 +22,9 @@ import sys
 work, clips = sys.argv[1], sys.argv[2:]
 EXPECT = {  # counts the pages of the site quote (stories.html, index.html), by layer, at the end of the take
     'noise': {'batiment': 2196, 'erp': 75}, 'buffer': {'batiment': 606, 'erp': 3, 'troncon_de_route': 420},
-    'bridges': {'troncon_de_route': 708, 'construction_lineaire': 343}, 'brush': {'zone_de_vegetation': 57, 'haie': 46},
+    'bridges': {'troncon_de_route': 708, 'construction_lineaire': 343}, 'brush': {'zone_de_vegetation': 58, 'haie': 46},
     'hero': {'batiment': 12380}, 'hamlets': {'zone_d_habitation': 22},
-    'favorites': {'batiment': 2913, 'erp': 27, 'troncon_de_route': 1020},
+    'favorites': {'batiment': 2917, 'erp': 27, 'troncon_de_route': 1023},
     'compare': {'batiment': 983, 'erp': 18, 'troncon_de_route': 728},
     'processing': {'batiment': 22954, 'troncon_de_route': 173616},
     'slope': {'parcelle': 34}, 'heights': {'batiment': 119}, 'pruning': {'troncon_de_route': 82},

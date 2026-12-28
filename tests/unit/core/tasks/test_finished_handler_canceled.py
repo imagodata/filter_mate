@@ -91,7 +91,7 @@ def finished(monkeypatch):
 
     def run(canceled, result=True, exception=None, task_action="filter", pending=None, task_parameters=None,
             restore_history_fn=None, discard_history_fn=None, warning_messages=None, close_connections_fn=None,
-            restore_deferred_history_fn=None):
+            restore_deferred_history_fn=None, note_results_fn=None, follow_filters_fn=None):
         handler.handle_finished(
             result=result, task_action=task_action, message_category="FilterLayers",
             is_canceled_fn=lambda: canceled, warning_messages=warning_messages or [],
@@ -103,6 +103,7 @@ def finished(monkeypatch):
             cleanup_safe_intersect_fn=MagicMock(), cleanup_canceled_mv_fn=cleanup_canceled,
             restore_history_fn=restore_history_fn, discard_history_fn=discard_history_fn,
             restore_deferred_history_fn=restore_deferred_history_fn, close_connections_fn=close_connections_fn,
+            note_results_fn=note_results_fn, follow_filters_fn=follow_filters_fn,
         )
 
     return types.SimpleNamespace(run=run, apply=apply, iface=iface, handler=handler, cleanup_mv=cleanup_mv,
@@ -449,3 +450,32 @@ def test_the_history_gets_the_filter_the_timer_sets_when_a_layer_has_two_request
     finished.run(canceled=False, task_action="filter", task_parameters=params,
                  pending=[(big, "B" * 2_000_000), (big, '"id" > 3')])
     assert params["_deferred_subsets"] == {"parcels_id": "B" * 2_000_000}
+
+
+def test_what_is_not_exact_is_noted_before_the_filters_are_set(finished):
+    """2026-12-28: noted after, what reads a count as soon as the filter changes wrote it as an exact one. The layers that
+    refused theirs and those whose filter a timer sets are said once they are set."""
+    shops, roads, told = MagicMock(), MagicMock(), []
+
+    def apply(requests, _set, failures, refusals, deferred, on_deferred_done):
+        refusals.append(("shops", "Shops", "no such column"))
+        deferred.append("roads")
+        told.append("set")
+        return 0
+    finished.apply.side_effect = apply
+    pending = [(shops, "a"), (roads, "b")]
+    finished.run(canceled=False, pending=pending, note_results_fn=lambda filters: told.append(list(filters)),
+                 follow_filters_fn=lambda not_set: told.append(not_set))
+    assert told == [pending, "set", ["shops", "roads"]]
+
+
+def test_a_canceled_task_notes_nothing_and_a_note_that_fails_stops_nothing(finished):
+    note, follow = (MagicMock(side_effect=RuntimeError("deleted")) for _ in range(2))
+    finished.run(canceled=True, note_results_fn=note, follow_filters_fn=follow)
+    note.assert_not_called()
+    follow.assert_not_called()
+    finished.run(canceled=False, note_results_fn=note, follow_filters_fn=follow)
+    note.assert_called_once()
+    follow.assert_called_once()
+    finished.apply.assert_called_once()
+    finished.handler._log_task_bridge_metrics.assert_called()  # what follows it went on

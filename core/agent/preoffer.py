@@ -18,6 +18,9 @@ which the instructions of the chat say to the model in other words:
   and the tools its words name. A skill brings the tools of its words, not all the tools it mentions: ``cartography`` names
   18,000 characters of tools, a request for a color needs one of them.
 
+One skill is joined, two when the request asks for two things of two natures one after the other (``_two_parts``: the
+study of a trade or data brought in, then a panel; data brought in, then its colours) and both fit ``MAX_JOINED``.
+
 Sober on purpose. An ambiguous request, or one in a language the table does not know, offers and joins nothing: the
 request goes as it did. Never more than ``MAX_TOOLS`` tools and ``MAX_CHARS`` characters of tools, nor a skill in the
 mode that only answers or one already in the conversation. A tool offered stays offered (the next request starts like
@@ -33,13 +36,86 @@ from typing import Collection, Dict, FrozenSet, List, Mapping, Optional, Sequenc
 
 from .example_prompts import CATALOG as _EXAMPLES, DATA as _BRINGS_DATA
 from .postures import PROPOSE, RESPOND
+from .served import escaped, length, skill_text
+from .skills import SKILLS
 from .tool_catalog import PROPOSE_PROCESSING_MAP, SEARCH_DATASETS, SHOW_SETTINGS_LINK
 
 MAX_TOOLS = 7  # tools one request offers beforehand: the words of one task
 MAX_CHARS = 8_000  # their weight in a request (``tool_weight``)
-MAX_SKILLS = 1  # instructions joined to one request
+MAX_SKILLS = 2  # instructions joined to one request: the words join one, ``_two_parts`` alone adds the second
+# Characters of the instructions of two skills joined together (``_joined_weight``). Measured on 27/12/2026: the pairs
+# served weigh 12,300 to 16,450; above (the catalogues or the workflows with another), the first is joined alone and the
+# model loads the other when it needs it.
+MAX_JOINED = 16_500
 MAX_TEXT = 4_000  # characters of the request the words are read in (the start says what is asked)
 MIN_WORDS = 3  # a request of fewer words (a greeting, "oui") brings nothing
+
+
+# 27/12/2026: the conversation kept as a skill (propose_skill): a verb that keeps or writes, the skill, and what it is
+# made of said to be this conversation (« cette discussion », « ça », « ce qu'on vient de faire »). « Importe ce fichier
+# comme skill », « un champ avec le métier en skill » are none; a question on it, or a refusal, neither (``_skill_asked``).
+_VERB = (r"\b(?:enregistr(?:e|ez|es|er)|sauvegard(?:e|ez|er)|sauve[rz]?|garde[rz]?|conserv(?:e|ez|er)|memoris(?:e|ez|er)|"
+         r"retiens|retenez|retenir|ajout(?:e|ez|er)|mets|mettez|mettre|transform(?:e|ez|er)|converti[sr]?|convertissez|"
+         r"fais|faites|faire|cree[rz]?|ecris|ecrivez|ecrire|redig(?:e|ez|er)|export(?:e|ez|er)?|save|keep|turn|make|store|"
+         r"record|write|create|remember|add|put)\b")
+_A_SKILL = r"(?:(?:un|une|a|an|new|nouveau|nouvelle|reusable|reutilisable|my|mon) ){0,2}skills?\b"
+_AS = r"\b(?:comme|en tant que|en|as|into)\b"
+_THIS_TALK = (r"(?:(?:cette|notre|this|our|the|la|ma|my) (?:(?:whole|toute|derniere|last) )?(?:discussion|conversation|chat|"
+              r"echange|methode|demarche|method|session|approach|workflow|facon de faire)\b"
+              r"|ce qu'on (?:vient de faire|a fait)\b|ce que (?:nous venons de faire|nous avons fait|tu viens de faire|"
+              r"tu as fait)\b|what (?:we|you)(?: have|'ve)?(?: just)? (?:did|done)\b)")
+_IT = r"(?:ca|cela|tout ca|tout cela|this|that|it|all this|all that)\b"
+_END = r"(?=\s*(?:$|[.,;:!?\n]|s'il\b|please\b|now\b|maintenant\b))"
+_SKILL_KEPT = "|".join((
+    # « enregistre cette discussion comme skill », « save this as a skill », « garde ça comme compétence »
+    _VERB + r"(?:-(?:moi|nous))?(?: me| moi)? (?:" + _THIS_TALK + r"[^.;!?\n]{0,60}?" + _AS + r"|" + _IT
+    + r" " + _AS + r") (?:" + _A_SKILL + r"|(?:(?:une?|a) )?competence\b)",
+    # « la méthode des panneaux, garde-la comme skill », « fais-en un skill »
+    _VERB + r"-(?:le|la|les) " + _AS + r" " + _A_SKILL,
+    r"\b(?:fais|faites)-en " + _A_SKILL,
+    # « enregistre comme skill la méthode », « save as a skill »
+    _VERB + r" (?:comme|en tant que|as) " + _A_SKILL + r"(?: (?:" + _THIS_TALK + r"|" + _IT + r")|" + _END + r")",
+    # « crée un skill à partir de cette discussion », « create a skill from what we just did »
+    _VERB + r"(?:-(?:moi|nous))?(?: me| moi)? " + _A_SKILL + r"[^.;!?\n]{0,30}?\b(?:de|a partir de|depuis|d'apres|from|of|"
+    r"out of|with|avec|about) (?:" + _THIS_TALK + r"|" + _IT + _END + r")",
+    # « fais de cette conversation un skill », « make this a skill »
+    _VERB + r"(?: (?:de|of))? (?:" + _THIS_TALK + r"|" + _IT + r") " + _A_SKILL,
+    # « ajoute cette discussion à mes skills »
+    _VERB + r" (?:" + _THIS_TALK + r"|" + _IT + r") (?:a|dans|to|in|into) (?:mes|my|les|the) skills\b",
+))
+_SKILL_KEPT_RE = re.compile(_SKILL_KEPT)
+_SKILL_QUESTION = re.compile(
+    r"^\W*(?:(?:et|and|alors|ok|so|mais|but)\W+)?(?:comment\b|how (?:do|can|could|would|to|does|should)\b|"
+    r"ou (?:est|sont|se|puis|peut)\b|where\b|est-ce que(?! (?:tu|vous|t'))|(?:is|are|was|were|has|have|did|does)\b|"
+    r"(?:do|can|could|may|should) i\b|puis-je\b|peut-on\b|est-il\b|a-t-il\b|pourquoi(?! (?:ne )?pas\b)|why(?! not\b)|"
+    r"what happens\b|que se passe\b)")
+_SKILL_ASKS_ALL_THE_SAME = re.compile(
+    r"n'oubli\w* pas(?: de| d')?|don'?t forget to|do not forget to|pourquoi (?:ne )?pas|why not")
+_SKILL_REFUSED = re.compile(r"(?:\bne\b|\bn'|\bpas\b|\bjamais\b|\bsans\b|\bdon't\b|\bdo not\b|\bnever\b|"
+                            r"\bwithout\b)(?:\W*\w+){0,1}\W*$")
+_SKILL_OF_A_FILE = re.compile(r"\b(?:fichier|file|markdown|champ|field|colonne|column)s?\b")
+
+
+def _skill_asked(clean: str) -> Optional[Tuple[int, int]]:
+    """Where ``clean`` asks for the conversation to be kept as a skill: from the verb to the end of its sentence, which
+    is all about it; None for a question on it, a refusal, a file to convert."""
+    for sentence in re.finditer(r"[^.;!?\n]+[.;!?\n]*", clean):
+        text = sentence.group()
+        found = _SKILL_KEPT_RE.search(text)
+        if found is None or _SKILL_QUESTION.match(text):
+            continue
+        # the last verb that still reads so: « fais un tampon et enregistre ça comme skill » starts at « enregistre »
+        for later in range(found.end() - 1, found.start(), -1):
+            closer = _SKILL_KEPT_RE.match(text, later)
+            if closer is not None:
+                found = closer
+                break
+        before = _SKILL_ASKS_ALL_THE_SAME.sub(" ", text[:found.start()])
+        if (_SKILL_REFUSED.search(before) or re.search(r"\b(?:pas|jamais)\b", found.group())
+                or _SKILL_OF_A_FILE.search(found.group())):
+            continue
+        return sentence.start() + found.start(), sentence.end()
+    return None
 
 
 def plain(text: str) -> str:
@@ -117,6 +193,7 @@ _PROCESSING_HISTORY_WORDS = (
     r"processing (?:history|trace|report)|(?:trace|report) of (?:the |this )?processing run)\b"
 )
 _LAYOUT = r"\b(?:mises? en page|layouts?|composeur|composer|atlas|planches?)\b"
+_BASEMAP = r"(?:fonds? de (?:cartes?|plan)|base ?maps?|background maps?)\b"
 # A custom panel of the project, as the dock calls it. A panel of QGIS (layers, browser) or a section of FilterMate
 # (AGENT, FILTERING...) is not one; "in the panel Zones" names one a widget goes to.
 # Nor is a panel on a roof.
@@ -473,6 +550,13 @@ _WHERE = (r"\b(?:en haut|en bas|tout en haut|au debut|en premier|en dernier|en t
 _PART_SHOWN = r"(?:" + _KIND + r"|(?:chiffres?|figures?|totaux|total|choix|choice)\b(?! de la carte)|widgets?\b)"
 _WIDGET_PART = r"(?:" + _PART_SHOWN + r"|(?:carte|card)\b(?! de (?:la carte|chaleur|densite|situation|fond|base)\b))"
 _THEN_ALONE = r"(?=\s*(?:[.,;!?]|$|(?:et|and|puis|then|mais|but)\b))"  # nothing more is said of it
+# 27/12/2026: the dashboard page of the panels window (set_module, ``dashboard``): a panel sent there or brought back, one
+# of its tiles, the map among them. Not « crée un tableau de bord », nor « ajoute un graphique au tableau de bord ».
+# One of another program is not it (« on the dashboard of my Power BI »).
+_THE_PAGE = (r"(?:la page |the page )?(?:du |de |des |of )?(?:le |mon |the |my )?(?:tableau de bord|dashboard)\b(?: page\b)?"
+             r"(?!(?: (?:dans|sur|de|of|in|on|with))?(?: (?:le|mon|notre|the|my|our))? (?:excel|power ?bi|grafana|looker)\b)")
+_ON_PAGE = r"(?:(?:sur|dans|vers|on|onto|to|in|into) |au )" + _THE_PAGE
+_OFF_PAGE = r"(?:(?:hors|out)(?: de| of)? |from |off )?" + _THE_PAGE
 _ARRANGED = "|".join((
     r"\b(?:(?:chang\w*|amelior\w*|modifi\w*|revoi[rs]|improve) (?:la |l'|the )?)?" + _LAID_OUT + r"[^.;:!?\n]{0,40}?(?:" + _ONE_PANEL + r"|\bwidgets?\b)",
     _ONE_PANEL + r"[^.;:!?\n]{0,30}?\b(?:disposition|agencement|arrangement)\b",
@@ -509,7 +593,70 @@ _ARRANGED = "|".join((
     # where one of its widgets goes, and what is folded (the panel said in the same sentence: ``_layout_place``)
     _PUTS + _THOSE + r"(?:[^\s.;:!?,]+ ){0,2}?" + _WIDGET_PART + r"[^.;:!?\n]{0,40}?" + _WHERE,
     r"\b(?:repli(?:e|er|ez)|depli(?:e|er|ez)|fold|unfold|collapse) " + _THOSE + r"(?:[^\s.;:!?,]+ ){0,2}?" + _WIDGET_PART,
+    r"(?:" + _PUTS + r"|\b(?:ajout(?:e|er|ez)|envo(?:ie|yer|yez)|affich(?:e|er|ez)|montr(?:e|er|ez)|add|send|show)(?:-(?:moi|nous))? )(?:"
+    + _THAT_PANEL + r"(?<!tableau de bord)(?<!dashboard)" + _ITS_NAME + r"|la carte|the map) " + _ON_PAGE,
+    r"\b(?:retir(?:e|er|ez)|enlev(?:e|er|ez)|sor(?:s|tir|tez)|ot(?:e|er|ez)|remove|take|bring) " + _THAT_PANEL
+    + r"(?<!tableau de bord)(?<!dashboard)" + _ITS_NAME + r" " + _OFF_PAGE,
+    r"\b(?:tuiles?|tiles?)\b[^.;:!?,\n]{0,40}? (?:" + _ON_PAGE + r"|" + _THE_PAGE + r")",
 ))
+# Follow-up of 27/12/2026: what else is said of that page, whose words name no panel (« take it off the dashboard ») or
+# nothing but the page: several panels sent there, the map taken out, a tile sized, the page kept under a name, shown
+# again, renamed or forgotten, and the window with its tab Relations. « Ajoute-le au tableau de bord » stays with the
+# widgets: a chart of the conversation goes there too.
+_DO = r"(?<!\bne )(?<!\bn')(?<!\bnot )(?<!\bdon't )\b"
+_TO_US = r"(?:-(?:moi|nous)| me| us)? "
+_IT = r"(?:-(?:le|la|les)| it| them)"
+_KEPT_PAGE = r"(?:page|disposition|agencement|arrangement|(?:dashboard|page) layout)\b"
+_SHORT = r"[^.;:!?,\n]{0,40}?"
+_TILE = (r"(?:graphiques?|charts?|histogramm\w*|histograms?|camemberts?|listes?|lists?|curseurs?|sliders?|compteurs?|counters?|"
+         r"chiffres?|figures?|totaux|total|widgets?|tuiles?|tiles?)\b")
+_SIZES = r"(?:agrandi\w*|elargi\w*|retreci\w*|redimension\w*|redui[st]\w*|enlarge|widen|shrink|resize)"
+_PAGE_SET = "|".join((
+    # panels said together, « them », the map
+    _DO + r"(?:mets?|mettre|mettez|place[rz]?|envo(?:ie|yer|yez)|affiche[rz]?|put|place|send|move|show)(?:" + _IT + r" |" + _TO_US
+    + r"(?:tou(?:s|tes) |all (?:of )?|both )?(?:les|mes|ces|the|my|these) (?:[\w'-]+ )?" + _SEVERAL_PANELS + _SHORT + r" )" + _ON_PAGE,
+    _DO + r"(?:retire[rz]?|enleve[rz]?|sor(?:s|tir|tez)|ote[rz]?|remove|take|bring)(?:" + _IT + r" |" + _TO_US
+    + r"(?:tou(?:s|tes) |all (?:of )?|both )?(?:les|mes|ces|the|my|these) (?:[\w'-]+ )?" + _SEVERAL_PANELS + _SHORT + r" |"
+    + _TO_US + r"(?:la carte|the map) )" + _OFF_PAGE,
+    _DO + r"(?:masque[rz]?|cache[rz]?|hide)(?: la carte| the map) (?:" + _ON_PAGE + r"|" + _OFF_PAGE + r")",
+    # a tile: its size, and its side of the page
+    _DO + _SIZES + r"(?: (?:le|la|les|mon|ma|mes|the|my))? (?:[^\s.;:!?,]+ ){0,2}?(?:" + _TILE + r"|carte\b|map\b)" + _SHORT + r" "
+    + r"(?:" + _ON_PAGE + r"|" + _THE_PAGE + r")",
+    _PUTS + _THOSE + r"(?:[^\s.;:!?,]+ ){0,2}?(?:" + _TILE + r"|carte\b|map\b)" + _SHORT + r" (?:a (?:droite|gauche)|en (?:haut|bas)|"
+    r"(?:to|at|on) the (?:right|left|top|bottom))\b" + _SHORT + r" (?:" + _ON_PAGE + r"|" + _THE_PAGE + r")",
+    # the page kept under a name, and what is done with the pages kept
+    _DO + r"(?:garde[rz]?|enregistre[rz]?|sauvegarde[rz]?|memorise[rz]?|save|keep|store)" + _TO_US + r"(?:cet(?:te)?|ce|la|l'|ma|mon|this|the|my) ?"
+    r"(?:(?:" + _KEPT_PAGE + r"|" + _THE_PAGE + r")" + _SHORT + r" (?:sous|as|comme|under)\b(?! (?:elle|il|it is|an? )\b)|"
+    + _KEPT_PAGE + r" " + _THE_PAGE + r")",
+    _DO + r"(?:affiche[rz]?|montre[rz]?|ouvr(?:e|ir|ez)|applique[rz]?|utilise[rz]?|reprend\w*|supprime[rz]?|efface[rz]?|show|display|open|"
+    r"apply|use|restore|delete|remove)" + _TO_US + r"(?:de nouveau )?(?:la|l'|ma|mes|les|the|my) ?(?:" + _SHORT + _KEPT_PAGE + _SHORT
+    + r" " + _THE_PAGE + r"|[^.;:!?,\n]{0,30}?\bdashboard page\b)",
+    _DO + r"(?:remets?|remettre|remettez|reaffiche[rz]?|rappelle[rz]?|oublie[rz]?|renomme[rz]?|bring back|recall|restore|forget|rename)" + _TO_US
+    + r"(?:la|l'|ma|the|my) ?(?:[\w'-]+ ){0,2}?" + _KEPT_PAGE + r"(?! (?:\d|suivante|precedente|d'accueil|de l'atlas))",
+    r"\bshow (?:the |my )?(?:[\w'-]+ ){1,3}?page again\b",
+    # the window, and its tab Relations (not that of the properties of the project)
+    _DO + r"(?:ouvr(?:e|ir|ez)|affiche[rz]?|montre[rz]?|open|show|display)" + _TO_US + r"(?:la fenetre des panneaux|(?:the|my) panels'? window|"
+    r"(?:le |mon |the |my )" + _THE_PAGE + _THEN_ALONE + r")",
+    r"\b(?:onglet|carte|vue) (?:des )?relations\b(?! (?:des? |du )(?:proprietes|projet|couches?))",
+    r"\brelations (?:tab|map|view)\b(?! (?:of|in) the (?:project|layer))",
+    r"\brelations? (?:entre|between|de|des|of) (?:(?:les|mes|ces|the|my|these|nos|our|deux|two) ){0,2}(?:" + _SEVERAL_PANELS + r"|widgets\b)",
+))
+# On paper, in a file: another page
+_ON_PAPER = r"\b(?:pdf|png|jpe?g|svg|csv|excel|atlas|imprim\w*|print\w*|mises? en page|(?:in|on|of) (?:the|my|a) (?:print )?layout|formulaires?)\b"
+_PAGES_KEPT = (r"\b(?:tableaux? de bords?|dashboards?|pages|dispositions)\b" + _SHORT + r"\b(?:enregistre|garde|sauvegarde|memorise)e?s?\b|"
+               r"\b(?:saved|kept) (?:dashboards?|pages)\b|\b(?:dashboards?|dashboard pages) (?:(?:are|have been|i have|i) )?(?:saved|kept)\b")
+# A widget said to be larger or smaller, no page named: its height in its panel, or its tile
+_TILE_SIZED = (_DO + r"(?:make|rend(?:s|re|ez)?) " + _THOSE + r"(?:[^\s.;:!?,]+ ){0,2}?" + _TILE + r"(?: [^\s.;:!?,]+){0,3}? "
+               r"(?:larger|bigger|wider|taller|smaller|narrower|shorter|plus (?:grand|large|haut|petit|etroit)\w*)\b(?! (?:than|que)\b)|"
+               + _DO + _SIZES + r" " + _THOSE + r"(?:[^\s.;:!?,]+ ){0,2}?" + _TILE)
+# The buttons beside a panel (``margin``): those there are, not one made to choose with (« ajoute un bouton par usage au panneau »)
+_MARGIN = (_DO + r"(?:masque[rz]?|cache[rz]?|retire[rz]?|enleve[rz]?|affiche[rz]?|montre[rz]?|remets?|remettre|hide|show|remove|bring back)" + _TO_US
+           + r"(?:le|la|les|ses|tous les|the|all the|its) (?:[\w'-]+ ){0,2}?(?:boutons?|buttons?)\b[^.;:!?\n]{0,40}?\b(?:marge|margin|" + _PANELS + r")|"
+           r"\b(?:marge|margin)\b(?! (?:d'erreur|of error))" + _SHORT + r" " + _PANELS + r"|" + _PANELS + r"(?:'s)? margin\b")
+_ICON = (_DO + r"(?:chang\w*|mets?|mettre|mettez|donne[rz]?|remplace[rz]?|retire[rz]?|enleve[rz]?|choisi\w*|set|give|put|use|replace|remove|pick)\b"
+         r"[^.;:!?,\n]{0,40}?\b(?:icones?|icons?)\b" + _SHORT + r"\b(?:widgets?\b|filtres? spatia\w+|spatial filters?\b|" + _PANELS + r")|"
+         + _DO + r"(?:chang\w*|donne[rz]?|set|give|replace)\b[^.;:!?,\n]{0,40}?\b(?:widgets?|spatial filters?|" + _PANELS + r")(?:'s)?"
+         r"[^.;:!?,\n]{0,30}?\b(?:icones?|icons?)\b")
 _ARRANGED_RE = re.compile(_ARRANGED)
 _ROW_ID = re.compile(r"\b(m\d+)\.(w\d+)\b")
 # What stands around the words of a layout and says they are not one. In the same sentence before them: a panel or a
@@ -600,7 +747,8 @@ _ASKING = (r"\?\s*$|"
            r"propose\w*|suggest\w*|conseill\w*|advise|recommend\w*|dis-moi ce que|tell me what|compare\w*|que me conseilles|what would you)\b")
 # (26/12/2026: panel-widgets says which widgets read a raster or a point cloud, « quels widgets pour ce MNT ? »)
 ADVISING = frozenset({"projections", "brainstorm", "deliver", "datasets", "processing-diagnostics", "network-analysis", "bathymetry",
-                      "imagery-analysis", "workflows", "panel-studio", "panel-review", "panel-widgets", "panel-design"})
+                      "imagery-analysis", "workflows", "panel-studio", "panel-review", "panel-widgets", "panel-design",
+                      "basemaps", "configuration", "designer", "find-skills", "qgis-interface"})
 # A request that studies: it counts, measures, looks for, checks. What the rules of a trade ask for beside its words.
 _STUDY = (r"\b(?:calcul\w*|compt\w*|combien|analys\w*|etudi\w*|etudes?|crois\w*|reper\w*|cherch\w*|trouv\w*|identifi\w*|"
           r"recens\w*|inventori\w*|evalu\w*|estim\w*|mesur\w*|quantifi\w*|bilan|diagnosti\w*|verifi\w*|control\w*|"
@@ -608,6 +756,13 @@ _STUDY = (r"\b(?:calcul\w*|compt\w*|combien|analys\w*|etudi\w*|etudes?|crois\w*|
           r"find|identify|list|work out|measur\w*|estimat\w*|evaluat\w*|check\w*|detect\w*|audit\w*|which|what|where)\b")
 # The rules of the trades and of the methods of data: their skill is joined only when no other rule speaks
 ALONE = frozenset({"urban", "land", "protected", "hazards", "renewables", "quality", "spatial_stats", "indicators"})
+# 27/12/2026: three trades more, which also give way to those above (« les équipements publics en zone inondable » is a
+# study of hazards, « le nombre d'équipements pour 1 000 habitants » an indicator)
+LATER = frozenset({"local_government", "mobility", "farming"})
+ALONE |= LATER
+# The rules of the skills joined only when no other rule joins one; ``design_whole`` comes before the others instead
+SPARE = frozenset({"qgis_window", "basemap_advice", "configure", "skill_search", "run_python"})
+_WHOLE = "design_whole"
 _PROCESSING_REVIEW = re.compile(r"\b(?:prepar\w*|propos\w*|revoi\w*|revoir|review\w*|sans (?:lancer|executer)|"
                                 r"without (?:running|executing)|before (?:running|executing))\b")
 
@@ -799,6 +954,13 @@ RULES: Tuple[Rule, ...] = (
        r"altitudes?|pixels?)\b)", "create_widget", skill="panel-widgets", needs="layer", not_words=_COVERAGE_CHANGED),
     # 27/12/2026: the panels that are there, laid out (above ``_ARRANGED``, read by ``_layout_place``)
     _r("panel_layout", _ARRANGED, "set_module set_widget", skill="panel-design", needs="vector"),
+    # Follow-up of 27/12/2026: what these words left out, each with the one tool it needs (``_PAGE_SET``)
+    _r("panel_page", _PAGE_SET, "set_module", skill="panel-design", needs="vector", not_words=_ON_PAPER),
+    _r("pages_kept", _PAGES_KEPT, "describe_module set_module", skill="panel-design", needs="vector", not_words=_ON_PAPER),
+    _r("tile_sized", _TILE_SIZED, "set_widget set_module", skill="panel-design", needs="vector",
+       not_words=_ON_PAPER + r"|\bwidgets?\b"),  # said a widget: ``widget_change``
+    _r("panel_margin", _MARGIN, "set_module", skill="panel-design", needs="vector", not_words=_ON_PAPER),
+    _r("panel_icon", _ICON, "set_widget set_module", skill="panel-design", needs="vector"),
     _r("custom_tabs", r"\b(?:onglet\w*|custom tabs?|panneaux? personnalis\w*|custom panels?|module\w*)", "create_module set_module remove_module create_widget",
        skill="modules", needs="vector"),
     # 2026-12-08: "panneau" alone offered nothing; since 2026-12-13 every widget is a row of a custom panel
@@ -963,12 +1125,35 @@ RULES: Tuple[Rule, ...] = (
     _r("panel_pick", r"\b(?:choisir moi-meme|pick .{0,20}myself|dessin\w* une zone|draw(?:ing)? an area|arme la pipette|clique pour moi|click for me)", "set_exploring"),
     _r("panel_export_open", r"\b(?:format|dossier|folder|zip|geopackage|gpkg|csv|shapefile)\b", "export_options set_export_options", section="exporting"),
     _r("panel_filtering_open", r"\b(?:option|suivi|tracking|lien|link)\w*", "layer_options set_layer_options", section="filtering"),
+    _r("skill_save", _SKILL_KEPT, "propose_skill"),
     _r("note_add", r"\b(?:retiens|souviens|remember|keep in mind|note (?:du projet|that)|project note)", "add_project_note"),
     _r("note_remove", r"\b(?:retire|supprime|remove|delete|oublie|forget)\w* (?:la |the )?note", "remove_project_note"),
     _r("recipe", r"\b(?:recettes?|recipes?)\b", "save_recipe remove_recipe run_recipe"),
     _r("qgis_ui", r"\b(?:table attributaire|attribute table|proprietes de la couche|layer properties|symbologie native|native symbology|"
        r"(?:ouvr\w*|open|affiche\w*|show)\b .{0,12}\b(?:panneau|panel|boite|dialog|editeur de symbologie|symbology editor|toolbox|boite a outils)|"
        r"quels panneaux|which panels|what panels|themes? qgis|qgis themes?)", "qgis_capabilities control_qgis"),
+    # 27/12/2026: skills no word joined (``SPARE``: only when no other rule joins one; ``designer`` before the skills of
+    # the styles and of the layouts it coordinates). A tool alone is enough for one precise action (« ouvre la table
+    # attributaire », « ajoute un fond de carte sombre », « passe en thème sombre »): these words ask for more.
+    _r("qgis_window", r"\b(?:interface|fenetre|window)(?: (?:de|of))? qgis\b|\bqgis(?:'s)? (?:interface|window)\b",
+       "qgis_capabilities control_qgis", skill="qgis-interface"),
+    _r("basemap_advice",
+       r"\b(?:quel(?:le)?s?|which|what|conseill\w*|recommand\w*|recommend\w*|suggest\w*|propos\w*|chois\w*|choose|pick)\b"
+       r"[^.;!?\n]{0,30}\b" + _BASEMAP + r"(?![^.;!?\n]{0,30}\b(?:dans (?:le|mon|ce) projet|in (?:the|my|this) project)\b)"
+       r"|\b" + _BASEMAP + r"[^.;!?\n]{0,30}\b(?:hors[- ]ligne|offline|regiona(?:l|ux)\b|locale?s? pour)"
+       r"|\b(?:offline|regional|local) (?:base ?maps?|background maps?)\b", "add_basemap", skill="basemaps"),
+    _r("configure", r"\b(?:configur(?:e|er|ez|ons|ing)|parametr(?:e|er|ez|ons)|set(?:ting)? up)\b(?:-(?:moi|nous))?"
+       r"(?: (?:le|mon|the|my|plugin|extension|de|correctement|properly))* filtermate\b(?! (?:panel|panneau))",
+       "get_setting change_settings describe_settings", skill="configuration"),
+    _r("skill_search", r"\b(?:cherch\w*|trouv\w*|recherch\w*|find|search(?: for)?|look(?:ing)? for|y a[- ]t[- ]il|existe[- ]t[- ]il|"
+       r"is there|are there)\b[^.;!?\n]{0,30}\b(?:un |une |des |de |a |an |any )(?:\w+ )?(?:agent )?skills?\b",
+       "search_skills", skill="find-skills"),
+    _r("run_python", r"\brun_pyqgis\b|\b(?:execute[rz]?|lance[rz]?|run|execute)\b(?:-(?:le|la))?[^.;!?\n]{0,25}\b(?:pyqgis|python)\b"
+       r"|\b(?:avec|with|using|en) (?:du )?pyqgis\b", "run_pyqgis", skill="pyqgis",
+       not_words=r"\b(?:ecri\w*|redige\w*|write|show (?:me )?the code|montre(?:-moi)? le code|sans (?:l')?execut\w*|without running)\b"),
+    _r("design_whole", r"\b(?:harmonis\w*|harmoni[sz]\w*|coordonn(?:e|er|ez|ons)|coordinat\w*|coheren\w*|consistent)\b"
+       r"(?=[\s\S]*\b(?:styles?|symbolog\w*)\b)(?=[\s\S]*\b(?:mises? en page|layouts?|themes? de cartes?|map themes?)\b)"
+       r"|\b(?:advanced designer workspace|atelier designer)\b", "qgis_capabilities", skill="designer"),
     _r("highlight", r"\b(?:clignot\w*|flash\w*)\b", "flash_features"),
     _r("active_layer", r"\b(?:rends .{0,25}active|make .{0,25}active|couche active|active layer)\b", "set_active_layer"),
     _r("message", r"\b(?:affiche\w* un message|show a message|message de (?:reussite|succes|erreur)|barre de qgis|qgis (?:message )?bar)\b", "show_message"),
@@ -1026,6 +1211,30 @@ RULES: Tuple[Rule, ...] = (
        r"per (?:100|1,?000|10,?000) (?:people|inhabitants|residents))\b|\b(?:calcul\w*|comput\w*|work out|derive)\b.{0,30}"
        r"\b(?:taux|rates?|ratios?|densites?|densit(?:y|ies)|pourcentages?|percentages?|parts? de|shares? of)\b.{0,40}"
        r"\b(?:par|pour chaque|per|for each|by)\b", "", skill="indicators", needs="layer", also=_STUDY),
+    # 27/12/2026: three trades more (``LATER``), and the geocoding of a table of addresses, which crosses them all
+    _r("local_government", r"\b(?:collectivites?|intercommunalites?|local (?:authorit(?:y|ies)|government)|town council|"
+       r"equipements? (?:publics?|communaux|sportifs|scolaires|de proximite)|(?:public|community|municipal) (?:facilit(?:y|ies)|buildings?)|"
+       r"patrimoine (?:bati|communal)|batiments? (?:publics|communaux)|espaces publics|public spaces|voiries?|municipal roads?|"
+       r"adressage|bpe|acces aux (?:equipements|services|commerces)|access to (?:services|facilities)|"
+       r"desserte (?:en|des) (?:equipements|services))\b", "", skill="local-government", needs="layer", also=_STUDY),
+    _r("mobility", r"\b(?:transports? (?:en commun|collectifs?|publics?)|public (?:transport|transit)|gtfs|"
+       r"arrets? de (?:bus|car|tram\w*)|(?:bus|tram|transit) stops?|mobilites?|mobility|accidentologie|accidentalite|baac|"
+       r"accidents? (?:de la route|de la circulation|routiers?|corporels?)|road (?:accidents?|crash(?:es)?|casualties)|"
+       r"traffic (?:accidents?|collisions?)|(?:pistes?|reseaux?|amenagements?) cyclables?|cycle (?:lanes?|networks?|paths?))\b",
+       "", skill="mobility", needs="layer", also=_STUDY),
+    _r("farming", r"\b(?:agricoles?|agriculture|agricultural|farmland|farming|farm (?:parcels?|fields?)|assolements?|epandages?|"
+       r"registre parcellaire|rpg|ilots? pac|(?:types? de |rotations? des )cultures?|crop(?:s| types?| fields?| parcels?| rotations?)|"
+       r"forets?|forestiere?s?|forestiers?|(?<!random )forest(?:s|ry| stands?| parcels?| roads?)?|woodland|sylvicol\w*|peuplements?|"
+       r"(?:spreading of |spread )?(?:manure|slurry))\b", "", skill="farming-forestry", needs="layer", also=_STUDY),
+    _r("geocoding", r"\b(?:geocodage (?:inverse|par lots?)|reverse[- ]geocod\w+|(?:batch|bulk)[- ]geocod\w+|taux de geocodage|"
+       r"(?:geocod|geokodier)(?![a-z]*_)\w*\b.{0,40}\b(?:adresses|addresses|adressen|table|tableau|fichier|colonne|csv|excel|liste|list|file|"
+       r"column|spreadsheet)|(?:table|tableau|fichier|csv|excel|liste|list|file|spreadsheet|column|colonne)\b.{0,40}\b(?:geocod(?![a-z]*_)\w+)|"
+       r"(?:adresses|addresses) .{0,30}\b(?:geocod\w+|(?:en|into|to) (?:des )?(?:points|coordonnees|coordinates))|"
+       r"points (?:en|vers|into|to) (?:des |leurs? |their )?(?:adresses|addresses)|"
+       r"(?:geolocalis\w+|geolocat\w+|locali[sz]\w+|locate|plot|map) (?:mes|les|ces|my|the|these) (?:adresses|addresses)|"
+       r"(?:adresses?|addresses) (?:la|le|les) plus proches? (?:de chaque|des)|nearest address (?:of|to) each|"
+       r"geocodific\w+ .{0,30}\b(?:direcciones|indirizzi|enderecos)|(?:adressen) .{0,30}\bgeokodier\w*)",
+       "", skill="geocoding", needs="layer"),
     _r("brainstorm", r"\b(?:brainstorm\w*|aide-moi a (?:comparer|choisir)|help me (?:compare|choose|decide)|compare\w* les possibilites|compare the options|"
        r"propose\w* (?:deux|trois|plusieurs|two|three|some) (?:pistes|options|ideas|directions))", "", skill="brainstorm"),
 )
@@ -1173,6 +1382,15 @@ ELSEWHERE: Mapping[str, str] = {
     "quality": (r"\b(?:datenqualitat|ungultige\w* geometrien?|duplikate\w*|calidad de (?:los )?datos|geometrias? (?:no validas?|invalidas?)|"
                 r"duplicados|qualita dei dati|geometrie non valide|duplicati|qualidade dos dados)\b"),
 }
+# 27/12/2026: the trades of ``LATER`` in German, Spanish, Italian and Portuguese
+ELSEWHERE.update({
+    "local_government": (r"\b(?:kommunal\w*|gemeindeverwaltung\w*|equipamientos? (?:publicos?|municipales?)|edificios? municipales?|"
+                         r"attrezzature pubbliche|edifici comunali|equipamentos? (?:publicos?|municipais)|autarquia\w*)\b"),
+    "mobility": (r"\b(?:offentliche\w* (?:verkehr|nahverkehr)\w*|opnv|haltestellen?|verkehrsunfall\w*|transporte publico|"
+                 r"accidentes? de trafico|trasporto pubblico|incidenti stradali|transportes? publicos?|acidentes de (?:transito|viacao))\b"),
+    "farming": (r"\b(?:landwirtschaft\w*|forstwirtschaft\w*|ackerflach\w*|waldbestand\w*|parcelas? agricolas?|cultivos?|"
+                r"explotacion(?:es)? agrarias?|particelle agricole|colture|boschi|parcelas? florestai?s|culturas agricolas)\b"),
+})
 _QUESTION_ELSEWHERE = re.compile(r"^\W*(?:welche\w*|was|wie(?: viele)?|warum|gibt es|que|cual(?:es)?|cuant\w*|por que|hay|quale|quali|quant\w*|"
                                  r"perche|come|c'e|ci sono|qual|quais|como|existe\w*)\b")
 # « Kannst du … ? », « ¿Puedes … ? »: an order put politely, its question mark asks for nothing
@@ -1478,8 +1696,78 @@ def _review_place(clean: str, position: int, named: bool) -> float:
     return 0 if design is not None and match.start() <= design.start else match.start()
 
 
+# Where a request may turn from one thing to the next. « et », « and » take a verb after them; « puis », « then » also
+# an object alone (« puis un panneau pour les suivre »).
+_TURNS = re.compile(r"(?:[.;,!\n]\s*)?\b(?:(?P<then>puis|ensuite|apr[eè]s quoi|then|afterwards)|et|and)\b"
+                    r"(?:\s+(?:puis|ensuite|enfin|then|also|aussi)\b)?", re.IGNORECASE)
+_ORDER_PANEL = (r"(?:(?:cree[rz]?|fais|faites|fai(?:re)?|construis\w*|monte[rz]?|prepare[rz]?|genere[rz]?|ajoute[rz]?|"
+                r"create|make|build|set up|add)(?:-(?:moi|nous))?(?: (?:me|us))?\s+)")
+_NEW_ONE = r"(?:(?:un|une|des|a|an|some)\s+(?:(?:nouveau|nouvelle|new|petit|small)\s+)?)"
+_PANEL_NEXT = re.compile(r"\s*(?P<verb>" + _ORDER_PANEL + r")?" + _NEW_ONE + r"(?:" + _PANEL + r"|" + _SEVERAL_PANELS
+                         + r"|(?:dashboards?|tableaux?[ -]de[ -]bords?)\b" + _NOT_ELSEWHERE + r")"
+                         r"(?! (?:de signalisation|publicitaires?|routiers?|d'affichage|indicateurs?)\b)")
+_STYLE_NEXT = re.compile(r"\s*(?:(?:colore|colorie|symbolise|stylise)[rz]?(?:-les|-la|-le)?\b|colou?r\b|style (?:them|it|the)\b|"
+                         r"(?:mets|met|passe)(?:-les|-la|-le)? en (?:rouge|vert|bleu|gris|jaune|orange|noir|violet|rose)\b|"
+                         r"(?:make|paint|draw) (?:them|it) (?:in )?(?:red|green|blue|grey|gray|yellow|orange|black|purple|pink)\b|"
+                         r"(?:applique|apply)\b.{0,15}\bstyle\b)")
+# The skills of what a request starts with: data brought in, and the study of a trade or of a method
+_BROUGHT = frozenset({"open-data", "openstreetmap", "datasets"})
+_STUDIED = frozenset(rule.skill for rule in RULES if rule.key in _SUBJECTS)
+_PANEL_SKILLS = ("modules", "panel-studio")
+# A trade named with nothing asked of it but what follows (« zones humides sous l'emprise, puis un panneau »)
+_NAMED_ONLY = re.compile(r"^\W*(?:(?:les|des|le|la|mes|the|my)\s+|l')?$")
+
+
+def _joined_weight(name: str) -> int:
+    """Characters the instructions of ``name`` add to a request, the same in the published plugin, which holds a
+    reference in their place (core/agent/served.py)."""
+    skill = SKILLS.get(name)
+    return length(escaped(skill_text(skill.body))) if skill is not None else 0
+
+
+def _trade_of(head: str) -> str:
+    """The skill of the trade ``head`` studies, or names and says nothing to do with; "" for none. Read where
+    ``decide`` joins no skill to ``head``: a tool named there (« Identifie les zones inondables ») hides the trade."""
+    clean = plain(head)
+    for rule in RULES:
+        if rule.key not in _SUBJECTS:
+            continue
+        if _hit(rule, clean, head, "") >= 0:
+            return rule.skill
+        words, raw_words = _compiled(rule)[:2]
+        for match in (words.search(clean) if words else None, raw_words.search(head) if raw_words else None):
+            if match is not None and _NAMED_ONLY.match(plain(match.string[:match.start()])) is not None:
+                return rule.skill
+    return ""
+
+
+def _two_parts(text: str, facts: Facts, held: Mapping[str, object], skills: Collection[str], loaded: Collection[str],
+               worked: bool) -> Tuple[str, ...]:
+    """The two skills of a request that asks for two things one after the other: the study of a trade or data brought
+    in, then a new panel; data brought in, then its colours. () for any other request. Only the first such turn is read.
+    ``worked``: the panels are worked out with the user (the skill of the conversation, not that of the panels)."""
+    for turn in _TURNS.finditer(text):
+        head, tail = text[:turn.start()], plain(text[turn.end():])
+        panel = _PANEL_NEXT.match(tail)
+        if panel is not None and _OF_THE_WORLD.match(tail, panel.end()) is not None:
+            panel = None  # a road sign, a board
+        if panel is not None and (panel.group("verb") or turn.group("then")):
+            second, need = "panel-studio" if worked else "modules", "vector"
+        elif _STYLE_NEXT.match(tail) is not None:
+            second, need = "cartography", "layer"
+        else:
+            continue
+        before = decide(head, facts, held, skills=skills, loaded=loaded, two=False).skills
+        first = before[0] if before else _trade_of(head) if panel is not None else ""
+        if (first in _BROUGHT or panel is not None and first in _STUDIED) and _met(need, facts) and all(
+                name in skills and name not in loaded for name in (first, second)):
+            return first, second
+        return ()
+    return ()
+
+
 def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Collection[str] = (),
-           loaded: Collection[str] = (), weigh=None, rules: Collection[str] = ()) -> Offer:
+           loaded: Collection[str] = (), weigh=None, rules: Collection[str] = (), two: bool = True) -> Offer:
     """What the request ``text`` brings: the tools to offer among those ``held`` back, the skills to join.
 
     ``held``: the names of the tools the conversation holds back (mapped to their ``ToolSpec``, which says whether it only
@@ -1488,7 +1776,8 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
     (``session.tool_weight``), None for no limit on them. ``rules``: the keys of rules the request calls for whatever
     its words, in any language (« Try it on this project » of the welcome of AGENT asks for ``dashboard_asked``, a
     request of its list for ``example:<key>``, given with ``text`` holding only what the user wrote around it): spoken
-    first, their skill joined even to words that ask for advice."""
+    first, their skill joined even to words that ask for advice. ``two`` False: what one skill alone would be joined,
+    as ``_two_parts`` reads the start of a request."""
     text = text[:MAX_TEXT]
     asked = [_BY_EXAMPLE[key] for key in rules if key in _BY_EXAMPLE] + [rule for rule in RULES if rule.key in rules]
     words = text.split()
@@ -1520,6 +1809,16 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
         if position > -1:  # the review may speak before everything
             spoken.append((position, rule))
     spoken = _studio_placed(clean, spoken, asked)
+    # A conversation to keep as a skill is about what was done: what its sentence names from there on (« la méthode des
+    # panneaux ») asks for nothing more; what the request asks before, or in another sentence, keeps its tools. Asked by
+    # the menu (``rules``), in any language: that tool alone.
+    if "skill_save" in rules:
+        spoken = [(place, rule) for place, rule in spoken if rule.key == "skill_save"]
+    elif any(rule.key == "skill_save" for _place, rule in spoken):
+        about = _skill_asked(clean)
+        spoken = [(place, rule) for place, rule in spoken
+                  if (about is not None if rule.key == "skill_save"
+                      else about is None or not about[0] <= place < about[1])]
     if (not reading and any(rule.key == "panel_review" for _place, rule in spoken)
             and _REVIEW_QUESTION.search(clean) is not None and "?" not in clean.rstrip(" \t\n?!.…")):
         reading = True  # a review asked as a question, and nothing after it
@@ -1527,10 +1826,15 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
     if elsewhere:
         spoken = _elsewhere(clean)
         reading = reading or _QUESTION_ELSEWHERE.search(clean) is not None
-    if any(rule.key not in ALONE for _place, rule in spoken):
+    if any(rule.key not in ALONE and rule.key not in SPARE for _place, rule in spoken):
         spoken = [(place, rule) for place, rule in spoken if rule.key not in ALONE]  # a trade: only when it is alone
+    if any(rule.key in ALONE - LATER for _place, rule in spoken):
+        spoken = [(place, rule) for place, rule in spoken if rule.key not in LATER]
     spoken += [(len(clean) + 1, rule) for rule in named]  # after what the words ask for
-    if not spoken:
+    pair: Tuple[str, ...] = ()
+    if two and not asked and not named and skills and not answers_only:
+        pair = _two_parts(text, facts, held, skills, loaded, any(rule.key == "panel_studio" for _place, rule in spoken))
+    if not spoken and not pair:
         return Offer()
     spoken.sort(key=lambda item: item[0])
     mapped_review = (processing_review and PROPOSE_PROCESSING_MAP in held and facts.layers > 0
@@ -1587,7 +1891,7 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
     joined: List[str] = []
     asking = _asks(clean, elsewhere)
     if skills and not answers_only:
-        for _position, rule in spoken:
+        for _position, rule in sorted(spoken, key=lambda item: 0 if item[1].key == _WHOLE else 2 if item[1].key in SPARE else 1):
             if rule.key == "processing_map_review" and not mapped_review:
                 continue
             skill = rule.skill
@@ -1599,9 +1903,24 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
                 skill = "open-data"
             if asking and skill not in ADVISING and rule not in asked:
                 continue
-            if (not skill or skill in joined or skill in loaded or skill not in skills or len(joined) >= MAX_SKILLS
-                    or not _met(rule.needs, facts)):
+            if (not skill or skill in loaded or skill not in skills or not _met(rule.needs, facts)):
                 continue
             joined.append(skill)
             why.append("skill:" + skill)
+            break
+        # Two things of two natures asked one after the other: both skills, the first never traded for another
+        if pair and (not asking or set(pair) <= ADVISING) and sum(map(_joined_weight, pair)) <= MAX_JOINED:
+            kept = joined[0] if joined else ""
+            if kept in _PANEL_SKILLS and pair[1] in _PANEL_SKILLS:
+                pair = (pair[0], kept)  # the skill of the panels stays the one the words joined
+            if not kept or kept in pair:
+                why = [reason for reason in why if not reason.startswith("skill:")]
+                joined = list(pair)
+                if pair[1] in _PANEL_SKILLS:  # « puis un panneau » says no verb: its tools are offered all the same
+                    for name in ("create_module", "create_widget"):
+                        cost = weigh(held[name]) if weigh is not None and wanted(name) else 0
+                        if wanted(name) and len(tools) < MAX_TOOLS and (weigh is None or weight + cost <= MAX_CHARS):
+                            tools.append(name)
+                            weight += cost
+                why.extend("skill:" + name for name in joined)
     return Offer(tuple(tools), tuple(joined), tuple(why))

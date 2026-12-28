@@ -13,6 +13,8 @@ USAGE_ROUTE = "/v1/usage"
 MICRO_USD_PER_UNIT = 10_000
 # The thresholds of the usage window of the account (adapters/agent/cloud_account.py).
 WARNED, NEARLY_OUT = 0.7, 0.9
+# A request that cost this share of the units left is large: said before the next one of its conversation.
+LARGE_SHARE = 0.25
 # What is kept of an account from one reading to the next: what ``balance_kept`` and ``account_models`` read, and the state
 # of its subscription for the words of a refusal. docs/AI_AND_DATA.md says each (tests/unit/agent/test_what_leaves.py).
 KEPT = ("limit_micro_usd", "remaining_micro_usd", "trial_limit_micro_usd", "trial_remaining_micro_usd", "renewal_pending",
@@ -89,6 +91,12 @@ def request_cost(usage: Any, request_id: str) -> Optional[RequestCost]:
     return None
 
 
+def large_request(last: Optional[RequestCost], left: Optional[Balance]) -> bool:
+    """Whether the request ``last`` of the conversation took a large share of the units ``left``: the next one, which
+    carries it, may too. No estimate of a cost the service alone computes; nothing said when either is unknown."""
+    return last is not None and left is not None and left.left > 0 and last.units >= left.left * LARGE_SHARE
+
+
 def output_limits(document: Any) -> Optional[Dict[str, int]]:
     """The longest answer the service gives with each model, in tokens; None when it does not say."""
     limits = document.get("max_output_tokens") if isinstance(document, dict) else None
@@ -105,6 +113,14 @@ def sales_closed(status: Any) -> Optional[bool]:
         return False if offered is True else None
     without = status.get("subscription_status") in ("none", "canceled", "incomplete_expired")
     return True if without and not status.get("checkout_pending") else None
+
+
+def offers_full(status: Any) -> bool:
+    """Whether every plan the service lists has no place left (``full``, which one of before does not say): it sells, but
+    none can be taken now."""
+    plans = status.get("plans") if isinstance(status, dict) else None
+    plans = [plan for plan in plans if isinstance(plan, dict)] if isinstance(plans, list) else []
+    return bool(plans) and all(plan.get("full") is True for plan in plans)
 
 
 def account_models(status: Any) -> Tuple[str, ...]:

@@ -1072,7 +1072,7 @@ class CoverageDockExtras(QObject):
             choice = self._vector_choice()
             caption, value = self._native().band(*choice, kept=self._say_look(choice) == 'kept',
                                                  labelled=bool(getattr(self._strip, '_chips', None)))
-            self._strip.set_content('vector', caption, value, self.tr("Source geometry: the features selected in EXPLORING"))
+            self._strip.set_content('vector', caption, value, self._vector_tip())
 
     def _vector_choice(self) -> tuple:
         """``(group, names, count, expression, layer name)`` of the choice of EXPLORING: the names the lists show of the
@@ -1116,7 +1116,14 @@ class CoverageDockExtras(QObject):
             hidden = native.choice.said_hidden()  # Filter starts from them again
         return (self.tr("Selection → source geometry"),
                 hidden or vector_strip_value(groupbox, count, has_expression, self._translator),
-                self.tr("Source geometry: the features selected in EXPLORING"))
+                self._vector_tip())
+
+    def _vector_tip(self) -> str:
+        """Under the mouse on the band: what it chooses, then why the numbers it says are not exact."""
+        native, tip = self._native(), self.tr("Source geometry: the features selected in EXPLORING")
+        counts = getattr(native, 'counts', None)
+        why = counts.why() if counts is not None and native.beside() else ''
+        return f"{tip}\n{why}" if why else tip
 
     def _vector_selection_count(self, layer_id: str, groupbox: str) -> Tuple[Optional[int], bool]:
         """``(features, custom expression set)`` of the EXPLORING selection, without querying the layer.

@@ -55,15 +55,39 @@ def exported_paths(tool: str, arguments: dict, answer: dict, export_root):
     return found
 
 
+def _stamp(path: str):
+    """What tells that a file changed: its size and its date, and those of the files that hold a part of it (the
+    attributes of a Shapefile, what SQLite has not yet written in a GeoPackage); None when it is gone."""
+    stem, extension = os.path.splitext(path)
+    companions = [stem + part for part in ('.dbf', '.shx', '.prj', '.cpg')] if extension.lower() == '.shp' else []
+    found = []
+    for name in (path, *companions, path + '-wal'):
+        try:
+            state = os.stat(name)
+        except OSError:
+            if name == path:
+                return None
+            continue
+        if state.st_size or not name.endswith('-wal'):  # an empty one only says that the GeoPackage was opened
+            found.append((os.path.basename(name), state.st_size, state.st_mtime_ns))
+    return found
+
+
 class AgentOutputsController:
     def __init__(self, host):
         self.host = host
         self._files = {}
+        self.written = {}  # {path: its stamp}, the files the exports of this conversation wrote, as they left them
         host.panel.thread.file_references = lambda: tuple(self._files.values())
         host.panel.thread.on_file = self.open
 
     def clear(self):
         self._files.clear()
+        self.written.clear()
+
+    def wrote(self, path: str) -> bool:
+        """Whether the file at ``path`` is the one an export of this conversation wrote, unchanged since."""
+        return self.written.get(os.path.realpath(path), ()) == _stamp(path)
 
     def show(self, path: str, name: str = '', *, record: bool = True, restore: bool = False,
              is_dir: bool = False) -> bool:
@@ -98,6 +122,7 @@ class AgentOutputsController:
         try:
             root = Path(_default_export_root()).resolve()
             for path in exported_paths(call.name, call.arguments, answer, root):
+                self.written[str(path)] = _stamp(str(path))
                 self.show(str(path), str(path.relative_to(root)), record=record)
         except (OSError, ValueError, RuntimeError):
             # An export succeeded: a navigation link must never turn its result into a failed tool call.

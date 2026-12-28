@@ -32,8 +32,8 @@ from typing import Any, Callable, Dict, FrozenSet, List, Optional, Sequence, Tup
 from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer
 from qgis.PyQt.QtGui import QBrush, QColor, QFont, QGuiApplication, QIcon, QPainter, QPixmap, QPolygonF
-from qgis.PyQt.QtWidgets import (QAbstractItemView, QFrame, QHBoxLayout, QHeaderView, QLabel, QPushButton,
-                                 QTreeWidget, QTreeWidgetItem, QVBoxLayout)
+from qgis.PyQt.QtWidgets import (QAbstractItemView, QCheckBox, QFrame, QHBoxLayout, QHeaderView, QLabel,
+                                 QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 
 from ...core.domain.compare_states import pin_before, together
 from ...infrastructure.wording import REDO_KEYS, UNDO_KEYS, keys_said, labelled
@@ -45,6 +45,7 @@ from ...core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_STE
                                              mark, of_panels, of_unfilter, redo_marks, redoable, timeline,
                                              UNFILTER_KEY, vector_items, walkable, walked_together, went_back)
 from ..styles.mockup_design import plugin_is_dark, tokens
+from .agent_card_texts import left_as_is
 from .compare_controller import PIN_COLOUR, pin_label
 from .history_tips import button_tip, history_name
 
@@ -191,6 +192,15 @@ class HistoryPanel(QFrame):
         self.counts.setObjectName("label_fm_history_counts")
         head.addWidget(self.title)
         head.addStretch(1)
+        # The list narrowed to the turns of the agent and their steps: shown only where the agent did something.
+        self.agent_only = QCheckBox(_tr("Agent only"), self)
+        self.agent_only.setObjectName("checkBox_fm_history_agent_only")
+        self.agent_only.setToolTip(_tr("List only what the agent did, under the request that asked it."))
+        self.agent_only.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.agent_only.hide()
+        self.agent_only.toggled.connect(self._refill)
+        self._listed: Optional[tuple] = None  # what set_timeline was last given
+        head.addWidget(self.agent_only)
         head.addWidget(self.counts)
         layout.addLayout(head)
         self.tree = QTreeWidget(self)
@@ -287,6 +297,12 @@ class HistoryPanel(QFrame):
         was taken (0: not known), None without a pin; ``pin_automatic``: taken by itself before a request of the agent.
         """
         kept, kept_pin = self.selected(), self.pin_row_selected()
+        self._listed = (items, focus, sources, pinned_at, pin_automatic)
+        of_agent = (KIND_AGENT, KIND_STEP)
+        self.agent_only.setVisible(any(item.kind in of_agent for item in items))
+        narrowed = not self.agent_only.isHidden() and self.agent_only.isChecked()
+        if narrowed and kept is not None and kept.kind not in of_agent:
+            kept = None  # its row is not listed
         dark = bool(plugin_is_dark(self.parentWidget() or self))
         palette = tokens(dark)
         if dark != self._dark:  # the sheet again only when the theme changed: a refill must not restyle the panel
@@ -312,6 +328,8 @@ class HistoryPanel(QFrame):
             if kept_pin:
                 to_select = pin
         for index, item in enumerate(self.items):
+            if narrowed and item.kind not in of_agent:
+                continue  # still in self.items: what Undo takes and "go back" allows look at every history
             row = QTreeWidgetItem()
             row.setData(COLUMN_ORIGIN, INDEX_ROLE, index)
             row.setIcon(COLUMN_ORIGIN, icons.get(item.kind, icons[KIND_STEP]))
@@ -348,9 +366,14 @@ class HistoryPanel(QFrame):
             self.tree.setCurrentItem(to_select)
             to_select.setSelected(True)
         scroll.setValue(position)
-        to_undo, to_redo = counts(self.items)
+        to_undo, to_redo = counts(item for item in self.items if not narrowed or item.kind in of_agent)
         self.counts.setText(_tr("{} to undo · {} to redo").format(to_undo, to_redo))
         self._sync_buttons()
+
+    def _refill(self, *_args) -> None:
+        """The same list again, as the box "Agent only" now asks it."""
+        if self._listed is not None:
+            self.set_timeline(*self._listed)
 
     @staticmethod
     def _pin_row(pinned_at: float, automatic: bool = False) -> QTreeWidgetItem:
@@ -393,6 +416,7 @@ class HistoryPanel(QFrame):
             f"QFrame#{PANEL_NAME} {{ background: {palette['fm_group']}; border: 1px solid {palette['fm_group_border']}; }}"
             f"QLabel#label_fm_history_title {{ font-weight: 600; color: {palette['fm_text']}; }}"
             f"QLabel#label_fm_history_counts, QLabel#label_fm_history_note {{ color: {palette['fm_text_muted']}; }}"
+            f"QCheckBox#checkBox_fm_history_agent_only {{ color: {palette['fm_text']}; }}"
             f"QTreeWidget#treeWidget_fm_history {{ background: {palette['fm_list']}; color: {palette['fm_text']};"
             f" border: 1px solid {palette['fm_group_border']}; }}"
             f"QTreeWidget#treeWidget_fm_history::item:selected {{ background: {palette['fm_active']};"
@@ -966,8 +990,7 @@ class HistoryController(QObject):
             else:
                 text = _agent_tr("Applied again: {}.").format(", ".join(changed)) if changed else _agent_tr(
                     "Nothing to redo.")
-            if left:
-                text += " " + _agent_tr("Changed since, left as is: {}.").format(", ".join(left))
+            text += left_as_is(left, undo=undo)
             label = label_of(refs[0])
             self._say(labelled(label, text) if label else text)
         self._after_change()
@@ -1419,9 +1442,7 @@ class HistoryController(QObject):
             self._say(_agent_tr("Nothing to restore."))
             return None
         message = label if changed else _agent_tr("Nothing to restore.")
-        if left:
-            message += " " + _agent_tr("Changed since, left as is: {}.").format(", ".join(left))
-        self._say(message)
+        self._say(message + left_as_is(left))
         self._after_change()
         return changed, left
 
@@ -1443,9 +1464,7 @@ class HistoryController(QObject):
         restored, left = TurnCheckpoint().undo()
         message = (_agent_tr("Restored: {}.").format(", ".join(restored)) if restored
                    else _agent_tr("Nothing to restore."))
-        if left:
-            message += " " + _agent_tr("Changed since, left as is: {}.").format(", ".join(left))
-        self._say(message)
+        self._say(message + left_as_is(left, undo=True))
         self._after_change()
         return bool(restored)
 

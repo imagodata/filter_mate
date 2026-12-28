@@ -1568,5 +1568,5 @@ class SpatialRow(QWidget):
         if not self._reads and self.widget.get("mode") == CUSTOM and expression and is_display_expression(expression):
             # The rule EXPLORING shares (spatial.chooses) reads it as a display: no step, which was said nowhere.
             return True, _tr("Not read as a selection: the filter is skipped. Write a comparison, such as "
-                             "starts_with(\"name\", 'A') = true.")
+                             "regexp_match(\"name\", '^A').")
         return True, ""

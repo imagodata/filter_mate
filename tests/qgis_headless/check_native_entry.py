@@ -17,6 +17,9 @@ Per store (GeoPackage, SpatiaLite, PostGIS when given), the layers of ``check_bb
    and ``FilterMateApp.run_native_filter``: the same names kept; FILTERING unchanged.
 4. Other settings (Disjoint, no buffer) through the entry: what Disjoint keeps; FILTERING still unchanged.
 5. A custom expression that keeps nothing: refused by ``read_choice``, nothing launched.
+6. FILTERING again, the west square chosen by a function that tests alone (``regexp_match``, no comparison): the same
+   names kept (2026-12-27: read as a display, it chose nothing). Then the target is unticked and the unfilter task
+   launched, as a script does: the source is cleared, the target keeps its filter.
 
 Prints one PASS / FAIL / SKIP line per check; QGIS exits with 1 when one failed.
 """
@@ -350,10 +353,10 @@ def store_steps(label, source, target):
             return False
         return settled(3.0, picked)
 
-    def select():
+    def select(expression=WEST_ONLY):
         d = dock()
         d.mGroupBox_exploring_custom_selection.setChecked(True)
-        d.mFieldExpressionWidget_exploring_custom_selection.setExpression(WEST_ONLY)
+        d.mFieldExpressionWidget_exploring_custom_selection.setExpression(expression)
         set_targets([target])
         if not d.pushButton_checkable_filtering_geometric_predicates.isChecked():
             d.pushButton_checkable_filtering_geometric_predicates.setChecked(True)
@@ -444,8 +447,32 @@ def store_steps(label, source, target):
         except ValueError:
             check(f'{label}, entry: nothing built from a refused choice', True)
 
+    def select_by_test():
+        return select('regexp_match("name", \'^wes\')')
+
+    def dock_test_verify():
+        kept_source, kept_target = names(layer(source)), names(layer(target))
+        check(f'{label}, FILTERING: a function that tests alone filters as the comparison does',
+              kept_source == seen['source'] and kept_target == seen['target'],
+              (sorted(kept_source), sorted(kept_target), layer(source).subsetString()[:200]))
+
+    def untick():
+        set_targets([])
+        return settled(2.0, lambda: not dock().get_layers_to_filter())
+
+    def unfilter_alone():
+        dock().launchTaskEvent(False, 'unfilter')
+        return settled(3.5, lambda: layer(source).subsetString() == '')
+
+    def unfilter_alone_verify():
+        check(f'{label}, unfilter task without a target: the source cleared, the other layer keeps its filter',
+              layer(source).subsetString() == '' and layer(target).subsetString() != ''
+              and names(layer(target)) == seen['target'],
+              (layer(source).subsetString()[:200], layer(target).subsetString()[:200]))
+
     steps = [pick, select, dock_filter, dock_verify, dock_unfilter, note, entry_same, entry_same_verify, reset,
-             entry_other, entry_other_verify, reset, refused]
+             entry_other, entry_other_verify, reset, refused, pick, select_by_test, dock_filter, dock_test_verify,
+             untick, unfilter_alone, unfilter_alone_verify, reset]
     named = []
     for number, step in enumerate(steps):
         def run(step=step):
