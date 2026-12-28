@@ -716,7 +716,8 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
     """The duos to offer, the best first; none when nothing can be chosen nor filtered.
 
     Args:
-        links: The links the project and its databases declare (``adapters/modules/links.py``).
+        links: The links the project says: its relations, its databases, its forms and its joins
+            (``adapters/modules/links.py``).
         hints: What the project says of its layers.
         keys: ``{layer: a field each feature has its own value of}``.
         modules: The panels of the project: a duo already there is not offered again, and each takes room.

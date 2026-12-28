@@ -187,7 +187,7 @@ def _guessing(project: QgsProject, clock: Callable[[], float], only: Optional[Co
 def guesses(project: Any = None, layers: Optional[Collection[str]] = None,
             clock: Callable[[], float] = time.monotonic) -> List[Link]:
     """The links two layers of ``project`` (the open one by default) have by the names and the values of their fields,
-    that neither the project nor their database declares: never followed until the user confirms one (« + », the map
+    that nothing in the project says (``links.between``): never followed until the user confirms one (« + », the map
     of the relations). One at most between two layers; none with a layer filtered.
 
     Args:

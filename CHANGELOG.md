@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **The panels follow the links your forms and your joins already say**: a field shown as « Value relation » in the form
+  of its layer, or a table joined to a layer, now links the two layers as a relation of the project does. « + » offers
+  the panels that go together, a widget takes the linked layer, and a choice in one filters the other, without a
+  relation to add first. Relations and the keys of a database come first: between two layers they join, nothing
+  changes. A field that holds several values, a key that is an expression, a virtual field, a date, or a table that
+  holds several lists told apart by a filter is not a link.
 - **A widget moved in a layout session moves in its panel too**: Move up, Move down or a drag changed only what was
   shown. Two spatial filters swapped gave another result at the next Filter while the panel said nothing, and the
   agent or an export read the order of before. Once the session is done, the project keeps the order shown; the panel
