@@ -1527,6 +1527,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 Віддалене джерело QGIS читає з його сервера, а вміст шару може бути надіслано до FilterMate Cloud. Ви погоджуєтеся?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>Якщо він не зможе відповісти, той самий запит піде на: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -14246,6 +14251,16 @@ QGIS не може застосовувати фільтри, поки шар р
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>Історія проєкту</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>Лише агент</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>Показувати лише те, що зробив агент, під запитом, який це викликав.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>

@@ -1527,6 +1527,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 የርቀት ምንጭ በQGIS ከአገልጋዩ ይነበባል፣ እና ንብርብሩ የያዘው ወደ FilterMate Cloud ሊላክ ይችላል። ይስማማሉ?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>መልስ መስጠት ካልቻለ፣ ያው ጥያቄ ወደዚህ ይላካል፦ {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -14246,6 +14251,16 @@ What would you like to do?</source>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>የፕሮጀክቱ ታሪክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>ወኪሉ ብቻ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>ወኪሉ ያደረገውን ብቻ፣ በጠየቀው ጥያቄ ሥር ዘርዝር።</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>

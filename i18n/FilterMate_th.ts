@@ -1527,6 +1527,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 QGIS จะอ่านแหล่งข้อมูลระยะไกลจากเซิร์ฟเวอร์ของแหล่งนั้น และเนื้อหาของเลเยอร์อาจถูกส่งไปยัง FilterMate Cloud คุณยินยอมหรือไม่?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>หากไม่สามารถตอบได้ คำขอเดียวกันจะถูกส่งไปที่: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -14246,6 +14251,16 @@ QGIS ใช้ตัวกรองไม่ได้ขณะที่กำล
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>ประวัติของโปรเจกต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>เฉพาะเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>แสดงเฉพาะสิ่งที่เอเจนต์ทำ ภายใต้คำขอที่สั่งให้ทำ</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>

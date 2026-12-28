@@ -145,7 +145,9 @@ or returns is sent. The question shows the code first; the mode is off until you
 
 - **Public data the agent fetches:** open data portals (behind the "open data" setting), OpenStreetMap through an
   Overpass server you ticked, elevation and population tiles, basemaps. The request names a place or an area, never
-  your own data.
+  your own data. When that Overpass server cannot answer, the same request (the same tags and area) goes to the other
+  Overpass servers you ticked, two at most, and never to one you did not tick; the question the chat asks names them,
+  and its answer says which one gave the features.
 - **Downloads after a confirmation:** the segmentation model and its runtime, Whisper and its model, and portable
   Git for sharing favorites.
 - **The connectors you turned on** (MCP servers) receive what the agent asks them, and what they answer is sent like
