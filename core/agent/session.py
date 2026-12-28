@@ -180,6 +180,9 @@ def _holds_results(message: Message) -> bool:
 # Turns in which one tool failed the same way, with nothing succeeding in between, before the model has to answer:
 # more than the three identical batches, since each try was a new one.
 SIMILAR_FAILURES = 5
+# Turns in a row in which the model asked the same calls and got the same answers, all of them successes, before it
+# has to answer: one more would say nothing new (a turn in which a call fails is counted above).
+SAME_ANSWERS = 3
 
 
 def _values(argument) -> List[str]:
@@ -249,6 +252,8 @@ class AgentSession:
         self._summary_only = False
         # (tool, shape of the error) -> the turns of the request it failed in, since that tool last succeeded.
         self._failures: Dict[Tuple[str, str], int] = {}
+        # The calls of the last turn with their answers, and the turns in a row that were those (``_keeps_repeating``).
+        self._same: Tuple[Optional[tuple], int] = (None, 0)
         self._zip_pending = False
         self._requested_reads: set[str] = set()
         # The project shows its measures in other units than metres: set by the host when it reads the project, before
@@ -337,6 +342,7 @@ class AgentSession:
         self._turns = 0
         self._summary_only = False
         self._failures = {}
+        self._same = (None, 0)
         self._zip_pending = wants_filtered_zip(text)
         self._requested_reads = requested_read_tools(text)
         self.request_id = request_id or str(uuid.uuid4())
@@ -391,6 +397,7 @@ class AgentSession:
         self._messages.append(Message(ROLE_USER, (TextPart(text),)))
         self._summary_only = False
         self._failures = {}
+        self._same = (None, 0)
         self._zip_pending = False
         self._requested_reads = requested_read_tools(text)
 
@@ -669,7 +676,7 @@ class AgentSession:
                 # Give the model chances to correct an error, then let it explain an unchanged failure.
                 if last == _failed_batch(*recent[:2]) == _failed_batch(*recent[2:4]):
                     self._summary_only = True
-        if self._keeps_failing(calls, results):
+        if self._keeps_failing(calls, results) or self._keeps_repeating(calls, results):
             self._summary_only = True
         self._shorten_read_results()
 
@@ -684,6 +691,20 @@ class AgentSession:
         for key in failed:  # once a turn: several calls of one turn are one try
             self._failures[key] = self._failures.get(key, 0) + 1
         return any(self._failures[key] >= SIMILAR_FAILURES for key in failed)
+
+    def _keeps_repeating(self, calls: Sequence[ToolCallPart], results: Sequence[ToolResultPart]) -> bool:
+        """Whether the model has now asked the same calls ``SAME_ANSWERS`` turns in a row and got the same answers, each
+        one a success, images included: it went on to the limit of the turns, each one paid for (2026-12-28). A state
+        read again after something changed gives another answer, and another call in between is progress: neither
+        counts. A turn in which a call fails is left to the rules above, which leave room for a correction."""
+        if not results or any(result.is_error for result in results):
+            self._same = (None, 0)
+            return False
+        batch = tuple((call.name, json.dumps(_documented(call).arguments, sort_keys=True, default=str), result.content,
+                       hash(result.images))  # their mark, not the images: they leave the messages after the request
+                      for call, result in zip(calls, results))
+        self._same = (batch, self._same[1] + 1 if batch == self._same[0] else 1)
+        return self._same[1] >= SAME_ANSWERS
 
     def _shorten_read_results(self) -> None:
         """A request under way longer than the history budget sends its old results as their line
