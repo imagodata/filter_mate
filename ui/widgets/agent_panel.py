@@ -3577,6 +3577,7 @@ class AgentSettingsDialog(QDialog):
         cloud_account.account_read.connect(self._fill_models)
         cloud_account.account_read.connect(self._show_legal)
         cloud_account.account_changed.connect(self._show_legal)
+        cloud_account.login.described.connect(self._show_legal)  # a sign-in that starts reads where they are
         if cloud_library is not None:
             self.cloud_account.enable_library(*cloud_library)
         self.cloud_link = QPushButton(_tr('Cloud account…'), self)

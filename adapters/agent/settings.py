@@ -212,9 +212,9 @@ def _legal_pages(document: Any) -> dict:
 
 
 def legal_links(origin: str) -> list:
-    """``(page, address)`` of the legal pages the public document of the service at ``origin`` named; [] signed out."""
-    if not cloud_ref(origin):
-        return []
+    """``(page, address)`` of the legal pages the public document of the service at ``origin`` named, with or without a
+    session: the agreement is asked before the sign-in, and names these terms. That document is read when a sign-in
+    starts; before the first one at an address nothing is known, and nothing is asked of the service to know it."""
     kept = _announced(origin).get('legal')
     return list(_legal_pages({'legal': kept}).items())
 

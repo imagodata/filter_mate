@@ -49,7 +49,9 @@ All notable changes to FilterMate will be documented in this file.
 - A purchase FilterMate Cloud opens on a page of its own, to ask for your agreement first, opens in your browser; it read
   « The billing page could not open ». Only https on the address of the service itself, or Stripe.
 - When FilterMate Cloud says where its terms, privacy policy and legal notice are, links to them are shown under the
-  agreement to send your data and on the Cloud account page.
+  agreement to send your data and on the Cloud account page, signed in or not: the agreement is asked before the
+  sign-in and names these terms. FilterMate reads where they are when a sign-in starts; before the first one at an
+  address no link is shown, and nothing is asked of the service to know them.
 - Too many requests for more than a moment (a trial counted by the hour) says how many minutes to wait.
 - **In Auto, AGENT asks before an address goes to a web site you do not know**: it added a layer from any https address
   alone, and such an address can carry data of your project. It now asks once for each site that none of your sources or
