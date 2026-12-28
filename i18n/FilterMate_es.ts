@@ -592,6 +592,16 @@ Por qué: {}
         <translation>No se pudo guardar la memoria: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>otro QGIS está escribiendo la memoria: inténtelo de nuevo</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>no se puede quitar un bloqueo antiguo. Elimine este archivo e inténtelo de nuevo: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Nada que deshacer.</translation>
@@ -3347,6 +3357,46 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>La conversación no pudo ser archivada. Se ha mantenido abierto.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Eliminado del Historial. Lo que se dijo puede quedar en su archivo hasta que FilterMate vuelva a iniciarse: otro QGIS lo está usando o el disco está lleno.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>«Guardar como» hizo una copia de ella, que se queda en: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Esta conversación se eliminó desde otro QGIS. Empieza una nueva.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Lo que se ha dicho aún no se ha podido guardar en el Historial: puede que otro QGIS lo esté usando o que el disco esté lleno. Se guarda aparte y pasará allí en cuanto se pueda. Si el disco está lleno, libere espacio antes de cerrar QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>No se pudo acceder al historial de las conversaciones. Puede que otro QGIS lo esté usando. Inténtelo de nuevo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Esto no se puede deshacer. Lo que el agente cambió en sus proyectos se mantiene. Las solicitudes siguen en «Este proyecto» hasta que se cierre el proyecto, y en «Todos los proyectos» hasta que vacíe esa lista.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>¿Eliminar la conversación «{}» de este equipo?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>¿Eliminar todas las conversaciones guardadas en este equipo, de todos los proyectos?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>Habilidad personalizada; revisiones y permisos todavía se aplican</translation>
     </message>
@@ -5181,6 +5231,11 @@ Use Auto?</source>
         <translation>La conversación se guarda en este equipo para cada proyecto, hasta que empiece una nueva.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Las últimas 200 conversaciones se guardan en este equipo, en su perfil de QGIS. Puede eliminarlas en el Historial.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Si está marcada, también se puede enviar una imagen del mapa o de un gráfico.</translation>
@@ -6056,6 +6111,16 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Conversación abierta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Eliminar todas las conversaciones…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Eliminar esta conversación…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>

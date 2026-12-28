@@ -592,6 +592,16 @@ Do you agree?</source>
         <translation>メモリを保存できませんでした: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>別の QGIS がメモリに書き込み中です。もう一度お試しください</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>古いロックを削除できません。このファイルを削除してから、もう一度お試しください: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>元に戻す操作はありません。</translation>
@@ -3347,6 +3357,46 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>会話は記録できない 開いているままです.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>履歴から削除しました。会話の内容は、FilterMate が次に起動するまでファイルに残っていることがあります。別の QGIS が使用しているか、ディスクがいっぱいです。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>「名前を付けて保存」でこの会話のコピーが作られ、次の場所に残ります: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>この会話は別の QGIS から削除されました。新しい会話を始めます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>会話の内容をまだ履歴に保存できていません。別の QGIS が使用しているか、ディスクがいっぱいかもしれません。内容は別に保管され、可能になり次第、履歴に入ります。ディスクがいっぱいの場合は、QGIS を閉じる前に空きを作ってください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>会話の履歴にアクセスできませんでした。別の QGIS が使用している可能性があります。もう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>この操作は元に戻せません。エージェントがプロジェクトに加えた変更は残ります。リクエストは、プロジェクトを閉じるまで「このプロジェクト」に、一覧を空にするまで「すべてのプロジェクト」に残ります。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>会話「{}」をこのコンピューターから削除しますか？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>このコンピューターに保存されている会話を、すべてのプロジェクトについて削除しますか？</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>カスタムスキル; レビューと許可はまだ適用されます</translation>
     </message>
@@ -5181,6 +5231,11 @@ Auto を使用しますか?</translation>
         <translation>会話はプロジェクトごとにこのコンピューターに保存され、新しい会話を始めるまで残ります。</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>直近の 200 件の会話は、このコンピューターの QGIS プロファイルに保存されます。履歴で削除できます。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>チェックを入れると、地図やグラフの画像も送信されることがあります。</translation>
@@ -6056,6 +6111,16 @@ Auto を使用しますか?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>オープンな会話</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>すべての会話を削除…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>この会話を削除…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>

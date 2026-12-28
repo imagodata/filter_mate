@@ -4,6 +4,36 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **Delete the conversations of AGENT**: « Delete this conversation… » and « Delete all conversations… », in History →
+  Conversations, take them off this computer for good, from their file and from the settings of QGIS. The consent and
+  docs/AI_AND_DATA.md now say what is kept: the last 200 conversations, in your QGIS profile. They said « until you
+  start a new one ».
+- A conversation of AGENT whose last request read a lot (more than 250,000 characters) is kept, without its longest
+  results. Nothing of it was, and that nothing replaced what was kept before.
+- « Save as » leaves its conversation with AGENT to the first project and gives the new one a copy. Both had the same
+  one: what you said in the copy showed in the first project.
+- The history of the conversations of AGENT, held by another QGIS or on a full disk, stops nothing any more, and nothing
+  said meanwhile is lost: AGENT says that it could not be saved, keeps it aside, and puts it in the History as soon as it
+  can. You were kept in the conversation you had, and the last words were gone, without a line, when the project opened
+  again.
+- A conversation of AGENT deleted in one QGIS no longer comes back from another QGIS that had it open.
+- A project made from a template has its own conversation with AGENT. It went on with that of the template, and every
+  project made from it did too.
+- A project saved over a file that has its conversation with AGENT finds it again when nothing was said in that project,
+  and can open it from the History otherwise. An empty one took its place, or it was « of another project », to read only.
+- The password of a project kept in a PostgreSQL database is no longer written with the conversations and the requests of
+  AGENT, nor shown in its History.
+- A project closed while a tool of AGENT works: its conversation goes on when you open it again. It was kept with a call
+  left without its result, which makes every later request invalid.
+- In the History of AGENT, a conversation of another project says which file it was with. It said « Project path
+  unavailable »: the path was lost as the project closed.
+- An old lock on the memory of AGENT that cannot be removed no longer freezes QGIS: after two seconds AGENT names the
+  file to delete.
+- Expert mode of AGENT: a code that calls `sys.exit()` ends its step, no longer leaves the request without an end, and
+  says that what follows did not run. A code that ran is no longer said to have failed because its result cannot be
+  shown, or because it closed its output.
+- FilterMate turned off or updated while a tool of AGENT waits: the conversation is kept as it was, and what ends later
+  no longer writes in a panel that is gone.
 - **A conversation kept as a skill**: « Save this conversation as a skill… », in « Your skills » or asked in words, has
   AGENT write the method of the discussion, without the data of your project, and opens the form filled: you read it,
   correct it, then save or cancel. Enter saves nothing there, Stop closes it, and Undo leaves a skill you saved.

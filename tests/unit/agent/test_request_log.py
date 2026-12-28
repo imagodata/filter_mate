@@ -21,6 +21,15 @@ def test_short_shows_the_first_lines_with_an_ellipsis():
     assert shown == "x" * log.MAX_REQUEST + "…" and len(shown) == log.MAX_REQUEST + 1
 
 
+def test_the_password_of_a_project_in_a_database_is_neither_kept_nor_shown():
+    """Those kept by a version before are read without it, and written so with the next request."""
+    address = "postgresql://gis:hunter2@db:5432?dbname=x&schema=y&project=z"
+    shown = "postgresql://db:5432?dbname=x&schema=y&project=z"
+    assert log.entry(0, "r", "z", address, (), "changed")["path"] == shown
+    assert log.from_json('[{"request": "r", "time": 3, "path": "' + address + '"}]')[0]["path"] == shown
+    assert log.entry(0, "r", "a", "/home/jean@corp/a.qgz", (), "changed")["path"] == "/home/jean@corp/a.qgz"
+
+
 def test_the_oldest_go_beyond_the_limit():
     entries = []
     for number in range(5):

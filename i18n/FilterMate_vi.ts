@@ -592,6 +592,16 @@ Quý vị có đồng ý không?</translation>
         <translation>Không thể lưu trí nhớ: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>một QGIS khác đang ghi trí nhớ: hãy thử lại</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>không thể gỡ một khóa cũ. Hãy xóa tệp này rồi thử lại: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Không có gì để hoàn tác.</translation>
@@ -3347,6 +3357,46 @@ Bạn có đồng ý với tất cả không? Không thì không hành động n
         <translation>Cuộc trò chuyện không thể được lưu trữ. Nó đã được giữ mở.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Đã xóa khỏi Lịch sử. Những gì đã nói có thể còn trong tệp của nó cho đến khi FilterMate khởi động lại: một QGIS khác đang dùng tệp, hoặc ổ đĩa đã đầy.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“Lưu thành” đã tạo một bản sao của nó, vẫn còn trong: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Cuộc trò chuyện này đã bị xóa từ một QGIS khác. Một cuộc trò chuyện mới bắt đầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Chưa thể lưu những gì đã nói vào Lịch sử: có thể một QGIS khác đang dùng nó, hoặc ổ đĩa đã đầy. Nội dung được giữ riêng và sẽ vào đó ngay khi có thể. Nếu ổ đĩa đầy, hãy giải phóng dung lượng trước khi đóng QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Không truy cập được lịch sử các cuộc trò chuyện. Có thể một QGIS khác đang dùng nó. Hãy thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Không thể hoàn tác. Những gì tác tử đã thay đổi trong các dự án của bạn vẫn còn. Các yêu cầu vẫn nằm trong “Dự án này” cho đến khi đóng dự án, và trong “Tất cả dự án” cho đến khi bạn làm trống danh sách đó.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Xóa cuộc trò chuyện “{}” khỏi máy tính này?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Xóa mọi cuộc trò chuyện được giữ trên máy tính này, của tất cả dự án?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>Kỹ năng tùy chỉnh; xem xét và quyền vẫn áp dụng</translation>
     </message>
@@ -5181,6 +5231,11 @@ Dùng Auto?</translation>
         <translation>Cuộc trò chuyện được lưu trên máy tính này cho từng dự án, cho đến khi bạn bắt đầu cuộc mới.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>200 cuộc trò chuyện gần nhất được lưu trên máy tính này, trong hồ sơ QGIS của bạn. Bạn có thể xóa chúng trong Lịch sử.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Khi được đánh dấu, hình ảnh của bản đồ hoặc biểu đồ cũng có thể được gửi.</translation>
@@ -6056,6 +6111,16 @@ Dùng Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Cuộc trò chuyện mở</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Xóa mọi cuộc trò chuyện…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Xóa cuộc trò chuyện này…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>

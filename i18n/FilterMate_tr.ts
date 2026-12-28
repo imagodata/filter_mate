@@ -592,6 +592,16 @@ Onaylıyor musunuz?</translation>
         <translation>Hafıza kaydedilemedi: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>başka bir QGIS hafızayı yazıyor: yeniden deneyin</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>eski bir kilit kaldırılamıyor. Bu dosyayı silin, sonra yeniden deneyin: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Geri alınacak bir şey yok.</translation>
@@ -3347,6 +3357,46 @@ Hepsini onaylıyor musunuz? Hayır derseniz hiçbiri çalışmaz.</translation>
         <translation>Konuşmanın arşivlenmesi mümkün değildi. Açık tutuldu.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Geçmiş'ten silindi. Söylenenler, FilterMate yeniden başlayana kadar dosyasında kalabilir: başka bir QGIS onu kullanıyor ya da disk dolu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“Farklı kaydet” bunun bir kopyasını oluşturdu; kopya şurada kalır: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Bu sohbet başka bir QGIS'ten silindi. Yeni bir sohbet başlıyor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Söylenenler henüz Geçmiş'e kaydedilemedi: başka bir QGIS onu kullanıyor olabilir ya da disk dolu olabilir. Ayrı bir yerde tutuluyor ve mümkün olur olmaz oraya geçecek. Disk doluysa QGIS'i kapatmadan önce yer açın.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Sohbet geçmişine ulaşılamadı. Başka bir QGIS onu kullanıyor olabilir. Yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Bu geri alınamaz. Aracının projelerinizde değiştirdikleri kalır. İstekler, proje kapanana kadar “Bu proje” içinde, siz o listeyi boşaltana kadar da “Tüm projeler” içinde listelenir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>“{}” sohbeti bu bilgisayardan silinsin mi?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Bu bilgisayarda saklanan tüm sohbetler, tüm projeler için silinsin mi?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>Özel beceri; inceleme ve izinler hala geçerlidir</translation>
     </message>
@@ -5181,6 +5231,11 @@ Auto kullanılsın mı?</translation>
         <translation>Konuşma, yenisini başlatana kadar her proje için bu bilgisayarda tutulur.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Son 200 sohbet bu bilgisayarda, QGIS profilinizde tutulur. Onları Geçmiş'te silebilirsiniz.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>İşaretlendiğinde haritanın veya bir grafiğin görüntüsü de gönderilebilir.</translation>
@@ -6056,6 +6111,16 @@ Auto kullanılsın mı?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Açık konuşma</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Tüm sohbetleri sil…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Bu sohbeti sil…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>

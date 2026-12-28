@@ -86,3 +86,42 @@ def test_a_long_result_is_not_cut_in_the_middle_of_the_folder(expert):
         after = expert.MAX_OUTPUT_CHARS - cut
         sent = expert.run_code(f"import os; print('x' * 99, os.path.expanduser('~'), 'y' * {after}, sep='/')")["printed"]
         assert len(sent) == expert.MAX_OUTPUT_CHARS + 1 and set(sent) <= set("…x/~y\n"), cut
+
+
+def test_code_that_leaves_with_sys_exit_ends_its_step(expert):
+    """Review of 27/12/2026: SystemExit went through the tool, and the chat stayed busy until Stop."""
+    answer = expert.run_code("import sys\nprint('read')\nsys.exit()\nprint('never')")
+    assert answer["ok"] is True and answer["printed"] == "read\n" and "error" not in answer
+    answer = expert.run_code("import sys\nprint('read')\nsys.exit('no such layer')")
+    assert answer["ok"] is False and answer["printed"] == "read\n" and "SystemExit: no such layer" in answer["error"]
+    assert expert.run_code("raise KeyboardInterrupt")["ok"] is False
+
+
+def test_code_that_leaves_early_says_that_the_rest_did_not_run(expert):
+    answer = expert.run_code("import sys\nprint('a')\nsys.exit(0)\nprint('b')")
+    assert answer["ok"] is True and answer["printed"] == "a\n"
+    assert "did not run" in answer["note"] and "Not undone" in answer["note"]
+    assert "did not run" not in expert.run_code("print('a')")["note"]
+
+
+@pytest.mark.parametrize("code, ok", [
+    ("print('done')\nimport sys\nsys.stdout.close()", True),
+    ("print('done')\nclass Layer:\n    asked = []\n    def __repr__(self):\n        self.asked.append(1)\n"  # once: pytest too
+     "        if len(self.asked) == 1:\n            raise SystemExit(3)\n        return 'a layer'\nresult = Layer()", True),
+    ("print('done')\nclass Code:\n    def __eq__(self, other):\n        raise RuntimeError('no')\n"
+     "raise SystemExit(Code())", False)])
+def test_what_the_code_does_to_its_output_or_its_end_never_leaves_the_step(expert, code, ok):
+    answer = expert.run_code(code)
+    assert answer["ok"] is ok and answer["printed"] == "done\n"
+
+
+def test_a_result_that_cannot_be_shown_does_not_say_the_code_failed(expert):
+    answer = expert.run_code("""
+class Layer:
+    def __repr__(self):
+        raise RuntimeError("wrapped C/C++ object of type QgsVectorLayer has been deleted")
+print("done")
+result = Layer()
+""")
+    assert answer["ok"] is True and "error" not in answer and answer["printed"] == "done\n"
+    assert "cannot be shown" in answer["result"] and "has been deleted" in answer["result"]

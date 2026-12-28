@@ -90,6 +90,7 @@ from ...core.agent.providers import create_provider
 from ...adapters.agent.settings import (
     account_state, account_units, effort_choices, models_offered, offers_are_full, output_limit, read_effort, sales_are_closed, write_effort,
 )
+from ...core.agent.conversations import shown_path
 from ...core.agent.providers.base import without_credentials
 from ...core.agent.providers.filtermate_cloud import MAX_IMAGE_CHARS
 from ...core.agent.project_summary import project_state, project_summary, project_update
@@ -169,6 +170,17 @@ FIXED_IN_SETTINGS = (ERROR_AUTH, ERROR_QUOTA)
 MAX_DETAIL_CHARS = 200
 STEP_CHARS = 120  # a step of a turn in one line (the history, a recipe)
 MAX_LISTED = 20
+ARCHIVE_PAUSE = 1.0  # seconds without asking an archive that did not answer: what the user did waits for it once
+
+
+def _aside_words() -> str:
+    return _tr("What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be "
+               "full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close "
+               "QGIS.")
+
+
+def _deleted_words() -> str:
+    return _tr("This conversation was deleted from another QGIS. A new one starts.")
 
 
 def _tr(text: str) -> str:
@@ -404,6 +416,7 @@ class AgentChatController(QObject):
         # The request or recipe under way belongs to a conversation left (another project): what it still reports
         # is not shown, and the engine is let go when it ends (_drop_engine).
         self._abandoned = False
+        self._unloaded = False  # the plugin was turned off: its panel is gone, or about to go (_leave_panel)
         self._checkpoint = TurnCheckpoint()
         self._links = []  # what the buttons of show_settings_link do, kept alive with the thread
         # A change of the settings is proposed in the thread (SettingsCard) unless a test answers the questions.
@@ -447,8 +460,14 @@ class AgentChatController(QObject):
         # Token diet, lot 3: what the requests of this conversation sent already (core/agent/request_context.py).
         self._context_memory = ContextMemory()
         self._transcript_key = ""
-        self._conversations = conversation_store.open_store()
+        self._conversations = None  # the archive of the conversations, opened and asked through _ask_archive only
+        self._archive_failed = 0.0
+        self._aside = self._aside_told = False  # the archive did not take what was said last (_tell_aside)
         self._conversation_project, self._conversation_id, self._conversation_path = '', '', ''
+        self._kept_session = ""  # what the model was told in this conversation, as it was kept last
+        self._unread = False  # the archive did not answer when the project opened: it may have its conversation
+        self._deleted = False  # another QGIS deleted this conversation: it is not written again
+        self._said = False  # something was said since this conversation was shown (_record)
         self._answer = []
         self._header_label = None
         self.panel = AgentPanel(parent_widget)
@@ -491,6 +510,8 @@ class AgentChatController(QObject):
         self.panel.resend_requested.connect(self._on_resend)
         self.panel.history_clear_requested.connect(self._clear_request_log)
         self.panel.conversation_open_requested.connect(self._open_conversation)
+        self.panel.conversation_delete_requested.connect(self._delete_conversation)
+        self.panel.conversations_clear_requested.connect(self._delete_conversation)
         self.panel.step_undo_requested.connect(self._on_undo_to_step)
         self.panel.compare_requested.connect(self._on_compare)
         self.panel.card_compare_requested.connect(self._on_card_compare)
@@ -757,7 +778,7 @@ class AgentChatController(QObject):
 
         Each step runs even when one before failed.
         """
-        for step in (self.stop, self._cloud_cost.close, abort_active, self._unfollow_layers,
+        for step in (self.stop, self._leave_panel, self._cloud_cost.close, abort_active, self._unfollow_layers,
                      self._unfollow_welcome_facts,
                      self._disconnect_project, self._charts.unwatch_all, self._drop_chart_page,
                      lambda: self._welcome_cloud.close() if self._welcome_cloud is not None else None,
@@ -768,6 +789,19 @@ class AgentChatController(QObject):
                 step()
             except Exception:
                 logger.exception("Agent panel: a step of its shutdown failed")
+
+    def _leave_panel(self) -> None:
+        """The panel goes with the plugin, while a tool may still wait in an event loop of its own: the conversation is
+        kept as it is now, and what ends later writes nothing, in the panel or over what the plugin, loaded again, keeps."""
+        try:
+            if self.chat_busy() and not self._abandoned:
+                self._flush_answer()
+                self._save_transcript()
+                self._save_session()
+        finally:
+            self._unloaded = self._abandoned = True
+            self._memory_generation += 1
+            self._pending_options = []
 
     def _unfollow_layers(self) -> None:
         self._follow_sources([])
@@ -786,16 +820,35 @@ class AgentChatController(QObject):
 
     def _on_file_name_changed(self, *_args) -> None:
         """Saved for the first time, or under another name: the conversation follows the project."""
+        if self._transcript and not self._transcript_key:
+            self._follow_file()  # at once: a project saved as it closes is cleared next
+        else:
+            # On the next turn of the event loop. A project that closes loses its name, and is cleared by then; one that
+            # opens is read. What writes a copy of the project aside (a plugin) has given the first name back.
+            QTimer.singleShot(0, self._follow_file)
+
+    def _follow_file(self) -> None:
         key = transcript_store.project_key()
-        if key != self._transcript_key:
-            self._transcript_key = key
-            self._conversation_path = QgsProject.instance().fileName() or ''
-            if (getattr(self, '_conversations', None) is not None and self._conversation_project and
-                    self._conversation_id):
-                self._conversations.alias(key, self._conversation_project)
-            if self._transcript:  # empty while a project opens: what is stored for it must stay
-                self._save_transcript()
-                self._save_session()
+        if key == self._transcript_key or self._unloaded:
+            return
+        first, project = not self._transcript_key, self._conversation_project
+        if not first:  # the file left keeps what was said, with a request under way
+            self._save_transcript()
+            self._save_session()
+        self._transcript_key, self._conversation_path = key, shown_path(QgsProject.instance().fileName() or '')
+        if self._deleted or not self._transcript or not (key or self._said):
+            # Nothing said yet: the file may have its own. No file any more: made from a template, which keeps its own.
+            if first:
+                self._ask_archive(lambda store: store.adopt(key, project))
+            self._conversation_project = uuid.uuid4().hex
+            self._restore_transcript()
+            return
+        if not first:  # « Save as »: the first file keeps its conversation, the new one goes on with a copy of it
+            copied, self._conversation_id = self._conversation_id, uuid.uuid4().hex
+            self._conversation_project = uuid.uuid4().hex
+            self._archive_conversation(session=self._kept_session, copy_of=copied)
+        self._save_transcript()
+        session_store.save(key, self._kept_session)
 
     def _on_project_read(self, *_args) -> None:
         """Another project is open: its own transcript comes back."""
@@ -814,6 +867,7 @@ class AgentChatController(QObject):
     def _record(self, kind: str, text: str, **fields) -> dict:
         item = transcript_entry(kind, text, **fields)
         self._transcript.append(item)
+        self._said = True
         return item
 
     def _sync_undone_cards(self) -> None:
@@ -851,34 +905,80 @@ class AgentChatController(QObject):
         if changed:
             self._save_transcript()
 
-    def _save_transcript(self) -> None:
-        if self._transcript_key:
+    def _save_transcript(self) -> bool:
+        archived = self._archive_conversation()
+        if self._transcript_key and not self._deleted:
             transcript_store.save(self._transcript_key, self._transcript)
-        self._archive_conversation()
+        return archived
 
-    def _archive_conversation(self, session=None) -> bool:
-        store = getattr(self, '_conversations', None)
-        if store is None:
-            return True
+    def _ask_archive(self, ask):
+        """``ask(store)`` of the archive of the conversations, None when it does not answer: its file held by another
+        QGIS, a full disk, a profile out of reach. The one way to it: whatever calls it goes on, and what it could not
+        take goes there first once it answers."""
+        if time.monotonic() - self._archive_failed < ARCHIVE_PAUSE:
+            return None
         try:
-            if not self._conversation_project:
-                return True  # clearing a project: do not save its old engine into the new project
-            if not self._conversation_id:
-                self._conversation_id = store.start(self._conversation_project, self._conversation_path)
-            store.save(self._conversation_id, self._conversation_project, self._transcript,
-                       session=session, path=self._conversation_path)
-            return True
+            if self._conversations is None:
+                self._conversations = conversation_store.open_store()
+            conversation_store.put_back(self._conversations)
+            answer = ask(self._conversations)
         except Exception:
-            logger.warning('Agent: conversation could not be archived', exc_info=True)
+            logger.warning('Agent: the archive of the conversations did not answer', exc_info=True)
+            self._archive_failed = time.monotonic()
+            return None
+        self._aside = self._aside_told = False
+        return answer
+
+    def _archive_conversation(self, session=None, copy_of="") -> bool:
+        """Keep the conversation in the archive; False when it did not take it, which is kept aside until it does."""
+        if not self._conversation_project or self._deleted:
+            return True  # clearing a project: do not save its old engine into the new project
+        if not self._conversation_id:
+            if not session and not self._transcript or self._unread and not self._said:
+                return True  # nothing said: the conversation this project has in the archive stays its current one
+            self._conversation_id = uuid.uuid4().hex
+            session = self._kept_session if session is None else session
+        entry = {"identifier": self._conversation_id, "project": self._conversation_project,
+                 "alias": self._transcript_key, "path": self._conversation_path, "transcript": self._transcript,
+                 "session": session, "copy_of": copy_of}
+        conversation_store.remember(self._transcript_key, self._conversation_id, session or self._kept_session)
+        project = self._ask_archive(lambda store: store.save(**entry))
+        if project is None:
+            conversation_store.set_aside(entry)
+            self._aside = self._aside or bool(self._transcript)
             return False
+        self._deleted = not project
+        self._conversation_project = project or self._conversation_project
+        return True
+
+    def _tell_aside(self, tell) -> None:
+        """The user knows of what the archive could not take, once until it answers again; and of a conversation that is
+        no longer kept."""
+        if self._deleted:
+            tell(_deleted_words())
+        elif self._aside and not self._aside_told:
+            self._aside_told = True
+            tell(_aside_words())
+
+    def _catch_up(self) -> None:
+        """Before anything more is said or shown: the conversation of a project opened while the archive did not answer
+        comes back, and one that another QGIS deleted since leaves an empty thread."""
+        if self._unread and not self._conversation_id:
+            self._restore_transcript()
+        elif self._deleted or self._conversation_id and self._ask_archive(
+                lambda store: store.deleted(self._conversation_id)):
+            self._deleted = True
+            self._start_empty()
+            self.panel.add_note(_deleted_words())
+
+    def _start_empty(self) -> None:
+        """An empty conversation after one that was deleted: nothing of it is written again."""
+        self._drop_engine()
+        self._transcript, self._conversation_id, self._kept_session = [], '', ''
+        self.new_conversation()
 
     def _stored_session(self) -> str:
-        store = getattr(self, '_conversations', None)
-        if store is not None and self._conversation_id:
-            entry = store.get(self._conversation_id)
-            if entry is not None:
-                return entry['session']
-        return session_store.load(self._transcript_key)
+        return self._kept_session
 
     @staticmethod
     def _session_context(values) -> str:
@@ -891,12 +991,15 @@ class AgentChatController(QObject):
     def _save_session(self) -> None:
         """Keep the real conversation for this project, so the discussion can be taken up again after the project
         reopens or QGIS restarts. Under the model it talked to: resumed only for the same destination."""
-        if self._engine is None:
+        if self._engine is None or self._abandoned or self._deleted:  # abandoned: its tool ends, and its project was left
             return
         try:
             session = self._engine.session
             text = session_dump(session.messages, session.usage, session.summarized, CLOUD_PRESET,
-                                getattr(self, "_engine_model", ""), context=getattr(self, "_engine_context", ""))
+                                getattr(self, "_engine_model", ""), context=getattr(self, "_engine_context", ""),
+                                writes=session.writes)
+            # Nothing said to this model yet, or a request it was made to forget: what was kept before it began
+            text = self._kept_session = text or getattr(self, "_session_before", "")
             if self._transcript_key:
                 session_store.save(self._transcript_key, text)
             self._archive_conversation(session=text)
@@ -906,12 +1009,10 @@ class AgentChatController(QObject):
     def _resume_session(self, session: AgentSession, values) -> None:
         """Take up the conversation kept for this project, when it talked to the same model; else the next request
         is told the recap of the thread, as before. Only into a session that sent nothing yet."""
-        if not self._transcript_key and getattr(self, '_conversations', None) is None:
-            return
         from ...core.agent import skills as skill_registry
         from ...core.agent.compaction import withdraw_skills
+        text = self._session_before = self._stored_session()
         try:
-            text = self._stored_session()
             if not session_resumable(text, CLOUD_PRESET, values.model, context=self._session_context(values)):
                 return
             saved = session_parse(text)
@@ -936,23 +1037,30 @@ class AgentChatController(QObject):
         """Show again what this project's conversation looked like; the model takes it up again when it can."""
         self._leave_memory_cards()
         self._memory_generation += 1
-        self._transcript_key = transcript_store.project_key()
-        self._transcript = transcript_store.load(self._transcript_key)
-        store = getattr(self, '_conversations', None)
-        if store is not None:
-            try:
-                self._conversation_path = QgsProject.instance().fileName() or ''
-                self._conversation_project = (self._conversation_project if not self._transcript_key and
-                                              self._conversation_project else store.project(self._transcript_key))
-                archived = store.head(self._conversation_project)
-                if archived is None:
-                    self._conversation_id = store.start(self._conversation_project, self._conversation_path)
-                    self._archive_conversation(session=session_store.load(self._transcript_key))
-                else:
-                    self._conversation_id = archived['id']
-                    self._transcript = archived['transcript']
-            except Exception:
-                logger.warning('Agent: conversation archive could not be restored', exc_info=True)
+        key = self._transcript_key = transcript_store.project_key()
+        self._conversation_path = shown_path(QgsProject.instance().fileName() or '')
+        # The copies in the settings of QGIS: shown when the archive does not answer, or has nothing of this project
+        self._transcript, self._kept_session = transcript_store.load(key), session_store.load(key)
+        self._conversation_project = self._conversation_project or uuid.uuid4().hex
+        self._conversation_id = conversation_store.copied(key) if key else ''
+        self._deleted = self._said = False
+
+        def restore(store):
+            project = store.project(key) if key else self._conversation_project
+            return project, store.head(project)
+        found = self._ask_archive(restore)
+        self._unread = found is None
+        if found is not None:
+            self._conversation_project, archived = found
+            if archived is not None:
+                self._conversation_id = archived['id']
+                self._transcript, self._kept_session = archived['transcript'], archived['session']
+            else:
+                self._archive_conversation(session=self._kept_session)
+                if self._deleted:  # the copies were of a conversation deleted from another QGIS: they go too
+                    self._transcript, self._kept_session, self._conversation_id, self._deleted = [], '', '', False
+                    self._save_transcript()
+                    session_store.save(key, '')
         self._recap_from = 0  # the thread shown again is what the next conversation is told of
         self._drop_engine()
         self.panel.input.forget()
@@ -961,6 +1069,8 @@ class AgentChatController(QObject):
         self._outputs.clear()
         self._starter_card = None  # it went with the thread
         self._wizard.forget()
+        if self._unread:
+            self._say_unreached()
         if not self._transcript:
             return
         for item in self._transcript:
@@ -1024,7 +1134,7 @@ class AgentChatController(QObject):
 
     def _refresh_global_history(self) -> None:
         try:
-            self.panel.set_global_history(request_log_store.load(), QgsProject.instance().fileName() or "")
+            self.panel.set_global_history(request_log_store.load(), shown_path(QgsProject.instance().fileName() or ""))
         except Exception:
             logger.debug("Agent: the log of the requests could not be read", exc_info=True)
 
@@ -1184,23 +1294,74 @@ class AgentChatController(QObject):
         self._refresh_history()
 
     def _show_history(self) -> None:
+        if not self.chat_busy():
+            self._catch_up()
         self._save_transcript()
         self._save_session()
         self._refresh_history()
-        store = getattr(self, '_conversations', None)
-        if store is not None:
-            try:
-                self.panel.set_conversations(store.list(), self._conversation_project, self._conversation_id)
-            except Exception:
-                logger.warning('Agent: conversation list could not be read', exc_info=True)
+        self._refresh_conversations()
         self.panel.show_history()
+
+    def _refresh_conversations(self) -> None:
+        listed = self._ask_archive(lambda store: store.list())
+        if listed is None:
+            self._say_unreached()
+        else:
+            self.panel.set_conversations(listed, self._conversation_project, self._conversation_id)
+
+    def _delete_conversation(self, identifier: str = "") -> None:
+        """A conversation of the History deleted for good, or every one without ``identifier``, once the user said yes.
+        The one open leaves an empty thread, and nothing writes it again."""
+        if self.chat_busy():
+            return
+        question = _tr("Delete all the conversations kept on this computer, for every project?")
+        if identifier:
+            entry = self._kept_conversation(identifier)
+            if not entry:
+                return
+            question = _tr("Delete the conversation “{}” from this computer?").format(one_line(entry["title"], 100))
+            copies = self._ask_archive(lambda store: store.copies(identifier))
+            if copies:
+                question += "\n\n" + _tr("“Save as” made a copy of it, which stays in: {}").format(", ".join(
+                    one_line(path, 200) or _tr("Project path unavailable") for path in copies))
+        if not self._ask_user(_tr("FilterMate agent"), question + "\n\n" + _tr(
+                "This cannot be undone. What the agent changed in your projects stays. The requests stay listed in "
+                "“This project” until the project closes, and in “All projects” until you empty that list.")):
+            return
+
+        def delete(store):
+            conversation_store.delete(store, identifier)
+            return bool(store.rewritten)
+        gone = self._ask_archive(delete)
+        if gone is None:
+            self._say_unreached()
+            return
+        if identifier in ("", self._conversation_id):
+            self._start_empty()
+        self._refresh_conversations()
+        if not gone:
+            self._say(_tr("Deleted from the History. What was said may stay in its file until FilterMate starts again: "
+                          "another QGIS is using it, or the disk is full."), error=True)
+
+    def _kept_conversation(self, identifier: str) -> Optional[dict]:
+        """A conversation of the list; empty when another QGIS deleted it, None (and said) when the archive does not
+        answer."""
+        entry = self._ask_archive(lambda store: store.get(identifier) or {})
+        if entry is None:
+            self._say_unreached()
+        elif not entry:
+            self._refresh_conversations()
+        return entry
+
+    def _say_unreached(self) -> None:
+        self._say(_tr("The history of the conversations could not be reached. Another QGIS may be using it. Try again."),
+                  error=True)
 
     def _open_conversation(self, identifier: str) -> None:
         if self.chat_busy():
             return
-        store = getattr(self, '_conversations', None)
-        entry = store.get(identifier) if store is not None else None
-        if entry is None:
+        entry = self._kept_conversation(identifier)
+        if not entry:
             return
         if entry['project'] != self._conversation_project:
             # Other projects are read-only: no project switch, action replay or context injection.
@@ -1210,12 +1371,14 @@ class AgentChatController(QObject):
                 [self._reader_line(item) for item in entry['transcript']])
             return
         if identifier != self._conversation_id:
-            self._save_transcript()
-            if self._reset_view() is False:  # saves model context and forgets prior permissions
+            if not self._save_transcript():
+                self._say(_tr('The conversation could not be archived. It has been kept open.'), error=True)
                 return
+            self._reset_view()  # saves model context and forgets prior permissions
             self._conversation_id = identifier
-            self._transcript = entry['transcript']
-            self._archive_conversation(session=entry['session'])
+            self._transcript, self._kept_session = entry['transcript'], entry['session']
+            self._save_transcript()  # it is the one open from now on, with the session it has
+            session_store.save(self._transcript_key, self._kept_session)
             self._restore_transcript()
         self.panel.show_thread()
 
@@ -1287,9 +1450,7 @@ class AgentChatController(QObject):
         self._transcript, self._transcript_key = [], ""
         self.panel.input.forget()
         self._reset_view()
-        store = getattr(self, '_conversations', None)
-        if store is not None:
-            self._conversation_project = store.project()
+        self._conversation_project = uuid.uuid4().hex  # its own until it has a file, as ConversationStore.project()
         self._wizard.offer_back_again()  # a new project has no thread to read: the link stays within reach
         self._refresh_history()
 
@@ -1931,8 +2092,7 @@ class AgentChatController(QObject):
         if load_settings().target == origin:
             if self._cloud_account_in_use(origin):
                 return False
-            if self._reset_view() is False:
-                return False
+            self._reset_view()
             self._cloud_cost.stop()
             self.panel.set_units(None)  # those of the account left
         return True
@@ -3534,8 +3694,9 @@ class AgentChatController(QObject):
             else:
                 self._bind_cards()
                 self._settle_auto_pin()
-            self.panel.set_working(False)
-            self.panel.clear_steps()
+            if not self._unloaded:  # else the panel went during the step
+                self.panel.set_working(False)
+                self.panel.clear_steps()
             if not abandoned:  # its project closed meanwhile: nothing of it goes in the thread of the next one
                 self._data.offer_edits(self._checkpoint.pending_edit_commits())
                 if proposal_calls:
@@ -3555,8 +3716,9 @@ class AgentChatController(QObject):
                 self.panel.add_note(note)
                 self._record("note", note)
                 self._say("")
-            self._save_transcript()
-            self._refresh_history()
+            if not self._unloaded:
+                self._save_transcript()
+                self._refresh_history()
         # Not _remember_project: what the recipe changed is the user's doing, and the next request is told so.
         return not stop and not abandoned
 
@@ -3721,6 +3883,8 @@ class AgentChatController(QObject):
                 self._say(str(exc))
             else:
                 self._say(str(exc), error=True, offer_settings=ACCOUNT_TAB)
+            return None
+        if getattr(self, "_unloaded", False):  # the plugin was turned off while the session was renewed
             return None
         tools, handlers, active = self.tools_and_handlers(values)
         # What this conversation starts with, else offered once a web service layer comes in. Not said by
@@ -4015,10 +4179,8 @@ class AgentChatController(QObject):
         self._suggested = set()
         self._context_memory.forget()
 
-    def _reset_view(self) -> Optional[bool]:
-        if not self._archive_conversation():
-            self._say(_tr('The conversation could not be archived. It has been kept open.'), error=True)
-            return False
+    def _reset_view(self) -> None:
+        self._archive_conversation()
         self._leave_memory_cards()
         self._memory_generation += 1
         self._interface_handoffs = []
@@ -4027,17 +4189,11 @@ class AgentChatController(QObject):
         self._look.cancel()
         self._restart_engine()
         session_store.save(self._transcript_key, "")  # a reset must not resurrect the conversation just saved
-        store = getattr(self, '_conversations', None)
-        if store is not None and self._conversation_project:
-            try:
-                identifier = store.start(self._conversation_project, self._conversation_path)
-            except Exception:
-                logger.warning('Agent: new conversation could not be created', exc_info=True)
-                self._say(_tr('The conversation could not be archived. It has been kept open.'), error=True)
-                return False
-            self._transcript = []
-            self._conversation_id = identifier
-            self._save_transcript()
+        self._kept_session, self._deleted, self._unread, self._said = "", False, False, False
+        aside = self._aside
+        if self._conversation_project:
+            self._transcript, self._conversation_id = [], uuid.uuid4().hex
+            self._save_transcript()  # the current one of the project from now on
         self._policy.forget()  # another conversation, or another project: what was allowed is asked again
         self._outputs.written.clear()  # and the files written before are no longer those of this conversation
         # What came before was said to another account or model, or under other settings: the next one is not told.
@@ -4047,16 +4203,15 @@ class AgentChatController(QObject):
         self._links, self._settings_cards, self._settings_outcomes = [], [], []
         self._starter_card = None  # it went with the thread
         self._wizard.forget()
+        if aside and self._aside:  # said once the thread is cleared, its status with it
+            self._aside_told = True
+            self._say(_aside_words(), error=True)
 
     def new_conversation(self) -> None:
         """Archive this conversation and start an empty one, including for an unsaved project."""
         self._save_transcript()
-        if self._reset_view() is False:
-            return
+        self._reset_view()
         self._transcript = []
-        store = getattr(self, '_conversations', None)
-        if store is not None:
-            self._conversation_id = store.start(self._conversation_project, self._conversation_path)
         self._recap_from = 0
         self.panel.input.forget()
         self._charts.forget()
@@ -4203,6 +4358,7 @@ class AgentChatController(QObject):
         if skill is not None and skill not in {name for _label, name in self._skill_command_rows()}:
             self._say(_tr('Skill /{} is unavailable. Type / to see the available skills.').format(skill), error=True)
             return False
+        self._catch_up()
         values = load_settings()  # however the settings were saved
         # An explicit mode (a message queued, the Go of a plan) carries its posture; otherwise the one under the line.
         self._set_request_posture(as_posture(mode) if mode else self._posture)
@@ -4224,7 +4380,8 @@ class AgentChatController(QObject):
                     self._transcript[getattr(self, "_recap_from", 0):], with_actions=values.send_values)
             finally:
                 self._building = False
-        if self._engine is None:
+        if self._engine is None or self._unloaded:  # turned off while the session was renewed: its panel is gone
+            self._engine = None
             return False
         if still is not None and not still():
             return False
@@ -4478,7 +4635,8 @@ class AgentChatController(QObject):
         self._refresh_history()
 
     def _say(self, text: str, error: bool = False, offer_settings: Union[bool, str] = False) -> None:
-        self.panel.set_status(text, error, offer_settings)
+        if not getattr(self, "_unloaded", False):  # its panel is gone with the plugin
+            self.panel.set_status(text, error, offer_settings)
 
     def _set_activity(self, phase: str) -> None:
         setter = getattr(self.panel, 'set_activity_phase', None)
@@ -6312,6 +6470,9 @@ class AgentChatController(QObject):
         self.panel.set_status(QCoreApplication.translate("Modules", "Filter directly") + "…")
 
     def on_finished(self, outcome: ChatOutcome) -> None:
+        if self._unloaded:  # a tool ended after the plugin was turned off (_leave_panel)
+            self._engine = None
+            return
         generation, abandoned = self._memory_generation, self._abandoned
         if outcome.status != OUTCOME_DONE or self._abandoned:
             self._interface_handoffs = []
@@ -6373,6 +6534,7 @@ class AgentChatController(QObject):
         self.panel.end_answer()
         self._save_transcript()
         self._save_session()
+        self._tell_aside(self.panel.add_note)
         self._log_request(outcome)
         self._refresh_history()
         # What a request that broke off did is in the conversation, with a note saying it stopped there

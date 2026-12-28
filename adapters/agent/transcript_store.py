@@ -43,6 +43,13 @@ def save(key: str, entries: List[Dict[str, Any]]) -> None:
     settings.setValue(_INDEX, json.dumps(order[-MAX_PROJECTS:]))
 
 
+def clear() -> None:
+    """Forget those of every project."""
+    settings = QgsSettings()
+    settings.remove(_PREFIX.rstrip("/"))
+    settings.remove(_INDEX)
+
+
 def _index(settings) -> List[str]:
     try:
         value = json.loads(str(settings.value(_INDEX, "[]") or "[]"))
