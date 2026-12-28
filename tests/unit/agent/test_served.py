@@ -277,7 +277,7 @@ def test_what_the_chat_tells_the_model_is_written_in_the_notes():
     left have a blank to fill, or say what the plugin did."""
     from core.agent import session
     assert sentences(session) == {
-        session.TURNS_LEFT_NOTE, session.INTERRUPTED_NOTE, session.IMAGE_GONE, session.NOT_RUN,
+        session.TURNS_LEFT_NOTE, session.INTERRUPTED_NOTE, session.IMAGE_GONE, session.NOT_RUN, session.FORGOTTEN_NOTE,
         'The instructions are already in this conversation.', 'The response ended without a complete turn.'}
     assert {text[:40] for text in sentences(compaction)} == {
         'Earlier in this conversation, shortened ', ' | skills requested (reload if needed): ',

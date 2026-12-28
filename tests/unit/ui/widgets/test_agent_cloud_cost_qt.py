@@ -307,3 +307,31 @@ def test_the_gauge_stays_at_the_right_and_loses_its_words_in_a_narrow_panel(pane
             places.append(panel.units_gauge.geometry().right())
         assert places[0] == places[1] > width - 40, places
         assert panel.units_gauge.label.isVisibleTo(panel.units_gauge) is words
+
+
+def test_a_request_that_took_a_large_share_of_what_is_left_is_told_once_a_conversation(panel):
+    service = Service(panel)
+
+    def request(name, left, charged):
+        service.costs.ended(CLOUD, name, 'Took 1 s')
+        service.answer(usage(left=left, charged=charged, request=name))
+
+    assert service.costs.large_next() is None  # nothing counted yet
+    request('r1', 400, 13_000)
+    assert service.costs.large_next() is None
+    request('r2', 40, 100_000)  # 10 units of the 40 left
+    last, left = service.costs.large_next()
+    assert (last.units, left.left) == (10, 40)
+    assert service.costs.large_next() is None  # once
+    service.costs.new_conversation()
+    assert service.costs.large_next() is None  # what the other conversation cost says nothing of this one
+    request('r3', 40, 100_000)
+    assert service.costs.large_next() is not None
+
+
+@pytest.mark.parametrize('units, left, large', [(10, 40, True), (9.9, 40, False), (1, 0, False)])
+def test_large_means_a_quarter_of_what_is_left(units, left, large):
+    assert usage_module.large_request(usage_module.RequestCost(units, True, True),
+                                      usage_module.Balance(100, left)) is large
+    assert not usage_module.large_request(None, usage_module.Balance(100, left))
+    assert not usage_module.large_request(usage_module.RequestCost(units, True, True), None)

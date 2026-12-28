@@ -56,10 +56,11 @@ from ...core.agent.population import known as population_known
 from ...core.agent.open_data import (
     FILE_CATALOGUE_KINDS, KIND_DATABASE, KIND_ELEVATION, KIND_GEOCODER, KIND_OVERPASS, KIND_POPULATION, KIND_STAC,
     KIND_XYZ, NO_DATA_KINDS, NO_FILE_KINDS,
-    SERVICE_KINDS, display_source, geographic_bounds,
+    MAX_SOURCE, SERVICE_KINDS, display_source, geographic_bounds,
     parse_extra_domains,
 )
 from ...core.agent.work_area import parse_area
+from ...core.agent.sites import host_of, sites_of_layers
 from ...core.agent.sources import (
     KIND_MCP, KIND_WEB_SEARCH, ORIGIN_COMMUNITY, ORIGIN_LOCAL, ORIGIN_OFFICIAL, all_sources, custom_from_json, enabled,
     database_sources, model_name, platform_aliases, platform_domains, platform_name,
@@ -330,6 +331,23 @@ def qgis_databases():
         return ()
 
 
+def _layer_sites() -> set:
+    """The web sites the layers of the open project are read from, or were copied from (core/agent/sites.py)."""
+    from qgis.core import QgsProject
+    from ...adapters.agent.source_metadata import served_from
+    return sites_of_layers((layer.providerType(), layer.source(), served_from(layer))
+                           for layer in QgsProject.instance().mapLayers().values())
+
+
+def _hold_to_known_sites(policy, handlers, data_sources, configured) -> None:
+    """Give ``policy`` the sites of every source ticked, and hold add_layer to the known ones in Auto."""
+    addresses = [source.address for source in data_sources] + list(configured)
+    policy.known_sites = frozenset(filter(None, (
+        host_of(address if "://" in address else "https://" + address) for address in addresses)))
+    if "add_layer" in handlers:
+        handlers["add_layer"] = policy.held_to_known_sites(handlers["add_layer"])
+
+
 def _holds_web_service_layers() -> bool:
     """Whether the project holds a layer of a web service, or its local copy: what local_copy acts on."""
     try:
@@ -394,6 +412,7 @@ class AgentChatController(QObject):
         self._policy.standing = self._standing_of(load_settings())  # the chat only: recipes read none
         self._policy.agent_script = _agent_script  # each run of a script the agent wrote is asked
         self._policy.replaces_file = self._replaces_file  # and each export over a file it did not write
+        self._policy.layer_sites = _layer_sites  # in Auto, the sites it may send an address to without asking
         # Code is read in a dialog of its own; a test that answers the questions gets it in the text.
         self._ask_code = ((lambda title, text, code: ask_code(parent_widget, title, text, code)) if ask_user is None
                           else (lambda title, text, code: ask_user(title, text + "\n\n" + code)))
@@ -469,7 +488,7 @@ class AgentChatController(QObject):
         self.panel.queued_push_requested.connect(self._on_queued_push)
         # One mode under the line, kept from one session to the next, says what a request may do
         # (core/agent/postures.py): Answer reads, Propose shows each change first, Act changes the project and brings
-        # the data of the sources enabled, Auto asks only for code, settings and connectors. It sets the legacy mode
+        # the data of the sources enabled, Auto asks little. It sets the legacy mode
         # (Ask, Plan, Act) and the level of the request together.
         self._posture = posture_or_default(read_posture())
         self._mode = posture_to_mode(self._posture)
@@ -2192,6 +2211,8 @@ class AgentChatController(QObject):
                          + [name for name, kind in configured_kinds.items() if kind not in NO_FILE_KINDS])
             policy.hosts = frozenset(host for host in (
                 https_host(address if "://" in address else "https://" + address) for address in addresses) if host)
+        if policy is not None and for_chat:
+            _hold_to_known_sites(policy, handlers, data_sources, configured_kinds)
         handlers.update(settings_handlers(offered, self._approve_skill))
         profile_export = handlers.get('export_settings_profile')
         if profile_export is not None:
@@ -3990,6 +4011,9 @@ class AgentChatController(QObject):
             self._conversation_id = identifier
             self._save_transcript()
         self._policy.forget()  # another conversation, or another project: what was allowed is asked again
+        costs = getattr(self, "_cloud_cost", None)
+        if costs is not None:
+            costs.new_conversation()
         self._outputs.written.clear()  # and the files written before are no longer those of this conversation
         # What came before was said to another account or model, or under other settings: the next one is not told.
         self._recap_from = len(self._transcript)
@@ -4220,6 +4244,7 @@ class AgentChatController(QObject):
         # ``preoffer=False``: a turn of its own (a read-only look at the map) brings its own tools and skills, and the words of
         # its request must not add to them (core/agent/preoffer.py).
         joined = self._preoffer(text, self._request_posture, rules) if preoffer else ()
+        self._say_large_request()
         self._engine.send(text, lambda full: "\n\n".join(part for part in (self._project_context(full), recap) if part),
                           preload=joined, request_id=self._request_id)
         self._show_undo_state()  # Undo of the action bar and Ctrl+Z wait for the end of the turn
@@ -4228,6 +4253,18 @@ class AgentChatController(QObject):
             self.panel.add_note(note)
             self._record("note", note)
         return True
+
+    def _say_large_request(self) -> None:
+        """One line in the thread when the request that leaves may take a large part of the units left: the last one of
+        the conversation did (core/agent/cloud_usage.large_request). Nothing waits for it, nothing is refused."""
+        ask = getattr(getattr(self, "_cloud_cost", None), "large_next", None)
+        large = ask() if ask is not None else None
+        if isinstance(large, tuple):
+            from ..widgets.agent_panel import qgis_locale
+            from ..widgets.agent_units_gauge import cost_words, number_left
+            cost, left = large
+            self.panel.add_note(_tr("The last request cost {}. Units left: {}. The next one may take a large part of "
+                                    "them.").format(cost_words(cost, qgis_locale()), number_left(left.left)))
 
     def _read_project(self):
         """``(layers, selections, view)`` now, as plain dicts; None when they cannot be read."""
@@ -5620,6 +5657,8 @@ class AgentChatController(QObject):
         spec = self._tools.get(call.name)
         if spec is None or not self._policy.grantable(spec, call.arguments):  # code, a script: asked at every run
             return bool(self._confirm(call, title))
+        if self._policy.unknown_site(call.name, call.arguments):  # a new site of Auto: Yes or No
+            return bool(self._confirm(call, title))
         text = self._confirm_text(call)
         if self._card_questions:  # the card shows the layers and how reversible the call is
             answer = self._ask_three(title, text, call)
@@ -6099,9 +6138,13 @@ class AgentChatController(QObject):
                 shown = card_texts.shorten(source, 600) if kind == card_texts.LOCAL_FILE else display_source(source)
             except ValueError:  # an address Python cannot read: the tool refuses it, the card shows it as it is
                 shown = card_texts.shorten(source, 600)
+            policy = getattr(self, "_policy", None)
+            site = policy.unknown_site(call.name, call.arguments) if policy is not None else ""
+            if site:  # Auto: the address whole, it is what leaves
+                shown = card_texts.shorten(source, MAX_SOURCE)
             if comparison := self._source_confirmation_text(call):
                 shown = f"{shown}\n{comparison}"
-            text = card_texts.add_layer_body(kind, shown)
+            text = card_texts.unknown_site_body(site, shown) if site else card_texts.add_layer_body(kind, shown)
         elif call.name in (ELEVATION_TOOL, OSM_TOOL, POPULATION_TOOL):
             # The elevation of an area and the features of OpenStreetMap are layers read from a server too: the same
             # words, already in every language.

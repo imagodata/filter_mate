@@ -2329,9 +2329,24 @@ def check_autonomy(chat, provider, settings, ask, answers, layer):
     export = {"layers": ["communes"], "subfolder": "agent_modes"}
     questions, content = outcome("export_layers", export, "act")
     check("act: an export is asked", questions and declined(content), (questions, content))
-    # (iii) Auto: the unknown address and the export run without a question; code, settings, a connector are asked.
+    # (iii) Auto: the export runs without a question; an address of a new site, code, settings, a connector are asked.
     questions, content = outcome("add_layer", remote, "auto", enabled_sources=("datagouv",))
-    check("auto: an unknown address, no question", not questions and not declined(content), (questions, content))
+    check("auto: an address of a new site is asked, shown whole",
+          len(questions) == 1 and remote["source"] in questions[0] and declined(content), (questions, content))
+    questions, content = outcome("add_layer", on_host, "auto", enabled_sources=("ign_wfs",))
+    check("auto: the host of a source ticked, no question", not questions and not declined(content),
+          (questions, content))
+    # A layer of the project makes its site known: the address as QGIS keeps it in the source of the layer.
+    from qgis.core import QgsRasterLayer
+    tiles = QgsRasterLayer("type=xyz&url=https://tiles.example.org/%7Bz%7D/%7Bx%7D/%7By%7D.png", "Tiles", "wms")
+    kept = tiles.source()  # read now: the project deletes the layer it is taken out of
+    QgsProject.instance().addMapLayer(tiles)
+    try:
+        questions, content = outcome("add_layer", {"source": "https://tiles.example.org/parcels.geojson"}, "auto")
+    finally:
+        QgsProject.instance().removeMapLayer(tiles.id())
+    check("auto: the site of a layer of the project, no question", not questions and not declined(content),
+          (kept, questions, content))
     from filter_mate.filtermate_api.config import EXPORT_FOLDER_KEY
     export_root = tempfile.mkdtemp()
     QgsSettings().setValue(EXPORT_FOLDER_KEY, export_root)  # else the first export asks for a folder (a dialog)

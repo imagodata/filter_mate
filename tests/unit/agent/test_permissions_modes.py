@@ -99,6 +99,7 @@ CALLS = {
 }
 
 # What each mode does with each class, no rule, nothing allowed for the conversation, nothing protected.
+# Auto asks an https address of a site that is not known; an address the tool refuses anyway is left to it.
 EXPECTED = {
     #                                      Respond  Propose  Act    Auto
     "read":                               (RUN,    RUN,     RUN,   RUN),
@@ -119,9 +120,9 @@ EXPECTED = {
     "a: database":                        (REFUSE, ASK,     RUN,   RUN),
     "a: file on the host of a source":    (REFUSE, ASK,     RUN,   RUN),
     "a: file on the host, other case":    (REFUSE, ASK,     RUN,   RUN),
-    "b: https file":                      (REFUSE, ASK,     ASK,   RUN),
-    "b: another host of the same domain": (REFUSE, ASK,     ASK,   RUN),
-    "b: a host that only starts like one": (REFUSE, ASK,    ASK,   RUN),
+    "b: https file":                      (REFUSE, ASK,     ASK,   ASK),
+    "b: another host of the same domain": (REFUSE, ASK,     ASK,   ASK),
+    "b: a host that only starts like one": (REFUSE, ASK,    ASK,   ASK),
     "b: the host as a user name":         (REFUSE, ASK,     ASK,   RUN),
     "b: the host, another port":          (REFUSE, ASK,     ASK,   RUN),
     "b: the host in clear":               (REFUSE, ASK,     ASK,   RUN),

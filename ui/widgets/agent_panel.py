@@ -1167,7 +1167,7 @@ class AgentPanel(QFrame):
         self.destination.setVisible(False)
 
         # The mode of the agent (2026-11-22, four since 5.1.4): Answer changes nothing, Propose shows each change first,
-        # Act does it, Auto asks only for code, settings and connectors. Under the line, always in view: the user knows
+        # Act does it, Auto asks little. Under the line, always in view: the user knows
         # what the next request will be allowed to do. Auto is picked here only, never by default.
         self.mode_button = QToolButton(self)
         self.mode_button.setObjectName("toolButton_agent_mode")
@@ -1185,7 +1185,7 @@ class AgentPanel(QFrame):
                 (PROPOSE, _tr("Propose"), _tr("shows each change before applying it")),
                 (POSTURE_ACT, _tr("Act"), _tr("does it, with the data of your sources; asks before files, removals, "
                                               "deletions and other addresses")),
-                (AUTO, _tr("Auto"), _tr("does everything; asks only before code, settings and connectors"))):
+                (AUTO, _tr("Auto"), _tr("does everything; asks before code, settings, connectors, new sites and your files"))):
             action = mode_menu.addAction(f"{label} \u2014 {words}")
             action.setCheckable(True)
             action.triggered.connect(lambda _checked=False, chosen=posture: self._pick_mode(chosen))
@@ -2744,7 +2744,8 @@ class AgentPanel(QFrame):
             "What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. "
             "Act changes the project and brings in the data of the sources you enabled; it asks before files written, "
             "layers removed, features deleted, any other address, code, settings and connectors. Auto asks only "
-            "before code, the settings of FilterMate and connectors."))
+            "before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to "
+            "replace."))
         self._refresh_placeholder()
         if hasattr(self, "thread"):
             self._refresh_followup_hint()
@@ -2789,9 +2790,10 @@ class AgentPanel(QFrame):
         if str(QSettings().value(_AUTO_CONFIRMED, "false")).lower() in ("true", "1"):
             return True
         if not self.ask_confirmation(_tr("Auto mode"), _tr(
-                "Auto does everything without asking: it reads any address, writes exports, removes layers and "
-                "deletes features. It still asks before running code, changing the settings of FilterMate and using "
-                "connectors.\n\nUse Auto?")):
+                "Auto does everything without asking: it reads the web, writes exports, removes layers and deletes "
+                "features. It still asks before running code, changing the settings of FilterMate, using connectors, "
+                "sending an address to a site it does not know and replacing a file it did not write."
+                "\n\nUse Auto?")):
             return False
         QSettings().setValue(_AUTO_CONFIRMED, "true")
         return True

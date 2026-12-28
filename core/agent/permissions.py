@@ -22,7 +22,10 @@ there, for the chat only (``PermissionPolicy.sources``):
   a service of the Sources tab, a database of QGIS ticked; ``add_layer`` of an https address on the very host of a
   source ticked, ``PermissionPolicy.hosts``): it runs alone in Act and Auto;
 - any other address (``add_layer`` elsewhere or of a local file, a platform the user did not enable, a local copy, whose
-  size and file only its question shows): asked in Act, alone in Auto.
+  size and file only its question shows): asked in Act, alone in Auto, except one thing there: the first https address
+  ``add_layer`` sends to a site the conversation does not know (core/agent/sites.py) is asked, the whole address shown:
+  a model that reads a hidden instruction could put data of the project in it. A site is known from a source ticked, a
+  layer of the project, or a yes of the conversation; a redirection to another one is not followed.
 
 The small copy that comes with a layer added from a service (5.1.4, ``core/agent/work_area.py``): ``add_service_layer`` of
 a platform ticked runs alone in Act and Auto, and when the server holds at most ``APP.OPTIONS.STREAM_COPY.auto_features``
@@ -47,6 +50,8 @@ else:
 from .open_data import (
     KIND_DATABASE, KIND_ELEVATION, KIND_OVERPASS, KIND_POPULATION, KIND_XYZ, SERVICE_KINDS,
 )
+from .open_data import redirects_held
+from .sites import host_of, site_of
 from .skills import CONNECTOR_PREFIX
 from .tool_catalog import CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, PROPOSE_PROCESSING_MAP, SEARCH_DATASETS
 
@@ -455,6 +460,11 @@ class PermissionPolicy:
         self.posture = ""
         self.sources: Optional[Dict[str, str]] = None
         self.hosts: frozenset = frozenset()
+        # The sites of every source ticked, and what reads those of the layers of the project: known in Auto (the chat
+        # only). ``_agreed``: those the user said yes to in this conversation.
+        self.known_sites: frozenset = frozenset()
+        self.layer_sites: Optional[Callable[[], Iterable[str]]] = None
+        self._agreed: Set[str] = set()
         # What the user allowed beyond a yes (2026-11-30): for the request under way, and for good (the chat only).
         self._rest = False
         self._rest_keys: Set[str] = set()
@@ -628,7 +638,7 @@ class PermissionPolicy:
         if risk != OUTSIDE or spec.name not in NETWORK_TOOLS:
             return False
         if self.posture == "auto" and self.level == AUTONOMOUS:
-            return True
+            return not (spec.name == "add_layer" and self._new_site((arguments or {}).get("source")))
         return self.level in (STANDARD, AUTONOMOUS) and self.from_enabled_source(spec, arguments)
 
     def from_enabled_source(self, spec, arguments: Optional[Dict[str, Any]]) -> bool:
@@ -648,6 +658,53 @@ class PermissionPolicy:
             named = (spec.input_schema.get("properties", {}).get(argument, {}).get("default")
                      if isinstance(getattr(spec, "input_schema", None), dict) else None)
         return isinstance(named, str) and self.sources.get(named.lower()) in kinds
+
+    def knows_site(self, site: str) -> bool:
+        """Whether an address may go to ``site`` without a question in Auto. What cannot be read makes no site known."""
+        if (site in self.known_sites or site in self._agreed or f"add_layer@{site}" in self._granted
+                or any(host == site for host, _port in self.hosts)):
+            return True
+        if self.layer_sites is None:
+            return False
+        try:
+            return site in set(self.layer_sites())
+        except Exception:  # a project closing: asked
+            return False
+
+    def _new_site(self, source: Any) -> str:
+        site = site_of(source)
+        return site if site and not self.knows_site(site) else ""
+
+    def unknown_site(self, name: str, arguments: Optional[Dict[str, Any]] = None) -> str:
+        """The site a call of Auto would send an address to for the first time, which its question names; "" for any
+        other call, and when a rule of the Tools tab decides."""
+        if name != "add_layer" or self.posture != "auto" or self.level != AUTONOMOUS or self._tool_rule(name):
+            return ""
+        return self._new_site((arguments if isinstance(arguments, dict) else {}).get("source"))
+
+    def accept(self, name: str, arguments: Optional[Dict[str, Any]] = None) -> None:
+        """The user said yes to this call: the site it sends to is not asked about again in this conversation."""
+        if name == "add_layer":
+            site = site_of((arguments if isinstance(arguments, dict) else {}).get("source"))
+            if site:
+                self._agreed.add(site)
+
+    def held_to_known_sites(self, handler: Callable[[Dict[str, Any]], Any]) -> Callable[[Dict[str, Any]], Any]:
+        """``handler`` of add_layer, which in Auto follows no redirection to a site the conversation does not know: the
+        server of a known one could send the address, and what it carries, anywhere. A rule "Always allow" is the
+        user's own word for any address."""
+        def run(arguments: Dict[str, Any]) -> Any:
+            source = arguments.get("source")
+            if self.posture != "auto" or self._tool_rule("add_layer") == RULE_ALLOW:
+                return handler(arguments)
+            first = site_of(source)
+
+            def allowed(address: str) -> bool:
+                site = host_of(address)
+                return site == first or self.knows_site(site)
+            with redirects_held(source, allowed):
+                return handler(arguments)
+        return run
 
     def _connector_verdict(self, name: str) -> str:
         """Loading a connector (``connector-<id>``, see tool_executor.connector_gate): data of QGIS may leave with
@@ -697,7 +754,7 @@ class PermissionPolicy:
         script the agent wrote, a file of the user replaced) and in Propose (it exists to show everything); only
         ``conversation`` for the tool of a connector and the profile of the settings. (At the advisor level nothing
         that changes the project is asked: it is refused.)"""
-        if not self.grantable(spec, arguments):
+        if not self.grantable(spec, arguments) or self.unknown_site(spec.name, arguments):  # yes is for its site
             return ()
         if spec.name.startswith(CONNECTOR_PREFIX):  # loading a connector: yes or no, the engine keeps the yes once loaded
             return ()
@@ -759,6 +816,7 @@ class PermissionPolicy:
         """A new conversation, another project: what was allowed, or declined, is asked again."""
         self._granted.clear()
         self._declined.clear()
+        self._agreed.clear()
         self.end_rest()
 
     def set_level(self, level: str) -> None:

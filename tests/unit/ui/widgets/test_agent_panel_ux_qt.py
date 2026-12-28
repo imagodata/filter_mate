@@ -415,7 +415,7 @@ def test_four_modes_in_the_menu_and_auto_only_from_it():
     menu = panel.mode_button.menu()
     entries = [action.text() for action in menu.actions() if action.text()]
     assert [entry.split(" \u2014 ")[0] for entry in entries] == ["Answer", "Propose", "Act", "Auto"]
-    assert "asks only before code, settings and connectors" in entries[3]
+    assert "asks before code, settings, connectors, new sites and your files" in entries[3]
     assert "other addresses" in entries[2] and "follows the permissions saved" not in entries[2]
     picked, legacy = [], []
     panel.posture_changed.connect(picked.append)
@@ -427,6 +427,7 @@ def test_four_modes_in_the_menu_and_auto_only_from_it():
     assert panel._mode_actions["auto"][0].isChecked() and not panel._mode_actions["act"][0].isChecked()
     tip = panel.mode_button.toolTip()
     assert tip.startswith("Auto\n") and "Auto asks only before code" in tip and "saved permissions" not in tip
+    assert "an address for a new site" in panel.mode_button.toolTip()
     assert panel.mode_button.accessibleName().endswith(": Auto")
     assert panel.input.placeholderText() == "Auto · Ask the agent…"
     panel._mode_actions["auto"][0].trigger()  # the one already picked: nothing told again
@@ -444,8 +445,8 @@ def test_the_first_choice_of_auto_asks_what_it_does_and_a_refusal_changes_nothin
     panel.posture_changed.connect(picked.append)
     panel._mode_actions["auto"][0].trigger()
     assert len(asked) == 1 and asked[0][0] == "Auto mode"
-    for words in ("any address", "exports", "removes layers", "deletes features", "code", "settings of FilterMate",
-                  "connectors"):
+    for words in ("reads the web", "exports", "removes layers", "deletes features", "code", "settings of FilterMate",
+                  "connectors", "a site it does not know", "a file it did not write"):
         assert words in asked[0][1]
     assert picked == [] and panel.posture() == "act" and not panel._mode_actions["auto"][0].isChecked()
     assert panel._mode_actions["act"][0].isChecked()

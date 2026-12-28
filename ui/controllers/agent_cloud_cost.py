@@ -9,11 +9,11 @@ with how long the request took and its tokens.
 from __future__ import annotations
 
 import logging
-from typing import Optional
+from typing import Optional, Tuple
 
 from qgis.PyQt.QtCore import QTimer
 
-from ...core.agent.cloud_usage import balance, request_cost
+from ...core.agent.cloud_usage import Balance, RequestCost, balance, large_request, request_cost
 
 logger = logging.getLogger("FilterMate.agent")
 # Before each reading of the same request, in milliseconds.
@@ -35,6 +35,22 @@ class CloudCost:
         self._turn = 0
         self._stop = None
         self._closed = False
+        self._last: Optional[RequestCost] = None  # the last request of the conversation the service has counted
+        self._warned = False
+
+    def new_conversation(self) -> None:
+        """Another conversation: what its last request cost says nothing of the next one."""
+        self.stop()
+        self._last, self._warned = None, False
+
+    def large_next(self) -> Optional[Tuple[RequestCost, Balance]]:
+        """``(cost of the last request, units left)`` when the next one may take a large part of what is left, once a
+        conversation; None otherwise."""
+        left = self._panel.units_gauge.left if self._last is not None else None
+        if self._warned or not large_request(self._last, left):
+            return None
+        self._warned = True
+        return self._last, left
 
     def ended(self, values, request_id: str, took: Optional[str] = None, tokens: str = "") -> None:
         """The request ``request_id`` ended, sent with ``values`` (the settings of the agent). ``took``: the words the
@@ -85,6 +101,8 @@ class CloudCost:
         again = cost is not None and not cost.settled and tries + 1 < len(DELAYS)
         if cost is not None and not cost.settled:
             cost = None  # what a call under way holds is far over what it will cost: it is not said
+        if cost is not None:
+            self._last = cost
         words = self._panel.set_units(left, cost) if usage is not None else ""
         # Another request, a message: the line is no longer the one of this request
         if took is not None and not again and self._panel.status.text() == took:

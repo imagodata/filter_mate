@@ -188,9 +188,30 @@ def trim_results(messages: Sequence[Message], keep: int = 2, writes: Sequence[st
     if len(starts) <= keep:
         return messages, 0
     limit = starts[-keep] if keep else len(messages)
+    return _shorten(messages, range(limit), writes, MIN_TRIMMED)
+
+
+# The same stage inside a request under way (28/12/2026: 24 turns sent every result of the turns before, each time).
+KEPT_RESULTS = 3  # the newest answers of tools stay whole: the one not read yet, and the two the model read last
+MIN_TRIMMED_LIVE = 1000  # a shorter result stays: the ids a change just made are in such answers
+
+
+def trim_read_results(messages: Sequence[Message], start: int,
+                      writes: Sequence[str] = ()) -> Tuple[List[Message], int]:
+    """The request under way, from ``start``: the long results the model read, but for the ``KEPT_RESULTS`` newest
+    answers, replaced by the line of ``trim_results``. An error stays whole. Also the number of results taken out."""
+    messages = list(messages)
+    answered = [index for index in range(start, len(messages))
+                if any(isinstance(part, ToolResultPart) for part in messages[index].parts)]
+    return _shorten(messages, answered[:-KEPT_RESULTS], writes, MIN_TRIMMED_LIVE, errors=False)
+
+
+def _shorten(messages: List[Message], indexes: Sequence[int], writes: Sequence[str], minimum: int,
+             errors: bool = True) -> Tuple[List[Message], int]:
+    """The results of the messages ``indexes`` longer than ``minimum`` replaced by their line, in ``messages``."""
     retained = {position for position, _key in list(loaded_skills(messages).values())[-MAX_ACTIVE_SKILLS:]}
     count = 0
-    for index in range(limit):
+    for index in indexes:
         message = messages[index]
         if message.role != ROLE_USER or not any(isinstance(part, ToolResultPart) for part in message.parts):
             continue
@@ -208,7 +229,7 @@ def trim_results(messages: Sequence[Message], keep: int = 2, writes: Sequence[st
                     name = calls[rank].name if rank < len(calls) else "the tool"
                 rank += 1
                 if (name != "ask_user" and (index, position) not in retained
-                        and served.length(part.content) > MIN_TRIMMED
+                        and served.length(part.content) > minimum and (errors or not part.is_error)
                         and not part.content.startswith(_TRIMMED_START)):
                     line = TRIMMED_DONE if name in writes and not part.is_error else TRIMMED
                     part = ToolResultPart(part.call_id, line.format(served.length(part.content), name), part.is_error)

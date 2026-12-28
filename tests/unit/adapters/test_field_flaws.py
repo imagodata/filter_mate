@@ -377,3 +377,21 @@ def test_a_widget_whose_layer_cannot_be_read_is_told_nothing(monkeypatch):
     pie = dict(kind="chart", field="use", mode="categories", shape="pie")
     assert project_profile.widget_reading(pie) is None
     assert project_profile.widget_fit(pie, None) == ""
+
+
+def test_a_layer_changed_outside_qgis_is_read_again_after_five_minutes(read_here):
+    """A table modified by another program with as many features tells QGIS nothing: the reading gets old."""
+    layer = Layer(["tourism"], [(n, ) for n in range(40)])
+    ticks = [0.0]
+    for now, reads in ((0.0, 1), (299.0, 1), (301.0, 2), (302.0, 2)):
+        ticks[0] = now
+        project_profile._read_fields(layer, project=object(), clock=lambda: ticks[0])
+        assert len(layer.read) == reads, now
+
+
+@pytest.mark.parametrize("provider, late", [("postgres", True), ("spatialite", True), ("ogr", False)])
+def test_the_fields_of_a_database_layer_say_that_they_may_be_late(read_here, provider, late):
+    layer = _forts()
+    layer.providerType = lambda: provider
+    fits = duos.layer_told(layer, project=object())[1]
+    assert fits and (duos.MAY_BE_LATE in fits.get("read", "")) is late

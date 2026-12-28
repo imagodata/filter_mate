@@ -52,6 +52,9 @@ def _hints(layer: Any) -> ready_duos.Hints:
 
 # What describe_layer says with the fields of a filtered layer (``layer_told``): they are those the filter left
 OF_THE_FILTERED = "read from the features the filter of the layer keeps"
+# A table of a server can change without QGIS knowing: its reading is kept a while (``project_profile.READ_MAX_AGE``)
+MAY_BE_LATE = "values changed outside QGIS in the last 5 minutes may be missing"
+_DATABASES = ("postgres", "spatialite", "mssql", "oracle")
 
 
 def layer_told(layer: Any, project: Any = None, **reading: Any) -> Tuple[Dict[str, str], Dict[str, Any]]:
@@ -69,7 +72,14 @@ def layer_told(layer: Any, project: Any = None, **reading: Any) -> Tuple[Dict[st
     fits = ready_duos.fits(read, _hints(layer)) if whole else {}
     if fits and read.filtered:
         fits["read"] = OF_THE_FILTERED
+    if fits and _provider(layer) in _DATABASES:
+        fits["read"] = "; ".join(filter(None, (fits.get("read"), MAY_BE_LATE)))
     return profile.flaws(read), fits
+
+
+def _provider(layer: Any) -> str:
+    provider = getattr(layer, "providerType", None)
+    return provider() if provider is not None else ""
 
 
 def layer_fits(layer: Any, project: Any = None) -> Dict[str, Any]:

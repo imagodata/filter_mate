@@ -4,6 +4,18 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **In Auto, AGENT asks before an address goes to a web site you do not know**: it added a layer from any https address
+  alone, and such an address can carry data of your project. It now asks once for each site that none of your sources or
+  layers come from, with the whole address shown, and follows no redirection to such a site without you.
+- A long request of AGENT no longer sends every old result again at each of its steps: past a size, those it has read are
+  shortened.
+- A request the service refuses for what it holds left AGENT unaware of the changes its first steps had made: it now
+  keeps one note that names them.
+- FilterMate Cloud: one line says when the last request of a conversation took a large share of the units left.
+- AGENT stops trying after the same error of a tool five times, even with different values each time.
+- The fields AGENT reads of a layer are read again after five minutes, so that a table changed outside QGIS with the same
+  number of features does not stay as it was read; AGENT is told so for a database.
+- The mode menu, the question before the first use of Auto and its tooltip say all that Auto still asks.
 - **A layer protected from AGENT is protected through the panels too**: AGENT could filter it by making, changing,
   splitting or removing a widget of a panel that filters directly, « Keep nearby » among them. Such a call is now refused
   in every mode, and the panel never filters a protected layer for AGENT at the end of its turn: AGENT is told, and no
