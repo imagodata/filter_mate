@@ -2642,6 +2642,51 @@ Souhlasíte?</translation>
         <translation>Zobrazuji plán panelů</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Zastaveno. Uložený skill zůstává.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Požadavek se zastavil v půli. Uložený skill zůstává. Požádejte agenta o pokračování, až budete chtít.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Máte {limit} skillů, víc se nenačte: nejprve jeden odeberte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Agent ještě neodpověděl: nejprve pošlete požadavek znovu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Agent si konverzaci výše už nepamatuje: nejprve se ho na něco zeptejte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>K tomu je potřeba nástroj vypnutý na kartě Nástroje v nastavení agenta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Psaní skillu z konverzace</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Ulož tuto konverzaci jako skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Nejprve se agenta na něco zeptejte: tato konverzace je prázdná.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Čtu panel {}</translation>
@@ -8950,6 +8995,51 @@ Použít Auto?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Importovat skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Po uložení jej vyvoláte pomocí /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Přesto uložit pro tuto verzi bez tohoto požadavku</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Vyžaduje FilterMate {version} nebo novější a toto je {running}: v této podobě jej nelze uložit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Po zapsání se ho nepodařilo znovu načíst.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Neobsahuje žádné pokyny.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Skill uložen: {title} (/{name}). Vrátit ho neodstraní. Zpět vrátí poslední požadavek, který změnil projekt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Agent to napsal z vaší konverzace. Přečtěte si vše a upravte, co chcete: nic se neuloží, dokud nekliknete na Uložit. Po uložení je to váš skill a používá se bez dalšího dotazu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Agent sepíše postup z této konverzace a otevře formulář: přečtete si ho a pak uložíte. Tím se agentovi odešle požadavek. Počítá se do vašich jednotek.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Uložit tuto konverzaci jako skill…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>

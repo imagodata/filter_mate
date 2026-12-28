@@ -2642,6 +2642,51 @@ Do you agree?</source>
         <translation>عرض خطة اللوحات</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>تم الإيقاف. تبقى المهارة التي حفظتها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>توقف الطلب في منتصفه. تبقى المهارة التي حفظتها. اطلب من الوكيل المتابعة حين تشاء.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>لديك {limit} من المهارات، وهو الحد الأقصى المقروء: احذف واحدة أولاً.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>لم يُجب الوكيل بعد: أعد إرسال طلبك أولاً.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>لم يعد الوكيل يتذكر المحادثة أعلاه: اسأله عن شيء أولاً.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>يتطلب هذا أداة معطّلة في تبويب الأدوات من إعدادات الوكيل.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>جارٍ كتابة مهارة من المحادثة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>احفظ هذه المحادثة كمهارة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>اسأل الوكيل شيئًا أولًا: هذه المحادثة فارغة.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>قراءة اللوحة {}</translation>
@@ -8950,6 +8995,51 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>استيراد مهارة…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>بعد الحفظ تستدعيها بـ /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>احفظها مع ذلك لهذا الإصدار، دون ذلك الشرط</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>تتطلب FilterMate {version} أو أحدث، وهذا {running}: لا يمكن حفظها كما هي.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>تعذرت قراءتها بعد كتابتها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>لا تحتوي على أي تعليمات.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>حُفظت المهارة: {title} (/{name}). التراجع لا يزيلها. «تراجع» يلغي آخر طلب غيّر المشروع.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>كتب الوكيل هذا من محادثتك. اقرأه كله وغيّر ما تشاء: لن يُحفظ شيء حتى تنقر على حفظ. بعد الحفظ تصبح مهارتك، وتُستخدم دون سؤالك مرة أخرى.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>يكتب الوكيل الطريقة المتبعة في هذه المحادثة ويفتح النموذج: تقرؤها ثم تحفظها. يرسل هذا طلبًا إلى الوكيل. يُحتسب ضمن وحداتك.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>حفظ هذه المحادثة كمهارة…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>

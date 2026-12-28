@@ -1814,6 +1814,15 @@ can use what you type there as soon as you save it; it asks before the first use
 off** keeps a skill without the Agent seeing it, **Remove…** puts it in the trash, and **Open folder** shows the files.
 The text of a skill goes to FilterMate Cloud with the request that uses it.
 
+**Save this conversation as a skill…**, in the same menu, or the same words typed in the chat, has the Agent write the
+method of the discussion for another project: what to look for and in what order, the tools, the traps, without the
+names and values of your data. It opens the form filled; nothing is saved until you click **Save** (Enter does not save
+it), and **Stop** closes it. It is a request like another one, and counts in your units. A skill saved this way is yours,
+used without asking again, so read it before you save it: the Agent wrote it from what it read in your project. **Undo**
+leaves the skill (it takes back the last request that changed the project); remove it in **Your skills**. The menu entry
+is greyed out, with the reason, while there is nothing to keep, no account is connected, the tool is turned off or you
+have the most skills that are read.
+
 A collection can prepare an editable message or a Processing proposal. In **Buildings and zoning study**, choose a polygon layer
 for each role and review the intersection and print layout. The picker identifies layers with the same name and shows
 missing fields when a collection requires them. Use **Save a recipe copy** in the review to keep the steps in the

@@ -2642,6 +2642,51 @@ Do you agree?</source>
         <translation>Εμφάνιση του σχεδίου των πάνελ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Διακόπηκε. Η skill που αποθηκεύσατε παραμένει.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Το αίτημα σταμάτησε στη μέση. Η skill που αποθηκεύσατε παραμένει. Ζητήστε από τον πράκτορα να συνεχίσει όποτε θέλετε.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Έχετε {limit} skills, τόσες διαβάζονται το πολύ: αφαιρέστε πρώτα μία.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Ο πράκτορας δεν έχει απαντήσει ακόμη: στείλτε πρώτα ξανά το αίτημά σας.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Ο πράκτορας δεν θυμάται πια την παραπάνω συνομιλία: ρωτήστε τον πρώτα κάτι.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Χρειάζεται ένα εργαλείο που είναι απενεργοποιημένο στην καρτέλα Εργαλεία των ρυθμίσεων του πράκτορα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Σύνταξη skill από τη συνομιλία</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Αποθήκευσε αυτή τη συνομιλία ως skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Ρωτήστε πρώτα κάτι τον πράκτορα: αυτή η συνομιλία είναι κενή.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Ανάγνωση του πίνακα {}</translation>
@@ -8950,6 +8995,51 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Εισαγωγή skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Μετά την αποθήκευση την καλείτε με /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Αποθήκευση ωστόσο για αυτήν την έκδοση, χωρίς αυτήν την απαίτηση</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Ζητά FilterMate {version} ή νεότερο και αυτή είναι η {running}: δεν μπορεί να αποθηκευτεί όπως είναι.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Δεν ήταν δυνατό να διαβαστεί ξανά μετά την εγγραφή.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Δεν έχει οδηγίες.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Το skill αποθηκεύτηκε: {title} (/{name}). Η Αναίρεση δεν το αφαιρεί. Η Αναίρεση παίρνει πίσω το τελευταίο αίτημα που άλλαξε το έργο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Ο πράκτορας το έγραψε από τη συνομιλία σας. Διαβάστε τα όλα και αλλάξτε ό,τι θέλετε: τίποτα δεν αποθηκεύεται πριν πατήσετε Αποθήκευση. Μόλις αποθηκευτεί, είναι το δικό σας skill και χρησιμοποιείται χωρίς να ερωτηθείτε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Ο πράκτορας γράφει τη μέθοδο αυτής της συνομιλίας και ανοίγει τη φόρμα: τη διαβάζετε και μετά την αποθηκεύετε. Έτσι στέλνεται ένα αίτημα στον πράκτορα. Υπολογίζεται στις μονάδες σας.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Αποθήκευση αυτής της συνομιλίας ως skill…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>

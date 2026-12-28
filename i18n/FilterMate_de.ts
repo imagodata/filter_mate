@@ -2642,6 +2642,51 @@ Sind Sie einverstanden?</translation>
         <translation>Plan der Bedienfelder wird angezeigt</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Angehalten. Der gespeicherte Skill bleibt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Die Anfrage wurde unterwegs abgebrochen. Der gespeicherte Skill bleibt. Bitten Sie den Agenten weiterzumachen, wenn Sie bereit sind.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Sie haben {limit} Skills, mehr werden nicht gelesen: Entfernen Sie zuerst einen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Der Agent hat noch nicht geantwortet: Senden Sie zuerst Ihre Anfrage erneut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Der Agent erinnert sich nicht mehr an das Gespräch oben: Fragen Sie ihn zuerst etwas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Dafür ist ein Werkzeug nötig, das im Reiter Werkzeuge der Agenteneinstellungen ausgeschaltet ist.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Skill aus dem Gespräch wird geschrieben</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Speichere dieses Gespräch als Skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Fragen Sie zuerst den Agenten etwas: Dieses Gespräch ist leer.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Bedienfeld {} wird gelesen</translation>
@@ -8950,6 +8995,51 @@ Auto verwenden?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Skill importieren…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Nach dem Speichern rufen Sie ihn mit /{name} auf.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Trotzdem für diese Version speichern, ohne diese Anforderung</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Er verlangt FilterMate {version} oder neuer, dies ist {running}: So kann er nicht gespeichert werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Er konnte nach dem Schreiben nicht wieder gelesen werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Er enthält keine Anweisungen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Skill gespeichert: {title} (/{name}). Rückgängig entfernt ihn nicht. Rückgängig nimmt die letzte Anfrage zurück, die das Projekt geändert hat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Der Agent hat dies aus Ihrem Gespräch geschrieben. Lesen Sie alles und ändern Sie, was Sie möchten: Gespeichert wird erst, wenn Sie auf Speichern klicken. Danach ist es Ihr Skill und wird ohne erneute Rückfrage verwendet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Der Agent schreibt die Methode dieses Gesprächs auf und öffnet das Formular: Sie lesen sie und speichern sie dann. Dabei wird eine Anfrage an den Agenten gesendet. Sie zählt zu Ihren Einheiten.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Dieses Gespräch als Skill speichern…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
