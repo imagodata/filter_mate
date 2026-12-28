@@ -1776,6 +1776,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>मानचित्र की सबसे पुरानी छवियाँ इस अनुरोध से हटा दी गईं: उनके साथ यह FilterMate Cloud के लिए बहुत बड़ा था।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>बची हुई इकाइयाँ अब “{}” तर्क प्रयास के लिए पर्याप्त नहीं हैं: इस उत्तर में “{}” का उपयोग होता है।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>मॉडल का उत्तर कट गया: वह बहुत लंबा था। जो पहले ही मिल चुका था, वह गिना हुआ रहता है।</translation>
@@ -1982,6 +1987,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>फ़िलहाल बहुत अधिक अनुरोध: थोड़ी देर बाद पुनः प्रयास करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>फ़िलहाल बहुत अधिक अनुरोध: {} मिनट बाद पुनः प्रयास करें।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Auto इस्तेमाल करें?</translation>
         <translation>खाता सहायता…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>कानूनी सूचना</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>गोपनीयता</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>शर्तें</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>साइट पर मेरा खाता</translation>
@@ -6282,6 +6307,11 @@ Auto इस्तेमाल करें?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Stripe में कार्रवाई पूरी करें, फिर अपना खाता ताज़ा करें।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>अपने ब्राउज़र में कार्रवाई पूरी करें, फिर अपना खाता ताज़ा करें।</translation>
     </message>
     <message>
         <source>Confirmed</source>

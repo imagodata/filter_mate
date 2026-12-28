@@ -320,3 +320,21 @@ def test_the_recipes_refresh_keeps_the_selection_and_does_not_emit_another_toggl
     panel.recipe_live_button.click()
     assert not panel.recipe_live_button.isChecked()
     assert seen == [("r1", True), ("r1", False)]
+
+
+def test_automatic_heads_the_models_only_when_it_can_be_chosen():
+    panel = _filled()
+    panel.fill_options(SOURCES, MODELS)
+    assert "Automatic" not in [action.text() for action in panel.models_menu.actions()]
+    chosen = []
+    panel.model_chosen.connect(chosen.append)
+    panel.fill_options(SOURCES, MODELS, automatic=False)
+    first = panel.models_menu.actions()[0]
+    assert (first.text(), first.isChecked()) == ("Automatic", False)
+    first.trigger()
+    assert chosen == ["auto"]
+    panel.fill_options(SOURCES, [(name, False) for name, _current in MODELS], automatic=True)
+    first = panel.models_menu.actions()[0]
+    assert first.isChecked()  # as the menu opens
+    first.trigger()  # chosen again: it stays the one in use
+    assert first.isChecked() and chosen == ["auto"]

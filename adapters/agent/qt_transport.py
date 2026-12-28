@@ -96,6 +96,7 @@ class QtStreamingRequest(QObject):
         self._idle_timeout_ms = idle_timeout_ms
         self._qgis_wait_s = 0.0  # the timeout QGIS gave the request (``_patience``)
         self._disposed = False
+        self._announced = False  # what the headers of the answer say of it was given to the parser
         self._error_body = bytearray()
         self._idle = QTimer(self)
         self._idle.setSingleShot(True)
@@ -148,6 +149,25 @@ class QtStreamingRequest(QObject):
                 self._idle.stop()
             self._on_event(event)
 
+    def _headers(self) -> dict:
+        return {bytes(name).decode("latin-1"): bytes(value).decode("latin-1")
+                for name, value in self._reply.rawHeaderPairs()}
+
+    def _announce(self) -> None:
+        """Before the first bytes of an answer: what its headers say of it, when the parser reads them."""
+        if self._announced:
+            return
+        self._announced = True
+        served = getattr(self._parser, "served", None)
+        if served is None or self._status() != 200:
+            return
+        try:
+            events = served(self._headers())
+        except Exception:  # what is only said must not cost the answer
+            logger.exception("Agent response headers could not be read")
+            return
+        self._deliver(events)
+
     def _feed(self, data: bytes, closing: bool = False) -> None:
         try:
             events = self._parser.feed(data)
@@ -168,7 +188,9 @@ class QtStreamingRequest(QObject):
         if status is not None and status >= 300:
             self._error_body.extend(data[:MAX_ERROR_BODY - len(self._error_body)])
             return
-        self._feed(data)
+        self._announce()
+        if not self._over:
+            self._feed(data)
 
     def _on_idle(self) -> None:
         if not self._over:
@@ -195,9 +217,7 @@ class QtStreamingRequest(QObject):
                                      reason=REASON_REDIRECT))
         elif status is not None and status >= 400:
             self._error_body.extend(bytes(self._reply.readAll())[:MAX_ERROR_BODY - len(self._error_body)])
-            headers = {bytes(name).decode("latin-1"): bytes(value).decode("latin-1")
-                       for name, value in self._reply.rawHeaderPairs()}
-            self._fail(error_from_response(status, bytes(self._error_body), headers))
+            self._fail(error_from_response(status, bytes(self._error_body), self._headers()))
         elif self._reply.error() == QNetworkReply.NetworkError.OperationCanceledError:
             # Nobody here aborted: QGIS (or Qt) gave up, after a timeout of its own.
             self._fail(ProviderError(ERROR_NETWORK, "QGIS stopped waiting for the provider.", reason=REASON_TIMEOUT,
@@ -207,6 +227,7 @@ class QtStreamingRequest(QObject):
                                      transient=_transient(self._reply.error()),
                                      reason=network_reason(self._reply.error())))
         else:
+            self._announce()
             self._feed(bytes(self._reply.readAll()), closing=True)
             self._fail(ProviderError(ERROR_STREAM, "The response ended without a complete turn.", reason=REASON_CUT))
 

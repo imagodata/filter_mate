@@ -1776,6 +1776,11 @@ Instrumentele sale vor vedea din proiectul dumneavoastră doar ceea ce le trimit
         <translation>Cele mai vechi imagini ale hărții au fost scoase din această cerere: cu ele era prea mare pentru FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Ultimele unități nu mai acoperă efortul de raționament „{}”: acest răspuns folosește „{}”.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Răspunsul modelului a fost tăiat: era prea lung. Ce s-a primit deja rămâne contorizat.</translation>
@@ -1982,6 +1987,11 @@ Instrumentele sale vor vedea din proiectul dumneavoastră doar ceea ce le trimit
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Prea multe cereri momentan: încercați din nou peste un moment.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Prea multe cereri momentan: încercați din nou peste {} min.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Utilizați Auto?</translation>
         <translation>Asistență pentru cont…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Mențiuni legale</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Confidențialitate</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Condiții</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Contul meu de pe site</translation>
@@ -6282,6 +6307,11 @@ Utilizați Auto?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Finalizați operațiunea în Stripe, apoi actualizați contul.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Finalizați operațiunea în browser, apoi actualizați contul.</translation>
     </message>
     <message>
         <source>Confirmed</source>

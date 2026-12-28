@@ -1776,6 +1776,11 @@ Dens værktøjer ser kun det af dit projekt, som agenten sender dem, og det, de 
         <translation>De ældste billeder af kortet blev udeladt af denne anmodning: med dem var den for stor til FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>De sidste enheder dækker ikke længere ræsonneringsindsatsen “{}”: dette svar bruger “{}”.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Modellens svar blev afkortet: det var for langt. Det, der allerede var modtaget, tælles stadig med.</translation>
@@ -1982,6 +1987,11 @@ Dens værktøjer ser kun det af dit projekt, som agenten sender dem, og det, de 
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>For mange anmodninger i øjeblikket: prøv igen om et øjeblik.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>For mange anmodninger i øjeblikket: prøv igen om {} min.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Bruge Auto?</translation>
         <translation>Hjælp til kontoen…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Juridisk meddelelse</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Privatliv</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Vilkår</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Min konto på webstedet</translation>
@@ -6282,6 +6307,11 @@ Bruge Auto?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Gennemfør handlingen i Stripe, og opdater derefter din konto.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Gennemfør handlingen i din browser, og opdater derefter din konto.</translation>
     </message>
     <message>
         <source>Confirmed</source>

@@ -33,6 +33,19 @@ All notable changes to FilterMate will be documented in this file.
   cannot list that many: a file answered « memory exhausted », and a temporary layer froze QGIS. A temporary layer of
   10 000 rows or fewer, those its filter hides included, is filtered as before.
 - A file or a database that FilterMate could not read in a task is named in the message, which spoke of a service.
+- A first payment of FilterMate Cloud refused, or waiting for the bank, reads in AGENT as on the account page, where it
+  sent you to the billing portal.
+- « Account support… » is offered only when the service says it has an address for it: without one, its page answered
+  « not found ». A suspended account has « My account on the site ».
+- When the last units of FilterMate Cloud no longer cover the reasoning effort you chose, AGENT says once in the thread
+  which one the answer uses.
+- When FilterMate Cloud can choose the model for your account, « Automatic » is listed with the models, and the model
+  that answered is said where the model is shown. A reasoning effort is then sent only when you chose one.
+- A purchase FilterMate Cloud opens on a page of its own, to ask for your agreement first, opens in your browser; it read
+  « The billing page could not open ». Only https on the address of the service itself, or Stripe.
+- When FilterMate Cloud says where its terms, privacy policy and legal notice are, links to them are shown under the
+  agreement to send your data and on the Cloud account page.
+- Too many requests for more than a moment (a trial counted by the hour) says how many minutes to wait.
 - **In Auto, AGENT asks before an address goes to a web site you do not know**: it added a layer from any https address
   alone, and such an address can carry data of your project. It now asks once for each site that none of your sources or
   layers come from, with the whole address shown, and follows no redirection to such a site without you. Known limits:

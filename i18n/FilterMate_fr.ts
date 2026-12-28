@@ -2208,6 +2208,11 @@ Acceptez-vous ?</translation>
         <translation>Les plus anciennes images de la carte ont été retirées de cette demande : avec elles, elle était trop grosse pour FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Les dernières unités ne couvrent plus l’effort de raisonnement « {} » : cette réponse utilise « {} ».</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>La réponse du modèle a été coupée : elle était trop longue. Ce qui était déjà reçu reste compté.</translation>
@@ -2301,6 +2306,11 @@ Acceptez-vous ?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Trop de requêtes pour l'instant : réessayez dans un moment.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Trop de requêtes pour l'instant : réessayez dans {} min.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
@@ -3548,6 +3558,21 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Assistance compte…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Mentions légales</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Confidentialité</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Conditions</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Mon compte sur le site</translation>
@@ -4093,6 +4118,11 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Terminez l’opération dans Stripe, puis actualisez votre compte.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Terminez l’opération dans votre navigateur, puis actualisez votre compte.</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>

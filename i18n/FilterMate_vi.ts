@@ -1776,6 +1776,11 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <translation>Những hình ảnh bản đồ cũ nhất đã được bỏ khỏi yêu cầu này: nếu kèm theo chúng, yêu cầu quá lớn đối với FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Các đơn vị còn lại không còn đủ cho mức nỗ lực suy luận “{}”: câu trả lời này dùng “{}”.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Câu trả lời của mô hình bị cắt: nó quá dài. Phần đã nhận vẫn được tính.</translation>
@@ -1982,6 +1987,11 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Quá nhiều yêu cầu lúc này: hãy thử lại sau giây lát.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Quá nhiều yêu cầu lúc này: hãy thử lại sau {} phút.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Dùng Auto?</translation>
         <translation>Hỗ trợ tài khoản…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Thông báo pháp lý</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Quyền riêng tư</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Điều khoản</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Tài khoản của tôi trên trang web</translation>
@@ -6282,6 +6307,11 @@ Dùng Auto?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Hoàn tất thao tác trong Stripe, rồi làm mới tài khoản.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Hoàn tất thao tác trong trình duyệt của bạn, rồi làm mới tài khoản.</translation>
     </message>
     <message>
         <source>Confirmed</source>

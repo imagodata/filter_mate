@@ -1776,6 +1776,11 @@ Sen työkalut näkevät projektistasi vain sen, minkä agentti niille lähettä�
         <translation>Kartan vanhimmat kuvat jätettiin pois tästä pyynnöstä: niiden kanssa se oli liian suuri FilterMate Cloud -palvelulle.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Viimeiset yksiköt eivät enää riitä päättelypanokseen ”{}”: tässä vastauksessa käytetään tasoa ”{}”.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Mallin vastaus katkesi: se oli liian pitkä. Jo vastaanotettu osuus lasketaan edelleen.</translation>
@@ -1982,6 +1987,11 @@ Sen työkalut näkevät projektistasi vain sen, minkä agentti niille lähettä�
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Liian monta pyyntöä juuri nyt: yritä hetken kuluttua uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Liian monta pyyntöä juuri nyt: yritä uudelleen {} min kuluttua.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Käytetäänkö Autoa?</translation>
         <translation>Tilituki…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Oikeudellinen huomautus</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Tietosuoja</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Käyttöehdot</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Oma tilini sivustolla</translation>
@@ -6282,6 +6307,11 @@ Käytetäänkö Autoa?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Suorita toiminto loppuun Stripessä ja päivitä sitten tilisi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Suorita toiminto loppuun selaimessasi ja päivitä sitten tilisi.</translation>
     </message>
     <message>
         <source>Confirmed</source>

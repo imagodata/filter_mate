@@ -1776,6 +1776,11 @@ Alatnya hanya akan melihat daripada projek anda apa yang dihantar ejen kepadanya
         <translation>Imej peta yang paling lama dikeluarkan daripada permintaan ini: dengan imej itu, permintaan terlalu besar untuk FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Unit yang tinggal tidak lagi mencukupi untuk usaha penaakulan “{}”: jawapan ini menggunakan “{}”.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Jawapan model terpotong: terlalu panjang. Apa yang sudah diterima kekal dikira.</translation>
@@ -1982,6 +1987,11 @@ Alatnya hanya akan melihat daripada projek anda apa yang dihantar ejen kepadanya
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Terlalu banyak permintaan buat masa ini: cuba lagi sebentar nanti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Terlalu banyak permintaan buat masa ini: cuba lagi dalam {} minit.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -6202,6 +6212,21 @@ Gunakan Auto?</translation>
         <translation>Sokongan akaun…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Notis undang-undang</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Privasi</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Terma</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Akaun saya di laman web</translation>
@@ -6282,6 +6307,11 @@ Gunakan Auto?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Selesaikan operasi dalam Stripe, kemudian muat semula akaun anda.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Selesaikan operasi dalam pelayar anda, kemudian muat semula akaun anda.</translation>
     </message>
     <message>
         <source>Confirmed</source>
