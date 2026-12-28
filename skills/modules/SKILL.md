@@ -30,9 +30,9 @@ to adjust what the card made.
 ## Method
 
 1. Read the layers with describe_layer (widget_fields, best first: name, categories with their count of values,
-   numbers, dates; none: read them), field_values for the values of a field, layer_statistics for the range of a
-   number. Never guess a field or a target layer. A field marked avoid gets no widget unless the user names it
-   (technical: never); a url goes only in the options.fields of a record.
+   numbers, dates; none: read them; name_doubt: say so or use the key), field_values for the values of a field,
+   layer_statistics for the range of a number. Never guess a field or a target layer. A field marked avoid gets no
+   widget unless the user names it (technical: never); a url goes only in the options.fields of a record.
 2. One widget per create_widget call. Without module it goes to the custom panel open, else to a new panel named after
    its layer, above FILTERING: the answer says which (module.id, module.title). For a panel of several layers or a
    title of the user, create_module first (a short title), then give its id (m1) as module. When the user did not say
@@ -85,8 +85,8 @@ to adjust what the card made.
    then Filter filters (auto false), or the panel filters at each choice (auto true); creating filters nothing. The
    widgets of one layer narrow it together, with the filter it has; a stat filters nothing. Charts and lists take the
    colours of the layer's symbology (restyle the layer to change them) on the field it is drawn by (describe_layer:
-   style.field, else the first of style.fields), grey on another: with no field named, start with that one. For a
-   chart in the thread, a file or a page, use the skill charts.
+   style.field, else the first of style.fields), grey on another: with no field named, start with that one. A chart
+   in the thread, a file or a page: skill charts.
 6. How a widget shows goes in its options too: folded, show_title false (no name), height (pixels beyond its own, 320
    at most, 0 for none; a histogram, columns, a pie or a range), card ("" takes it out). set_widget with these alone,
    or with position (0 is the top), restyles or moves it: its settings stay; a value clicked and not filtered yet is
@@ -99,8 +99,8 @@ to adjust what the card made.
 At most 12 widgets per panel; one widget that filters a field of a layer per panel. Make at most three panels unless
 asked for more. Counts, charts, lists and cards need a vector layer: a raster and a point cloud take the widgets
 of panel-widgets only. related, per and the cascade need a link: a relation of the project, or a field with the same
-values in both layers. set_module changes a panel, set_widget a widget, in place: never remove one and make it again
-to change it. remove_module also takes back the filters the panel still holds. A panel of more than about six widgets
+values in both layers. set_module changes a panel, set_widget a widget, in place: never remove one and make it again.
+remove_module also takes back the filters the panel still holds. A panel of more than about six widgets
 becomes several with split_module, when the user asks. All of it is undone with the turn.
 
 ## What never to do

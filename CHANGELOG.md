@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **The agent knows which fields of a large layer were not read**: the values of the first 40 fields of a layer are
+  read to tell what each is worth; past them nothing was, and nothing said it. The description of a layer now counts
+  them and says from which field, and past 500 fields it counts and names those it does not list. No more values are
+  read.
+- **The agent no longer takes a name that repeats for one that tells the features apart**: the field proposed to name
+  the features now comes with how many values it has for how many features when some are shared or missing, or with
+  why it is not proven (more than 2,000 values, a filtered layer, a count PostgreSQL only estimates).
+- **The agent sees which fields are virtual or joined**: the description of a layer only said they could not be
+  filtered, not why.
 - **The agent stops asking the same thing again**: when it has made the same calls three turns in a row and got the same
   answers, all of them successes, it has to answer with what it has. Only the calls that failed ended the steps; a
   call that worked, asked again and again, went on to the limit of the turns, each one paid for. A state read again

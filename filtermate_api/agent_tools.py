@@ -246,10 +246,13 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         details = asdict(_found(accessor.describe_layer(args["layer"]), "Layer not found."))
         # Compact only what the model reads; the accessor keeps the complete field rows.
         details["fields"] = [field_row(row.get("name", ""), row.get("type", ""), row.get("alias") or "",
-                                       row.get("filterable", True), row.get("avoid") or "")
+                                       row.get("filterable", True), row.get("avoid") or "",
+                                       row.get("origin") or "")
                              for row in details.get("fields") or ()]
         if not details.get("widget_fields"):  # said of a vector layer whose values were read only
             details.pop("widget_fields", None)
+        if not details.get("fields_unread"):  # said of a layer of many fields only
+            details.pop("fields_unread", None)
         if sources := details.get("source_records"):
             details["source_records"] = sources_with_copy_assessments(sources)
         else:

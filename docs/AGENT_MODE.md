@@ -730,7 +730,11 @@ drawn from a reading of the project (26/12/2026; each of the four ways has its g
 `_WALKED`, `_FOR_ME`, `_READ`, `_WHICH`, and the conversation speaks where its words stand, after what is asked
 first and never where a rule says more of the panel: split, raster, review). `describe_layer` tells of a vector
 layer whose values were all read the fields worth a widget, by what they hold, best first (`widget_fields`: `name`,
-`categories` with their count of values, `numbers`, `dates`), as the + button chooses them: one reading for it and
+`categories` with their count of values, `numbers`, `dates`), as the + button chooses them (28/12/2026:
+`name_doubt` beside `name` when the field may not tell the features apart, with the values counted for the
+features, or why it is not proven: more than 2 000 values, a filter, an estimated count; nothing beside a name each
+feature has its own of). The values of the first 40 fields are read: `fields_unread` counts the others, and names
+those past the 500 listed. A virtual or joined field says so (`origin`). One reading for it and
 for `avoid`, kept until the layer changes (its filter, its features, its fields by name and type, an edit, its
 data), and for five minutes at most (28/12/2026: nothing cheap tells that a table was changed outside QGIS with the
 same count of features; of a database layer, SAP HANA included, the key `read` says so, beside the fields to avoid

@@ -54,7 +54,8 @@ choice selects, what Filter filters, which layers follow. Then show the plan wit
 - under it, one line per widget, in the order it will have: what it is in plain words (a list to choose from, a
   count, bars to click, a range, a card of the feature, the list of results), the field it reads, what it is for.
 Choose each widget by what the user wants to do, then its field in widget_fields and how many values it has:
-- find one feature and read it: a list to choose from (pick, on name) and its card (record);
+- find one feature and read it: a list to choose from (pick, on name) and its card (record). With name_doubt the name
+  may not tell features apart: say so, or use the key;
 - choose a zone that filters other layers: a pick above FILTERING, at the level the user names (the commune, not the
   department);
 - compare a category: bars (chart); a pie only for the parts of a whole, six values at most;
