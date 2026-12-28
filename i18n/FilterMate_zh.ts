@@ -1836,6 +1836,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>您订阅的本周期用量单位已用完。</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>新对话所需更少。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>新对话或 Claude Haiku 所需更少。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>对话现已精简：请重试。新对话所需更少。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>对话现已精简：请重试。新对话或 Claude Haiku 所需更少。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>此请求所需的用量单位超过了试用的剩余量（需要：{0}，剩余：{1}）。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>此请求所需的用量单位超过了本周期的剩余量（需要：{0}，剩余：{1}）。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>它们将在您订阅的下一个周期恢复。</translation>

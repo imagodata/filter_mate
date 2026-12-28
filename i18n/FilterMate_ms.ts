@@ -1836,6 +1836,36 @@ Alatnya hanya akan melihat daripada projek anda apa yang dihantar ejen kepadanya
         <translation>Unit bagi tempoh langganan anda ini telah habis.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>Perbualan baharu memerlukan lebih sedikit.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>Perbualan baharu atau Claude Haiku memerlukan lebih sedikit.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>Perbualan kini lebih ringan: cuba lagi. Perbualan baharu memerlukan lebih sedikit lagi.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>Perbualan kini lebih ringan: cuba lagi. Perbualan baharu atau Claude Haiku memerlukan lebih sedikit lagi.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>Permintaan ini memerlukan lebih banyak unit daripada yang berbaki dalam percubaan anda (diperlukan: {0}, berbaki: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>Permintaan ini memerlukan lebih banyak unit daripada yang berbaki dalam tempoh ini (diperlukan: {0}, berbaki: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>Unit akan kembali pada tempoh langganan anda yang seterusnya.</translation>

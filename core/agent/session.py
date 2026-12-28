@@ -577,11 +577,15 @@ class AgentSession:
         """The reasoning blocks leave the conversation: another model than the one it is kept for wrote some."""
         self._messages = _without_thoughts(self._messages)
 
-    def shorten(self) -> None:
-        """A request kept for what it changed was too large for the service: the next one would be too, with it. Its
-        images leave, and the long results of every request; what was asked, done and answered stays."""
+    def shorten(self) -> bool:
+        """A request was too large for the service, or for the units left: the next one would be too, with what this
+        conversation holds. Its images leave, and the long results of every request; what was asked, done and answered
+        stays. False when it held neither: nothing is lighter."""
         messages = [_without_request_parts(message) for message in self._messages]
-        self._messages = _without_thoughts(trim_results(messages, keep=0, writes=list(self._writers))[0])
+        trimmed = trim_results(messages, keep=0, writes=list(self._writers))[0]
+        lighter = trimmed != self._messages
+        self._messages = _without_thoughts(trimmed)
+        return lighter
 
     def new_parser(self):
         return self._provider.new_parser()

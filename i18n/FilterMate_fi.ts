@@ -1836,6 +1836,36 @@ Sen työkalut näkevät projektistasi vain sen, minkä agentti niille lähettä�
         <translation>Tilauksesi tämän jakson yksiköt on käytetty loppuun.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>Uusi keskustelu vaatii vähemmän.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>Uusi keskustelu tai Claude Haiku vaativat vähemmän.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>Keskustelu on nyt kevyempi: yritä uudelleen. Uusi keskustelu vaatii vielä vähemmän.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>Keskustelu on nyt kevyempi: yritä uudelleen. Uusi keskustelu tai Claude Haiku vaativat vielä vähemmän.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>Tämä pyyntö tarvitsee enemmän yksiköitä kuin kokeilussasi on jäljellä (tarvitaan: {0}, jäljellä: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>Tämä pyyntö tarvitsee enemmän yksiköitä kuin tällä jaksolla on jäljellä (tarvitaan: {0}, jäljellä: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>Ne palaavat tilauksesi seuraavan jakson alkaessa.</translation>

@@ -363,7 +363,7 @@ def main():
     noise = QgsRasterLayer(path, "noise")
     QgsProject.instance().addMapLayer(noise)
     settings()
-    provider.reset(*[(200, {}, tool_turn("view_map", {"layer": "noise", "width": 1568}, f"toolu_{rank}"))
+    provider.reset(*[(200, {}, tool_turn("view_map", {"layer": "noise", "width": 1568 - rank}, f"toolu_{rank}"))
                      for rank in range(8)], (200, {}, text_turn("Tout est vu.")))
     check("eight large images: the agent gets to its end",
           ask(seconds=120) and "Tout est vu." in panel.thread.toPlainText(),
@@ -382,6 +382,29 @@ def main():
         sent == newest[:rank][-len(sent):] for rank, sent in enumerate(images) if rank), kept)
     shown = panel.thread.toPlainText().replace("\u200b", "")
     check("and the thread says it, once", shown.count("The oldest images of the map were left out") == 1, shown[-400:])
+    # --- units left that do not cover the request ----------------------------------------------------------------------
+    def left_out(request):
+        return "taken out to save room: call describe_layer again" in str(request["body"]["messages"])
+
+    settings()  # a conversation of its own, with a long result read in an earlier request
+    provider.reset((200, {}, tool_turn("describe_layer", {"layer": "noise"}, "toolu_seen")),
+                   (200, {}, text_turn("Vu.")))
+    ask(seconds=60)
+    short = (402, {}, b'{"error":{"code":"quota_exhausted","left_micro_usd":42000,"needed_micro_usd":188000}}')
+    provider.reset(short)  # not error_after: saving the settings again would start another conversation
+    ask()
+    shoot("error_units_left", panel)
+    title, detail, buttons = last_error(panel)[0]
+    whole = not left_out(provider.requests[-1])
+    check("units left, fewer than needed: both numbers, and the request sent again", "needed: 18.8, left: 4.2" in title
+          and "now lighter" in detail and "Send it again" in buttons and "used up" not in title, (title, detail, buttons))
+    panel.input.clear()
+    provider.reset((200, {}, text_turn("ok")))
+    ask()
+    check("the next request leaves the long results behind", whole and left_out(provider.requests[-1]),
+          str(provider.requests[-1]["body"]["messages"])[:600])
+    panel.input.clear()
+    chat.new_conversation()
     QgsProject.instance().removeMapLayer(noise.id())
 
     # --- silence: the plugin's own timer --------------------------------------------------------------------------

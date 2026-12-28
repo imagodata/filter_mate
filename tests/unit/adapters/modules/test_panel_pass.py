@@ -1355,3 +1355,13 @@ def test_a_widget_given_next_to_a_spatial_dash_ends_right_with_the_panel_it_left
         tabs[name] = dict(tabs[name], applied=released.applied)  # as the controller saves it
         project.entries["FilterMate", "modules"] = env.model.dumps([tabs["S"], tabs["T"]])
     assert [layer.subset for layer in (sources, zones, other)] == ["", "", ""]
+
+
+@pytest.mark.parametrize("order", ["ST", "TS"])
+def test_two_panels_that_filter_one_field_add_their_conditions(env, order):
+    """What the skill panel-design says of it: both hold on the layer, so two different choices leave nothing."""
+    zones = Layer("L")
+    project = Project(zones)
+    s_tab, t_tab = _two(env, project, [_values(env, ["a"])], [])
+    _passes(env, project, order, s_tab, t_tab, [_values(env, ["a"])], [_values(env, ["b"])])
+    assert "\"t\" IN ('a')" in zones.subset and "\"t\" IN ('b')" in zones.subset and " AND " in zones.subset
