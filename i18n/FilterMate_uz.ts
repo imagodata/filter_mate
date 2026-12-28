@@ -592,6 +592,16 @@ Rozimisiz?</translation>
         <translation>Xotirani saqlab bo'lmadi: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>boshqa QGIS xotirani yozyapti: qayta urinib ko'ring</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>eski qulfni olib tashlab bo'lmadi. Bu faylni o'chiring, so'ng qayta urinib ko'ring: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Bekor qilinadigan narsa yo'q.</translation>
@@ -3347,6 +3357,46 @@ Hammasiga rozimisiz? Yo‘q tanlansa, hech biri bajarilmaydi.</translation>
         <translation>Suhbatni arxivga qo'yish mumkin emas. U ochiq saqlanib qolgan.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Tarixdan o'chirildi. Aytilganlar FilterMate qayta ishga tushguncha uning faylida qolishi mumkin: uni boshqa QGIS ishlatyapti yoki disk to'lgan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“Boshqacha saqlash” uning nusxasini yaratdi, u shu yerda qoladi: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Bu suhbat boshqa QGIS'dan o'chirildi. Yangisi boshlanadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Aytilganlarni hali Tarixga saqlab bo'lmadi: ehtimol, uni boshqa QGIS ishlatyapti yoki disk to'lgan. Ular alohida saqlanmoqda va imkon bo'lishi bilan o'sha yerga o'tadi. Disk to'lgan bo'lsa, QGIS'ni yopishdan oldin joy bo'shating.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Suhbatlar tarixiga kirib bo'lmadi. Ehtimol, uni boshqa QGIS ishlatyapti. Qayta urinib ko'ring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Buni qaytarib bo'lmaydi. Agent loyihalaringizda o'zgartirgan narsalar qoladi. So'rovlar loyiha yopilguncha “Bu loyiha”da, siz o'sha ro'yxatni bo'shatguningizcha esa “Barcha loyihalar”da qoladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>“{}” suhbati ushbu kompyuterdan o'chirilsinmi?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Ushbu kompyuterda saqlangan barcha loyihalarning hamma suhbatlari o'chirilsinmi?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>O'rnatilgan malaka; ko'rib chiqish va ruxsatnomalar hali ham amalda</translation>
     </message>
@@ -5181,6 +5231,11 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Suhbat har bir loyiha uchun ushbu kompyuterda, yangisini boshlaguningizcha saqlanadi.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Oxirgi 200 ta suhbat ushbu kompyuterda, QGIS profilingizda saqlanadi. Ularni Tarixda o'chirishingiz mumkin.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Belgilanganda xarita yoki diagramma tasviri ham yuborilishi mumkin.</translation>
@@ -6056,6 +6111,16 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Ochiq suhbat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Barcha suhbatlarni o'chirish…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Bu suhbatni o'chirish…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>

@@ -592,6 +592,16 @@ Do you agree?</source>
         <translation>메모리를 저장할 수 없습니다: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>다른 QGIS가 메모리를 쓰고 있습니다. 다시 시도하세요</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>오래된 잠금을 제거할 수 없습니다. 이 파일을 삭제한 뒤 다시 시도하세요: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>실행 취소할 항목이 없습니다.</translation>
@@ -3347,6 +3357,46 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>대화를 기록할 수 없었습니다. 문을 열어두고 있습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>기록에서 삭제했습니다. 대화 내용은 FilterMate가 다시 시작될 때까지 파일에 남아 있을 수 있습니다. 다른 QGIS가 사용 중이거나 디스크가 가득 찼습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“다른 이름으로 저장”이 이 대화의 사본을 만들었으며, 사본은 다음에 남습니다: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>이 대화는 다른 QGIS에서 삭제되었습니다. 새 대화를 시작합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>대화 내용을 아직 기록에 저장하지 못했습니다. 다른 QGIS가 사용 중이거나 디스크가 가득 찼을 수 있습니다. 내용은 따로 보관되며 가능해지는 대로 기록에 들어갑니다. 디스크가 가득 찼다면 QGIS를 닫기 전에 공간을 확보하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>대화 기록에 접근할 수 없습니다. 다른 QGIS가 사용 중일 수 있습니다. 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>되돌릴 수 없습니다. 에이전트가 프로젝트에서 변경한 내용은 그대로 남습니다. 요청은 프로젝트를 닫을 때까지 “이 프로젝트”에, 해당 목록을 비울 때까지 “모든 프로젝트”에 남습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>대화 “{}”을(를) 이 컴퓨터에서 삭제할까요?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>이 컴퓨터에 보관된 모든 프로젝트의 대화를 모두 삭제할까요?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>사용자 지정 기술; 검토 및 권한은 여전히 적용됩니다</translation>
     </message>
@@ -5181,6 +5231,11 @@ Auto를 사용하시겠습니까?</translation>
         <translation>대화는 새 대화를 시작할 때까지 프로젝트별로 이 컴퓨터에 보관됩니다.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>최근 대화 200개가 이 컴퓨터의 QGIS 프로필에 보관됩니다. 기록에서 삭제할 수 있습니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>선택하면 지도나 차트의 이미지도 전송될 수 있습니다.</translation>
@@ -6056,6 +6111,16 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>열린 대화</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>모든 대화 삭제…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>이 대화 삭제…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>

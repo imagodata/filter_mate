@@ -592,6 +592,16 @@ Do you agree?</source>
         <translation>ትውስታው ሊቀመጥ አልቻለም፦ {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>ሌላ QGIS ትውስታውን እየጻፈ ነው፦ እንደገና ይሞክሩ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>የቆየ የመቆለፊያ ፋይል ሊወገድ አልቻለም። ይህን ፋይል ይሰርዙ፣ ከዚያ እንደገና ይሞክሩ፦ {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>የሚቀለበስ ምንም የለም።</translation>
@@ -3347,6 +3357,46 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>ውይይቱን ማስመዝገብ አልተቻለም። ክፍት ሆኖ ቆይቷል።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>ከታሪክ ተሰርዟል። የተባለው FilterMate እንደገና እስኪጀምር ድረስ በፋይሉ ውስጥ ሊቆይ ይችላል፦ ሌላ QGIS እየተጠቀመበት ነው ወይም ዲስኩ ሞልቷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“አስቀምጥ እንደ” የዚህን ቅጂ ፈጥሯል፣ ቅጂው እዚህ ይቀራል፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>ይህ ውይይት ከሌላ QGIS ተሰርዟል። አዲስ ውይይት ይጀምራል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>የተባለው ገና በታሪክ ውስጥ ሊቀመጥ አልቻለም፦ ሌላ QGIS እየተጠቀመበት ወይም ዲስኩ ሞልቶ ሊሆን ይችላል። ለጊዜው በሌላ ቦታ ተቀምጧል፣ እንደተቻለም ወደ ታሪክ ይገባል። ዲስኩ ሞልቶ ከሆነ QGIS ከመዝጋትዎ በፊት ቦታ ያስለቅቁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>የውይይቶቹን ታሪክ ማግኘት አልተቻለም። ሌላ QGIS እየተጠቀመበት ሊሆን ይችላል። እንደገና ይሞክሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>ይህ ሊቀለበስ አይችልም። ወኪሉ በፕሮጀክቶችዎ ውስጥ የቀየረው ይቀራል። ጥያቄዎቹ ፕሮጀክቱ እስኪዘጋ ድረስ በ“ይህ ፕሮጀክት”፣ ዝርዝሩን እስኪያጸዱ ድረስ ደግሞ በ“ሁሉም ፕሮጀክቶች” ውስጥ ተዘርዝረው ይቆያሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>ውይይቱ “{}” ከዚህ ኮምፒውተር ይሰረዝ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>በዚህ ኮምፒውተር ላይ የተቀመጡ የሁሉም ፕሮጀክቶች ውይይቶች ይሰረዙ?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>ብጁ ችሎታ; ግምገማ እና ፍቃዶች አሁንም ይተገበራሉ</translation>
     </message>
@@ -5181,6 +5231,11 @@ Auto ይጠቀም?</translation>
         <translation>ውይይቱ አዲስ እስኪጀምሩ ድረስ ለእያንዳንዱ ፕሮጀክት በዚህ ኮምፒውተር ላይ ይቀመጣል።</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>የመጨረሻዎቹ 200 ውይይቶች በዚህ ኮምፒውተር ላይ፣ በQGIS መገለጫዎ ውስጥ ይቀመጣሉ። በታሪክ ውስጥ ሊሰርዟቸው ይችላሉ።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>ምልክት ሲደረግበት የካርታው ወይም የገበታ ምስልም ሊላክ ይችላል።</translation>
@@ -6056,6 +6111,16 @@ Auto ይጠቀም?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>ክፍት ውይይት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>ሁሉንም ውይይቶች ሰርዝ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>ይህን ውይይት ሰርዝ…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>

@@ -592,6 +592,16 @@ Do you agree?</source>
         <translation>ไม่สามารถบันทึกความจำได้: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>QGIS อื่นกำลังเขียนความจำ: ลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>ลบล็อกเก่าไม่ได้ ลบไฟล์นี้แล้วลองอีกครั้ง: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>ไม่มีสิ่งที่ต้องเลิกทำ</translation>
@@ -3347,6 +3357,46 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>การพูดคุยไม่ได้ถูกบันทึกไว้ มันถูกเปิดไว้</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>ลบออกจากประวัติแล้ว สิ่งที่พูดไว้อาจยังอยู่ในไฟล์จนกว่า FilterMate จะเริ่มทำงานอีกครั้ง: QGIS อื่นกำลังใช้ไฟล์นี้ หรือดิสก์เต็ม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“บันทึกเป็น” ได้สร้างสำเนาของบทสนทนานี้ ซึ่งยังคงอยู่ใน: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>บทสนทนานี้ถูกลบจาก QGIS อื่น เริ่มบทสนทนาใหม่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>ยังบันทึกสิ่งที่พูดไว้ลงในประวัติไม่ได้: QGIS อื่นอาจกำลังใช้งานอยู่ หรือดิสก์อาจเต็ม ระบบเก็บแยกไว้ก่อนและจะย้ายไปที่นั่นทันทีที่ทำได้ หากดิสก์เต็ม ให้เพิ่มพื้นที่ว่างก่อนปิด QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>เข้าถึงประวัติบทสนทนาไม่ได้ QGIS อื่นอาจกำลังใช้งานอยู่ ลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>การดำเนินการนี้ย้อนกลับไม่ได้ สิ่งที่เอเจนต์เปลี่ยนในโปรเจกต์ของคุณจะยังคงอยู่ คำขอจะยังแสดงใน “โปรเจกต์นี้” จนกว่าจะปิดโปรเจกต์ และใน “ทุกโปรเจกต์” จนกว่าคุณจะล้างรายการนั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>ลบบทสนทนา “{}” ออกจากคอมพิวเตอร์เครื่องนี้หรือไม่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>ลบบทสนทนาทั้งหมดที่เก็บไว้ในคอมพิวเตอร์เครื่องนี้ ของทุกโปรเจกต์หรือไม่</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>ทักษะที่เหมาะสม การตรวจสอบและอนุญาตยังคงใช้</translation>
     </message>
@@ -5181,6 +5231,11 @@ Use Auto?</source>
         <translation>บทสนทนาจะถูกเก็บไว้ในคอมพิวเตอร์เครื่องนี้สำหรับแต่ละโปรเจกต์ จนกว่าคุณจะเริ่มบทสนทนาใหม่</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>บทสนทนา 200 รายการล่าสุดจะถูกเก็บไว้ในคอมพิวเตอร์เครื่องนี้ ในโปรไฟล์ QGIS ของคุณ คุณลบได้ในประวัติ</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>เมื่อเลือกไว้ อาจส่งภาพของแผนที่หรือแผนภูมิไปด้วย</translation>
@@ -6056,6 +6111,16 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>การพูดคุยแบบเปิด</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>ลบบทสนทนาทั้งหมด…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>ลบบทสนทนานี้…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>

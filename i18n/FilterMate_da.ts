@@ -592,6 +592,16 @@ Er du enig?</translation>
         <translation>Hukommelsen kunne ikke gemmes: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>en anden QGIS skriver i hukommelsen: prøv igen</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>en gammel lås kan ikke fjernes. Slet denne fil, og prøv igen: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Intet at fortryde.</translation>
@@ -3347,6 +3357,46 @@ Accepterer du dem alle? Nej udfører ingen af dem.</translation>
         <translation>Samtalen kunne ikke arkiveres. Den er blevet holdt åben.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Slettet fra Historik. Det, der blev sagt, kan blive i dens fil, indtil FilterMate starter igen: en anden QGIS bruger den, eller disken er fuld.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“Gem som” lavede en kopi af den, som bliver i: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Denne samtale blev slettet fra en anden QGIS. En ny begynder.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Det, der blev sagt, kunne endnu ikke gemmes i Historik: måske bruger en anden QGIS den, eller disken er fuld. Det gemmes for sig selv og kommer med, så snart det kan lade sig gøre. Hvis disken er fuld, så frigør plads, før du lukker QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Samtalernes historik kunne ikke nås. Måske bruger en anden QGIS den. Prøv igen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Dette kan ikke fortrydes. Det, agenten har ændret i dine projekter, bliver. Anmodningerne bliver stående på “Dette projekt”, indtil projektet lukkes, og på “Alle projekter”, indtil du tømmer den liste.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Slet samtalen “{}” fra denne computer?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Slet alle samtaler, der er gemt på denne computer, for alle projekter?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>Tilpassede kvalifikationer; gennemgang og tilladelser gælder stadig</translation>
     </message>
@@ -5181,6 +5231,11 @@ Bruge Auto?</translation>
         <translation>Samtalen gemmes på denne computer for hvert projekt, indtil du starter en ny.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>De seneste 200 samtaler gemmes på denne computer, i din QGIS-profil. Du kan slette dem i Historik.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Når det er markeret, kan et billede af kortet eller af et diagram også sendes.</translation>
@@ -6056,6 +6111,16 @@ Bruge Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Åben samtale</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Slet alle samtaler…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Slet denne samtale…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>

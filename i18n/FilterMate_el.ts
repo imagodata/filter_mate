@@ -592,6 +592,16 @@ Do you agree?</source>
         <translation>Δεν ήταν δυνατή η αποθήκευση της μνήμης: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>άλλο QGIS γράφει τη μνήμη: δοκιμάστε ξανά</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>ένα παλιό κλείδωμα δεν μπορεί να αφαιρεθεί. Διαγράψτε αυτό το αρχείο και δοκιμάστε ξανά: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Τίποτα για αναίρεση.</translation>
@@ -3347,6 +3357,46 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Η συζήτηση δεν μπορούσε να αρχειοθετηθεί. Έχει κρατηθεί ανοιχτό.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Διαγράφηκε από το Ιστορικό. Όσα ειπώθηκαν μπορεί να μείνουν στο αρχείο του μέχρι να ξεκινήσει ξανά το FilterMate: το χρησιμοποιεί άλλο QGIS ή ο δίσκος είναι γεμάτος.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>Η «Αποθήκευση ως» δημιούργησε ένα αντίγραφό της, που παραμένει στο: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Αυτή η συνομιλία διαγράφηκε από άλλο QGIS. Ξεκινά μια νέα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Όσα ειπώθηκαν δεν μπόρεσαν ακόμη να αποθηκευτούν στο Ιστορικό: ίσως το χρησιμοποιεί άλλο QGIS ή ο δίσκος είναι γεμάτος. Φυλάσσονται χωριστά και θα μπουν εκεί μόλις γίνει δυνατό. Αν ο δίσκος είναι γεμάτος, ελευθερώστε χώρο πριν κλείσετε το QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Το ιστορικό των συνομιλιών δεν είναι προσβάσιμο. Ίσως το χρησιμοποιεί άλλο QGIS. Δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Αυτό δεν αναιρείται. Ό,τι άλλαξε ο πράκτορας στα έργα σας παραμένει. Τα αιτήματα μένουν στο «Αυτό το έργο» μέχρι να κλείσει το έργο και στο «Όλα τα έργα» μέχρι να αδειάσετε αυτή τη λίστα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Να διαγραφεί η συνομιλία «{}» από αυτόν τον υπολογιστή;</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Να διαγραφούν όλες οι συνομιλίες που φυλάσσονται σε αυτόν τον υπολογιστή, για όλα τα έργα;</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>Προσαρμοσμένες δεξιότητες. Επισκόπηση και άδειες ισχύουν ακόμα</translation>
     </message>
@@ -5181,6 +5231,11 @@ Use Auto?</source>
         <translation>Η συνομιλία φυλάσσεται σε αυτόν τον υπολογιστή για κάθε έργο, μέχρι να ξεκινήσετε νέα.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Οι τελευταίες 200 συνομιλίες φυλάσσονται σε αυτόν τον υπολογιστή, στο προφίλ σας του QGIS. Μπορείτε να τις διαγράψετε στο Ιστορικό.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Όταν είναι επιλεγμένο, μπορεί να σταλεί και μια εικόνα του χάρτη ή ενός γραφήματος.</translation>
@@ -6056,6 +6111,16 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Ανοιχτή συζήτηση</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Διαγραφή όλων των συνομιλιών…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Διαγραφή αυτής της συνομιλίας…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
