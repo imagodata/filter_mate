@@ -1095,6 +1095,33 @@ Ishga tushirilsinmi?</translation>
         <translation>Ushbu suhbatning eng eski so'rovlari qisqa bo'lishi uchun endi bir necha qatorda umumlashtirildi.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Bu qatlam manzili {} saytiga olib boradi; manbalaringiz va qatlamlaringizning birortasi bu saytdan kelmagan:
+{}
+
+So'rov shu saytga boradi. Qatlam tarkibi FilterMate Cloud'ga yuborilishi mumkin. Agent har bir sayt uchun bir marta so'raydi. Rozimisiz?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Oxirgi so'rov {} sarfladi. Qolgan birliklar: {}. Keyingisi ularning katta qismini sarflashi mumkin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Agent {} saytidan qatlam qo'shmoqchi; manbalaringiz va qatlamlaringizning birortasi bu saytdan kelmagan:
+{}
+
+Manzil to'liq shu saytga yuboriladi va unda loyihangiz ma'lumotlari bo'lishi mumkin. Qatlam tarkibi FilterMate Cloud'ga yuborilishi mumkin. Agent har bir sayt uchun bir marta so'raydi. Rozimisiz?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Ushbu loyiha uchun eslatma saqlandi</translation>
@@ -4227,6 +4254,15 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Auto rejimi</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto hamma narsani so'ramasdan bajaradi: vebdan o'qiydi, eksportlarni yozadi, qatlamlarni olib tashlaydi va obyektlarni o'chiradi. U kodni bajarishdan, FilterMate sozlamalarini o'zgartirishdan, ulagichlardan foydalanishdan, notanish saytga manzil yuborishdan va o'zi yozmagan faylni almashtirishdan oldin baribir so'raydi.
+
+Auto rejimi ishlatilsinmi?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Tarixga qaytish</translation>
@@ -5702,6 +5738,11 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>bajaradi, manbalaringiz ma'lumotlari bilan; fayllar, olib tashlash, o'chirish va boshqa manzillardan oldin so'raydi</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>hammasini bajaradi; kod, sozlamalar, ulagichlar, yangi saytlar va fayllaringizdan oldin so'raydi</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Avto</translation>
@@ -5740,6 +5781,11 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>har bir o'zgarishni qo'llashdan oldin ko'rsatadi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Agent nima qila oladi: Javob berish o'qiydi va hech narsani o'zgartirmaydi. Taklif qilish har bir o'zgarishni qo'llashdan oldin ko'rsatadi. Bajarish loyihani o'zgartiradi va siz yoqqan manbalar ma'lumotlarini olib keladi; fayl yozish, qatlamni olib tashlash, obyektni o'chirish, boshqa har qanday manzil, kod, sozlamalar va konnektorlardan oldin so'raydi. Auto faqat kod, FilterMate sozlamalari, ulagichlar, yangi saytga manzil va faylingizni almashtirishdan oldin so'raydi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>

@@ -13,6 +13,8 @@ USAGE_ROUTE = "/v1/usage"
 MICRO_USD_PER_UNIT = 10_000
 # The thresholds of the usage window of the account (adapters/agent/cloud_account.py).
 WARNED, NEARLY_OUT = 0.7, 0.9
+# A request that cost this share of the units left is large: said before the next one of its conversation.
+LARGE_SHARE = 0.25
 # What is kept of an account from one reading to the next: what ``balance_kept`` and ``account_models`` read, and the state
 # of its subscription for the words of a refusal. docs/AI_AND_DATA.md says each (tests/unit/agent/test_what_leaves.py).
 KEPT = ("limit_micro_usd", "remaining_micro_usd", "trial_limit_micro_usd", "trial_remaining_micro_usd", "renewal_pending",
@@ -87,6 +89,12 @@ def request_cost(usage: Any, request_id: str) -> Optional[RequestCost]:
             settled = row.get("state") == "settled"
             return RequestCost(charged / MICRO_USD_PER_UNIT, settled, settled and row.get("usage_confirmed") is True)
     return None
+
+
+def large_request(last: Optional[RequestCost], left: Optional[Balance]) -> bool:
+    """Whether the request ``last`` of the conversation took a large share of the units ``left``: the next one, which
+    carries it, may too. No estimate of a cost the service alone computes; nothing said when either is unknown."""
+    return last is not None and left is not None and left.left > 0 and last.units >= left.left * LARGE_SHARE
 
 
 def output_limits(document: Any) -> Optional[Dict[str, int]]:

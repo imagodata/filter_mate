@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>أقدم طلبات هذه المحادثة ملخّصة الآن في بضعة أسطر لإبقائها قصيرة.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>يؤدي عنوان هذه الطبقة إلى {}، وهو موقع لا يأتي منه أي من مصادرك أو طبقاتك:
+{}
+
+يُرسَل الطلب إلى ذلك الموقع. ويمكن إرسال ما تحتويه الطبقة إلى FilterMate Cloud. يسأل الوكيل مرة واحدة لكل موقع. هل توافق؟</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>كلّف الطلب الأخير {}. الوحدات المتبقية: {}. قد يستهلك الطلب التالي جزءاً كبيراً منها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>يريد الوكيل إضافة طبقة من {}، وهو موقع لا يأتي منه أي من مصادرك أو طبقاتك:
+{}
+
+يُرسَل العنوان كاملاً إلى ذلك الموقع، وقد يحمل بيانات من مشروعك. ويمكن إرسال ما تحتويه الطبقة إلى FilterMate Cloud. يسأل الوكيل مرة واحدة لكل موقع. هل توافق؟</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>ملاحظة محفوظة لهذا المشروع</translation>
@@ -4227,6 +4254,15 @@ Use Auto?</source>
         <translation>وضع Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>يفعل Auto كل شيء دون أن يسأل: يقرأ من الويب، ويكتب عمليات التصدير، ويزيل الطبقات، ويحذف العناصر. ويسأل مع ذلك قبل تشغيل الشيفرة، وتغيير إعدادات FilterMate، واستخدام الموصّلات، وإرسال عنوان إلى موقع لا يعرفه، واستبدال ملف لم يكتبه.
+
+هل تريد استخدام Auto؟</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>العودة إلى السجل</translation>
@@ -5702,6 +5738,11 @@ Use Auto?</source>
         <translation>ينفّذ ببيانات مصادرك؛ ويسأل قبل الملفات والإزالة والحذف والعناوين الأخرى</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>يفعل كل شيء؛ ويسأل قبل الشيفرة والإعدادات والموصّلات والمواقع الجديدة وملفاتك</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>تلقائي</translation>
@@ -5740,6 +5781,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>يعرض كل تغيير قبل تطبيقه</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>ما يمكن للوكيل فعله: «رد» يقرأ دون تغيير. «اقترح» يعرض كل تغيير قبل تطبيقه. «نفّذ» يغيّر المشروع ويجلب بيانات المصادر التي فعّلتها؛ ويسأل قبل كتابة الملفات وإزالة الطبقات وحذف المعالم وأي عنوان آخر والشيفرة والإعدادات والموصّلات. لا يسأل Auto إلا قبل الشيفرة، وإعدادات FilterMate، والموصّلات، وإرسال عنوان إلى موقع جديد، واستبدال ملف من ملفاتك.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>

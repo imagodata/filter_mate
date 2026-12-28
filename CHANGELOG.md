@@ -4,6 +4,22 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **In Auto, AGENT asks before an address goes to a web site you do not know**: it added a layer from any https address
+  alone, and such an address can carry data of your project. It now asks once for each site that none of your sources or
+  layers come from, with the whole address shown, and follows no redirection to such a site without you. Known limits:
+  a host that many share counts as one site, the port is not compared, a project received from someone else makes its
+  sites known, GDAL follows redirections itself, and the checks of a dataset's files follow theirs without this question.
+- A very long request of AGENT no longer sends every old result again at each of its steps: when that saves more than it
+  costs to send the conversation anew, the results it has read are shortened, those of changes excepted. Not checked yet
+  with a real model.
+- A request the service refuses for what it holds left AGENT unaware of the changes its first steps had made: it now
+  keeps one note that names them.
+- FilterMate Cloud: one line says when the last request of a conversation took a large share of the units left.
+- AGENT stops trying after a tool fails the same way five times in a row, even with different values each time.
+- The fields AGENT reads of a layer and the links it guesses between layers are read again after five minutes, so that a
+  table changed outside QGIS with the same number of features does not stay as it was read; AGENT is told so for a
+  database, SAP HANA included.
+- The mode menu, the question before the first use of Auto and its tooltip say all that Auto still asks.
 - **AGENT puts a panel on the dashboard and lays that page out**: « put the Sites panel on the dashboard », « take it off
   the dashboard », « make the chart larger, at the right », « show the map on the dashboard », « keep this page as Meeting »
   and « show the Meeting page again »; a page kept is also renamed or forgotten. It did none of it: you had to go through

@@ -173,7 +173,11 @@ Rules worth keeping:
   request stopped by a session that ended or units used up, since fixing the settings starts another conversation: the
   thread then says which steps stay. A request refused for what it holds after steps that changed something does not
   come back in the line either (27/12/2026): the conversation has forgotten it, and sent again whole it would do them
-  twice. The thread says which steps stay and to ask only for what is left. The next request follows a message of tool
+  twice. The thread says which steps stay and to ask only for what is left. The conversation keeps one note of it
+  (28/12/2026): how many changes, by which tools, that they are in place unless undone since, and to check before
+  making them again; nothing of the request itself. A skill saved by the request is in the profile of the user, which
+  the note says: Undo does not remove it. The note is no request: a summary of the conversation keeps it with the one
+  before it, and a conversation made of notes alone is not saved nor resumed. The next request follows a message of tool
   results: each adapter sends two messages of the user in a row as one.
 - **Redirections are not followed**, since the key is in the headers.
 - **Undo this turn** captures every layer before the first change of a request and pushes one `CrossOperation` in the
@@ -248,6 +252,23 @@ Rules worth keeping:
   tool call loses its result. Older tool results are trimmed first, keeping the three most recently used skill
   bodies. Repeated skill loads omit instructions still in the history; compaction names skills to reload when
   their requests are dropped. The prompt cache misses once, then holds again. The thread says so in a note.
+- **Inside a request too** (28/12/2026; `AgentSession._shorten_read_results`): when the messages of the request under
+  way alone pass the same budget, its results that the model has read, longer than 1,000 characters and older than the
+  two it read last, are replaced by the same line. Errors, answers of the user, recent skill bodies, the results of
+  tools that write (their ids are needed later) and a result read again once shortened stay whole. Only when what it
+  frees is worth a quarter of the budget and twice what must be sent again, from the first result shortened: writing
+  the cache again costs more than reading it, and a smaller gain costs units. What comes before that result, earlier
+  requests included, is sent unchanged. The reasoning after it goes, as after an image left out; no call to a real
+  model has checked that the service takes such a history.
+- **A tool that keeps failing** ends the tools of the request: the same three calls with the same errors three times
+  in a row, or one tool failing the same way in five turns in a row, whatever its arguments: the values of each call
+  are taken out of its error and the rest is compared whole. A success of any call in between starts the count again,
+  and a refusal of the user is not a failure. All tools are then taken, not the faulty one alone: the list of tools
+  comes first in the request, so changing it would write the whole cache again, and the model could try the same thing
+  through another tool. The model answers without tools.
+- **A large request is announced**: when the last request of the conversation cost a quarter or more of the units left
+  (`cloud_usage.large_request`), one line in the thread says both numbers as the next one leaves, once a conversation.
+  Nothing is estimated and nothing waits.
 - **Project notes** (`core/agent/project_notes.py`, `adapters/agent/project_notes_store.py`): `add_project_note`
   and `remove_project_note`, tools of the chat alone, keep up to 20 facts of 300
   characters in an entry of the project (`FilterMateAgent/notes`), saved in the `.qgz`. They go with each request
@@ -489,7 +510,8 @@ handlers accept, and their kind):
   a page or a tool result: a portal's resources are often on another host, and are asked), the same tools on a
   platform not ticked or of another kind, and `local_copy` (its question shows the size and the file of the copy,
   which the copy does not ask again). In doubt, (b). A remote file follows its redirects, each hop held to the rules
-  of `add_layer` (https, a public address): a source ticked that redirects elsewhere is trusted with its redirect.
+  of `add_layer` (https, a public address): in Act, a source ticked that redirects elsewhere is trusted with its
+  redirect; in Auto the rule of the sites not known, below, holds each hop.
 - **(c) the connectors** (`connector-…` loads, `mcp_…` tools) and **(d) code** (`run_pyqgis`, `run_chart_code`).
 
 | Mode (level) | Runs alone | Asked | Refused |
@@ -497,7 +519,7 @@ handlers accept, and their kind):
 | Answer (`respond`, advisor) | read | loading a connector | every change: the model is told to describe the steps |
 | Propose (`propose`, careful) | read | every change, even one allowed in the Permissions tab or for the conversation | |
 | **Act** (`act`, standard, default) | up to edit buffer, and (a) | (b), irreversible, (c), (d), the settings of FilterMate | |
-| Auto (`auto`, autonomous) | up to irreversible, (a) and (b) | (c), (d), all settings of FilterMate and source activation, an export of layers over a file the agent did not write | |
+| Auto (`auto`, autonomous) | up to irreversible, (a) and (b) | (c), (d), all settings of FilterMate and source activation, an export of layers over a file the agent did not write, the first address `add_layer` sends to a site not known | |
 
 A source or a connector turned off (`turn_off_agent_options`) is of the irreversible class (28/12/2026): asked in Act,
 and its card says that Undo does not take it back. The setting is kept beyond the project, and no step of the history
@@ -511,6 +533,23 @@ holds it: the user ticks the source again in the agent settings, Sources tab.
   An action already executing finishes, then the model continues under the new mode and reconsiders pending calls.
   *Send it again* and *Continue* follow a mode picked since the card appeared. A queued message keeps the mode it
   was typed in. Auto requests require Auto to still be selected.
+- **In Auto, an address for a site not known is asked first** (28/12/2026; `PermissionPolicy.unknown_site`,
+  `core/agent/sites.py`): a model that reads a hidden instruction could put data of the project in the address of an
+  `add_layer`. Known: the host of a source ticked (of any kind, connectors aside), of a layer of the project (its
+  source, or the server a downloaded file came from), or one the user said yes to in this conversation. The host alone,
+  exact: a subdomain is another site. The question names it, shows the whole address, offers Yes and No alone.
+  Addresses of the local network, shares and GDAL strings stay refused. *Always allow* set for `add_layer` in the
+  Permissions tab still lets any address through; the searches of the sources ticked send their words without a
+  question, as before. Act is unchanged.
+  - **Redirections** (`open_data.redirects_held`, `PermissionPolicy.held_to_known_sites`): one that leads to a site not
+    known is not followed. The call fails with the host alone (the address may be a signed link), and asks the model to
+    make the same call again. The policy keeps the site: that call is asked, the question names the site the address
+    leads to, and a Yes lets the address asked for through, with its citation.
+  - **Known limits.** A site is a host: a Yes for a host that many share (a storage service) covers all of them, and
+    the port is not compared (a source ticked on port 8443 makes port 443 of its host known). The layers of a project
+    received from someone else make their sites known. GDAL follows redirections itself once the address is read.
+  - **Left as they were**: `check_dataset_file`, `resource_url` and `verify_assets` follow their redirections in Auto
+    too, without this question.
 - **An export of layers over a file of the user is asked each time** (27 and 28/12/2026;
   `PermissionPolicy.replaces_file_of_user`), in Auto too: an export replaces a file of its name, which nothing gives
   back. *Always allow*, *Allow for this conversation* and *Never ask again* given for the exports do not cover it: its
@@ -688,7 +727,9 @@ first and never where a rule says more of the panel: split, raster, review). `de
 layer whose values were all read the fields worth a widget, by what they hold, best first (`widget_fields`: `name`,
 `categories` with their count of values, `numbers`, `dates`), as the + button chooses them: one reading for it and
 for `avoid`, kept until the layer changes (its filter, its features, its fields by name and type, an edit, its
-data). A web service, a layer too big or one the time ran out on has no `widget_fields`: the skill then reads the
+data), and for five minutes at most (28/12/2026: nothing cheap tells that a table was changed outside QGIS with the
+same count of features; of a database layer, SAP HANA included, the key `read` says so, beside the fields to avoid
+too). The links guessed between layers are read again after the same five minutes. A web service, a layer too big or one the time ran out on has no `widget_fields`: the skill then reads the
 fields it plans with (`field_values`, `layer_statistics`). Of a filtered layer the key `read` says the fields are
 those the filter left. `show_plan` (26/12/2026, `core/agent/plan_card.py`) shows the plan of `panel-studio` on a
 card: four panels at most, each a line to tick with its widgets under it, then Build and Dismiss. The tool makes

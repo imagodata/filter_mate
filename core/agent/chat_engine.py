@@ -543,6 +543,10 @@ class ChatEngine:
             if refuse is not None:
                 refuse(call.name, call.arguments)
             return self._executor.declined(call, self._policy)
+        if answered:
+            accept = getattr(self._policy, "accept", None)
+            if accept is not None:
+                accept(call.name, call.arguments)
         verdict_now = self._executor.verdict(call, self._policy)
         if verdict_now in (REFUSE, PROTECTED, TURNED_OFF):
             return self._executor.refused(call, self._policy)

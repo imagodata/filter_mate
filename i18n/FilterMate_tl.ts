@@ -1095,6 +1095,33 @@ Patakbuhin?</translation>
         <translation>Ang pinakalumang mga kahilingan sa usapang ito ay ibinuod na sa ilang linya upang manatiling maikli.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Dinadala ng address ng layer na ito sa {}, isang site na hindi pinagmulan ng alinman sa iyong mga source o layer:
+{}
+
+Pupunta ang kahilingan sa site na iyon. Maaaring ipadala sa FilterMate Cloud ang laman ng layer. Isang beses nagtatanong ang agent sa bawat site. Sumasang-ayon ka ba?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Ang huling kahilingan ay gumamit ng {}. Natitirang unit: {}. Maaaring maubos ng susunod ang malaking bahagi nito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Gustong magdagdag ng agent ng layer mula sa {}, isang site na hindi pinagmulan ng alinman sa iyong mga source o layer:
+{}
+
+Ipinapadala ang buong address sa site na iyon, at maaaring may laman itong data ng iyong proyekto. Maaaring ipadala sa FilterMate Cloud ang laman ng layer. Isang beses nagtatanong ang agent sa bawat site. Sumasang-ayon ka ba?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Naitabing tala para sa proyektong ito</translation>
@@ -4227,6 +4254,15 @@ Gamitin ang Auto?</translation>
         <translation>Auto mode</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Ginagawa ng Auto ang lahat nang hindi nagtatanong: nagbabasa ito mula sa web, nagsusulat ng mga export, nag-aalis ng mga layer at nagbubura ng mga feature. Nagtatanong pa rin ito bago magpatakbo ng code, magbago ng mga setting ng FilterMate, gumamit ng mga connector, magpadala ng address sa site na hindi nito kilala at magpalit ng file na hindi nito isinulat.
+
+Gamitin ang Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Bumalik sa history</translation>
@@ -5702,6 +5738,11 @@ Gamitin ang Auto?</translation>
         <translation>ginagawa ito, gamit ang data ng iyong mga source; nagtatanong bago ang mga file, pag-alis, pagbura at ibang address</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>ginagawa ang lahat; nagtatanong bago ang code, mga setting, connector, bagong site at mga file mo</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5781,11 @@ Gamitin ang Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>ipinapakita ang bawat pagbabago bago ilapat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Mga maaaring gawin ng ahente: ang Sagutin ay nagbabasa nang walang binabago. Ang Magmungkahi ay nagpapakita ng bawat pagbabago bago ilapat. Ang Kumilos ay nagbabago ng proyekto at nagdadala ng data mula sa mga source na pinagana mo; nagtatanong ito bago magsulat ng file, mag-alis ng layer, magbura ng feature, pumunta sa anumang ibang address, at bago ang code, mga setting at mga connector. Ang Auto ay nagtatanong lang bago ang code, ang mga setting ng FilterMate, mga connector, address para sa bagong site at pagpapalit ng isa sa mga file mo.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
