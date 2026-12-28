@@ -4454,7 +4454,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         infos = self.PROJECT_LAYERS[layer.id()]["infos"]
         expression = key_expression(infos["primary_key_name"], keys, infos.get("primary_key_is_numeric", True))
         beyond = whole.without_filter(layer) if whole is not None else None
-        return features_matching(beyond or self._choice_layer(), expression)
+        return features_matching(beyond or self._choice_layer(), expression, infos["primary_key_name"], keys)
 
     def get_current_features(self, use_cache: bool = True) -> tuple:
         """Get selected features based on active exploring groupbox.

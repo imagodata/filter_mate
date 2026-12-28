@@ -145,6 +145,18 @@ def test_a_choice_that_waits_is_a_change_to_apply_and_one_that_selects_is_not(pa
     assert tab._status.text() == "Direct filtering is available for field charts outside the map extent scope."
 
 
+def test_a_panel_says_that_its_layers_are_being_read(passes, layer, monkeypatch):
+    """2026-12-27: a long layer is read in a task, and the panel shows the figures of before meanwhile."""
+    tab, reading = panel(passes), [True]
+    monkeypatch.setattr(passes.ctrl._driver, "loads", lambda host_id: host_id == tab.host_id() and reading[0],
+                        raising=False)
+    passes.ctrl.refresh_status()
+    assert tab._status.text() == "Loading values…" and tab._status.isVisibleTo(tab)
+    reading[0] = False
+    passes.ctrl.refresh_status()
+    assert tab._status.text() == ""
+
+
 def runner_steps(passes, monkeypatch, *steps):
     """Undo and Redo give back, one after the other, the steps ``(applied, charts)`` as the runner records them."""
     runner = importlib.import_module(support.PKG + ".adapters.modules.runner")

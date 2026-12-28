@@ -10417,6 +10417,11 @@ Auto를 사용하시겠습니까?</translation>
         <translation>{0}: 선택한 피처 {1}개가 웹 서비스로 보낼 수 있는 {2}개를 초과합니다. 선택 범위를 좁히거나 속성 필터를 사용하세요.</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: 선택한 피처 {1}개가 이 종류의 레이어가 필터에 나열할 수 있는 {2}개를 초과합니다. 선택 범위를 좁히거나, 속성 필터를 사용하거나, 레이어를 GeoPackage로 저장하세요.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}: 선택한 피처 {1}개가 이 파일 형식의 필터로 나열할 수 있는 {2}개를 초과합니다. 레이어를 GeoPackage로 변환한 다음 다시 필터링하세요.</translation>

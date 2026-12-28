@@ -10417,6 +10417,11 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>{0}: {1} ta tanlangan obyekt, veb-xizmatga yuboriladigan {2} tadan ko'p. Tanlovni toraytiring yoki atribut filtrini ishlating.</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: {1} ta tanlangan obyekt, bu turdagi qatlam o'z filtrida sanab bera oladigan {2} tadan ko'p. Tanlovni toraytiring, atribut filtrini ishlating yoki qatlamni GeoPackage'ga saqlang.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}: {1} ta tanlangan obyekt, bu fayl formatining filtri sanab bera oladigan {2} tadan ko'p. Qatlamni GeoPackage formatiga o'tkazing, keyin qayta filtrlang.</translation>

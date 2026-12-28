@@ -10417,6 +10417,11 @@ Use Auto?</source>
         <translation>{0}: เลือกฟีเจอร์ {1} รายการ มากกว่า {2} รายการที่ส่งไปยังเว็บเซอร์วิสได้ โปรดจำกัดการเลือกหรือใช้ตัวกรองแอตทริบิวต์</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: เลือกฟีเจอร์ {1} รายการ มากกว่า {2} รายการที่ชั้นข้อมูลชนิดนี้ระบุในตัวกรองได้ โปรดจำกัดการเลือก ใช้ตัวกรองแอตทริบิวต์ หรือบันทึกชั้นข้อมูลลงใน GeoPackage</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}: เลือกฟีเจอร์ {1} รายการ มากกว่า {2} รายการที่ตัวกรองของรูปแบบไฟล์นี้แสดงได้ แปลงเลเยอร์เป็น GeoPackage แล้วกรองอีกครั้ง</translation>

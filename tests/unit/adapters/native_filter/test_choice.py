@@ -8,7 +8,7 @@ byte-identical to those EXPLORING built: they are stored in the history and the 
 import importlib.util
 import pathlib
 import sys
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 
 import pytest
 
@@ -167,3 +167,138 @@ def test_read_choice_custom_expression(choice):
     reading = choice.read_choice(layer, {}, "custom_selection", '"pop" > 5')
     assert layer.asked == ['"pop" > 5']
     assert reading.expression == '"pop" > 5'
+
+
+# --- thousands of keys (2026-12-27): 100 000 features in memory or in a Shapefile were compared with each of them -----
+
+class _Asked(_Request):
+    """A request that keeps what it asks for."""
+    Flag = SimpleNamespace(NoGeometry="no geometry")
+
+    def __init__(self):
+        super().__init__()
+        self.ids = self.fields = self.limit = None
+
+    def setFilterFids(self, ids):
+        self.ids = set(ids)
+        return self
+
+    def setFlags(self, _flags):
+        return self
+
+    def setSubsetOfAttributes(self, indexes):
+        self.fields = indexes
+        return self
+
+    def setNoAttributes(self):
+        return self
+
+    def setLimit(self, limit):
+        self.limit = limit
+        return self
+
+
+class _Keyed:
+    """Features 10, 11, 12… of the keys given, in memory; ``asked``: the requests, ``read``: how many features each went
+    through."""
+
+    def __init__(self, keys, numeric=True, provider="memory", storage="Memory storage"):
+        self.features = [SimpleNamespace(id=lambda fid=fid: fid, attribute=lambda _index, key=key: key)
+                         for fid, key in enumerate(keys, 10)]
+        self.numeric, self.asked, self.read = numeric, [], []
+        self.providerType = lambda: provider
+        self.dataProvider = lambda: SimpleNamespace(storageType=lambda: storage)
+
+    def fields(self):
+        return SimpleNamespace(indexOf=lambda name: 0 if name == "code" else -1,
+                               at=lambda _index: SimpleNamespace(isNumeric=lambda: self.numeric))
+
+    def getFeatures(self, request):
+        self.asked.append(request)
+        self.read.append(0)
+        shown = [feature for feature in self.features if request.ids is None or feature.id() in request.ids]
+        for feature in shown[:request.limit]:
+            self.read[-1] += 1
+            yield feature
+
+
+_PKG = "fm_native_filter_long_choice_test"
+
+
+@pytest.fixture
+def long_choice(monkeypatch):
+    """The module in its package: which layers QGIS compares one by one is a rule of the OGR backend."""
+    if _PKG not in sys.modules:
+        for name in ("", ".core", ".adapters", ".adapters.backends", ".adapters.backends.ogr",
+                     ".adapters.native_filter", ".infrastructure", ".infrastructure.database"):
+            package = ModuleType(_PKG + name)
+            package.__path__ = [str(_ROOT.joinpath(*name.split(".")))]
+            sys.modules[_PKG + name] = package
+    module = importlib.import_module(_PKG + ".adapters.native_filter.choice")
+    monkeypatch.setattr(module, "QgsFeatureRequest", _Asked)
+    monkeypatch.setattr(module, "_with_layer_context", lambda request, layer: request)
+    monkeypatch.setattr(module, "_is_web_service", lambda layer: False)
+    return module
+
+
+INFOS = {"primary_key_name": "code", "primary_key_is_numeric": True}
+
+
+def test_a_long_choice_is_looked_up_where_qgis_compares_each_key(long_choice):
+    choice, layer, keys = long_choice, _Keyed(range(1000)), list(range(0, 1000, 2))
+    reading = choice.read_choice(layer, INFOS, "multiple_selection", "", keys)
+    assert [feature.attribute(0) for feature in reading.features] == keys
+    assert reading.expression == choice.key_expression("code", keys, True), "what is stored and sent does not change"
+    assert [(request.expression, request.ids) for request in layer.asked] == [(None, None)]
+    assert choice.ids_shown(layer, INFOS, keys) == [10 + key for key in keys] and layer.asked[1].fields == [0]
+
+
+@pytest.mark.parametrize("storage", ["KML", "GML", "GPX", "AutoCAD DXF", "GeoJSONSeq", "Memory storage"])
+def test_a_long_choice_is_read_in_the_pass_that_finds_it(long_choice, storage):
+    """2026-12-28: found, then asked for by their ids. OGR reads such a file from the start for each of them: 12 s for
+    3 000 features of a KML. And QGIS gives those of a layer in memory in no order."""
+    choice, keys = long_choice, list(range(0, 3000, 2))
+    for read in (lambda layer: choice.read_choice(layer, INFOS, "multiple_selection", "", keys).features,
+                 lambda layer: choice.features_matching(layer, "", "code", keys),
+                 lambda layer: choice.ids_shown(layer, INFOS, keys),
+                 lambda layer: list(choice.features_of_keys(layer, None, [10 + key for key in keys]))):
+        layer = _Keyed(range(3000), provider="memory" if storage == "Memory storage" else "ogr", storage=storage)
+        found = [feature if isinstance(feature, int) else feature.id() for feature in read(layer)]
+        assert found == [10 + key for key in keys], "in the order of the layer"
+        assert layer.read == [3000] and layer.asked[0].ids is None
+
+
+def test_a_short_choice_and_one_a_database_looks_up_are_asked_as_before(long_choice):
+    choice, layer, keys = long_choice, _Keyed(range(500)), list(range(long_choice.MOST_COMPARED + 1))
+    choice.read_choice(layer, INFOS, "multiple_selection", "", keys[:-1])
+    assert [request.expression for request in layer.asked] == [choice.key_expression("code", keys[:-1], True)]
+    for provider, storage in (("ogr", "GPKG"), ("postgres", "PostgreSQL database with PostGIS extension")):
+        layer = _Keyed(range(500), provider=provider, storage=storage)
+        choice.read_choice(layer, INFOS, "multiple_selection", "", keys)
+        assert [request.expression for request in layer.asked] == [choice.key_expression("code", keys, True)]
+
+
+@pytest.mark.parametrize("provider, storage, one_by_one", [
+    ("memory", "Memory storage", True), ("ogr", "ESRI Shapefile", True), ("ogr", "GeoJSON", True),
+    ("delimitedtext", "Delimited text file", True), ("ogr", "GPKG", False), ("ogr", "SQLite", False),
+    ("postgres", "PostgreSQL database with PostGIS extension", False), ("spatialite", "SQLite", False)])
+def test_where_qgis_compares_each_key(long_choice, provider, storage, one_by_one):
+    assert long_choice.compares_each(_Keyed([], provider=provider, storage=storage)) is one_by_one
+
+
+def test_a_key_is_looked_up_as_the_list_compares_it(long_choice):
+    choice, null = long_choice, SimpleNamespace(isNull=lambda: True)
+
+    def ids(*asked):
+        return [feature.id() for feature in choice.features_of_keys(*asked)]
+    numbers = _Keyed([1, 2.0, 7, None, null, 2.5])
+    assert ids(numbers, "code", ["1", 2, 7.0, "x", None]) == [10, 11, 12], "a number read as a text"
+    texts = _Keyed(["1", "01", "a", "A", None, "2.0"], numeric=False)
+    assert ids(texts, "code", ["01", "a", 2, "None"]) == [11, 12], "and a text for what it is"
+    assert ids(_Keyed("abcd"), None, [11, "13", 99]) == [11, 13], "without a key: the ids in QGIS"
+
+
+def test_two_features_let_through_are_enough_to_know(long_choice):
+    choice, layer, keys = long_choice, _Keyed(range(1000)), list(range(500))
+    assert choice.keys_let_through(layer, INFOS, keys) == (choice.key_expression("code", keys, True), 2)
+    assert layer.read == [2], "the layer is not read to its end"

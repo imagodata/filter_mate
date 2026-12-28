@@ -10417,6 +10417,11 @@ Auto verwenden?</translation>
         <translation>{0}: {1} ausgewählte Objekte, mehr als die {2}, die an einen Webdienst gesendet werden. Schränken Sie die Auswahl ein oder verwenden Sie einen Attributfilter.</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: {1} ausgewählte Objekte, mehr als die {2}, die diese Art von Layer in ihrem Filter aufzählen kann. Schränken Sie die Auswahl ein, verwenden Sie einen Attributfilter oder speichern Sie den Layer in einem GeoPackage.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}: {1} ausgewählte Objekte, mehr als die {2}, die der Filter dieses Dateiformats auflisten kann. Wandeln Sie den Layer in GeoPackage um und filtern Sie dann erneut.</translation>

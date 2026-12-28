@@ -10417,6 +10417,11 @@ Vols utilitzar Auto?</translation>
         <translation>{0}: {1} entitats seleccionades, més de les {2} que s'envien a un servei web. Redueixi la selecció o utilitzi un filtre per atributs.</translation>
     </message>
     <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="456"/>
+        <source>{0}: {1} selected features, more than the {2} this kind of layer can list in its filter. Narrow the selection, use an attribute filter, or save the layer to a GeoPackage.</source>
+        <translation>{0}: {1} entitats seleccionades, més de les {2} que aquest tipus de capa pot enumerar en el seu filtre. Redueixi la selecció, utilitzi un filtre per atributs o desi la capa en un GeoPackage.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
         <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
         <translation>{0}: {1} entitats seleccionades, més de les {2} que pot enumerar el filtre d'aquest format de fitxer. Convertiu la capa a GeoPackage i torneu a filtrar.</translation>

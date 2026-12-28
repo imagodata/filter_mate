@@ -4,6 +4,35 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **QGIS answers while a panel reads a large layer**: past 50 000 features, the figures, the charts and the ranges of a
+  custom panel are read in a task. The panel says « Loading values… » and shows the figures of before until the new ones
+  are there; they held QGIS for up to a second when a panel opened, and again when a filter changed under it. A layer
+  removed or filtered again before the end is not read any further. A choice made meanwhile selects on the map once the
+  layer is read. Filter of FILTERING clicked meanwhile starts from that choice: it reads the layer first, and QGIS is held
+  as long as that lasts; when the choice gives FILTERING another layer, the click only shows it, and the next one filters.
+  When a GeoPackage gives no feature and nothing says that it holds none, the panel shows no figure, and no longer 0. What
+  could not be read (a file another program holds, a database away for a moment) is read again half a minute later, then
+  less and less often, and the message says it once.
+  « Loading values… » also shows for a moment at each filter where few features are read: on a GeoPackage table of more
+  than 50 000 rows, whatever the filter leaves; on a file of more than 5 MB, or a PostgreSQL layer opened with estimated
+  metadata, however small, that its own panel filters.
+  On a GeoPackage table of more than 50 000 rows, the band gives the number of features a filter leaves a moment later.
+  Still read as before, with QGIS held as long as it lasts: a joined or a virtual field, an expression with a variable of
+  the project, the figures of the selection, the count inside the map extent, the layer on the map that follows a choice
+  made in a table, and the count QGIS makes itself of a GeoJSON it opens with a filter. With EXPLORING in « Several » on
+  that same large layer, a click in a chart and the removal of a panel hold QGIS for seconds, as before. A layer edited
+  faster than it is read keeps « Loading values… », and the widgets of the agent show the figure of before without a word.
+- A large GeoJSON, Shapefile or CSV filtered when the project opens no longer holds QGIS for the total that follows its
+  count (« 12 000 of 48 000 »): the file is read without its filter in a task, once whatever filters follow, and the total
+  comes a little later. A task given up while GDAL opens such a file ends once it is open.
+- **Thousands of rows ticked in « Several » no longer freeze QGIS**: Filter from 30 000 rows of a GeoPackage held it for
+  75 seconds, and now for 2. The filter lists them in the short form the other layers already have past 1 000 of them.
+  On a Shapefile, ticking 30 000 rows, or selecting them on the map, took 15 seconds, and now takes 1; a GeoJSON, a CSV
+  and a temporary layer are read the same way. Past 100 rows ticked there, a key kept as a text is looked up for what it
+  is: « 01 » no longer ticks « 1 » as well. Filter from more than 5 000 of them says so on these layers, whose filter
+  cannot list that many: a file answered « memory exhausted », and a temporary layer froze QGIS. A temporary layer of
+  10 000 rows or fewer, those its filter hides included, is filtered as before.
+- A file or a database that FilterMate could not read in a task is named in the message, which spoke of a service.
 - A first payment of FilterMate Cloud refused, or waiting for the bank, reads in AGENT as on the account page, where it
   sent you to the billing portal.
 - « Account support… » is offered only when the service says it has an address for it: without one, its page answered

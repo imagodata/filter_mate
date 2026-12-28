@@ -116,11 +116,14 @@ def async_query(monkeypatch):
     core.QgsExpression = MagicMock()
     core.QgsApplication = MagicMock()
     monkeypatch.setitem(sys.modules, 'qgis.core', core)
-    spec = importlib.util.spec_from_file_location('async_query_cursor_test', ROOT / 'adapters/qgis/async_query.py')
+    spec = importlib.util.spec_from_file_location('filter_mate.adapters.qgis.async_query',
+                                                  ROOT / 'adapters/qgis/async_query.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     monkeypatch.setattr(module, '_watcher', lambda callback: SimpleNamespace(changed=callback, deleteLater=MagicMock()))
     monkeypatch.setattr(module, 'unsafe_virtual_fields', lambda layer: set())
+    monkeypatch.setitem(sys.modules, 'filter_mate.adapters.qgis.source_capability_probe',
+                        SimpleNamespace(is_remote_layer=lambda layer: True))
     return module
 
 

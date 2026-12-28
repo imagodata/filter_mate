@@ -57,7 +57,8 @@ def _executor_class():
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "AttributeFilterExecutor")
     cls.body = [item for item in cls.body if isinstance(item, ast.FunctionDef)
                 and item.name in ("build_feature_id_expression", "_key_to_list", "_key_list_refusal", "_is_file",
-                                  "process_qgis_expression", "_chooses_by_lost_key", "_is_unread_by_file")]
+                                  "process_qgis_expression", "_chooses_by_lost_key", "_is_unread_by_file",
+                                  "_compared_list_refusal")]
     patterns = [node for node in tree.body if isinstance(node, ast.Assign) and node.targets[0].id.endswith("_RE")]
     nodes = patterns + [node for node in tree.body if isinstance(node, ast.FunctionDef)] + [cls]
     namespace = {"__name__": "core.tasks.executors._fm_test_fid_key", "__package__": "core.tasks.executors",
