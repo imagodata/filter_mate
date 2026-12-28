@@ -116,7 +116,7 @@ from ...core.agent.tool_catalog import (
     PROPOSE_PROCESSING_MAP, RUN_CHART_CODE, SEARCH_DATASETS, SHOW_CHART,
     LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
     DESCRIBE_MODULE,
-    PROPOSE_PANELS, SHOW_PLAN,
+    PROPOSE_PANELS, PROPOSE_SKILL, SHOW_PLAN,
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, skill_tool, with_skill_tool,
     AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
 )
@@ -152,6 +152,8 @@ logger = logging.getLogger("FilterMate.agent")
 # « Try it on this project » of the welcome asks for the card of the duos in any language: its words are read in French
 # and English only (core/agent/preoffer.py)
 WELCOME_RULES = ("dashboard_asked",)
+# « Save this conversation as a skill… » of the library, the same way
+SKILL_RULES = ("skill_save",)
 # What on a layer changes the requests of the welcome: its selection, its filter, its source (a raster or a point cloud
 # is filtered by a source cut for the purpose).
 FACTS_SIGNALS = ("selectionChanged", "subsetStringChanged", "dataSourceChanged", "nameChanged", "updatedFields")
@@ -1841,6 +1843,44 @@ class AgentChatController(QObject):
         from .agent_panels import plan
         return plan(self, arguments)
 
+    def _propose_skill_tool(self, arguments) -> dict:
+        from .agent_your_skills import propose
+        return propose(self, arguments)
+
+    def why_no_skill_from_chat(self) -> str:
+        """Why the conversation cannot be kept as a skill now, "" when it can (the menu of « Your skills »)."""
+        values = load_settings()
+        if not values.ready:
+            return QCoreApplication.translate("AgentChat", "Connect to FilterMate in the agent settings.")
+        if values.rules.get(PROPOSE_SKILL) == "never":
+            return _tr("This needs a tool that is turned off in the Tools tab of the agent settings.")
+        if self.chat_busy():
+            return QCoreApplication.translate("AgentChat", "Wait for the end of the request, then try again.")
+        if not any(item.get("kind") == "user" for item in self._transcript):
+            return _tr("Ask the agent something first: this conversation is empty.")
+        # what the next request knows of: not a thread the agent starts afresh from, nor a request left unanswered
+        since = self._transcript[getattr(self, "_recap_from", 0):]
+        asked = next((index for index, item in enumerate(since) if item.get("kind") == "user"), None)
+        if asked is None:
+            return _tr("The agent no longer remembers the conversation above: ask it something first.")
+        if not any(item.get("kind") in ("text", "action") for item in since[asked:]):
+            return _tr("The agent has not answered yet: send your request again first.")
+        from ...adapters.agent import skill_sources
+        from ...core.agent.skills import MAX_EXTRA
+        try:
+            if skill_sources.full():
+                return _tr("You have {limit} skills, the most that are read: remove one first.").format(limit=MAX_EXTRA)
+        except OSError:
+            pass  # said by the form
+        return ""
+
+    def save_chat_as_skill(self) -> bool:
+        """The request to write a skill from the conversation: an ordinary one, that brings ``propose_skill``."""
+        if self.why_no_skill_from_chat():
+            return False
+        self.panel.show_thread()
+        return self._on_send(_tr("Save this conversation as a skill."), rules=SKILL_RULES)
+
     def _propose_processing_extension_tool(self, arguments) -> dict:
         from .agent_processing import propose_extension
         return propose_extension(self, arguments)
@@ -2403,6 +2443,7 @@ class AgentChatController(QObject):
         handlers['propose_processing'] = self._propose_processing_tool
         handlers[PROPOSE_PANELS] = self._propose_panels_tool
         handlers[SHOW_PLAN] = self._show_plan_tool
+        handlers[PROPOSE_SKILL] = self._propose_skill_tool
         handlers[DESCRIBE_MODULE] = lambda arguments: self._describe_module_tool(arguments, values.send_values)
         handlers[PROPOSE_PROCESSING_MAP] = lambda args: self._propose_processing_tool(args, require_layout=True)
         handlers['propose_processing_chain'] = self._propose_processing_tool
@@ -3918,7 +3959,13 @@ class AgentChatController(QObject):
         read are those the user wrote around it."""
         later = getattr(self, "_later", None)
         engine = self._engine
-        if not later or engine is None or self._needs_a_question(USE_TOOLS):
+        if not later or engine is None:
+            return ()
+        if tuple(rules) == SKILL_RULES:  # asked by its entry of the menu: the tool itself, whatever use_tools is set to
+            if PROPOSE_SKILL in later and not self._policy.turned_off(PROPOSE_SKILL):
+                engine.offer_tools([later.pop(PROPOSE_SKILL)])
+            return ()
+        if self._needs_a_question(USE_TOOLS):
             return ()
         try:
             from ...core.agent import preoffer
@@ -4350,6 +4397,7 @@ class AgentChatController(QObject):
         self._request_panel = {}
         self._layers_before_request = set(QgsProject.instance().mapLayers())
         self._memory_proposed = 0
+        self._skill_form = ""  # propose_skill: one form a request, « saved » once the user saved it
         self._memory_request += 1
         self._exploring_offered = False
         self._checkpoint.label = text
@@ -4788,6 +4836,7 @@ class AgentChatController(QObject):
             "split_module": lambda: _tr("Panel {} split").format(args.get("module_id", "")),
             PROPOSE_PANELS: lambda: _tr("Proposing panels for the project"),
             SHOW_PLAN: lambda: _tr("Showing the plan of the panels"),
+            PROPOSE_SKILL: lambda: _tr("Writing a skill from the conversation"),
             DESCRIBE_MODULE: lambda: _tr("Reading the panel {}").format(self._panel_title(args.get("module_id", ""))),
             SAVE_RECIPE: lambda: _tr("Recipe kept: {}").format(args.get("name", "")),
             REMOVE_RECIPE: lambda: _tr("Recipe {} forgotten").format(args.get("recipe_id", "")),
@@ -6495,6 +6544,9 @@ class AgentChatController(QObject):
             self._remember_project()
         self._data.offer_edits(self._checkpoint.pending_edit_commits())
         kept = outcome.kept_steps
+        # A skill saved from its form keeps the request in the conversation as a step does, but Undo leaves it.
+        skill_saved = bool(kept) and getattr(self, "_skill_form", "") == "saved"
+        undone = kept - 1 if skill_saved else kept
         if outcome.status == OUTCOME_FAILED and outcome.error is not None:
             self._leave_memory_cards(self._memory_request)
             words = self._error_words(outcome.error)
@@ -6504,14 +6556,20 @@ class AgentChatController(QObject):
             # Fixing the settings starts another conversation, and a request the server refused for what it holds
             # was forgotten whole (ChatEngine._interrupt): either way the agent will not know what was done.
             known = kept and not fix and not outcome.error.about_content
-            if known:  # sent again whole, the request would do those steps twice: the agent knows where it stopped
+            if known and not undone:
+                detail = _tr("The request stopped midway. The skill you saved stays. Ask the agent to go on when you are "
+                             "ready.")
+            elif known:  # sent again whole, the request would do those steps twice: the agent knows where it stopped
                 detail = _tr("The request stopped midway. Steps already done, which stay in place (Undo takes "
-                             "them back): {}. Ask the agent to go on when you are ready.").format(kept)
+                             "them back): {}. Ask the agent to go on when you are ready.").format(undone)
             elif kept and outcome.error.about_content:
                 # Sent again whole, it would do those steps twice, and the agent no longer knows of them: it does not
-                # come back to the line, the user writes what is left (27/12/2026).
+                # come back to the line, the user writes what is left (27/12/2026). A skill saved from its form stays
+                # too, and is no step Undo takes back.
                 detail = " ".join(part for part in (
-                    _tr("The {} steps before stay, and can be undone.").format(kept), words.advice if fix else "",
+                    _tr("Stopped. The skill you saved stays.") if skill_saved else "",
+                    _tr("The {} steps before stay, and can be undone.").format(undone) if undone else "",
+                    words.advice if fix else "",
                     _tr("The agent has forgotten this request: ask only for what is left to do.")) if part)
             else:
                 returned = self._give_back_request()
@@ -6524,8 +6582,10 @@ class AgentChatController(QObject):
                 if words.advice:  # what to do for this failure first, then where the request is
                     detail = words.advice + " " + (
                         _tr("The request is back in the line below.") if returned else detail)
-                if kept:
-                    detail = _tr("The {} steps before stay, and can be undone.").format(kept) + " " + detail
+                if undone:
+                    detail = _tr("The {} steps before stay, and can be undone.").format(undone) + " " + detail
+                if skill_saved:  # the request is given back or forgotten, the skill stays: sent again, a second one
+                    detail = _tr("Stopped. The skill you saved stays.") + " " + detail
             # The card sends the returned request again (S5): one click, no copy back and forth with the line.
             retry = _tr("Go on with what is left of the request.") if known else self._last_request
             can_retry = words.action == RETRY and not fix and (not kept or known)
@@ -6548,9 +6608,12 @@ class AgentChatController(QObject):
             return
         if outcome.status == OUTCOME_CANCELLED:
             self._leave_memory_cards(self._memory_request)
+            if kept and not undone:
+                self._say(_tr("Stopped. The skill you saved stays."))
+                return
             if kept:
                 self._say(_tr("Stopped midway. Steps already done, which stay in place (Undo takes them back): {}. "
-                              "Ask the agent to go on if you want the rest.").format(kept))
+                              "Ask the agent to go on if you want the rest.").format(undone))
                 return
             self._give_back_request()
             self._say(_tr("Stopped."))

@@ -2642,6 +2642,51 @@ Bạn có đồng ý không?</translation>
         <translation>Đang hiển thị kế hoạch các bảng</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Đã dừng. Skill bạn đã lưu vẫn còn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Yêu cầu dừng giữa chừng. Skill bạn đã lưu vẫn còn. Hãy bảo tác tử làm tiếp khi bạn sẵn sàng.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Bạn có {limit} skill, số tối đa được đọc: hãy xoá một skill trước.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Tác tử chưa trả lời: hãy gửi lại yêu cầu trước.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Tác tử không còn nhớ cuộc trò chuyện phía trên: hãy hỏi nó điều gì đó trước.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Việc này cần một công cụ đang bị tắt trong thẻ Công cụ của cài đặt tác tử.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Đang viết skill từ cuộc trò chuyện</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Lưu cuộc trò chuyện này thành skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Trước tiên hãy hỏi agent điều gì đó: cuộc trò chuyện này đang trống.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Đang đọc bảng {}</translation>
@@ -8950,6 +8995,51 @@ Dùng Auto?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Nhập skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Sau khi lưu, gọi nó bằng /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Vẫn lưu cho phiên bản này, bỏ yêu cầu đó</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Skill yêu cầu FilterMate {version} trở lên, đây là {running}: không thể lưu nguyên trạng.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Không thể đọc lại sau khi ghi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Nó không có hướng dẫn nào.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Đã lưu skill: {title} (/{name}). Hoàn tác không xóa nó. Hoàn tác sẽ rút lại yêu cầu gần nhất đã thay đổi dự án.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Agent đã viết nội dung này từ cuộc trò chuyện của bạn. Hãy đọc hết và sửa theo ý bạn: chưa có gì được lưu cho đến khi bạn bấm Lưu. Khi đã lưu, đó là skill của bạn và được dùng mà không hỏi lại.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Agent viết lại phương pháp của cuộc trò chuyện này và mở biểu mẫu: bạn đọc rồi lưu. Việc này gửi một yêu cầu đến agent. Yêu cầu này được tính vào đơn vị của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Lưu cuộc trò chuyện này thành skill…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>

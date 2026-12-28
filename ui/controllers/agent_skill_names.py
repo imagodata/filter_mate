@@ -138,6 +138,8 @@ def left_out(line: skills.LeftOut) -> str:
         skills.TOO_MANY: _tr("There are too many of them: {limit} at most are read."),
         skills.UNREADABLE: _tr("It cannot be read ({error})."),
         skills.FULL: _tr("This folder holds more than {limit} entries: none is read."),
+        skills.EMPTY: _tr("It has no instructions."),
+        skills.UNREAD: _tr("It could not be read back once written."),
     }.get(line.code)
     if line.code == skills.RESOURCES:
         return _tr("Its file {file} does not follow the standard: {why}").format(file="requirements.json", why=line.reason)

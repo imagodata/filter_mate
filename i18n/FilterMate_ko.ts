@@ -2642,6 +2642,51 @@ Do you agree?</source>
         <translation>패널 계획 표시 중</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>중지했습니다. 저장한 스킬은 그대로 남습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>요청이 중간에 멈췄습니다. 저장한 스킬은 그대로 남습니다. 준비되면 에이전트에게 계속하라고 요청하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>스킬이 {limit}개로 읽을 수 있는 최대치입니다. 먼저 하나를 삭제하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>에이전트가 아직 답하지 않았습니다. 먼저 요청을 다시 보내세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>에이전트가 위의 대화를 더 이상 기억하지 못합니다. 먼저 무언가를 물어보세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>에이전트 설정의 도구 탭에서 꺼진 도구가 필요합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>대화로 스킬 작성 중</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>이 대화를 스킬로 저장해 줘.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>먼저 에이전트에게 요청해 보세요. 이 대화는 비어 있습니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>패널 {} 읽는 중</translation>
@@ -8950,6 +8995,51 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>스킬 가져오기…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>저장하면 /{name}(으)로 호출합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>그 요구 사항 없이 이 버전용으로 저장</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>FilterMate {version} 이상이 필요한데 현재는 {running}입니다. 그대로는 저장할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>기록한 뒤 다시 읽을 수 없었습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>지침이 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>스킬을 저장했습니다: {title} (/{name}). 실행 취소로는 삭제되지 않습니다. 실행 취소는 프로젝트를 변경한 마지막 요청을 되돌립니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>에이전트가 대화를 바탕으로 작성했습니다. 모두 읽고 원하는 대로 고치세요. 저장을 클릭하기 전에는 아무것도 저장되지 않습니다. 저장하면 내 스킬이 되며 다시 묻지 않고 사용됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>에이전트가 이 대화의 방법을 정리해 양식을 엽니다. 읽어 본 뒤 저장하세요. 에이전트에 요청이 전송됩니다. 사용 단위에 포함됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>이 대화를 스킬로 저장…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>

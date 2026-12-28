@@ -2642,6 +2642,51 @@ Do you agree?</source>
         <translation>पैनलों की योजना दिखाई जा रही है</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>रोका गया। आपकी सहेजी स्किल बनी रहती है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>अनुरोध बीच में रुक गया। आपकी सहेजी स्किल बनी रहती है। तैयार होने पर एजेंट से जारी रखने को कहें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>आपके पास {limit} स्किल हैं, इससे अधिक नहीं पढ़ी जातीं: पहले एक हटाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>एजेंट ने अभी उत्तर नहीं दिया: पहले अपना अनुरोध दोबारा भेजें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>एजेंट को ऊपर की बातचीत अब याद नहीं: पहले उससे कुछ पूछें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>इसके लिए एक ऐसा टूल चाहिए जो एजेंट सेटिंग के टूल टैब में बंद है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>बातचीत से स्किल लिखी जा रही है</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>इस बातचीत को स्किल के रूप में सहेजो।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>पहले एजेंट से कुछ पूछें: यह बातचीत खाली है।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>पैनल {} पढ़ा जा रहा है</translation>
@@ -8950,6 +8995,51 @@ Auto इस्तेमाल करें?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>स्किल आयात करें…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>सहेजने के बाद इसे /{name} से बुलाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>फिर भी इस संस्करण के लिए सहेजें, उस शर्त के बिना</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>इसे FilterMate {version} या नया चाहिए और यह {running} है: इसे वैसे का वैसा सहेजा नहीं जा सकता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>लिखने के बाद इसे दोबारा पढ़ा नहीं जा सका।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>इसमें कोई निर्देश नहीं हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>स्किल सहेजी गई: {title} (/{name})। पूर्ववत करें इसे नहीं हटाता। पूर्ववत करें प्रोजेक्ट बदलने वाले आख़िरी अनुरोध को वापस लेता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>एजेंट ने इसे आपकी बातचीत से लिखा है। पूरा पढ़ें और जो चाहें बदलें: जब तक आप सहेजें पर क्लिक नहीं करते, कुछ भी सहेजा नहीं जाता। सहेजने के बाद यह आपकी स्किल है, जिसका उपयोग आपसे दोबारा पूछे बिना होता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>एजेंट इस बातचीत का तरीका लिखकर फ़ॉर्म खोलता है: आप उसे पढ़ें, फिर सहेजें। इससे एजेंट को एक अनुरोध भेजा जाता है। यह आपकी इकाइयों में गिना जाता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>इस बातचीत को स्किल के रूप में सहेजें…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>

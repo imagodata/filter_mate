@@ -1090,6 +1090,23 @@ def test_a_request_refused_for_what_it_holds_before_any_step_comes_back(ctrl_mod
     controller.panel.input.setText.assert_called_with("add the parks")
 
 
+@pytest.mark.parametrize("kind, then", [
+    ("auth", "The request is back in the line below"),
+    # a refusal of the content is not given back to the line since 27/12 (it did a step): the user asks for the rest
+    ("bad_request", "The agent has forgotten this request: ask only for what is left to do.")])
+def test_a_skill_saved_is_said_to_stay_when_its_request_is_forgotten(ctrl_module, controller, kind, then):
+    """A refusal of the content forgets the request, the skill stays in the profile: sent again, it would make nom-2."""
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    controller._skill_form = "saved"  # its form, answered during the request
+    transport.starts[0](_tool_turn(ctrl_module))
+    transport.starts[1](_failure(ctrl_module, kind))
+    detail = controller.panel.show_error.call_args[0][1]
+    assert detail.startswith("Stopped. The skill you saved stays. " + then), detail
+    assert "steps before stay" not in detail  # the skill is no step Undo takes back
+
+
 @pytest.mark.parametrize("status, code, title", [
     (409, "request_already_submitted", "The answer was lost on the way."),
     (413, "agent_request_too_large", "This request is too large for FilterMate Cloud.")])

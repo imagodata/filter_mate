@@ -1204,6 +1204,10 @@ def check_chat(provider, layer, work):
         check_kept_conversations(chat, provider, settings, ask, work)
         host.close()
         return
+    if os.environ.get("FM_ONLY") == "skill_save":
+        check_save_skill(chat, provider, settings, ask, layer)
+        host.close()
+        return
     if os.environ.get("FM_ONLY") == "modules":
         check_modules(chat, provider, settings, ask, layer)
         check_propose_panels(chat, provider, settings, ask, layer)
@@ -2064,6 +2068,7 @@ def check_chat(provider, layer, work):
     check_modules(chat, provider, settings, ask, layer)
     check_propose_panels(chat, provider, settings, ask, layer)
     check_plan_card(chat, provider, settings, ask, layer)
+    check_save_skill(chat, provider, settings, ask, layer)
     check_protected(chat, provider, settings, ask, layer)
     check_tool_rules(chat, provider, settings, ask, layer)
     check_asked_together(chat, provider, settings, ask, layer)
@@ -2906,6 +2911,77 @@ def check_plan_card(chat, provider, settings, ask, layer):
     finally:
         store.write_modules([])
         host._fm_modules = old_controller
+        chat.panel.clear_thread()
+
+
+def check_save_skill(chat, provider, settings, ask, layer):
+    """A conversation kept as a skill (propose_skill, 27/12/2026): the request of « Your skills » brings the tool by
+    itself, the form of « Your skills » opens filled and nothing is written before Save; Cancel writes nothing; saved, the
+    skill is the user's, and undoing the turn leaves it, which the thread says."""
+    from filter_mate.adapters.agent import skill_sources
+    from filter_mate.ui.dialogs.skill_editor import SkillEditor
+    from qgis.PyQt.QtWidgets import QApplication
+    proposed = {"title": "Communes by population", "when_to_use": "Colour communes by how many people live there",
+                "instructions": "1. Find the polygon layer of the communes.\n2. Colour it by its population."}
+    path = skill_sources.own_folder() / "communes-by-population" / "SKILL.md"
+    seen = []
+
+    def answered(button):
+        def look(tries=200):
+            form = next((widget for widget in QApplication.allWidgets()
+                         if isinstance(widget, SkillEditor) and widget.isVisible()), None)
+            if form is None:
+                return QTimer.singleShot(50, lambda: look(tries - 1)) if tries else None
+            seen.append((form.title.text(), form.body.toPlainText(), path.exists(),
+                         QApplication.activeModalWidget() is None))
+            if button == "save":
+                form.save_button.click()
+            elif button == "stop":
+                chat.panel.stop_requested.emit()  # its Stop button
+            else:  # Enter, as the end of a message typed while the form opens: Cancel, never Save
+                QTest.keyClick(form.summary, Qt.Key.Key_Return)
+        QTimer.singleShot(50, look)
+
+    def turn(button):
+        del seen[:]
+        provider.reset((200, {}, tool_turn("propose_skill", proposed)), (200, {}, text_turn("Done.")))
+        answered(button)
+        check(f"skill from the conversation: the request goes ({button})", chat.save_chat_as_skill())
+        wait(lambda: not chat.panel._working, 20)
+        return json.loads(provider.requests[1]["body"]["messages"][-1]["content"][0]["content"])
+
+    try:
+        settings(tool_families=True)
+        check("skill from the conversation: not offered while there is none", bool(chat.why_no_skill_from_chat()))
+        provider.reset((200, {}, text_turn("Yes.")))
+        ask("Which layers are in the project?")
+        del seen[:]
+        provider.reset((200, {}, tool_turn("propose_skill", proposed)), (200, {}, text_turn("Done.")))
+        answered("stop")
+        chat.save_chat_as_skill()
+        wait(lambda: not chat.panel._working, 20)
+        check("skill from the conversation: Stop is clicked while the form waits, and closes it", len(seen) == 1
+              and not path.exists() and not any(isinstance(widget, SkillEditor) and widget.isVisible()
+                                                for widget in QApplication.allWidgets()), seen)
+        result = turn("cancel")
+        tools = [tool.get("name") for tool in provider.requests[0]["body"].get("tools", ())]
+        check("skill from the conversation: the tool goes with the request", "propose_skill" in tools, tools)
+        check("skill from the conversation: the form is filled, nothing written yet", len(seen) == 1
+              and seen[0] == (proposed["title"], proposed["instructions"], False, True), seen)
+        check("skill from the conversation: closed, nothing written and the model is told", result["saved"] is False
+              and not path.exists(), result)
+        result = turn("save")
+        check("skill from the conversation: saved under the name the model is told", result["saved"] is True
+              and result["name"] == "communes-by-population" and path.exists(), result)
+        chat._on_undo()
+        check("skill from the conversation: the undo of the turn leaves it", path.exists())
+    finally:
+        folder = path.parent
+        if path.exists():
+            path.unlink()
+        if folder.is_dir():
+            folder.rmdir()
+        skill_sources.refresh()
         chat.panel.clear_thread()
 
 

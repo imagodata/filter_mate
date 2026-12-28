@@ -34,6 +34,13 @@ All notable changes to FilterMate will be documented in this file.
   shown, or because it closed its output.
 - FilterMate turned off or updated while a tool of AGENT waits: the conversation is kept as it was, and what ends later
   no longer writes in a panel that is gone.
+- **A conversation kept as a skill**: « Save this conversation as a skill… », in « Your skills » or asked in words, has
+  AGENT write the method of the discussion, without the data of your project, and opens the form filled: you read it,
+  correct it, then save or cancel. Enter saves nothing there, Stop closes it, and Undo leaves a skill you saved.
+- « Your skills » says which version of FilterMate an imported skill asks for, and offers to drop it when it is later
+  than yours; a skill whose instructions are only invisible characters is refused in your language; the search of the
+  library is kept when you open a skill to change it and cancel.
+
 - The keys of more sources are masked before they reach AGENT or a log: headers of WMS and WFS sources, virtual layers,
   XML, JSON. The signature favorites keep for a layer no longer holds a connection string; a favorite saved before
   still finds its layer.
