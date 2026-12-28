@@ -144,3 +144,15 @@ def test_a_count_the_provider_does_not_know_is_too_many(selection):
     assert selection.too_many(Layer(features=-1)) and not selection.too_many(Layer(features=0))
     assert selection.too_many(Layer(features=selection.MAX_FEATURES + 1))
     assert not selection.too_many(Layer(features=selection.MAX_FEATURES))
+
+
+def test_a_joined_field_filtered_is_not_selected_again(selection, monkeypatch):
+    """Its filter lists the features: the words of the widget are not in it."""
+    made = panel()
+    monkeypatch.setattr(selection.runner, "_carried", lambda _layer, _state: True)
+    monkeypatch.setattr(selection.pick_expression, "beyond_source", lambda _layer, _condition: True)
+    made["applied"] = {"L": {"print": "p", "conditions": ['("fid" IN (1, 2))'], "base": ""}}
+    made["applied_settings"] = settings(made)
+    assert selection.waiting(made, Layer()) == []
+    made["rows"][1]["low"] = 7  # another bound: it waits
+    assert selection.waiting(made, Layer())
