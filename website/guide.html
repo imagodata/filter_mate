@@ -178,6 +178,10 @@
 <section id="interface">
     <h2><span class="num">3</span>The panel at a glance</h2>
     <p>FilterMate is a dock panel. By default it opens on the right side of the QGIS window and can be moved, floated or resized like any other QGIS panel.</p>
+    <figure>
+        <img src="img/guide/qgis-window.png" alt="QGIS 4.2 with a small BD TOPO project, the Layers panel on the left and the FilterMate panel docked on the right" loading="lazy" width="1600" height="800">
+        <figcaption>QGIS 4.2 with the FilterMate panel docked on the right; the current layer is the roads.</figcaption>
+    </figure>
     <p>The panel is made of these areas, from top to bottom:</p>
     <div class="fig-aside">
         <figure class="narrow">
@@ -206,12 +210,20 @@
         A tab opens its two panels, one on each side of a handle that you can drag. EXPLORING and FILTERING open together, and each has a line with its name, its menu and an arrow that folds it.
         CONFIGURATION is in the panel too, and AGENT can be hidden in the <a href="#configuration">Configuration</a> tab.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/dock-overview.png" alt="The whole FilterMate panel: the row of tabs, EXPLORING on the buildings, the band that says Nothing chosen, FILTERING and the Filter button" loading="lazy" width="620" height="1104">
+        <figcaption>The whole panel: the row of tabs, EXPLORING above, FILTERING below, nothing chosen yet.</figcaption>
+    </figure>
     <h3 id="panels">One panel: the sections you use, laid out your way <small>(5.1.1)</small></h3>
     <p>
         A new install shows FilterMate as one panel, with every section in it, listed in the row of tabs. Two other presentations stay, chosen under <em>Section headers</em> in the Configuration tab or in the setup:
         two rows of chips, one above each half of the panel, as in 5.1 (<code>SECTION_HEADERS = rails</code>), or the headers one above the other (<code>SECTION_HEADERS = stacked</code>).
         With either of them FILTERING keeps its former form, one row for each setting, switched on and off by the buttons on its left.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/panels-stacked.png" alt="The FilterMate panel with one header per section, AGENT, EXPLORING, FILTERING, EXPORTING and CONFIGURATION, one above the other" loading="lazy" width="620" height="1074">
+        <figcaption>Headers one above the other (<code>SECTION_HEADERS = stacked</code>).</figcaption>
+    </figure>
     <p>
         <strong>Only the sections you use.</strong> You do not have to keep every section. <em>Set up FilterMate</em> (<a href="#agent">section 15</a>) asks which sections you use and which data you work with;
         each answer is also a setting of the <a href="#configuration">Configuration</a> tab (<code>FILTERING</code>, <code>EXPORTING</code>, <code>AGENT</code>, <code>RASTER</code> and <code>POINT_CLOUD</code>, each with <code>enabled</code>).
@@ -221,15 +233,33 @@
         <small>(5.2)</small> The buttons of the rail of EXPLORING can be chosen too, for each kind of layer (vector, raster, point cloud): in the setup, in the Configuration tab (<code>EXPLORING_TOOLS</code>),
         or with a right-click on the rail, <em>Tools shown for this type of layer</em>. Its <strong>&#8943;</strong> button always stays.
     </p>
+    <div class="fig-row">
+        <figure class="narrow">
+            <img src="img/guide/panels-sections-off.png" alt="The FilterMate panel with EXPORTING turned off: EXPLORING and FILTERING, and no export tab in the row of tabs" loading="lazy" width="620" height="1074">
+            <figcaption>EXPORTING turned off: its tab is gone, the panel stays in one piece.</figcaption>
+        </figure>
+        <figure class="narrow">
+            <img src="img/guide/panels-exploring-alone.png" alt="The FilterMate panel with FILTERING and EXPORTING turned off: EXPLORING alone with its list of layers, Several chosen and nothing chosen in it yet" loading="lazy" width="620" height="1074">
+            <figcaption>FILTERING off too: EXPLORING chooses its layer itself, and the panel browses its features.</figcaption>
+        </figure>
+    </div>
     <p>
         <strong>Sections in panels of QGIS, when one panel is not what you want.</strong> A tab dragged out of the FilterMate panel takes its panels with it, and a right-click on a tab gives their menus.
         Out of FilterMate, they are panels of QGIS, which you drag beside the map, tab with the Layers panel or float on another screen. QGIS puts each one back where you left it.
         The layouts that place them by name, <em>Classic</em>, <em>Hybrid</em> and <em>Separate panels</em>, are described in <a href="#panel-layouts">section 8</a>.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/panels-chip-menu.png" alt="The menu of the FILTERING panel: Edit panel layout, Filter directly, Open FILTERING in its own panel, Take every section out of FilterMate" loading="lazy" width="620" height="267">
+        <figcaption>The menu of FILTERING: open it in its own panel, or take every section out.</figcaption>
+    </figure>
     <p>
         <em>How FilterMate works</em>, on the welcome of AGENT, in its <strong>&#8943;</strong> menu and in <em>Vector &gt; FilterMate</em>, tells all this in the panel, with links that do it.
     </p>
 
+    <figure class="medium">
+        <img src="img/guide/panels-section-buttons.png" alt="Side by side, FILTERING with Filter, Undo, Redo, Unfilter and Compare under it, and EXPORTING with Export under it" loading="lazy" width="1254" height="888">
+        <figcaption>Buttons under each section: FILTERING shows its filter buttons, EXPORTING its Export button (the two sections are shown side by side).</figcaption>
+    </figure>
     <div class="callout tip">
         <strong>Tip</strong> The panel follows the QGIS theme (Default, Night Mapping, Blend of Gray). You can force a light or dark look
         in the <a href="#configuration">Configuration</a> tab, and move the action bar to the top, left or right of the panel, or under each section.
@@ -257,6 +287,10 @@
         FilterMate detects a sensible name field automatically (name, label, id&hellip;) but you can type any QGIS expression,
         for instance <code>"code" || ' - ' || "name"</code>. The blue arrows step to the previous or next feature.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/exploring-single.png" alt="One: a road picked by its name in EXPLORING, and the band that names it" loading="lazy" width="602" height="485">
+        <figcaption>One feature: the road is picked by name; the band under the card names what is chosen.</figcaption>
+    </figure>
 
     <h3>Several features (<em>Several</em>)</h3>
     <p>
@@ -269,6 +303,10 @@
         Write a QGIS expression; every feature it matches becomes part of the reference geometry. This is the mode to use for
         "all features": an always-true expression such as <code>1</code> or <code>TRUE</code> takes the whole source layer.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/exploring-custom.png" alt="Expression: "importance" IN ('3', '4') in EXPLORING, and the band that says 36 features" loading="lazy" width="602" height="524">
+        <figcaption>An expression, here the roads whose importance is 3 or 4: the band counts 36 features.</figcaption>
+    </figure>
 
     <h3>The exploring rail</h3>
     <p>The vertical buttons to the left of the selection boxes, from top to bottom. Rasters and point clouds keep the same frame: Zoom and the preview first, their own map tools next, then the link and More.</p>
@@ -288,6 +326,10 @@
         Each layer remembers its own exploring settings in the project, so switching layers and coming back restores your selection. <small>(5.1.2)</small> Once the project is saved, these settings are in its .qgz file and travel with it (<a href="#project-settings">details</a>).
     </p>
     <p><small>(5.2)</small> Right-click the rail to choose the buttons it shows: <em>More</em> always stays, so the rail is never empty. The choice is kept for each kind of layer, and asked by <em>Set up FilterMate</em> too.</p>
+    <figure class="narrow">
+        <img src="img/guide/exploring-tools-menu.png" alt="The menu of the EXPLORING rail, Tools shown for this type of layer: one line for each tool, those shown are highlighted" loading="lazy" width="602" height="800">
+        <figcaption>Right-click the rail to choose its buttons. A vector layer, a raster and a point cloud each keep their own choice.</figcaption>
+    </figure>
 </section>
 
 <!-- 5 ------------------------------------------------------------------ -->
@@ -315,9 +357,13 @@
         <tr><td><strong>More options</strong><br>third card, folded</td><td>Centroids instead of outlines, for the targets or for what is chosen; the ends of the buffer (<em>Round</em>, <em>Flat</em>, <em>Square</em>) and its segments per quarter circle (default 8; fewer are faster on very complex geometries); the distance by a QGIS expression, e.g. <code>"width" * 2</code>.</td></tr>
     </table>
     </div>
+    <figure class="narrow">
+        <img src="img/guide/filtering-rows.png" alt="FILTERING: the card Layers to filter with haie and batiment, the card With the filter already set on Refine, and More options folded" loading="lazy" width="610" height="438">
+        <figcaption>The three cards of FILTERING, here with two layers to filter and <em>Refine</em>.</figcaption>
+    </figure>
     <p>With the headers in two rows or stacked (<a href="#panels">section 3</a>), FILTERING keeps one row for each of these, with a button on its left that switches it on, and two drop-downs for <code>AND</code>, <code>OR</code> and <code>AND NOT</code>, on the source and on the targets.</p>
 
-    <h3>The eight predicates</h3>
+    <h3>The nine predicates</h3>
     <div class="table-wrap">
     <table>
         <tr><th>Predicate</th><th>Keeps a target feature when&hellip;</th><th>Typical use</th></tr>
@@ -329,8 +375,13 @@
         <tr><td><strong>Cross</strong></td><td>it crosses the source (a line through a polygon, two crossing lines).</td><td>Roads crossing a river.</td></tr>
         <tr><td><strong>Equal</strong></td><td>its geometry is identical to the source.</td><td>Finding duplicates between layers.</td></tr>
         <tr><td><strong>Disjoint</strong></td><td>it has no point in common with the source.</td><td>Everything <em>outside</em> a zone. Combine with a buffer for exclusion rings.</td></tr>
+        <tr><td><strong>BBOX</strong></td><td>its bounding box meets the bounding box of one source element, after its buffer.</td><td>A quick, coarse first pass on a very large layer: the shapes themselves are not compared.</td></tr>
     </table>
     </div>
+    <figure class="narrow">
+        <img src="img/guide/filtering-predicates.png" alt="The list of spatial relations dropped down, with Intersect, Contain and Are within ticked" loading="lazy" width="610" height="464">
+        <figcaption>The list of relations, three ticked: a target is kept when it meets any of them.</figcaption>
+    </figure>
 
     <h3>Buffers</h3>
     <ul>
@@ -359,21 +410,45 @@
     <ol class="steps">
         <li>
             <strong>Choose the source layer.</strong> Load your layers and open FilterMate. In the Layers panel, click the <strong>road</strong> layer: it becomes the source layer (FilterMate follows the active layer by default) and the Exploring zone switches to it.
+            <figure>
+                <img src="img/guide/tuto-01.png" alt="Step 1: the road layer is active in the Layers panel and is the current layer of FilterMate" loading="lazy" width="1600" height="945">
+                <figcaption>Step 1. The road layer is the current layer, named at the top of EXPLORING.</figcaption>
+            </figure>
         </li>
         <li>
             <strong>Pick the reference road.</strong> In the Exploring zone, keep <strong>One</strong> and choose a road in the list. The canvas selects it (yellow). If the drop-down shows identifiers rather than names, change the display field in the row below.
+            <figure>
+                <img src="img/guide/tuto-02.png" alt="Step 2: R DE LA SOLEDRA is picked in EXPLORING and selected on the map" loading="lazy" width="1600" height="945">
+                <figcaption>Step 2. The road is picked and selected on the map; buildings and hedges are all still visible.</figcaption>
+            </figure>
         </li>
         <li>
             <strong>Choose the target layers.</strong> In FILTERING, open the field of the card <strong>Layers to filter</strong> and tick <em>batiment</em> and <em>haie</em> in the list.
+            <figure>
+                <img src="img/guide/tuto-03.png" alt="Step 3: the card Layers to filter lists haie and batiment" loading="lazy" width="1600" height="945">
+                <figcaption>Step 3. The two layers to filter are ticked.</figcaption>
+            </figure>
         </li>
         <li>
             <strong>Choose the relation.</strong> In the band above the handle, make sure <em>Intersect</em> is chosen.
+            <figure>
+                <img src="img/guide/tuto-04.png" alt="Step 4: Intersect chosen in the band, with a distance of 0 m and 0 matching" loading="lazy" width="1600" height="945">
+                <figcaption>Step 4. Intersect is chosen. With no distance yet, the band counts 0 matching.</figcaption>
+            </figure>
         </li>
         <li>
             <strong>Add a buffer.</strong> In the band, type <code>50</code> as the distance. The ends and segments of the buffer (Round, 8 segments, under <em>More options</em>) can stay as they are.
+            <figure>
+                <img src="img/guide/tuto-05.png" alt="Step 5: a distance of 50 m in the band, which now says 27 matching" loading="lazy" width="1600" height="945">
+                <figcaption>Step 5. With 50 m the band counts 27 matching. Nothing is filtered on the map yet.</figcaption>
+            </figure>
         </li>
         <li>
             <strong>Run the filter.</strong> Press the <strong>Filter</strong> button (at the left of the action bar). The map canvas is frozen for the duration of the task and redrawn once at the end.
+            <figure>
+                <img src="img/guide/tuto-06.png" alt="Step 6: the map after the filter, with only the buildings and hedges within 50 m of the road" loading="lazy" width="1600" height="945">
+                <figcaption>Step 6. Only the buildings and hedges within 50 m of the road remain, and Undo is now enabled.</figcaption>
+            </figure>
         </li>
     </ol>
     <p>What FilterMate generated for the GeoPackage buildings layer, as you can read it in <em>Layer Properties &rarr; Source &rarr; Provider Feature Filter</em>:</p>
@@ -396,6 +471,10 @@ AND ST_Intersects("geom",
 <!-- 7 ------------------------------------------------------------------ -->
 <section id="actions">
     <h2><span class="num">7</span>Action bar, undo and history</h2>
+    <figure class="narrow">
+        <img src="img/guide/action-bar.png" alt="The action bar: the Filter button, then Undo, Redo, Compare and Unfilter" loading="lazy" width="614" height="77">
+        <figcaption>From left to right: Filter, Undo, Redo, Compare, Unfilter.</figcaption>
+    </figure>
     <div class="table-wrap">
     <table>
         <tr><th>Button</th><th>Action</th></tr>
@@ -434,6 +513,10 @@ AND ST_Intersects("geom",
     </ol>
     <p>Inside a panel, <strong>Add widget</strong> puts another one in. The panels do not read a layer of a web service: make a local copy of it first.</p>
 
+    <figure class="tiny">
+        <img src="img/guide/panels-add-menu.png" alt="The menu of the + button: Explore batiment, Filter batiment by, Figures of batiment, Panels proposed for the project, Empty panel, Ask the agent" loading="lazy" width="377" height="201">
+        <figcaption>The <strong>+</strong> menu, here with the buildings as the active layer.</figcaption>
+    </figure>
     <h3 id="panel-widgets">The widgets</h3>
     <div class="table-wrap">
     <table>
@@ -462,6 +545,14 @@ AND ST_Intersects("geom",
         EXPLORING does not filter by itself on a raster or a point cloud, and nothing filters by itself while a layout is edited.
     </p>
 
+    <figure>
+        <img src="img/guide/panels-choice-window.png" alt="QGIS with two panels open: Résidentiel is chosen, the band says 132 of 373 batiment chosen and the features are selected on the map" loading="lazy" width="2250" height="1350">
+        <figcaption>A choice selects: 132 of 373 buildings are chosen and selected on the map, all of them still shown.</figcaption>
+    </figure>
+    <figure>
+        <img src="img/guide/panels-filtered-window.png" alt="The same after Filter: the map shows only the residential buildings, and the band says 132 of 373 batiment kept" loading="lazy" width="2250" height="1350">
+        <figcaption>Filter filters: the map keeps the 132 buildings chosen.</figcaption>
+    </figure>
     <h3 id="panel-duos">Duos</h3>
     <p>
         Two panels can open together, one on each side of the splitter: the upper one to choose, the lower one to filter or to show. Right-click the tab of a panel:
@@ -469,6 +560,16 @@ AND ST_Intersects("geom",
         Filter, Undo, Redo and Unfilter act on the two panels of a duo together, as one step.
     </p>
 
+    <div class="fig-row">
+        <figure class="narrow">
+            <img src="img/guide/panels-duo.png" alt="A duo: the panel Figures above with a count of 373 and a chart of the uses, the panel below with the use and the height" loading="lazy" width="620" height="1104">
+            <figcaption>A duo: figures above, what filters below.</figcaption>
+        </figure>
+        <figure class="narrow">
+            <img src="img/guide/panels-menu.png" alt="The menu of a panel: Role, Placement, Icon, Edit panel layout, open in its own panel or in the panels window, Rename, Delete, Duo with, Filter directly" loading="lazy" width="413" height="441">
+            <figcaption>The menu of a panel, by a right click on its tab.</figcaption>
+        </figure>
+    </div>
     <h3 id="panel-window">The panels window</h3>
     <p>
         The button after <strong>+</strong> in the row of tabs opens the panels in a window of their own, once the project has some. It has two tabs.
@@ -478,6 +579,14 @@ AND ST_Intersects("geom",
         <li><strong>Relations.</strong> Draws the layers the panels read and which widget chooses, and which layers follow. Drag a widget to another panel, or a field onto a panel to make its widget.</li>
     </ul>
 
+    <figure>
+        <img src="img/guide/panels-window.png" alt="The panels window, Dashboard: the count, the charts of the uses and of the heights, and a map showing the filtered buildings" loading="lazy" width="1770" height="1140">
+        <figcaption><em>Dashboard</em>, with <em>Grid</em> and <em>Map</em>: the widgets and the filtered map.</figcaption>
+    </figure>
+    <figure>
+        <img src="img/guide/panels-relations.png" alt="The panels window, Relations: the widgets of two panels linked to the fields usage_1 and hauteur of batiment" loading="lazy" width="1770" height="1140">
+        <figcaption><em>Relations</em>: which widget chooses on which field, and what follows.</figcaption>
+    </figure>
     <h3 id="panel-layouts">Layouts and editing by drag</h3>
     <p>
         <em>Layout &#9656;</em>, in the list of the row of tabs, offers <strong>Classic</strong> (the default: every section in the dock, one row of tabs, one bar of buttons), <strong>Hybrid</strong> (each section with its own buttons in its margin)
@@ -488,6 +597,10 @@ AND ST_Intersects("geom",
         <em>Discard</em> asks before losing changes. Tab goes through a panel in the order shown, the charts take the arrow keys, and <strong>Ctrl+PgUp / Ctrl+PgDown</strong> change tab.
     </p>
 
+    <figure class="narrow">
+        <img src="img/guide/panels-layout-edit.png" alt="Editing the layout of a duo: Discard and Done at the top, each widget on a row with its handles, upper half and lower half" loading="lazy" width="620" height="895">
+        <figcaption>Edit mode: each widget on its row, to move, to set or to remove.</figcaption>
+    </figure>
     <h3 id="panel-agent">With the agent</h3>
     <p>With a <a href="#cloud-account">FilterMate Cloud account</a>, AGENT works on the panels too:</p>
     <ul>
@@ -578,6 +691,10 @@ AND ST_Intersects("geom",
         The Exporting tab writes the <strong>currently visible features</strong> of the chosen layers to disk, filters included.
         It is laid out in cards: the layers to export, the format and the destination. With the headers in two rows or stacked, it is one row for each setting, enabled by its rail button.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/export-tab.png" alt="EXPORTING: the cards Layers to export, Format and Destination" loading="lazy" width="610" height="762">
+        <figcaption>EXPORTING: the layers, the format (output format, projection, styles) and the destination (folder, batch mode, ZIP).</figcaption>
+    </figure>
     <div class="table-wrap">
     <table>
         <tr><th>Row</th><th>Meaning</th></tr>
@@ -614,6 +731,10 @@ AND ST_Intersects("geom",
     <p>
         <strong>Search bar.</strong> The tab has a search bar. Type part of a setting's name and FilterMate opens its branch and selects it. Press Ctrl+F while the tab is open to reach the bar, and Escape to clear it.
     </p>
+    <figure class="narrow">
+        <img src="img/guide/configuration-tab.png" alt="CONFIGURATION, the card Common settings: Language, Theme, Layout and the sections shown" loading="lazy" width="600" height="396">
+        <figcaption>The common settings at the top of CONFIGURATION: language, theme, layout and sections.</figcaption>
+    </figure>
     <div class="table-wrap">
     <table>
         <tr><th>Setting</th><th>Values</th><th>Notes</th></tr>
@@ -760,6 +881,16 @@ processing.run("filtermate:batch_filter", {
         with its geometric predicates and buffer. When the current layer is a raster or a point cloud, the vector groups of EXPLORING make room for the panel of that
         kind; the selection becomes a <em>source geometry</em> (selected pixels vectorized, or footprint of the kept points).
     </p>
+    <div class="fig-row">
+        <figure class="narrow">
+            <img src="img/guide/fm5_raster_exploring.png" alt="A raster in EXPLORING: pixel value, range with histogram; FILTERING below with its layers to filter" loading="lazy" width="660" height="1179">
+            <figcaption>Raster: a value range on the histogram, vector layers to filter.</figcaption>
+        </figure>
+        <figure class="narrow">
+            <img src="img/guide/fm5_pointcloud_exploring.png" alt="A point cloud in EXPLORING: the classes of the cloud, with the Attributes and Expression tabs beside them" loading="lazy" width="660" height="1179">
+            <figcaption>Point cloud: its classes, here with Building chosen in the band.</figcaption>
+        </figure>
+    </div>
     <h3>Raster</h3>
     <ul>
         <li><strong>Bands</strong>: one row per band with its colour role (R, G, B, NIR, read from the renderer or guessed), the active band and the bands the pipette compares; RGB, IRC and RGB + NIR shortcuts.</li>
@@ -875,7 +1006,7 @@ processing.run("filtermate:batch_filter", {
     <h3 id="combinations">Nine combinations</h3>
     <p>
         The source (the current layer) and the targets can be of any kind. FILTERING keeps its form: layers to filter, what becomes of the filter already set (<em>Replace</em>, <em>Refine</em>, <em>Add</em>, <em>Exclude</em>), relation, buffer and centroids. One setting is new: the <strong>minimum coverage</strong> (%) of
-        polygons by the source geometry. <strong>Disjoint</strong>, already one of the eight predicates, keeps what lies outside the source geometry for every kind
+        polygons by the source geometry. <strong>Disjoint</strong>, already one of the nine predicates, keeps what lies outside the source geometry for every kind
         of target. Each cell links to a detailed use case with settings to reproduce.
     </p>
     <div class="table-wrap">
@@ -901,6 +1032,16 @@ processing.run("filtermate:batch_filter", {
         A tenth source needs no layer: a fixed geometry (WKT or extent) given to the Python API, or to the <code>cross_filter_from_geometry</code> algorithm.
         A target identical to the source is refused, as are layers without geometry.
     </p>
+    <div class="fig-row">
+        <figure class="narrow">
+            <img src="img/guide/fm5_filtering_targets.png" alt="FILTERING from a building: the point cloud lhd and the raster mnt are among the layers to filter" loading="lazy" width="660" height="1179">
+            <figcaption>FILTERING from a vector layer: a point cloud and a raster are the layers to filter.</figcaption>
+        </figure>
+        <figure class="narrow">
+            <img src="img/guide/fm5_export_tab.png" alt="EXPORTING with a point cloud, a vector layer and a raster checked: To export: lhd, 918 batiment, mnt" loading="lazy" width="660" height="1179">
+            <figcaption>EXPORTING: a raster, a point cloud and a vector layer in the same export.</figcaption>
+        </figure>
+    </div>
     <h3>Results on the map</h3>
     <div class="fig-row">
         <figure>
