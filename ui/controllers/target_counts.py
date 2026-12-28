@@ -15,7 +15,8 @@ from dataclasses import dataclass
 import logging
 import math
 import time
-from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Tuple
+from types import SimpleNamespace
+from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Tuple
 
 from qgis.core import QgsCoordinateTransform, QgsProject, QgsVectorLayer
 from qgis.core import QgsExpression, QgsFeatureRequest, QgsVectorLayerFeatureSource
@@ -94,9 +95,11 @@ class ShownCounts:
         gives what the band counted. That of a table of PostgreSQL whose server did not answer is asked until it does
         (``feature_count.may_be_view``). A layer whose file was written since, by another layer of it or another
         program, is read again, whether it had a number or not (``_written``); one whose file is gone keeps its number,
-        and one that no number is asked of (a service, a remote file) is not looked at."""
-        from ...adapters.qgis.feature_count import edited_state, one_look, shown_state
+        and one that no number is asked of (a service, a remote file) is not looked at. The number of a layer whose
+        filter is not exactly what was asked is said « ≈ » (``feature_count.of_result``)."""
+        from ...adapters.qgis.feature_count import edited_state, of_result, one_look, shown_state
         from ...adapters.qgis.source_capability_probe import feature_count_or_none
+        layers = list(layers)
         start, found, written = time.monotonic(), {}, []
         counting: Optional[float] = None  # when the first layer of this look was counted
         with one_look():
@@ -118,7 +121,7 @@ class ShownCounts:
                     known = self._count(layer, state, left, again)
                 found[layer.id()] = known.number
             self._written(written, counting, found)
-        return found
+        return {layer.id(): of_result(layer, found[layer.id()]) for layer in layers}
 
     def _count(self, layer: Any, state: tuple, left: float, again: bool) -> _ShownCount:
         """``layer`` counted within ``left`` seconds. ``again``: its number was missing in that state."""
@@ -175,6 +178,7 @@ class TargetCounts(QObject):
         self._key: Any = None  # what the numbers answer to, or are being read for
         self._found: Dict[str, reads.Match] = {}
         self._chosen_count: Optional[Chosen] = None
+        self._about = ""  # why the distance the numbers were found with is not the one asked; "" when it is
         self._said_for: Any = None  # the active layer and the word the numbers are for
         self._answered: Any = None  # the question the numbers answer
         self._dropping = self._unsaid = False
@@ -256,7 +260,7 @@ class TargetCounts(QObject):
         if self._done is not None and self._done != asked:
             self._done = None
         layers = [source] + targets
-        snapshots, to_metric = self._snapshots(source, targets, relation) if targets else ([], None)
+        snapshots, place = self._snapshots(source, targets, relation) if targets else ([], None)
         filtered = bool(source.subsetString())
 
         def count(task: Any, request: Any, read: Any) -> Optional[int]:
@@ -277,29 +281,30 @@ class TargetCounts(QObject):
                           else None if filtered else kept,
                           count(task, choice.without, None) if choice.without is not None else None)
 
-        def compute(task: Any) -> Tuple[Dict[str, reads.Match], Optional[Chosen]]:
+        def compute(task: Any) -> Tuple[Dict[str, reads.Match], Optional[Chosen], str]:
             counted = None
             try:
                 counted = chosen(task)
                 if not snapshots:
-                    return {}, counted
+                    return {}, counted, ""
                 shapes = choice.shapes
                 if shapes is None:
                     shapes = []
                     for feature in task.features(QgsFeatureRequest(choice.request), choice.read_from):
                         if len(shapes) >= reads.MOST_CHOSEN:
-                            return {}, counted
+                            return {}, counted, ""
                         if feature.hasGeometry():
                             shapes.append(feature.geometry())
-                return reads.match_all(task, shapes, snapshots, relation, to_metric), counted
+                to_metric, about = place(shapes, choice.all)
+                return reads.match_all(task, shapes, snapshots, relation, to_metric), counted, about
             except Exception as error:  # an expression that cannot be read in a worker, a provider that failed
                 logger.debug("The layers to filter were not counted: %s", error)
-                return {}, counted
+                return {}, counted, ""
 
-        def deliver(read: Tuple[Dict[str, reads.Match], Optional[Chosen]]) -> None:
+        def deliver(read: Tuple[Dict[str, reads.Match], Optional[Chosen], str]) -> None:
             if self._key == key:
                 self._answered = key
-                self._found, self._chosen_count = read
+                self._found, self._chosen_count, self._about = read
                 self._said_for = source.id(), way
                 self._select()
                 self._say()
@@ -334,8 +339,10 @@ class TargetCounts(QObject):
         return tuple((target.id(), target.source(), target.featureCount(), target.id() in centroids)
                      for target in targets)
 
-    def _snapshots(self, layer: Any, targets: List[Any], relation: Any) -> Tuple[List[Any], Any]:
-        """``(what the worker reads of each target, the transform of the features chosen before their buffer)``."""
+    def _snapshots(self, layer: Any, targets: List[Any], relation: Any) -> Tuple[List[Any], Callable]:
+        """``(what the worker reads of each target, place)``. ``place(shapes, all)``, called by the worker once the
+        features chosen are read, sets where each target compares them, and returns their transform before their buffer
+        (None: they stay in the CRS of ``layer``) and why their distance is approximate ("" when it is not)."""
         try:
             from ...filtermate_core.domain.filter_options import reads_rectangles_by_box
             from ...filtermate_core.domain.layer_facts import provider_key_of
@@ -343,27 +350,38 @@ class TargetCounts(QObject):
             from filtermate_core.domain.filter_options import reads_rectangles_by_box
             from filtermate_core.domain.layer_facts import provider_key_of
         try:
-            from ...core.geometry.crs_utils import metric_crs_for
+            from ...core.geometry.crs_utils import approximate_ground, extent_of, is_metric_crs, metric_crs_for
         except ImportError:  # loaded outside the plugin package (unit tests)
-            from core.geometry.crs_utils import metric_crs_for
-        metric, shapes_crs = None, layer.crs()
-        project = QgsProject.instance()
-        # A distance around features in degrees or feet is drawn where the engines draw it (configure_metric_crs): the
-        # UTM zone of the source layer. EPSG:3857 said 73 features of a layer where Filter kept 105 (La Valette, 150 m).
-        drawn_in = metric_crs_for(shapes_crs, layer) if relation.distance else None
-        if drawn_in is not None and drawn_in.isValid():
-            shapes_crs = drawn_in
-            metric = QgsCoordinateTransform(layer.crs(), shapes_crs, project.transformContext())
+            from core.geometry.crs_utils import approximate_ground, extent_of, is_metric_crs, metric_crs_for
+        from ...adapters.qgis.result_notes import approximate_distance_text
+        crs, context = layer.crs(), QgsProject.instance().transformContext()
         centroids = set(getattr(self._dock, TARGETS).centroid_layer_ids())
-        snapshots = []
+        snapshots, crs_of = [], {target.id(): target.crs() for target in targets}
         for target in targets:
             provider = provider_key_of(target)
-            to_target = None if target.crs() == shapes_crs else \
-                QgsCoordinateTransform(shapes_crs, target.crs(), project.transformContext())
             snapshots.append(reads.Target(
                 target.id(), QgsVectorLayerFeatureSource(target), self._unfiltered(target),
-                to_target, target.id() in centroids, reads_rectangles_by_box(provider), provider == "postgres"))
-        return snapshots, metric
+                None, target.id() in centroids, reads_rectangles_by_box(provider), provider == "postgres"))
+        # What ``metric_crs_for`` asks of the layer, that is not for a worker
+        extent, kind = None if is_metric_crs(crs) or not relation.distance else layer.extent(), layer.geometryType()
+        whole = SimpleNamespace(extent=lambda: extent, geometryType=lambda: kind)
+
+        def place(shapes: List[Any], every: bool) -> Tuple[Any, str]:
+            # A distance around features in degrees or feet is drawn where the engines draw it (configure_metric_crs):
+            # the UTM zone of the source layer, or of the features chosen in a wide one. EPSG:3857 said 73 features of
+            # a layer where Filter kept 105 (La Valette, 150 m).
+            drawn_in, metric, about = crs, None, ""
+            if relation.distance:
+                chosen = metric_crs_for(crs, whole, None if every else shapes, relation.distance)
+                if chosen is not None and chosen.isValid():
+                    drawn_in, metric = chosen, QgsCoordinateTransform(crs, chosen, context)
+                ground = approximate_ground(drawn_in, extent_of(shapes), crs)
+                about = approximate_distance_text(drawn_in, ground) if ground is not None else ""
+            for snapshot in snapshots:
+                if crs_of[snapshot.layer_id] != drawn_in:
+                    snapshot.to_target = QgsCoordinateTransform(drawn_in, crs_of[snapshot.layer_id], context)
+            return metric, about
+        return snapshots, place
 
     def _unfiltered(self, layer: Any) -> Any:
         """``layer`` read without its filter; None when it has none, or cannot be opened twice (the engines read it
@@ -522,8 +540,35 @@ class TargetCounts(QObject):
         """The choice waits for Filter."""
         return self._key is not None and self._done != self._asked
 
+    def _why(self, layer: Any, word: Optional[str] = None) -> str:
+        """Why the numbers found for ``layer`` are not exact, the choice combined with its filter by ``word`` (the one
+        chosen when not given): the distance of the question, and, but for « Replace », what was noted of the features
+        the layer shows now."""
+        from ...adapters.qgis.result_notes import result_note
+        word = word or self._said_for[1]
+        kept = "" if word == reads.REPLACE else result_note(layer)
+        return "\n".join(dict.fromkeys(line for why in (self._about, kept) for line in why.split("\n") if line))
+
+    def reasons(self) -> Dict[str, str]:
+        """``{layer id: why its number is not exact}``, of the layers ``figures`` and ``total`` say « ≈ » of. A count
+        PostgreSQL estimates has none."""
+        from ...adapters.qgis.result_notes import result_note
+        combo = getattr(self._dock, TARGETS)
+        said = {}
+        for layer_id in [combo._item_layer_id(item) or "" for item in combo._items()]:
+            layer, match = QgsProject.instance().mapLayer(layer_id), self._found.get(layer_id)
+            if isinstance(layer, QgsVectorLayer):
+                waits = self.pending() and match is not None and match.count is not None
+                said[layer_id] = self._why(layer) if waits else result_note(layer)
+        return {layer_id: why for layer_id, why in said.items() if why}
+
+    def why(self) -> str:
+        """Those of the layers the total counts, each once: under the mouse on the band."""
+        return "\n".join(dict.fromkeys(why for layer_id, why in self.reasons().items() if layer_id in self._found))
+
     def figures(self) -> Dict[str, str]:
         """What the list of the layers to filter says at the right of each vector layer."""
+        from ...adapters.qgis.feature_count import Approximate
         combo = getattr(self._dock, TARGETS)
         said, others = {}, []
         for item in combo._items():
@@ -532,7 +577,8 @@ class TargetCounts(QObject):
                 continue
             match = self._found.get(layer.id())
             if self.pending() and match is not None and match.count is not None:
-                said[layer.id()] = _tr("{count} matching").format(count=number(match.count))
+                count = Approximate(match.count) if self._why(layer) else match.count
+                said[layer.id()] = _tr("{count} matching").format(count=number(count))
             else:
                 others.append(layer)
         for layer_id, count in self._native.shown.of(others).items():
@@ -547,14 +593,18 @@ class TargetCounts(QObject):
         if self._key is None or not self._found:
             return ""
         counts = [match.count for match in self._found.values()]
-        if (self.pending() if kept is None else not kept):
-            return "" if None in counts else _tr("{count} matching").format(count=number(sum(counts)))
         layers = [QgsProject.instance().mapLayer(layer_id) for layer_id in self._found]
-        shown = list(self._native.shown.of([layer for layer in layers if layer is not None]).values())
+        layers = [layer for layer in layers if layer is not None]
+        from ...adapters.qgis.feature_count import Approximate, Estimate
+        if (self.pending() if kept is None else not kept):
+            if None in counts:
+                return ""
+            matching = Approximate(sum(counts)) if any(map(self._why, layers)) else sum(counts)
+            return _tr("{count} matching").format(count=number(matching))
+        shown = list(self._native.shown.of(layers).values())
         if not shown or None in shown:
             return ""
-        from ...adapters.qgis.feature_count import Estimate
-        kept = sum(shown)  # what PostgreSQL estimates of one of them makes the sum an estimate
+        kept = sum(shown)  # an estimate of one of them makes the sum an estimate
         return _tr("{count} kept").format(count=number(Estimate(kept) if any(
             isinstance(count, Estimate) for count in shown) else kept))
 
@@ -573,6 +623,7 @@ class TargetCounts(QObject):
         an expression, or for features the filter hides, in what is shown only."""
         if self._key is None or self._answered != self._key or self._said_for is None:
             return {}
+        from ...adapters.qgis.feature_count import Approximate
         project = QgsProject.instance()
         source, way = project.mapLayer(self._said_for[0]), self._said_for[1]
         targets = [project.mapLayer(layer_id) for layer_id in self._found]
@@ -592,5 +643,7 @@ class TargetCounts(QObject):
                 before = shown.get(layer.id())
                 after = reads.left(word, before, kept, everywhere, bool(layer.subsetString()), rest)
                 if before is not None and after is not None:
+                    if layer is not source and self._why(layer, word):
+                        after = Approximate(after)
                     said.setdefault(word, []).append((layer.name(), before, after))
         return said

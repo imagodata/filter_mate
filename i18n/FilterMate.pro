@@ -23,6 +23,7 @@ SOURCES = \
     ../adapters/public_api/processing_proposals.py \
     ../adapters/qgis/async_query.py \
     ../adapters/qgis/python_dependencies.py \
+    ../adapters/qgis/result_notes.py \
     ../adapters/qgis/coverage_layers/favorites_bridge.py \
     ../adapters/qgis/coverage_layers/hag_task.py \
     ../adapters/qgis/coverage_layers/pdal_cli.py \

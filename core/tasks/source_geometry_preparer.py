@@ -152,6 +152,7 @@ class SourceGeometryPreparer:
         project=None,
         geom_cache=None,
         geometry_to_wkt_fn=None,
+        note_result_fn=None,
         get_optimization_thresholds_fn=None,
         param_buffer_segments=8,
         param_buffer_type=0,
@@ -217,6 +218,7 @@ class SourceGeometryPreparer:
             geom_cache=geom_cache,
             geometry_to_wkt=geometry_to_wkt_fn,
             get_optimization_thresholds=get_optimization_thresholds_fn,
+            note_result=note_result_fn,
             predicates=predicates,
             selection_reads_whole_layer=selection_reads_whole_layer,
         )

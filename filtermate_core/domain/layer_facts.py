@@ -24,7 +24,8 @@ a deleted layer is told (``is_deleted``).
 """
 import threading
 import weakref
-from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Tuple
+from contextlib import contextmanager
+from typing import Any, Callable, Dict, Iterable, Iterator, List, NamedTuple, Optional, Tuple
 
 
 class LayerFacts(NamedTuple):
@@ -34,26 +35,33 @@ class LayerFacts(NamedTuple):
     source: Any
     layer_id: Any
     name: Any
+    unfiltered: Any = None  # a copy without its subset, when only the thread it lives in may hand its features over
 
 
 class LayerFactsSnapshot:
     """The facts of the layers of one task. The task keeps it, and releases it when it ends."""
 
-    def __init__(self, layers: Iterable[Any], is_deleted: Optional[Callable[[Any], bool]] = None):
+    def __init__(self, layers: Iterable[Any], is_deleted: Optional[Callable[[Any], bool]] = None,
+                 unfiltered_of: Optional[Callable[[Any], Any]] = None):
         """Read ``layers`` now (call it on the thread they live in).
 
         Args:
             layers: Layers to read; what is not a layer, or is deleted, is left out.
             is_deleted: Tells a layer deleted since (``sip.isdeleted`` in QGIS); None: never.
+            unfiltered_of: Gives ``LayerFacts.unfiltered`` of a layer; None: no layer has one.
         """
         self._is_deleted = is_deleted
         # The layer is kept with its facts: the id() of a living object is never given to another one
         self._entries: Dict[int, Tuple[Any, LayerFacts]] = {}
         for layer in layers:
+            if id(layer) in self._entries:  # of the project, and given to the task
+                continue
             try:
                 facts = LayerFacts(layer.providerType(), layer.source(), layer.id(), layer.name())
             except (AttributeError, RuntimeError):
                 continue
+            if unfiltered_of is not None:
+                facts = facts._replace(unfiltered=unfiltered_of(layer))
             self._entries[id(layer)] = (layer, facts)
 
     def __len__(self) -> int:
@@ -72,6 +80,19 @@ class LayerFactsSnapshot:
                 return None
         return entry[1]
 
+    @contextmanager
+    def read_first(self) -> Iterator[None]:
+        """In the worker of the task, while it runs: these facts are read before those of the other living tasks.
+
+        2026-12-28: a layer registered during a filter has a later snapshot, without ``unfiltered``; and a copy held by
+        another task could be deleted by it while this one reads it.
+        """
+        _OWN.snapshot = self
+        try:
+            yield
+        finally:
+            _OWN.snapshot = None
+
     def release(self) -> None:
         """Forget the layers (the task ended): they answer themselves again."""
         self._entries = {}
@@ -82,34 +103,46 @@ class LayerFactsSnapshot:
 _LOCK = threading.Lock()
 # The snapshots of the living tasks, the latest last. Weak: a task that never ran keeps nothing here.
 _SNAPSHOTS: List[Any] = []
+_OWN = threading.local()  # .snapshot: that of the task this thread runs (LayerFactsSnapshot.read_first)
 
 
-def capture(layers: Iterable[Any], is_deleted: Optional[Callable[[Any], bool]] = None) -> LayerFactsSnapshot:
+def capture(layers: Iterable[Any], is_deleted: Optional[Callable[[Any], bool]] = None,
+            unfiltered_of: Optional[Callable[[Any], Any]] = None) -> LayerFactsSnapshot:
     """Read ``layers`` for a task being created, on the thread they live in.
 
     Returns:
         The snapshot: the task keeps it (the facts are forgotten with it) and
         calls :meth:`LayerFactsSnapshot.release` when it ends.
     """
-    snapshot = LayerFactsSnapshot(layers, is_deleted)
+    snapshot = LayerFactsSnapshot(layers, is_deleted, unfiltered_of)
     with _LOCK:
         _SNAPSHOTS[:] = [ref for ref in _SNAPSHOTS if ref() is not None]
         _SNAPSHOTS.append(weakref.ref(snapshot))
     return snapshot
 
 
-def facts_of(layer: Any) -> Optional[LayerFacts]:
-    """The facts a living task read of ``layer``; None on the main thread (the layer answers there)."""
+def _facts_read(layer: Any) -> Iterator[LayerFacts]:
+    """What the living tasks read of ``layer``: that of this thread first, then the latest reading."""
     if threading.get_ident() == threading.main_thread().ident:
-        return None
+        return
+    own = getattr(_OWN, "snapshot", None)
     with _LOCK:
         references = list(_SNAPSHOTS)
-    for reference in reversed(references):  # the latest reading first
+    for reference in [lambda: own] + references[::-1]:
         snapshot = reference()
         facts = snapshot.facts(layer) if snapshot is not None else None
         if facts is not None:
-            return facts
-    return None
+            yield facts
+
+
+def facts_of(layer: Any) -> Optional[LayerFacts]:
+    """The facts a living task read of ``layer``; None on the main thread (the layer answers there)."""
+    return next(_facts_read(layer), None)
+
+
+def unfiltered_of(layer: Any) -> Any:
+    """``LayerFacts.unfiltered`` of ``layer`` for a worker; None when no living task has it, and on the main thread."""
+    return next((facts.unfiltered for facts in _facts_read(layer) if facts.unfiltered is not None), None)
 
 
 def provider_key_of(layer: Any) -> Any:

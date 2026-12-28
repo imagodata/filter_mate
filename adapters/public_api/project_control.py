@@ -36,6 +36,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 from ..agent.bounded_http import STOPPED, TOO_LARGE, TOO_LONG, HttpFailure, fetch
 from ..agent import data_store, source_metadata
 from ..qgis.feature_count import exact_feature_count
+from ..qgis.result_notes import result_note
 from . import map_coherence
 from .operations import layer_kind, resolve_layer
 
@@ -76,9 +77,10 @@ def _summary(layer, count_features: bool = True) -> Dict[str, Any]:
     crs = layer.crs()
     # On a web service the count is one more request, blocking and out of reach of Stop.
     count = exact_feature_count(layer) if count_features and hasattr(layer, 'featureCount') else -1
+    why = result_note(layer) if hasattr(layer, 'subsetString') else ''
     return {'layer_id': layer.id(), 'name': layer.name(), 'layer_kind': layer_kind(layer).value,
             'provider_type': layer.providerType(), 'crs_authid': crs.authid() if crs is not None else '',
-            'feature_count': count if isinstance(count, int) else -1}
+            'feature_count': count if isinstance(count, int) else -1, **({'approximate': why} if why else {})}
 
 
 def _arranged(answer: Dict[str, Any], words: str) -> Dict[str, Any]:

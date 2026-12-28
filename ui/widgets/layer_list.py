@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from qgis.PyQt.QtCore import QCoreApplication, QPointF, QRect, QRectF, QSize, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QRect, QRectF, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen
 from qgis.PyQt.QtWidgets import (
-    QAbstractItemView, QFrame, QLineEdit, QListView, QMenu, QSizePolicy, QStyledItemDelegate, QVBoxLayout, QWidget,
+    QAbstractItemView, QFrame, QLineEdit, QListView, QMenu, QSizePolicy, QStyledItemDelegate, QToolTip, QVBoxLayout,
+    QWidget,
 )
 
 from .check_field import CheckField
@@ -41,6 +42,14 @@ class _LayerDelegate(QStyledItemDelegate):
 
     def editorEvent(self, *_args: Any) -> bool:  # noqa: N802 - Qt name
         return False  # the view checks the whole row, and tells the dock
+
+    def helpEvent(self, event: Any, view: Any, option: Any, index: Any) -> bool:  # noqa: N802 - Qt name
+        why = self._view.reason(index)
+        if event.type() != QEvent.Type.ToolTip or not why:
+            return super().helpEvent(event, view, option, index)
+        QToolTip.showText(event.globalPos(), "\n".join(
+            text for text in (index.data(Qt.ItemDataRole.ToolTipRole), why) if text), view)
+        return True
 
     def paint(self, painter: QPainter, option: Any, index: Any) -> None:
         view, rect = self._view, option.rect
@@ -117,6 +126,7 @@ class LayerList(QListView):
         super().__init__(parent)
         self._combo = combo
         self._figures: Dict[str, str] = {}
+        self._reasons: Dict[str, str] = {}
         self._same_crs = ""  # « [EPSG:2154] », said of none of the layers when it is said of all
         self._in_use = True
         self._hovered: Any = None
@@ -158,11 +168,16 @@ class LayerList(QListView):
             self._in_use = in_use
             self._said_again()
 
-    def set_figures(self, figures: Dict[str, str]) -> None:
-        """``{layer id: what is said at the right of its row}``."""
-        if figures != self._figures:
-            self._figures = dict(figures)
+    def set_figures(self, figures: Dict[str, str], reasons: Optional[Dict[str, str]] = None) -> None:
+        """``{layer id: what is said at the right of its row}``. ``reasons``: ``{layer id: why it is not exact}``, under
+        the mouse."""
+        if (figures, reasons or {}) != (self._figures, self._reasons):
+            self._figures, self._reasons = dict(figures), dict(reasons or {})
             self._said_again()
+
+    def reason(self, index: Any) -> str:
+        data = index.data(Qt.ItemDataRole.UserRole)
+        return self._reasons.get(data.get("layer_id"), "") if isinstance(data, dict) else ""
 
     def figure(self, index: Any) -> str:
         data = index.data(Qt.ItemDataRole.UserRole)
@@ -417,5 +432,6 @@ class LayersField(CheckField):
     def _say(self) -> None:
         rows = self.list.checked_rows()
         figures = [(self.list.said(index), self.list.figure(index)) for index in rows]
-        self.set_names([name for name, _figure in figures],
-                       [labelled(name, figure) if figure else name for name, figure in figures], self.list.in_use())
+        lines = [labelled(name, figure) if figure else name for name, figure in figures]
+        lines += dict.fromkeys(why for why in map(self.list.reason, rows) if why)
+        self.set_names([name for name, _figure in figures], lines, self.list.in_use())

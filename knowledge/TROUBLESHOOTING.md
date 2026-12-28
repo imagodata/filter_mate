@@ -88,7 +88,7 @@ Common issues, their causes, and how to fix them.
 
 **Causes & Fixes:**
 1. **CRS mismatch** — Source and target layers are in different coordinate reference systems. QGIS reprojects on the fly, but this can cause precision issues. Try reprojecting layers to a common CRS.
-2. **Buffer units wrong** — If using a buffer, check that the buffer value is in the correct units for your CRS. A buffer of `500` in degrees (WGS84) is enormous (~55,000 km). Switch to a projected CRS (meters/feet) before using buffer.
+2. **Approximate distance** — A buffer is in metres, whatever the CRS of the layer. Around a layer in degrees it is drawn in the UTM zone of the layer, or of the features chosen when the layer spans more than 12° of longitude. One zone is less right for features far apart (3 % between Lisbon and Helsinki). When none will do (the two ends of the Earth, a very long edge, all the features of a wide layer of lines or polygons), and for a layer in Web Mercator (EPSG:3857), it is drawn in EPSG:3857, where 100 m are 71 m on the ground at 45° of latitude. The counts then say « ≈ », with the figures under the mouse. For an exact distance, choose features near each other, or use a layer in a national projection.
 3. **Wrong predicate** — `contains` and `within` are opposite: `contains` = source contains target; `within` = target is inside source. Double-check you've chosen the right one.
 4. **Centroid mode** — Centroid mode trades precision for speed. A feature's centroid may not reflect its actual spatial relationship. Disable centroid checkboxes if results are unexpected.
 5. **Wrong backend** — Different backends may handle edge cases differently. Try overriding to a different backend.
@@ -113,7 +113,7 @@ Common issues, their causes, and how to fix them.
 **Causes & Fixes:**
 1. **Buffer Value toggle is OFF** — The buffer spinbox being visible doesn't mean it's active. Make sure the **Buffer Value** toggle button in the sidebar is checked (ON).
 2. **Buffer value is 0** — Check the spinbox; it may have defaulted to 0.
-3. **Wrong CRS units** — Using degrees instead of meters. In WGS84, `1` degree ≈ 111km. Use a metric projected CRS for meaningful buffers.
+3. **Shorter than expected** — A count written « ≈ » says that the distance is approximate: see « Filter produces incorrect or unexpected results » above.
 4. **Buffer Type toggle not set** — If you enabled Buffer Type but set an unusual type, the buffer shape may be unexpected.
 
 ---

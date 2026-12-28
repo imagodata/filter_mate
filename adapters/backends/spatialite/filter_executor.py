@@ -121,6 +121,7 @@ class SpatialiteSourceContext:
     # Helper method callbacks (dependency injection)
     geometry_to_wkt: Optional[Callable] = None  # _geometry_to_wkt
     get_optimization_thresholds: Optional[Callable] = None  # _get_optimization_thresholds
+    note_result: Optional[Callable] = None  # _note_result
 
 
 @dataclass
@@ -271,6 +272,14 @@ def validate_spatialite_features(
     return valid_features, validation_errors, skipped_no_geometry
 
 
+def _own_reading(layer):
+    """source_refusal.own_reading of a memory layer; any other is read as it is."""
+    if provider_key_of(layer) != 'memory':
+        return layer
+    from ..source_refusal import own_reading
+    return own_reading(layer)
+
+
 def _geometry_only_features(layer) -> List:
     """Materialise the layer's current features WITHOUT attributes.
 
@@ -284,6 +293,7 @@ def _geometry_only_features(layer) -> List:
     worker thread with ``featureCount() == -1`` while the canvas showed it).
     """
     from qgis.core import QgsFeatureRequest
+    layer = _own_reading(layer)
     request = QgsFeatureRequest()
     request.setNoAttributes()
     features = list(layer.getFeatures(request))
@@ -444,6 +454,14 @@ def resolve_spatialite_features(
                 except Exception as e:
                     logger.error(f"[Spatialite]   ❌ Selection recovery failed: {e}")
 
+        # 2026-12-28: the filter is made with fewer features than were selected
+        left_out = total_failures
+        if recovery_attempted:
+            left_out -= len(validate_spatialite_features(features, source_layer)[0])
+        if features and left_out > 0 and context.note_result:
+            from ..source_refusal import left_out_note
+            context.note_result(left_out_note(name_of(source_layer), left_out))
+
     elif mode == SourceMode.SUBSET:
         logger.info("[Spatialite] === resolve_spatialite_features (FILTERED MODE) ===")
         logger.info(f"[Spatialite]   Source layer has filter: {source_layer.subsetString()[:100]}")
@@ -526,7 +544,8 @@ def _features_matching(layer, expression: str, source_layer=None, task_parameter
     try:
         # the layer's variables: the QGIS text of a native subset may read @variables
         request = selection_request(expr, source_layer or layer, (task_parameters or {}).get(SOURCE_CONTEXT_KEY))
-        features = list(layer.getFeatures(request))
+        read = _own_reading(layer)
+        features = list(read.getFeatures(request))
     except Exception as e:
         logger.error(f"[Spatialite] Source expression failed: {e}")
         raise source_selection_refusal(name_of(layer), unreadable=True) from e
@@ -948,9 +967,9 @@ except ImportError:  # imported from the repository root (tests)
     from filtermate_core.sql.spatialite.qgis_expression import qgis_expression_to_spatialite  # noqa: F401
 
 try:
-    from ....filtermate_core.domain.layer_facts import id_of, name_of, source_of
+    from ....filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import id_of, name_of, source_of
+    from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
 
 
 def build_spatialite_query(

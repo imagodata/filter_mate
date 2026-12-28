@@ -278,6 +278,9 @@ class _FakeSubsetLayer:
     def subsetString(self):
         return "ROWID IN (1, 2)"
 
+    def providerType(self):
+        return "ogr"
+
 
 class TestGeometryOnlyFeaturesRetry:
     def test_empty_first_answer_is_retried_with_plain_request(self):

@@ -239,7 +239,7 @@ class TestSavedInAnotherFile:
 
     def _app(self, on_disk=("/work/b.qgz",), followed="copied"):
         order, later = [], []
-        manager = SimpleNamespace(bound_file=self.A, project_uuid="first", file=self.B, backed_up=None,
+        manager = SimpleNamespace(bound_file=self.A, project_uuid="first", file=self.B, backed_up=None, forgotten=(),
                                   follow_backup=lambda _ids: [])
         manager.project_file, manager.know_backup = lambda: manager.file, lambda: manager.noted.append(manager.file)
         manager.noted = []
@@ -256,7 +256,7 @@ class TestSavedInAnotherFile:
         manager.follow_saved_file = follow
         app = SimpleNamespace(
             _database_manager=manager, project_uuid="first", db_file_path="/db", CONFIG_DATA={"of": "app"},
-            _saved_file=None, _saved_since={}, _wrote={}, level=0,
+            _saved_file=None, _saved_since={}, _wrote={}, level=0, said=[],
             PROJECT=SimpleNamespace(error=lambda: app.error), error="", running=[],
             dockwidget=SimpleNamespace(CONFIG_DATA={"of": "dock"}, take_export_options=lambda _options: None,
                                        manage_output_name=lambda: order.append(("export",)),
@@ -274,6 +274,8 @@ class TestSavedInAnotherFile:
                                 ("_follow_later", {"weakref": SimpleNamespace(ref=lambda found: lambda: found),
                                                    "QTimer": timer, **level}),
                                 ("_follow_saved_file", {}), ("_follow_in_database", {}),
+                                ("_say_forgotten", {"QCoreApplication": SimpleNamespace(translate=lambda _c, text: text),
+                                                    "show_info": lambda text: app.said.append(text)}),
                                 ("_follow_saved_before", {}), ("_follow_backup", {}),
                                 ("_start_with_what_is_kept", {}), ("_saved_file_written", {"os": SimpleNamespace(path=path)}),
                                 ("init_filterMate_db", {"os": os, "ENV_VARS": {"CONFIG_JSON_PATH": "x"},
@@ -290,6 +292,21 @@ class TestSavedInAnotherFile:
         for _delay, slot in slots:
             slot()
         return [delay for delay, _slot in slots]
+
+    def test_what_went_with_a_project_written_over_is_said_once(self):
+        """2026-12-28: QGIS keeps no backup of a .qgz, its settings and its favorites went without a word."""
+        app = self._app()
+        app._on_project_saved()
+        self._turn(app)
+        assert app.said == []  # nothing was kept of the file
+        app = self._app()
+        app._database_manager.forgotten = ("b.qgz",)
+        app._on_project_saved()
+        self._turn(app)
+        assert app.said == ["Another project was saved over b.qgz: the FilterMate settings and favorites of the project "
+                            "it held are gone."] and app._database_manager.forgotten == ()
+        app._say_forgotten()
+        assert len(app.said) == 1
 
     def test_the_copy_is_bound_with_its_favorites_and_its_answers(self):
         app = self._app()
@@ -587,6 +604,7 @@ class TestSavedBeforeFilterMateIsOpened:
         question = SimpleNamespace(follow_saved_files=lambda files: order.append(("answers", files)))
         app = SimpleNamespace(
             _database_manager=manager, saved_before=copies, order=order, _layer_settings_question_service=lambda: question,
+            _say_forgotten=lambda: None,
             dockwidget=None,
             favorites_manager=SimpleNamespace(file_favorite_ids=lambda: ["f1"]))
         names = {"__package__": package.__name__, "__name__": package.__name__ + ".app"}

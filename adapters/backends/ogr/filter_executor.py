@@ -681,6 +681,13 @@ def determine_source_mode(
 
     # Determine mode
     if valid_features and len(valid_features) > 0:
+        note_result = getattr(context.feedback, '_note_result', None)
+        if invalid_count and note_result is not None:  # 2026-12-28: made with fewer features than were selected
+            chosen = [feature for feature in task_features_raw if feature is not None and feature != ""]
+            left_out = len(chosen) - len(validate_task_features(valid_features, layer)[0])
+            if left_out > 0:
+                from ..source_refusal import left_out_note
+                note_result(left_out_note(name_of(layer), left_out))
         return "TASK_PARAMS", valid_features
     elif has_subset or (has_selection and not is_field_based):
         if has_selection and not has_subset:
@@ -694,6 +701,14 @@ def determine_source_mode(
         return "EXPRESSION_FALLBACK", context.param_source_new_subset
     else:
         return "DIRECT", None
+
+
+def _own_reading(layer: Any) -> Any:
+    """source_refusal.own_reading of a memory layer; any other is read as it is."""
+    if provider_key_of(layer) != 'memory':
+        return layer
+    from ..source_refusal import own_reading
+    return own_reading(layer)
 
 
 def _in_metres(authid: str) -> bool:
@@ -873,12 +888,12 @@ def prepare_ogr_source_geom(
     elif mode == "SUBSET":
         logger.info("[OGR]   Copying filtered layer to memory")
         if context.copy_filtered_layer_to_memory:
-            layer = context.copy_filtered_layer_to_memory(layer, "source_filtered")
+            layer = context.copy_filtered_layer_to_memory(_own_reading(layer), "source_filtered")
 
     elif mode == "FIELD_BASED":
         logger.info("[OGR]   Field-based mode: using all filtered features")
         if context.copy_filtered_layer_to_memory:
-            layer = context.copy_filtered_layer_to_memory(layer, "source_field_based")
+            layer = context.copy_filtered_layer_to_memory(_own_reading(layer), "source_field_based")
 
     elif mode == "EXPRESSION_FALLBACK":
         filter_to_use = mode_data
@@ -897,7 +912,8 @@ def prepare_ogr_source_geom(
             # the layer's variables: the QGIS text of a native subset may read @variables
             # (``layer`` is the source layer itself here, read on the main thread when the task was created)
             request = selection_request(expr, layer, (context.task_parameters or {}).get(SOURCE_CONTEXT_KEY))
-            filtered_features = list(layer.getFeatures(request))
+            read = _own_reading(layer)
+            filtered_features = list(read.getFeatures(request))
         except Exception as e:
             logger.error(f"[OGR]   Expression filtering failed: {e}")
             raise source_selection_refusal(name_of(layer), unreadable=True) from e
@@ -915,6 +931,7 @@ def prepare_ogr_source_geom(
 
     elif mode == "DIRECT":
         logger.info("[OGR]   Direct mode: using source layer as-is")
+        layer = _own_reading(layer)
         QgsMessageLog.logMessage(
             f"OGR DIRECT MODE: Using {layer.featureCount()} features",
             "FilterMate", Qgis.MessageLevel.Warning
