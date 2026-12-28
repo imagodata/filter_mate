@@ -6691,6 +6691,7 @@ class AgentChatController(QObject):
         undone = kept - 1 if skill_saved else kept
         if outcome.status == OUTCOME_FAILED and outcome.error is not None:
             self._leave_memory_cards(self._memory_request)
+            self._log_failure(outcome.error)
             short = getattr(outcome.error, "short_of_units", False) is True  # units left, fewer than asked for
             words = self._error_words(outcome.error, **({"lighter": outcome.lightened} if short else {}))
             message = words.title
@@ -7163,6 +7164,18 @@ class AgentChatController(QObject):
             self.panel.input.setText(self._last_request)
             return True
         return self.panel.input.text().strip() == self._last_request.strip()
+
+    def _log_failure(self, error: ProviderError) -> None:
+        """A failed request in filtermate.log: its kind, status, code, reason and model, and the first words of the
+        refusal. The panel says it on the screen alone, and the history keeps « failed »: without this line, a refusal
+        of the service leaves nothing to read afterwards (28/12/2026). Never the words of the request."""
+        try:
+            model = error.model or load_settings().model
+        except Exception:  # noqa: BLE001 - the line is written without the model rather than not at all
+            model = error.model
+        logger.warning("Agent: request failed: %s, status %s, code %s, reason %s, model %s: %s", error.kind,
+                       error.status if error.status is not None else "none", error.code or "none",
+                       error.reason or "none", model or "unknown", str(error.message or "")[:200])
 
     def _error_words(self, error: ProviderError, lighter: Optional[bool] = None):
         """What the panel says of a failure of the service, with the model and the address the settings hold now."""
