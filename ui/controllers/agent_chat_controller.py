@@ -6691,9 +6691,10 @@ class AgentChatController(QObject):
         undone = kept - 1 if skill_saved else kept
         if outcome.status == OUTCOME_FAILED and outcome.error is not None:
             self._leave_memory_cards(self._memory_request)
-            words = self._error_words(outcome.error)
+            short = getattr(outcome.error, "short_of_units", False) is True  # units left, fewer than asked for
+            words = self._error_words(outcome.error, **({"lighter": outcome.lightened} if short else {}))
             message = words.title
-            fix = words.action == SETTINGS or outcome.error.kind in FIXED_IN_SETTINGS
+            fix = words.action == SETTINGS or outcome.error.kind in FIXED_IN_SETTINGS and not short
             self._say("")
             # Fixing the settings starts another conversation, and a request the server refused for what it holds
             # was forgotten whole (ChatEngine._interrupt): either way the agent will not know what was done.
@@ -6728,6 +6729,8 @@ class AgentChatController(QObject):
                     detail = _tr("The {} steps before stay, and can be undone.").format(undone) + " " + detail
                 if skill_saved:  # the request is given back or forgotten, the skill stays: sent again, a second one
                     detail = _tr("Stopped. The skill you saved stays.") + " " + detail
+            if short and known:  # what to do about the units stays said beside the steps
+                detail = words.advice + " " + detail
             # The card sends the returned request again (S5): one click, no copy back and forth with the line.
             retry = _tr("Go on with what is left of the request.") if known else self._last_request
             can_retry = words.action == RETRY and not fix and (not kept or known)
@@ -7161,13 +7164,14 @@ class AgentChatController(QObject):
             return True
         return self.panel.input.text().strip() == self._last_request.strip()
 
-    def _error_words(self, error: ProviderError):
+    def _error_words(self, error: ProviderError, lighter: Optional[bool] = None):
         """What the panel says of a failure of the service, with the model and the address the settings hold now."""
         try:
             values = load_settings()
             return error_words(error, model=error.model or values.model, address=values.target,
                                sales_closed=sales_are_closed(values.target), subscription=account_state(values),
-                               offers_full=offers_are_full(values.target), first_payment=account_first_payment(values))
+                               offers_full=offers_are_full(values.target), first_payment=account_first_payment(values),
+                               lighter=lighter)
         except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
             logger.exception("Agent: settings not read for the words of a failure")
             return error_words(error)

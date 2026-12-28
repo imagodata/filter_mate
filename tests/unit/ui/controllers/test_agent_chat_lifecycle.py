@@ -1109,6 +1109,44 @@ def test_a_skill_saved_is_said_to_stay_when_its_request_is_forgotten(ctrl_module
     assert "steps before stay" not in detail  # the skill is no step Undo takes back
 
 
+def _short_refusal(ctrl_module):
+    return _failure(ctrl_module, "quota", "quota_exhausted", status=402, code="quota_exhausted", left_micro_usd=42_000,
+                    needed_micro_usd=188_000)
+
+
+@pytest.fixture
+def numbers(monkeypatch):
+    gauge = types.ModuleType(f"{_PKG}.ui.widgets.agent_units_gauge")
+    gauge.number_left = gauge.number_needed = lambda units: "%g" % units
+    monkeypatch.setitem(sys.modules, gauge.__name__, gauge)
+
+
+def test_units_that_do_not_cover_a_request_offer_to_send_it_again_once_lighter(ctrl_module, controller, numbers):
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {"rows": "r" * 5000})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("list the parks")
+    transport.starts[0](_tool_turn(ctrl_module))
+    transport.starts[1](_end_turn(ctrl_module))
+    controller._on_send("add the parks")
+    transport.starts[2](_short_refusal(ctrl_module))
+    title, detail, settings, action = controller.panel.show_error.call_args[0][:4]
+    assert "(needed: 18.8, left: 4.2)" in title and "now lighter" in detail and "fix the settings" not in detail
+    assert settings is False and action == "Send it again"
+    controller.panel.input.setText.assert_called_with("add the parks")
+
+
+def test_units_that_do_not_cover_a_request_after_steps_go_on_from_them(ctrl_module, controller, numbers):
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    transport.starts[0](_tool_turn(ctrl_module))
+    transport.starts[1](_short_refusal(ctrl_module))
+    _title, detail, settings, action = controller.panel.show_error.call_args[0][:4]
+    assert detail.startswith("A new conversation or Claude Haiku ask for less.") and "stopped midway" in detail
+    assert settings is False and action == "Start a new conversation"  # nothing was long enough to leave
+    controller.panel.input.setText.assert_not_called()
+
+
 @pytest.mark.parametrize("status, code, title", [
     (409, "request_already_submitted", "The answer was lost on the way."),
     (413, "agent_request_too_large", "This request is too large for FilterMate Cloud.")])

@@ -48,6 +48,14 @@ def number_left(value: float) -> str:
     return _written(math.floor(round(value * scale, 4)) / scale)
 
 
+def number_needed(value: float) -> str:
+    """Units a request needs, written like those left but rounded up: never read as no more than what is left."""
+    if value < 0.01:
+        return number(value)
+    scale = 100 if value < 1 else 10 if value < 100 else 1
+    return _written(math.ceil(round(value * scale, 4)) / scale)
+
+
 def _written(shown: float) -> str:
     return QLocale().toString(float(shown), "f", 0 if shown == int(shown) else 1 if shown >= 1 else 2)
 

@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **The last units of a period can be used**: when what is left does not cover a request, the panel no longer says that
+  the units are used up. It says how many this request needs and how many are left, takes the images and the long
+  results out of the conversation, and offers to send the request again: a lighter one asks for fewer. A new
+  conversation or Claude Haiku ask for less too. The units reserved for a request do not change.
 - **The agent stops asking the same thing again**: when it has made the same calls three turns in a row and got the same
   answers, all of them successes, it has to answer with what it has. Only the calls that failed ended the steps; a
   call that worked, asked again and again, went on to the limit of the turns, each one paid for. A state read again
