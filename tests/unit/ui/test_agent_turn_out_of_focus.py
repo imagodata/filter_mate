@@ -58,6 +58,12 @@ def _functions(file_name, class_name, names, extra=(), **globals_):
     return namespace
 
 
+def left_as_is(left, undo=None):
+    """``agent_card_texts.left_as_is`` in short: what is left, and which way it was asked (its words:
+    test_agent_card_words.py)."""
+    return f" Left ({undo}): {', '.join(left)}." if left else ""
+
+
 _REFUSAL = ("refusal", "_undo_first", "_short")
 
 
@@ -76,7 +82,7 @@ same_revision = _functions("ui/controllers/history_controller.py", "HistoryContr
 @pytest.fixture
 def api(monkeypatch):
     """The history of the agent (``_api_service().history``), under ``KEY``: the modules the controller imports."""
-    holder = types.SimpleNamespace(undo=[], redo=[], unfiltered=[], unfiltered_redo=[], cross={}, gone=False)
+    holder = types.SimpleNamespace(undo=[], redo=[], unfiltered=[], unfiltered_redo=[], cross={}, gone=False, left=[])
     stacks = {KEY: ("undo", "redo"), UNFILTER_KEY: ("unfiltered", "unfiltered_redo")}
     history = types.SimpleNamespace(
         undo_stack=lambda key: list(getattr(holder, stacks[key][0])) if key in stacks else [],
@@ -98,15 +104,15 @@ def api(monkeypatch):
     class TurnCheckpoint:  # the history of the agent alone, as without the chat (take_first)
         def undo(self):
             holder.redo.append(holder.undo.pop())
-            return ["Roads"], []
+            return ["Roads"], holder.left
 
         def redo(self):
             holder.undo.append(holder.redo.pop())
-            return ["Roads"], []
+            return ["Roads"], holder.left
 
         def back_to(self, targets, effects, description="", went_back_before=None):
             holder.backs.append((targets, effects, description, went_back_before))
-            return ["Roads"], []
+            return ["Roads"], holder.left
 
     holder.backs = []
 
@@ -161,7 +167,7 @@ class World:
                                 of_unfilter=of_unfilter, UNFILTER_KEY=UNFILTER_KEY, UNFILTER="unfilter",
                                 lost_for_redo=lost_for_redo, made_at=made_at, redoable=redoable, walkable=walkable,
                                 redo_marks=redo_marks, together=together, Dict=Dict, Sequence=Sequence,
-                                labelled=labelled,
+                                labelled=labelled, left_as_is=left_as_is,
                                 __package__=f"{_PKG}.ui.controllers")
         dock_focus_ns = _functions("ui/controllers/history_controller.py", "HistoryController", _DOCK_FOCUS,
                                    UndoFocus=UndoFocus, KIND_VECTOR=KIND_VECTOR, KIND_COVERAGE=KIND_COVERAGE,
@@ -931,7 +937,7 @@ def test_the_history_panel_records_what_it_went_back_before_and_refuses_a_panel_
     namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("go_back_selected",),
                            extra=("_short",), QgsProject=MagicMock(), states_before=states_before,
                            effects_before=effects_before, label_of=label_of, LABEL_LENGTH=40,
-                           _agent_tr=lambda text: text, __package__=f"{_PKG}.ui.controllers")
+                           _agent_tr=lambda text: text, left_as_is=left_as_is, __package__=f"{_PKG}.ui.controllers")
     items = world.history.read()
     world.history.panel = types.SimpleNamespace(items=items)
     world.history._selected = lambda: next(item for item in items if item.key == "filtermate_module:m1")
@@ -943,6 +949,24 @@ def test_the_history_panel_records_what_it_went_back_before_and_refuses_a_panel_
     world.history.close_panel = lambda: None
     assert go_back() == (["Roads"], [])
     assert api.backs[-1][2:] == ("Back to before: F2", "F2")
+    api.left = ["Towns"]
+    assert go_back() == (["Roads"], ["Towns"])
+    assert world.messages[-1] == ("info", "Back to before: F2 Left (None): Towns.")
+
+
+def test_undo_and_redo_without_the_chat_say_what_they_left(api):
+    """From the action bar and from the history panel, in the words of the chat: which way, for how to try again."""
+    world, _filters = three_filters(api, chat=False)
+    api.left = ["Towns"]
+    assert took_back(world, api) is True
+    assert world.messages[-1][1].endswith("Restored: Roads. Left (True): Towns.")
+    world.history._own_focus = lambda: UndoFocus()
+    assert took_back(world, api, undo=False) is True
+    assert world.messages[-1][1].endswith("Applied again: Roads. Left (False): Towns.")
+    namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("undo_latest_agent",),
+                           _agent_tr=lambda text: text, left_as_is=left_as_is, __package__=f"{_PKG}.ui.controllers")
+    assert types.MethodType(namespace["undo_latest_agent"], world.history)() is True
+    assert world.messages[-1] == ("info", "Restored: Roads. Left (True): Towns.")
 
 
 @pytest.mark.parametrize("chat", [True, False])
@@ -1146,7 +1170,7 @@ def test_what_the_api_recorded_over_the_go_back_points_to_the_history_panel(api,
     assert focus.undo == () and focus.refused[0] == BUBBLE_REFUSAL.format(label)
     assert took_back(world, api) is False and world.messages[-1] == ("warning", BUBBLE_REFUSAL.format(label))
     namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("undo_latest_agent",),
-                           _agent_tr=lambda text: text, __package__=f"{_PKG}.ui.controllers")
+                           _agent_tr=lambda text: text, left_as_is=left_as_is, __package__=f"{_PKG}.ui.controllers")
     world.dock._agent_chat = None  # its Undo without the chat: through the history of the agent
     assert types.MethodType(namespace["undo_latest_agent"], world.history)() is True and not api.undo
     focus = world.history.focus()

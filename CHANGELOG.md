@@ -105,6 +105,31 @@ All notable changes to FilterMate will be documented in this file.
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,
   no longer twice a second for ever.
+- **Undo of AGENT no longer stays stuck on a local copy**: once a web layer cut to an area was copied, each click on
+  « Undo » said « Changed since, left as is » and the requests before it were out of reach. The layer now reads its
+  service again, with its area and its filter, and Redo reads the copy again. The copy of a layer without an area,
+  which Undo passed over, is undone too. Whatever a request cannot give back is named once, and the next click takes
+  the request before it.
+- Undo and Redo of AGENT say why something stays as it is. « Changed since » is said only of what was changed; a filter
+  its source refused, a source that did not open, a local copy whose file is gone or replaced have their own words, and
+  FilterMate says when Redo then Undo is worth a try. The model of AGENT is given the same reasons.
+- Edits you saved in a local copy AGENT had made no longer leave the map with it: Undo leaves the layer on that copy, and
+  says so.
+- Undo of AGENT no longer sets a filter that was there neither before nor after the request (a filter set, the layer
+  copied, the filter taken off in one request).
+- Undo of AGENT no longer removes a layer it had added when you have edits in it that are not saved: the layer stays,
+  FilterMate says so, and the rest of the request is undone.
+- When a layer being edited keeps AGENT from undoing a request, the message says so: save or discard the edits, then
+  try again. Nothing has moved until then, and the model of AGENT is no longer told that the request was undone.
+- Redo of a local copy no longer replaces the source you chose since for the layer on the same server.
+- A graduated style AGENT gave a layer of a web service or of a database is undone again after a Redo: it was said
+  « Changed since ».
+- A local copy saved with the project is no longer deleted by « Back to the service » after an Undo its service refused.
+- A « copy again » that failed no longer takes one click of Undo for nothing.
+- An unexpected error on one thing AGENT had done no longer stops its Undo half way: that thing is named, the others are
+  undone.
+- A layer you load while AGENT downloads or computes is yours: Undo no longer takes it away with the layers of AGENT.
+  Those a script or the algorithm of another plugin adds by itself still leave with the request.
 - A layer that cannot be read when a project opens costs itself only: the layers after it are known to FilterMate, and the
   message bar names the one left out, which F5 tries again. A GeoPackage another program holds keeps its layers: FilterMate
   says so, and reads the file again when they are filtered. While the database of FilterMate itself is held, the layers

@@ -2949,6 +2949,60 @@ def test_undo_back_to_here_marks_the_cards_of_the_steps_it_took_back_and_unmarks
     assert [entry.get("undone", False) for entry in entries] == [False, False, False]
 
 
+def test_an_undo_tells_the_user_and_the_model_why_it_left_a_layer(ctrl_module, controller, monkeypatch):
+    """The layer the turn added keeps the edits not saved, one was filtered since, one refused its filter: each has its
+    reason, by its id (two layers may bear one name), for the user as for the model."""
+    monkeypatch.setattr(ctrl_module.TurnCheckpoint, "turns", staticmethod(lambda: [
+        {"applied": True, "request": "buffer the roads"}]), raising=False)
+    monkeypatch.setattr(controller, "chat_busy", lambda: False)
+    report = ctrl_module.undo_report
+    said, forgotten, point = [], [], controller._checkpoint
+    monkeypatch.setattr(controller, "_say", said.append)
+    monkeypatch.setattr(controller, "_refresh_history", lambda: None)
+    monkeypatch.setattr(controller, "_forget_undone_steps", forgotten.append)
+    left = [report.Told("roads", "a", report.CHANGED), report.Told("roads", "b", report.REFUSED),
+            report.Told("mine", "c", report.UNSAVED)]
+    point.undo = lambda keep=frozenset(): (["towns"], left)
+    controller._on_undo()
+    assert said == ["Restored: towns. Changed since, left as is: roads. Could not be put back, their source refused the "
+                    "filter: roads. Redo, then Undo tries again. Not removed, they have unsaved edits: mine"]
+    controller._protection = types.SimpleNamespace(ids=lambda: [])
+    point.open = False
+    answer = controller._undo_tool({})
+    assert (answer["undone"], answer["restored"], answer["left"]) == ("buffer the roads", ["towns"],
+                                                                      ["roads", "roads", "mine"])
+    assert [(row["layer_id"], row["reason"]) for row in answer["reasons"]] == [
+        ("a", "changed since, by the user or another filter: left as it is"),
+        ("b", "could not be put back: its source refused the filter"),
+        ("c", "has unsaved edits: the user saves or drops them in QGIS first")]
+    point.redo = lambda: (["towns"], left[1:2])
+    controller._on_redo()
+    assert said[-1].endswith("refused the filter: roads. Undo, then Redo tries again.")
+    point.undo = lambda keep=frozenset(): (["towns"], [])
+    assert "reasons" not in controller._undo_tool({}) and forgotten == ["buffer the roads"] * 3
+
+
+def test_a_request_that_waits_is_not_said_undone_to_the_model(ctrl_module, controller, monkeypatch):
+    """2026-12-28: a layer being edited holds the request; the tool answered that it was undone, and its steps were
+    forgotten."""
+    monkeypatch.setattr(ctrl_module.TurnCheckpoint, "turns", staticmethod(lambda: [
+        {"applied": True, "request": "buffer the roads"}]), raising=False)
+    monkeypatch.setattr(controller, "chat_busy", lambda: False)
+    report = ctrl_module.undo_report
+    said, forgotten, point = [], [], controller._checkpoint
+    monkeypatch.setattr(controller, "_say", said.append)
+    monkeypatch.setattr(controller, "_refresh_history", lambda: None)
+    monkeypatch.setattr(controller, "_forget_undone_steps", forgotten.append)
+    point.undo = lambda keep=frozenset(): ([], [report.Told("roads", "a", report.EDITING)])
+    controller._protection = types.SimpleNamespace(ids=lambda: [])
+    point.open = False
+    with pytest.raises(ctrl_module.ToolFailure, match="waits, it is not undone: 'roads' is being edited"):
+        controller._undo_tool({})
+    controller._on_undo()
+    assert said == ["Nothing to restore. Being edited: roads. Save or discard the edits, then try again."]
+    assert forgotten == []
+
+
 def test_a_new_conversation_stops_the_look_at_the_map(controller):
     """Audit of 2026-11-30 (L12): the look went on, and its proposals came into the thread of the new conversation."""
     stopped = []

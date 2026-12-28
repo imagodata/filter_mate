@@ -194,6 +194,7 @@ def segment_objects(raster: str, guide_layer: str, selected_only: bool = True, l
     )
     from ...processing.algorithms.segmentation_algorithm import SegmentFromFeaturesAlgorithm
     from ..qgis.coverage_layers.segmentation import _geometry_kinds, model_state
+    from .map_coherence import note_added
     from .project_control import _summary
 
     project = QgsProject.instance()
@@ -279,6 +280,7 @@ def segment_objects(raster: str, guide_layer: str, selected_only: bool = True, l
     except (AttributeError, RuntimeError) as exc:
         logger.debug(f"objects layer left with its default style: {exc}")
     project.addMapLayer(layer)
+    note_added(layer)
     answer: Dict[str, Any] = {
         'layer': _summary(layer), 'guide_features': count, 'drawn': drawn,
         'without_object': max(count - drawn, 0), 'stopped_early': stopped_early, 'seconds': round(seconds, 1),
@@ -444,6 +446,7 @@ def similar_objects(raster: str, example_layer: str = '', use_dock_object: bool 
     from ...processing.algorithms.segmentation_algorithm import _metres_to_units
     from ..qgis.coverage_layers import segmentation as seg
     from ..qgis.coverage_layers.geometry_tools import compactness
+    from .map_coherence import note_added
     from .project_control import _summary
 
     project = QgsProject.instance()
@@ -598,6 +601,7 @@ def similar_objects(raster: str, example_layer: str = '', use_dock_object: bool 
     except (AttributeError, RuntimeError) as exc:
         logger.debug(f"similar objects left with their default style: {exc}")
     project.addMapLayer(layer)
+    note_added(layer)
     answer['layer'] = _summary(layer)
     appearances = [value for _geometry, value in found if value is not None]
     if appearances:
