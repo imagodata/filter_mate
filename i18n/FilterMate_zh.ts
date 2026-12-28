@@ -8496,6 +8496,16 @@ Use Auto?</source>
         <translation>用于录入数据的表单和关系</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>地址地理编码</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>农业与林业</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>准备卫星影像和 NDVI</translation>
@@ -8514,6 +8524,16 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>打印布局与地图册</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>出行与交通</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>地方政府事务</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>

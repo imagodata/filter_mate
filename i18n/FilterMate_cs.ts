@@ -8496,6 +8496,16 @@ Použít Auto?</translation>
         <translation>Formuláře a relace pro zadávání dat</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>Geokódovat adresy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>Zemědělství a lesnictví</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>Připravit družicové snímky a NDVI</translation>
@@ -8514,6 +8524,16 @@ Použít Auto?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Tisková rozvržení a atlasy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>Mobilita a doprava</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>Služby obcí a měst</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>

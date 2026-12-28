@@ -619,6 +619,10 @@ _STUDY = (r"\b(?:calcul\w*|compt\w*|combien|analys\w*|etudi\w*|etudes?|crois\w*|
           r"find|identify|list|work out|measur\w*|estimat\w*|evaluat\w*|check\w*|detect\w*|audit\w*|which|what|where)\b")
 # The rules of the trades and of the methods of data: their skill is joined only when no other rule speaks
 ALONE = frozenset({"urban", "land", "protected", "hazards", "renewables", "quality", "spatial_stats", "indicators"})
+# 27/12/2026: three trades more, which also give way to those above (« les équipements publics en zone inondable » is a
+# study of hazards, « le nombre d'équipements pour 1 000 habitants » an indicator)
+LATER = frozenset({"local_government", "mobility", "farming"})
+ALONE |= LATER
 # The rules of the skills joined only when no other rule joins one; ``design_whole`` comes before the others instead
 SPARE = frozenset({"qgis_window", "basemap_advice", "configure", "skill_search", "run_python"})
 _WHOLE = "design_whole"
@@ -1062,6 +1066,30 @@ RULES: Tuple[Rule, ...] = (
        r"per (?:100|1,?000|10,?000) (?:people|inhabitants|residents))\b|\b(?:calcul\w*|comput\w*|work out|derive)\b.{0,30}"
        r"\b(?:taux|rates?|ratios?|densites?|densit(?:y|ies)|pourcentages?|percentages?|parts? de|shares? of)\b.{0,40}"
        r"\b(?:par|pour chaque|per|for each|by)\b", "", skill="indicators", needs="layer", also=_STUDY),
+    # 27/12/2026: three trades more (``LATER``), and the geocoding of a table of addresses, which crosses them all
+    _r("local_government", r"\b(?:collectivites?|intercommunalites?|local (?:authorit(?:y|ies)|government)|town council|"
+       r"equipements? (?:publics?|communaux|sportifs|scolaires|de proximite)|(?:public|community|municipal) (?:facilit(?:y|ies)|buildings?)|"
+       r"patrimoine (?:bati|communal)|batiments? (?:publics|communaux)|espaces publics|public spaces|voiries?|municipal roads?|"
+       r"adressage|bpe|acces aux (?:equipements|services|commerces)|access to (?:services|facilities)|"
+       r"desserte (?:en|des) (?:equipements|services))\b", "", skill="local-government", needs="layer", also=_STUDY),
+    _r("mobility", r"\b(?:transports? (?:en commun|collectifs?|publics?)|public (?:transport|transit)|gtfs|"
+       r"arrets? de (?:bus|car|tram\w*)|(?:bus|tram|transit) stops?|mobilites?|mobility|accidentologie|accidentalite|baac|"
+       r"accidents? (?:de la route|de la circulation|routiers?|corporels?)|road (?:accidents?|crash(?:es)?|casualties)|"
+       r"traffic (?:accidents?|collisions?)|(?:pistes?|reseaux?|amenagements?) cyclables?|cycle (?:lanes?|networks?|paths?))\b",
+       "", skill="mobility", needs="layer", also=_STUDY),
+    _r("farming", r"\b(?:agricoles?|agriculture|agricultural|farmland|farming|farm (?:parcels?|fields?)|assolements?|epandages?|"
+       r"registre parcellaire|rpg|ilots? pac|(?:types? de |rotations? des )cultures?|crop(?:s| types?| fields?| parcels?| rotations?)|"
+       r"forets?|forestiere?s?|forestiers?|(?<!random )forest(?:s|ry| stands?| parcels?| roads?)?|woodland|sylvicol\w*|peuplements?|"
+       r"(?:spreading of |spread )?(?:manure|slurry))\b", "", skill="farming-forestry", needs="layer", also=_STUDY),
+    _r("geocoding", r"\b(?:geocodage (?:inverse|par lots?)|reverse[- ]geocod\w+|(?:batch|bulk)[- ]geocod\w+|taux de geocodage|"
+       r"(?:geocod|geokodier)(?![a-z]*_)\w*\b.{0,40}\b(?:adresses|addresses|adressen|table|tableau|fichier|colonne|csv|excel|liste|list|file|"
+       r"column|spreadsheet)|(?:table|tableau|fichier|csv|excel|liste|list|file|spreadsheet|column|colonne)\b.{0,40}\b(?:geocod(?![a-z]*_)\w+)|"
+       r"(?:adresses|addresses) .{0,30}\b(?:geocod\w+|(?:en|into|to) (?:des )?(?:points|coordonnees|coordinates))|"
+       r"points (?:en|vers|into|to) (?:des |leurs? |their )?(?:adresses|addresses)|"
+       r"(?:geolocalis\w+|geolocat\w+|locali[sz]\w+|locate|plot|map) (?:mes|les|ces|my|the|these) (?:adresses|addresses)|"
+       r"(?:adresses?|addresses) (?:la|le|les) plus proches? (?:de chaque|des)|nearest address (?:of|to) each|"
+       r"geocodific\w+ .{0,30}\b(?:direcciones|indirizzi|enderecos)|(?:adressen) .{0,30}\bgeokodier\w*)",
+       "", skill="geocoding", needs="layer"),
     _r("brainstorm", r"\b(?:brainstorm\w*|aide-moi a (?:comparer|choisir)|help me (?:compare|choose|decide)|compare\w* les possibilites|compare the options|"
        r"propose\w* (?:deux|trois|plusieurs|two|three|some) (?:pistes|options|ideas|directions))", "", skill="brainstorm"),
 )
@@ -1209,6 +1237,15 @@ ELSEWHERE: Mapping[str, str] = {
     "quality": (r"\b(?:datenqualitat|ungultige\w* geometrien?|duplikate\w*|calidad de (?:los )?datos|geometrias? (?:no validas?|invalidas?)|"
                 r"duplicados|qualita dei dati|geometrie non valide|duplicati|qualidade dos dados)\b"),
 }
+# 27/12/2026: the trades of ``LATER`` in German, Spanish, Italian and Portuguese
+ELSEWHERE.update({
+    "local_government": (r"\b(?:kommunal\w*|gemeindeverwaltung\w*|equipamientos? (?:publicos?|municipales?)|edificios? municipales?|"
+                         r"attrezzature pubbliche|edifici comunali|equipamentos? (?:publicos?|municipais)|autarquia\w*)\b"),
+    "mobility": (r"\b(?:offentliche\w* (?:verkehr|nahverkehr)\w*|opnv|haltestellen?|verkehrsunfall\w*|transporte publico|"
+                 r"accidentes? de trafico|trasporto pubblico|incidenti stradali|transportes? publicos?|acidentes de (?:transito|viacao))\b"),
+    "farming": (r"\b(?:landwirtschaft\w*|forstwirtschaft\w*|ackerflach\w*|waldbestand\w*|parcelas? agricolas?|cultivos?|"
+                r"explotacion(?:es)? agrarias?|particelle agricole|colture|boschi|parcelas? florestai?s|culturas agricolas)\b"),
+})
 _QUESTION_ELSEWHERE = re.compile(r"^\W*(?:welche\w*|was|wie(?: viele)?|warum|gibt es|que|cual(?:es)?|cuant\w*|por que|hay|quale|quali|quant\w*|"
                                  r"perche|come|c'e|ci sono|qual|quais|como|existe\w*)\b")
 # « Kannst du … ? », « ¿Puedes … ? »: an order put politely, its question mark asks for nothing
@@ -1636,6 +1673,8 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
         reading = reading or _QUESTION_ELSEWHERE.search(clean) is not None
     if any(rule.key not in ALONE and rule.key not in SPARE for _place, rule in spoken):
         spoken = [(place, rule) for place, rule in spoken if rule.key not in ALONE]  # a trade: only when it is alone
+    if any(rule.key in ALONE - LATER for _place, rule in spoken):
+        spoken = [(place, rule) for place, rule in spoken if rule.key not in LATER]
     spoken += [(len(clean) + 1, rule) for rule in named]  # after what the words ask for
     pair: Tuple[str, ...] = ()
     if two and not asked and not named and skills and not answers_only:

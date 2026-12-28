@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT knows three trades more and how to geocode a table. Local authority services (facilities and who they serve,
+  roads, public buildings, addresses, figures by district), mobility (what a place can reach, public transport stops and
+  their frequency, road accidents) and farming and forestry (crops, stands, slopes, spreading areas). Geocoding turns a
+  table of addresses into points by joining it with an open address base inside QGIS, gives the rate found and the rows
+  not found, and finds the nearest address of points; the addresses of your data are not sent to an online geocoder.
+  Type `/` in AGENT to find them under « Territory » and « Data », or ask in the words of the trade.
 - **AGENT brings two skills when your request asks for two things**: the study of a trade or data brought in, then a
   new panel (« zones humides sous l'emprise, puis un panneau pour les suivre »), or data brought in, then its colours.
   Never more than two, nor two too heavy together. It also brings at once the instructions on basemaps, on the settings

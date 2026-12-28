@@ -8496,6 +8496,16 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Ma’lumot kiritish uchun shakllar va bog‘lanishlar</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>Manzillarni geokodlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>Qishloq va oʻrmon xoʻjaligi</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>Sun’iy yo‘ldosh tasvirlari va NDVI tayyorlash</translation>
@@ -8514,6 +8524,16 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Bosma maketlar va atlaslar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>Harakatlanish va transport</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>Mahalliy hokimiyat xizmatlari</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
