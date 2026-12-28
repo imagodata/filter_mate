@@ -55,6 +55,7 @@ from qgis.utils import iface
 
 import os.path
 from .config.config import init_env_vars, ENV_VARS, _get_option_value  # noqa: F401 - ENV_VARS used via global
+from .infrastructure.logging.redaction import mask_sensitive_text
 from .infrastructure.utils.atomic_io import atomic_json_write
 
 # Core tasks (migrated from modules/tasks/)
@@ -1786,7 +1787,7 @@ class FilterMateApp:
                 logger.warning(f"_legacy_dispatch_task: Unknown task {task_name}")
         except Exception as e:
             logger.error(f"_legacy_dispatch_task failed for {task_name}: {e}", exc_info=True)
-            iface.messageBar().pushCritical("FilterMate", QCoreApplication.translate("FilterMateApp", "Error executing {0}: {1}").format(task_name, str(e)))
+            iface.messageBar().pushCritical("FilterMate", QCoreApplication.translate("FilterMateApp", "Error executing {0}: {1}").format(task_name, mask_sensitive_text(str(e))))
 
     def _show_degraded_mode_warning(self):
         """Show one-time warning that plugin is running in degraded mode."""
@@ -3262,7 +3263,7 @@ class FilterMateApp:
                 logger.info(f"FilterResultHandler stopped, source layer removed: {e}")
             else:
                 logger.error(f"FilterResultHandler failed: {e}")
-                iface.messageBar().pushCritical("FilterMate", QCoreApplication.translate("FilterMateApp", "Error during filtering: {0}").format(str(e)))
+                iface.messageBar().pushCritical("FilterMate", QCoreApplication.translate("FilterMateApp", "Error during filtering: {0}").format(mask_sensitive_text(str(e))))
             if self.dockwidget is not None and not callable(getattr(self.dockwidget, '_end_post_filter_window', None)):
                 self._release_filter_protection(reconnect=True)  # failed before the post-filter window opened
 

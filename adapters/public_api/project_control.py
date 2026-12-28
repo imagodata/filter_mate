@@ -1289,7 +1289,8 @@ def _cut_to_zone(layer, zone, geojson_source=None) -> Dict[str, Any]:
     try:
         rect = zone.rect_in(layer.crs())
     except ValueError as exc:
-        found.update(mode=rules.UNKNOWN, zone_note=f"the layer stays on its service: {exc}")
+        from ...infrastructure.logging.redaction import mask_for_model
+        found.update(mode=rules.UNKNOWN, zone_note=f"the layer stays on its service: {mask_for_model(str(exc))}")
         return found
     if geojson_source and layer.crs().authid() == 'EPSG:4326' and service_area.supported(layer):
         if acquired := _copy_wfs_geojson(layer, rect, zone, geojson_source, limits.auto_features):
@@ -1327,7 +1328,9 @@ def _cut_to_zone(layer, zone, geojson_source=None) -> Dict[str, Any]:
                 name = layer.name()
                 QgsProject.instance().removeMapLayer(layer.id())
                 raise ValueError(f"'{name}' was not added: canceled") from None
-            words = (f"'{layer.name()}': {counted.count:,} features in {zone.words}: the copy was not made ({exc}): the "
+            from ...infrastructure.logging.redaction import mask_for_model
+            why = mask_for_model(str(exc))
+            words = (f"'{layer.name()}': {counted.count:,} features in {zone.words}: the copy was not made ({why}): the "
                      "layer stays on its service, cut to that area.").replace(',', '\u202f', 1)
             mode = rules.STREAM
         else:

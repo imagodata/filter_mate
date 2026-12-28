@@ -206,6 +206,14 @@ def test_a_basemap_that_cannot_be_added_says_why_and_zooms_nothing(chat):
     assert [name for name, _ in chat.state.calls] == ["add_basemap"]
 
 
+def test_the_key_of_a_basemap_that_fails_stays_at_home(chat):
+    """2026-12-28: the failure of the server quotes its address."""
+    chat.allow()
+    chat.state.add_fails = "no answer from https://h/tiles?key=ZZsecret9ZZ"
+    text = _refused(chat.wrapped())
+    assert "no answer from https://h/tiles?key=***" in text and "ZZsecret9ZZ" not in text
+
+
 def test_stop_while_the_basemap_comes_zooms_nothing(chat):
     chat.allow()
     chat.state.stop_during_add = True

@@ -34,6 +34,9 @@ pip install "git+https://github.com/imagodata/filter_mate"
 ```
 
 From a checkout: `bash scripts/build_wheel.sh`, then `pipx install dist/filtermate-<version>-py3-none-any.whl`.
+<!--private-->
+In this repository, the command is `bash scripts/build_wheel.sh --local` (see "Publishing on PyPI").
+<!--/private-->
 
 The package needs nothing from PyPI: the command is written with the standard library only.
 
@@ -130,6 +133,10 @@ docker build -f standalone/docker/Dockerfile --build-arg QGIS_TAG=latest -t filt
 docker run --rm -p 127.0.0.1:6080:6080 -v "$PWD:/data" -v filtermate-home:/filtermate filtermate
 # then open http://localhost:6080/vnc.html?autoconnect=1&resize=scale
 ```
+<!--private-->
+
+In this repository, build the wheel of the image with `bash scripts/build_wheel.sh --local`.
+<!--/private-->
 
 - `/data` is the working folder: `docker run ... filtermate --project town.qgz` opens `/data/town.qgz`.
 - `/filtermate` keeps the profile from one run to the next.
@@ -191,8 +198,26 @@ docker run --rm -v "$PWD:/src:ro" qgis/qgis:ltr bash -c \
 
 ## Publishing on PyPI
 
-`bash scripts/publish_pypi.sh --dry-run` builds the wheel and the source archive from the tracked
-files and checks them with twine. With an API token of the PyPI account,
-`PYPI_TOKEN=pypi-... bash scripts/publish_pypi.sh` uploads them (`--test` for test.pypi.org); the
-version is the plugin's, in `metadata.txt`. Once published, the install is `pipx install filtermate`.
+A package goes by the rules of the plugin zip: the texts of the agent named, and an account of
+FilterMate Cloud. `scripts/build_wheel.sh` and `scripts/publish_pypi.sh` refuse this repository,
+where the texts are in words. Fill a checkout of the public repository first (from the zip of
+`scripts/prepare_plugin_zip.sh --cloud --served <agent_texts.json>`):
+
+```bash
+python3 scripts/public_copy.py dist/filter_mate_v<version>-cloud.zip <clone of the public repository>
+bash scripts/publish_pypi.sh --from <clone of the public repository> --served <agent_texts.json> --dry-run
+PYPI_TOKEN=pypi-... bash scripts/publish_pypi.sh --from <clone of the public repository> --served <agent_texts.json>
+```
+
+Run them with the commit of that version checked out here: the package is compared with it, and the
+file of `--served` (of the service, deployed) must hold every text it names.
+
+`--dry-run` builds the wheel and the source archive from the tracked files and checks them with
+twine; without it, they are uploaded (`--test` for test.pypi.org). The version is the plugin's, in
+`metadata.txt`. Once published, the install is `pipx install filtermate`.
+
+To try a wheel or the Docker image from this repository, `bash scripts/build_wheel.sh --local`: it
+holds the texts in words and opens without an account, so it stays on your machine (its version ends
+in `+local`, which PyPI refuses). Do not push a Docker image made of it to a registry. `uv build`
+run by hand is not guarded: build and publish with the two scripts only.
 <!--/private-->

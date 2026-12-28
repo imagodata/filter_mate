@@ -131,3 +131,42 @@ def test_an_add_that_is_stopped_says_so_though_its_layer_is_deleted(copies, monk
     with pytest.raises(ValueError) as error:
         project_control._cut_to_zone(layer, _zone("EPSG:4326"))
     assert str(error.value) == said and not alive
+
+
+# --- 2026-12-28: an error quoted in an answer that succeeds keeps the key of its address at home ---------------------
+
+_QUOTED = "refused by https://h/ows?token=ZZsecret9ZZ"
+
+
+def test_an_area_that_cannot_be_drawn_says_why_without_the_key(copies):
+    def refused(crs):
+        raise ValueError(_QUOTED)
+    zone = _zone("EPSG:4326")
+    zone.rect_in = refused
+    found = project_control._cut_to_zone(_layer("EPSG:2154"), zone)
+    assert "token=***" in found["zone_note"] and "ZZsecret9ZZ" not in str(found)
+
+
+def test_a_copy_that_fails_says_why_without_the_key(copies, monkeypatch):
+    def refused(layer_id, **options):
+        raise ValueError(_QUOTED)
+    monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.public_api.stream_copy"], "local_copy", refused)
+    found = project_control._cut_to_zone(_layer("EPSG:2154"), _zone("EPSG:4326"))
+    assert "token=***" in str(found) and "ZZsecret9ZZ" not in str(found)
+
+
+def test_a_file_that_cannot_be_checked_says_why_without_the_key(monkeypatch):
+    stubbed = "qgis.PyQt.QtNetwork" not in sys.modules
+    if stubbed:
+        sys.modules["qgis.PyQt.QtNetwork"] = MagicMock()
+    try:
+        availability = importlib.import_module(f"{_PKG}.adapters.public_api.file_availability")
+    finally:
+        if stubbed:
+            sys.modules.pop("qgis.PyQt.QtNetwork", None)
+
+    def refused(url, headers, timeout_ms):
+        raise ValueError(_QUOTED)
+    monkeypatch.setattr(project_control, "_probe", refused)
+    found = availability._read_url("https://h/a.gpkg", None)
+    assert found == {"status": "unverified", "note": "refused by https://h/ows?token=***"}

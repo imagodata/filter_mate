@@ -134,8 +134,10 @@ or returns is sent. The question shows the code first; the mode is off until you
 
 - Your FilterMate Cloud tokens, except to the service address they were issued for. They are kept in the QGIS
   authentication database, never in a settings file.
-- The passwords of your databases: the model names a connection by an id, and its settings stay in QGIS. A password or
-  a token that a message of Processing quotes is masked; the name of the server or of the database can show in it.
+- The passwords of your databases: the model names a connection by an id, and its settings stay in QGIS. In a message of
+  Processing, of GDAL or of an error, what FilterMate recognises as a password, a token or a key (in an address or in a
+  header such as `Authorization`) is masked, and the home folder too; the name of the server or of the database can
+  show in it.
 - The files of your layers and the vertices of their geometries: the chat reads the layers through QGIS and sends what
   a tool returns. An extent, the center of a feature or an image of the map still tells where they are. Microphone
   audio uses the separate transcription flow described above.

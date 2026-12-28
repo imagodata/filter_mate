@@ -86,6 +86,29 @@ class TestFailureReason:
         assert 'ABC123' not in reason and 'token=***' in reason
 
 
+class TestWhatWasMaskedStaysMasked:
+    """Review of 2026-12-28: the shared mask is narrower than the pattern this module had, which stays."""
+
+    FORMS = ("key=ABCD", "secret=onlyletters", "sig=abc", "x-api-key=abcd", "http-header:X-Token=abcd", "a;key=abcd",
+             "token=aaaa,bbbb;cccc)dddd", "access_token=a", "signature=x1")
+
+    def test_every_form(self, sfr):
+        for form in self.FORMS:
+            said = _reason(sfr, provider_errors=[f"refused {form} end"], postgres=False)
+            value = form.split("=", 1)[1]
+            assert f"={value}" not in said and "=***" in said, (form, said)
+
+    def test_masked_before_it_is_cut(self, sfr):
+        for text in ("x" * 270 + " password='invented secret value that is long' y",
+                     "y" * 270 + " https://ana:inventedsecretvalue1234567890@host/x"):
+            for arguments in (dict(provider_errors=[text]), dict(layer_error=text)):
+                said = _reason(sfr, postgres=False, **arguments)
+                assert "invented" not in said and len(said) <= 300
+
+    def test_the_error_of_a_web_service_is_masked(self, sfr):
+        assert "ABC123" not in _reason(sfr, server_error="refused https://h/w?token=ABC123")
+
+
 class TestWatch:
     """The watch never breaks the apply loop, whatever QGIS offers."""
 
