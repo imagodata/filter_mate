@@ -246,6 +246,11 @@ class AgentSession:
         """The tools ``next_request`` offers, in their order."""
         return self._tools
 
+    @property
+    def writes(self) -> Tuple[str, ...]:
+        """The names of the tools that change the project, offered at any time of the conversation."""
+        return tuple(self._writers)
+
     def add_user_text(self, text: str, context: Union[str, Callable[[bool], str]] = "", request_id: str = "") -> None:
         """Start a new request of the user; ``context`` (the state of the project) follows it in the same message.
         ``request_id``: the identifier it already has (its dictation, the request it goes on with), else a new one.

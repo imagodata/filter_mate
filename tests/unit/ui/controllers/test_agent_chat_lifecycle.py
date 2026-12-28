@@ -6,9 +6,12 @@ The controller is loaded by path under a private package: the pure modules of ``
 conversation engine and its session included), ``bounded_http`` is the real one, and everything that needs QGIS or
 Qt (panel, settings store, turn checkpoint) is a stand-in.
 """
+import importlib
 import importlib.util
 import json
 import pathlib
+import sqlite3
+import subprocess
 import sys
 import time
 import types
@@ -55,6 +58,9 @@ class FakeProject:
         self.cleared, self.readProject, self.fileNameChanged = FakeSignal(), FakeSignal(), FakeSignal()
         self.layersAdded, self.layersRemoved = FakeSignal(), FakeSignal()  # followed for the live recipes
         self.layers = {}
+
+    def fileName(self):
+        return ""
 
     def mapLayers(self):
         return dict(self.layers)
@@ -113,6 +119,19 @@ class FakeCheckpoint:
     busy = staticmethod(lambda: "")
 
 
+class EmptyArchive:
+    """An archive of the conversations that answers, and keeps nothing."""
+
+    rewritten = True
+    project = staticmethod(lambda alias="": "project")
+    save = staticmethod(lambda identifier, project, transcript, **kept: project)
+    adopt = staticmethod(lambda alias, project: None)
+    head = get = staticmethod(lambda identifier: None)
+    list = staticmethod(lambda: [])
+    copies = staticmethod(lambda identifier: [])
+    deleted = staticmethod(lambda identifier: False)
+
+
 SETTINGS = types.SimpleNamespace(rules={}, model="m", target="https://filtermate.cloud", ready=True,
                                  has_consent=True, send_values=True, expert_python=False, custom_sources="[]",
                                  enabled_sources=[], memory=True, haiku_optimized=False, optimized_haiku=False,
@@ -164,6 +183,9 @@ def ctrl_module(monkeypatch):
     qtcore.QCoreApplication = types.SimpleNamespace(translate=lambda context, text: text)
     FakeQgsProject.project = FakeProject()
     monkeypatch.setattr(sys.modules["qgis.core"], "QgsProject", FakeQgsProject, raising=False)
+    # Its own for each test: that of the session keeps every panel connected to it, and 5 MB with each. With a name, or
+    # the mock it is put in keeps its calls too.
+    monkeypatch.setattr(sys.modules["qgis.utils"], "iface", MagicMock(name="iface"), raising=False)
     _module(monkeypatch, "")
     core = types.ModuleType(f"{_PKG}.core")
     core.__path__ = [str(_ROOT / "core")]  # pure Python: the real modules
@@ -174,7 +196,8 @@ def ctrl_module(monkeypatch):
     _module(monkeypatch, ".adapters.agent.settings", load_settings=lambda: SETTINGS, CLOUD_PRESET="filtermate_cloud",
             KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False, account_state=lambda values: '', output_limit=lambda values: None,
             account_units=lambda values: (None, None), models_offered=lambda values, suggested: (list(suggested), []))
-    _module(monkeypatch, '.adapters.agent.conversation_store', open_store=lambda: None)
+    _module(monkeypatch, '.adapters.agent.conversation_store', open_store=EmptyArchive, copied=lambda key: "")
+    _module(monkeypatch, '.adapters.agent.session_store', load=lambda key: "", save=lambda key, text: None)
     _module(monkeypatch, '.adapters.public_api.qgis_interface', chat_handlers=lambda schedule=None: {
         'qgis_capabilities': lambda arguments: {'available': False},
         'control_qgis': lambda arguments: {'requested': True},
@@ -429,7 +452,7 @@ def test_waiting_activity_does_not_overwrite_stop_or_a_new_conversation(controll
     assert activity_state["phase"] == "thinking"
 
 
-def _engine(ctrl_module, controller, handler, *, policy=None, destructive=False):
+def _engine(ctrl_module, controller, handler, *, policy=None, destructive=False, read_only=False):
     """A real conversation engine on a transport the test feeds, with one tool that changes something."""
     chat_engine = sys.modules[f"{_PKG}.core.agent.chat_engine"]
     session_module = sys.modules[f"{_PKG}.core.agent.session"]
@@ -437,7 +460,7 @@ def _engine(ctrl_module, controller, handler, *, policy=None, destructive=False)
     catalog = sys.modules[f"{_PKG}.core.agent.tool_catalog"]
     executor = sys.modules[f"{_PKG}.core.agent.tool_executor"]
     write = catalog.ToolSpec("write", "Change something here.", {"type": "object", "properties": {}},
-                             destructive=destructive)
+                             destructive=destructive, read_only=read_only)
     session = session_module.AgentSession(anthropic.AnthropicProvider(anthropic.ProviderConfig("m")), [write], "S")
 
     class Transport:
@@ -1935,13 +1958,9 @@ def test_another_project_conversation_is_read_only(controller, archive):
     assert archive.head(controller._conversation_project)['id'] == active
 
 
-def test_save_as_retains_identity_and_closing_cannot_transfer_old_context(
-        ctrl_module, controller, archive, monkeypatch):
-    controller._record('user', 'Saved under a new name')
+def test_closing_a_project_cannot_transfer_its_context(ctrl_module, controller, archive):
+    controller._record('user', 'Of the old project')
     previous = controller._conversation_id
-    monkeypatch.setattr(ctrl_module.transcript_store, 'project_key', lambda: 'saved-as')
-    controller._on_file_name_changed()
-    assert archive.project('saved-as') == controller._conversation_project
     engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
     engine.session.add_user_text('Private context of the old project')
     controller._engine_model = SETTINGS.model
@@ -1966,17 +1985,20 @@ def test_reset_to_another_account_archives_but_does_not_resume_its_context(
     assert controller._conversation_id != previous
 
 
-def test_archive_write_failure_keeps_the_conversation_open(controller, archive, monkeypatch):
-    controller._record('user', 'Do not lose this conversation')
-    identifier = controller._conversation_id
-    controller.panel.clear_thread.reset_mock()
+def test_another_conversation_is_not_opened_over_one_that_cannot_be_kept(controller, archive, monkeypatch):
+    controller._record('user', 'First')
+    first = controller._conversation_id
+    controller.new_conversation()
+    controller._record('user', 'Do not lose this one')
+    second = controller._conversation_id
+
     def failed_save(*args, **kwargs):
         raise OSError('disk full')
     monkeypatch.setattr(archive, 'save', failed_save)
-    controller.new_conversation()
-    assert controller._conversation_id == identifier
-    assert controller._transcript[0]['text'] == 'Do not lose this conversation'
-    controller.panel.clear_thread.assert_not_called()
+    controller._open_conversation(first)
+    assert controller._conversation_id == second
+    assert controller._transcript[0]['text'] == 'Do not lose this one'
+    assert 'kept open' in controller.panel.set_status.call_args[0][0]
 
 
 def test_reading_a_project_does_not_overwrite_its_existing_archive_identity(controller, archive):
@@ -2073,6 +2095,820 @@ def test_a_project_saved_for_the_first_time_shows_and_resumes_its_last_exchange(
     engine = ask('suite', 'x')
     assert [message.parts[0].text for message in engine.session.messages] == [
         'plus de 2000', '40 communes.', 'plus de 2000', 'encore', 'bonjour', 'bonjour à toi', 'suite', 'x']
+
+
+# --- what the agent keeps on the disk (review of 27/12/2026) ------------------------------------------------------
+
+
+class KeptSettings:
+    """The settings of QGIS, in memory."""
+
+    held = {}
+
+    def value(self, key, default=None):
+        return self.held.get(key, default)
+
+    def setValue(self, key, value):
+        self.held[key] = value
+
+    def remove(self, key):
+        for name in [name for name in self.held if name == key or name.startswith(key + "/")]:
+            del self.held[name]
+
+    def beginGroup(self, name):
+        self.group = name + "/"
+
+    def childKeys(self):
+        return [name[len(self.group):] for name in self.held if name.startswith(self.group)]
+
+    def endGroup(self):
+        del self.group
+
+
+class Profile:
+    """The real stores of the conversations, the archive on a file, and the projects as QGIS opens and names them."""
+
+    def __init__(self, controller, store, settings):
+        self.controller, self.store, self.settings = controller, store, settings
+        self.path, self.later = "", []
+
+    def open(self, path, template=False):
+        """In the order of QGIS: the project open loses its name, then is cleared; the file is read, then its name is
+        told. That of a ``template`` is taken off at once, and nothing is cleared. No ``path``: a new project."""
+        self.name("")
+        FakeQgsProject.project.cleared.emit()
+        self.turn()
+        if path:
+            self.path = path
+            FakeQgsProject.project.readProject.emit()
+            self.name(path)
+            if template:
+                self.name("")
+            self.turn()
+
+    def name(self, path):
+        self.path = path
+        FakeQgsProject.project.fileNameChanged.emit()
+
+    def turn(self):
+        """The next turn of the event loop."""
+        later, self.later = self.later, []
+        for step in later:
+            step()
+
+    def say(self, text):
+        self.controller._record("user", text)
+        self.controller._save_transcript()
+
+    def said(self):
+        return [item["text"] for item in self.controller._transcript]
+
+    def words(self, identifier):
+        """What was said in a conversation of the archive; None without it."""
+        entry = self.store.get(identifier)
+        return entry and [item["text"] for item in entry["transcript"]]
+
+    def told(self):
+        """The lines written in the panel, and the notes put in the thread."""
+        panel = self.controller.panel
+        return [call[0][0] for call in panel.set_status.call_args_list + panel.add_note.call_args_list]
+
+    def kept(self, words):
+        """Whether ``words`` are read in a file of the profile: the archive, the settings."""
+        return words.encode() in self.store.path.read_bytes() or words in str(self.settings.held)
+
+    def hold(self):
+        """Another QGIS in the middle of a write that does not end: a process that holds the archive until ``leave``."""
+        self.other = subprocess.Popen(
+            [sys.executable, "-I", "-c", "import sqlite3, sys\n"
+             "held = sqlite3.connect(sys.argv[1], isolation_level=None)\n"
+             "held.execute('BEGIN EXCLUSIVE')\nprint('held', flush=True)\nsys.stdin.read()", str(self.store.path)],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        assert self.other.stdout.readline().strip() == b"held"
+
+    def leave(self):
+        other, self.other = getattr(self, "other", None), None
+        if other is not None:
+            other.communicate()
+        self.controller._archive_failed = 0.0  # a moment later
+
+
+@pytest.fixture
+def profile(ctrl_module, controller, tmp_path, monkeypatch):
+    conversations = sys.modules.get(f"{_PKG}.core.agent.conversations") or importlib.import_module(
+        f"{_PKG}.core.agent.conversations")
+    monkeypatch.setitem(sys.modules, conversations.__name__, conversations)
+    monkeypatch.setattr(conversations, "WAIT_SECONDS", 0.3, raising=False)
+    settings = type("Settings", (KeptSettings,), {"held": {}})
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsSettings", settings, raising=False)
+    made = Profile(controller, conversations.ConversationStore(tmp_path / "conversations.sqlite3"), settings)
+    monkeypatch.setattr(FakeQgsProject.project, "fileName", lambda: made.path, raising=False)
+    package = sys.modules[f"{_PKG}.adapters.agent"]
+    for name in ("transcript_store", "session_store", "conversation_store"):
+        module = _load(monkeypatch, f"adapters.agent.{name}", f"adapters/agent/{name}.py")
+        monkeypatch.setattr(package, name, module, raising=False)
+        monkeypatch.setattr(ctrl_module, name, module)
+    monkeypatch.setattr(ctrl_module, "QTimer", types.SimpleNamespace(
+        singleShot=lambda delay, step: made.later.append(step)))
+    controller._conversations = made.store
+    yield made
+    made.leave()
+
+
+def test_the_name_of_a_project_is_followed_while_another_qgis_holds_the_archive(profile, controller):
+    """The error of the archive went up to QGIS, and the conversation was not kept under the name of the project."""
+    profile.open("")
+    profile.say("Of a project never saved")
+    profile.hold()
+    profile.name("/p/a.qgz")
+    assert "Of a project never saved" in str(profile.settings.held)
+    profile.leave()
+    profile.say("Once the archive answers")
+    profile.open("/p/b.qgz")
+    profile.open("/p/a.qgz")
+    assert profile.said() == ["Of a project never saved", "Once the archive answers"]
+
+
+@pytest.mark.parametrize("cause", ["held", "gone"])
+def test_a_project_change_ends_its_cleaning_whatever_the_archive_does(profile, controller, cause):
+    profile.open("/p/a.qgz")
+    profile.say("Of the first project")
+    controller._last_request = "Of the first project"
+    controller.panel.set_history.reset_mock()
+    if cause == "held":
+        profile.hold()
+    else:  # the profile is on a drive that went away
+        controller._conversations.path = profile.store.path.parent / "gone" / "conversations.sqlite3"
+    FakeQgsProject.project.cleared.emit()
+    assert controller._transcript == [] and controller._last_request == ""
+    controller.panel.set_history.assert_called()  # the last step of the cleaning
+
+
+def test_the_conversation_of_a_project_closed_keeps_the_path_of_its_file(profile, controller):
+    """The History said « Project path unavailable » of every conversation of another project."""
+    profile.open("/p/a.qgz")
+    profile.say("Of a")
+    profile.open("/p/b.qgz")
+    profile.say("Of b")
+    profile.open("")
+    assert {entry["title"]: entry["path"] for entry in profile.store.list()} == {
+        "Of a": "/p/a.qgz", "Of b": "/p/b.qgz"}
+
+
+def test_a_conversation_the_archive_cannot_read_is_said(profile, controller):
+    profile.open("/p/a.qgz")
+    profile.say("First")
+    first = controller._conversation_id
+    controller.new_conversation()
+    profile.hold()
+    controller._open_conversation(first)
+    told, error = controller.panel.set_status.call_args[0][:2]
+    assert "Try again" in told and error and controller._conversation_id != first
+
+
+def test_a_new_conversation_waits_once_for_an_archive_held(profile, controller):
+    """Every step of it asks the archive: each waited its turn, and QGIS did not answer for ten seconds."""
+    profile.open("/p/a.qgz")
+    profile.say("First")
+    profile.hold()
+    began = time.monotonic()
+    controller.new_conversation()
+    assert time.monotonic() - began < 2 * 0.3
+    assert controller._transcript == []
+
+
+@pytest.mark.parametrize("cause", ["held", "full", "never opened"])
+def test_a_conversation_left_while_the_archive_fails_is_kept_aside_until_it_answers(
+        profile, controller, monkeypatch, cause):
+    """Refused before, the new conversation then wiped what was said last: from the archive, the settings of QGIS and
+    the thread."""
+    profile.open("/p/a.qgz")
+    profile.say("One")
+    left = controller._conversation_id
+    with monkeypatch.context() as broken:
+        if cause == "held":
+            profile.hold()
+        elif cause == "full":
+            broken.setattr(profile.store, "save", MagicMock(side_effect=OSError("disk full")))
+        else:  # not a file of SQLite, or held since QGIS started
+            controller._conversations = None
+        profile.say("Two")
+        controller.panel.clear_thread.reset_mock()
+        controller.new_conversation()
+        assert controller._transcript == [] and controller._conversation_id != left
+        controller.panel.clear_thread.assert_called_once()
+        told, error = controller.panel.set_status.call_args[0][:2]
+        assert "could not be saved" in told and "kept aside" in told and error
+        assert "Two" in str(profile.settings.held)
+    profile.leave()
+    controller._conversations = profile.store
+    profile.say("Three")
+    assert profile.words(left) == ["One", "Two"]
+    assert profile.store.head(profile.store.project(controller._transcript_key))["id"] == controller._conversation_id
+    assert profile.words(controller._conversation_id) == ["Three"] and "Two" not in str(profile.settings.held)
+
+
+def test_what_two_qgis_put_aside_is_given_back(ctrl_module, profile, controller):
+    """The settings of QGIS are one file for both: the list one of them writes would hide what the other put aside."""
+    held = profile.settings.held
+    for number in (1, 2):
+        ctrl_module.conversation_store.set_aside(
+            {"identifier": f"c{number}", "project": f"p{number}", "alias": f"key{number}", "path": "/p.qgz",
+             "transcript": [{"kind": "user", "text": f"Of {number}"}], "session": None, "copy_of": ""})
+        for name in [name for name in held if "/aside/" not in name]:
+            del held[name]
+    profile.open("/p/a.qgz")
+    assert profile.words("c1") == ["Of 1"] and profile.words("c2") == ["Of 2"]
+    assert not [name for name in held if "/aside/" in name]
+
+
+def test_the_account_changes_while_the_archive_is_held(ctrl_module, profile, controller):
+    profile.open("/p/a.qgz")
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    engine.session.add_user_text("Private context of the account")
+    profile.hold()
+    profile.say("Private question of the account")
+    left = controller._conversation_id
+    assert controller._cloud_before_change(SETTINGS.target) is True
+    assert controller._engine is None and controller._recap_from == len(controller._transcript)
+    assert "could not be saved" in controller.panel.set_status.call_args[0][0]
+    key = controller._transcript_key  # nothing the next account would take up
+    assert not ctrl_module.session_store.load(key) and not ctrl_module.transcript_store.load(key)
+    assert controller._stored_session() == ""
+    profile.leave()
+    controller._show_history()
+    assert profile.words(left) == ["Private question of the account"]
+    assert "Private context of the account" in profile.store.get(left)["session"]
+
+
+@pytest.mark.parametrize("cause", ["held", "never opened"])
+def test_what_is_said_while_the_archive_fails_is_there_when_the_project_opens_again(profile, controller, cause):
+    """The archive came before the copy of the settings, which had the last words: they were lost without a line."""
+    profile.open("/p/a.qgz")
+    profile.say("One")
+    if cause == "held":
+        profile.hold()
+    else:
+        controller._conversations = None
+    profile.say("Two")
+    profile.open("/p/b.qgz")
+    assert any("could not be saved" in line for line in profile.told())
+    profile.leave()
+    controller._conversations = profile.store
+    profile.open("/p/a.qgz")
+    assert profile.said() == ["One", "Two"]
+
+
+def test_it_is_said_at_the_end_of_a_request_that_the_archive_did_not_take_it(ctrl_module, profile, controller):
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+    _made, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    profile.hold()
+    for asked in ("One", "Two"):
+        controller._on_send(asked)
+        transport.starts[-1](_end_turn(ctrl_module))
+    noted = [call[0][0] for call in controller.panel.add_note.call_args_list]
+    assert len([line for line in noted if "kept aside" in line]) == 1  # once, not after each request
+
+
+def test_a_project_opened_while_the_archive_is_held_is_not_given_an_empty_conversation(profile, controller):
+    """One that the settings of QGIS no longer hold (the 20 latest): the History opened later made its thread empty for
+    good. What is asked before the archive answers goes in a conversation of its own."""
+    profile.open("/p/a.qgz")
+    profile.say("An old and long conversation")
+    first = controller._conversation_id
+    profile.open("/p/b.qgz")
+    profile.settings.held.clear()
+    profile.hold()
+    profile.open("/p/a.qgz")
+    assert profile.said() == [] and any("could not be reached" in line for line in profile.told())
+    profile.leave()
+    controller._show_history()
+    assert profile.said() == ["An old and long conversation"] and controller._conversation_id == first
+    profile.open("/p/b.qgz")
+    profile.open("/p/a.qgz")
+    assert profile.said() == ["An old and long conversation"]
+
+
+def test_a_request_goes_on_with_the_conversation_the_archive_gives_back(ctrl_module, profile, controller, monkeypatch):
+    profile.open("/p/a.qgz")
+    profile.say("Before")
+    first = controller._conversation_id
+    profile.open("/p/b.qgz")
+    profile.settings.held.clear()
+    profile.hold()
+    profile.open("/p/a.qgz")
+    profile.leave()
+    controller.panel.input.text.return_value = ""
+    monkeypatch.setattr(controller, "_build_engine", lambda: _engine(ctrl_module, controller, lambda arguments: {})[0])
+    assert controller._on_send("After") is True
+    assert controller._conversation_id == first and profile.said()[:2] == ["Before", "After"]
+
+
+def test_a_conversation_deleted_from_another_qgis_is_not_written_again(ctrl_module, profile, controller, monkeypatch):
+    """Its next sentence put it back whole, in the archive and in the settings."""
+    profile.open("/p/a.qgz")
+    profile.say("secret")
+    other = type(profile.store)(profile.store.path)  # the other QGIS
+    other.delete_all()
+    profile.say("one more secret")
+    assert other.list() == []
+    controller.panel.input.text.return_value = ""
+    monkeypatch.setattr(controller, "_build_engine", lambda: _engine(ctrl_module, controller, lambda arguments: {})[0])
+    assert controller._on_send("The next question") is True
+    assert any("deleted from another QGIS" in line for line in profile.told())
+    assert "secret" not in str(profile.said()) and not profile.kept("secret")
+    profile.open("/p/b.qgz")
+    profile.open("/p/a.qgz")
+    assert "secret" not in str(profile.said())
+
+
+def test_the_copy_in_the_settings_of_a_conversation_deleted_from_another_qgis_is_not_shown(profile, controller):
+    """The settings of QGIS are read when it starts: this one still has the copy the other took out."""
+    profile.open("/p/a.qgz")
+    profile.say("secret")
+    profile.open("/p/b.qgz")
+    type(profile.store)(profile.store.path).delete_all()
+    profile.open("/p/a.qgz")
+    assert profile.said() == [] and not profile.kept("secret")
+
+
+def test_a_project_made_from_a_template_does_not_share_its_conversation(profile, controller):
+    """« New from template »: QGIS reads the template, then takes its name off without clearing the project. The first
+    save gave the file the identity of the template: what was said in one was read in the other."""
+    profile.open("/p/template.qgz")
+    profile.say("Said in the template")
+    profile.open("/p/template.qgz", template=True)
+    assert profile.said() == []  # a new project: nothing was said in it
+    profile.say("Said in the new project")
+    profile.name("/p/new.qgz")
+    profile.turn()
+    profile.say("Said in it once saved")
+    profile.open("/p/template.qgz")
+    assert profile.said() == ["Said in the template"]
+    profile.open("/p/new.qgz")
+    assert profile.said() == ["Said in the new project", "Said in it once saved"]
+
+
+def test_a_name_taken_off_the_project_talked_about_leaves_a_copy_of_the_conversation(profile, controller):
+    """A script that calls ``setFileName("")``: the thread stays, and the file keeps its own."""
+    profile.open("/p/a.qgz")
+    profile.say("Said in a")
+    profile.name("")
+    profile.turn()
+    assert profile.said() == ["Said in a"]
+    profile.say("Said without a file")
+    profile.open("/p/a.qgz")
+    assert profile.said() == ["Said in a"]
+
+
+def test_a_project_opened_while_the_archive_was_held_keeps_its_conversations_together(profile, controller):
+    profile.open("/p/a.qgz")
+    profile.say("Before")
+    key, project = controller._transcript_key, controller._conversation_project
+    profile.open("/p/b.qgz")
+    profile.hold()
+    profile.open("/p/a.qgz")
+    assert profile.said() == ["Before"]  # from the settings of QGIS
+    profile.leave()
+    profile.say("After")
+    assert profile.store.project(key) == project == controller._conversation_project
+    assert [item["text"] for item in profile.store.head(project)["transcript"]] == ["Before", "After"]
+
+
+def test_an_empty_session_does_not_replace_the_one_kept(ctrl_module, profile, controller):
+    """A model chosen and tried without an answer: what was said with the other one stays to be taken up again."""
+    profile.open("/p/a.qgz")
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    engine.session.add_user_text("Worth keeping")
+    controller._record("user", "Worth keeping")
+    controller._save_session()
+    another = types.SimpleNamespace(**dict(vars(SETTINGS), model="another"))
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})  # nothing said to this one yet
+    controller._resume_session(engine.session, another)
+    controller._save_session()
+    assert not engine.session.messages and "Worth keeping" in controller._stored_session()
+    assert "Worth keeping" in ctrl_module.session_store.load(controller._transcript_key)
+    assert "Worth keeping" in profile.store.get(controller._conversation_id)["session"]
+
+
+def _reading_engine(ctrl_module, controller, handler):
+    """``_engine`` with a tool that only reads, built as the panel does: it takes up what is kept."""
+    engine, transport = _engine(ctrl_module, controller, handler, read_only=True)
+    controller._engine_model = SETTINGS.model
+    controller._engine_context = controller._session_context(SETTINGS)
+    controller._resume_session(engine.session, SETTINGS)
+    return engine, transport
+
+
+def test_a_request_the_model_was_made_to_forget_does_not_come_back(ctrl_module, profile, controller):
+    """Stopped before any change, or refused for its words, a request leaves the memory of the model. The History looked
+    at meanwhile had kept it: the next conversation with the model began with it."""
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+
+    def look(arguments):
+        controller._show_history()
+        controller.stop()
+        return {"rows": 3}
+
+    engine, transport = _reading_engine(ctrl_module, controller, look)
+    controller._on_send("A request taken back")
+    assert "A request taken back" in str(engine.session.messages)
+    transport.starts[-1](_tool_turn(ctrl_module))
+    assert engine.session.messages == ()
+    controller._restart_engine()
+    engine, _transport = _reading_engine(ctrl_module, controller, look)
+    assert engine.session.messages == ()
+    assert "taken back" not in profile.store.get(controller._conversation_id)["session"]
+
+
+def test_the_model_keeps_its_memory_when_the_archive_is_held_as_it_starts_again(ctrl_module, profile, controller):
+    """A setting changed: the archive did not answer, the model started afresh, and what it said next replaced all it
+    knew."""
+    profile.open("/p/a.qgz")
+    engine, _transport = _reading_engine(ctrl_module, controller, lambda arguments: {})
+    engine.session.add_user_text("Long memory")
+    controller._record("user", "Long memory")
+    controller._save_session()
+    profile.hold()
+    controller._restart_engine()
+    engine, _transport = _reading_engine(ctrl_module, controller, lambda arguments: {})
+    assert "Long memory" in str(engine.session.messages)
+    profile.name("/p/copy.qgz")
+    profile.turn()
+    assert controller._resume_available()  # « Save as » meanwhile
+    profile.leave()
+    profile.say("In the copy")
+    assert "Long memory" in profile.store.get(controller._conversation_id)["session"]
+
+
+def test_save_as_leaves_the_conversation_to_the_first_file_and_gives_the_copy_its_own(
+        ctrl_module, profile, controller):
+    """« Save as » put both files on one conversation: said in the copy, it was read in the first one."""
+    profile.open("/p/a.qgz")
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    engine.session.add_user_text("Context of before")
+    controller._engine_model = SETTINGS.model
+    controller._engine_context = controller._session_context(SETTINGS)
+    controller._record("user", "Before the copy")
+    controller._save_session()
+    first = controller._conversation_id
+    controller._engine = None  # taken up again since, nothing asked yet
+    profile.name("/p/b.qgz")
+    profile.turn()
+    assert profile.said() == ["Before the copy"] and controller._conversation_id != first
+    assert controller._resume_available()  # the model goes on with what it knew
+    profile.say("In the copy")
+    profile.open("/p/a.qgz")
+    assert controller._conversation_id == first and profile.said() == ["Before the copy"]
+    profile.say("In the first file")
+    profile.open("/p/b.qgz")
+    assert profile.said() == ["Before the copy", "In the copy"]
+
+
+def test_save_as_while_a_request_runs_leaves_it_in_the_first_file_too(ctrl_module, profile, controller):
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+
+    def save_as(arguments):
+        profile.name("/p/b.qgz")
+        profile.turn()
+        return {"done": True}
+
+    _made, transport = _engine(ctrl_module, controller, save_as)
+    controller._engine_model = SETTINGS.model
+    controller._engine_context = controller._session_context(SETTINGS)
+    controller._on_send("Asked in a")
+    transport.starts[-1](_tool_turn(ctrl_module))
+    transport.starts[-1](_end_turn(ctrl_module))
+    profile.open("/p/a.qgz")
+    first = controller._conversation_id
+    assert profile.said()[0] == "Asked in a" and "Asked in a" in controller._stored_session()
+    profile.open("/p/b.qgz")
+    assert controller._conversation_id != first and profile.said()[0] == "Asked in a"
+    assert '"done"' in controller._stored_session()  # the end of the request is with the file it ended in
+
+
+def test_files_that_5_1_4_put_on_one_conversation_separate_when_saved_again(ctrl_module, profile, controller):
+    profile.open("/p/a.qgz")
+    profile.say("Before")
+    shared = controller._conversation_project
+    profile.name("/p/b.qgz")
+    profile.store.alias(ctrl_module.transcript_store.project_key(), shared)  # what its « Save as » did
+    profile.turn()
+    assert controller._conversation_project != shared
+    profile.say("Said in b")
+    profile.open("/p/a.qgz")
+    assert profile.said() == ["Before"] and controller._conversation_project == shared
+    profile.open("/p/b.qgz")
+    assert profile.said() == ["Before", "Said in b"]
+
+
+@pytest.mark.parametrize("spoken", [False, True])
+def test_a_project_saved_over_a_file_that_has_its_conversation(profile, controller, spoken):
+    """The backup ``x.qgs~`` opened by hand and saved as ``x.qgs``: nothing said in it, the thread of x comes back. Else
+    x goes on with what was just said, and its own stays in the History, to be opened."""
+    profile.open("/p/x.qgs")
+    profile.say("Of x")
+    first, project = controller._conversation_id, controller._conversation_project
+    profile.open("/p/x.qgs~")
+    if spoken:
+        profile.say("Of the backup")
+    profile.name("/p/x.qgs")
+    profile.turn()
+    assert controller._conversation_project == project
+    assert profile.said() == (["Of the backup"] if spoken else ["Of x"])
+    controller._open_conversation(first)
+    assert profile.said() == ["Of x"]
+
+
+@pytest.mark.parametrize("spoken", [False, True])
+def test_a_new_project_saved_over_a_file_leaves_it_its_identity(profile, controller, spoken):
+    """The file changed identity: its conversations were « of another project », to read only."""
+    profile.open("/p/y.qgz")
+    profile.say("Of y")
+    first, project = controller._conversation_id, controller._conversation_project
+    profile.open("")
+    if spoken:
+        profile.say("Never saved")
+    profile.name("/p/y.qgz")
+    profile.turn()
+    assert controller._conversation_project == project
+    assert profile.said() == (["Never saved"] if spoken else ["Of y"])
+    controller._open_conversation(first)
+    assert profile.said() == ["Of y"]
+
+
+def test_a_project_saved_under_many_names_pushes_no_other_conversation_out(profile, controller, monkeypatch):
+    conversations = sys.modules[f"{_PKG}.core.agent.conversations"]
+    monkeypatch.setattr(conversations, "MAX_CONVERSATIONS", 3)
+    monkeypatch.setattr(conversations, "MAX_COPIES", 2)
+    profile.open("/p/other.qgz")
+    profile.say("Of another project")
+    profile.open("/p/v1.qgz")
+    profile.say("Of v1")
+    for number in range(2, 8):
+        profile.name(f"/p/v{number}.qgz")
+        profile.turn()
+    titles = [entry["title"] for entry in profile.store.list()]
+    assert "Of another project" in titles and titles.count("Of v1") == 3  # the first, and the two latest copies
+    assert profile.said() == ["Of v1"]
+
+
+def test_a_name_given_back_at_once_makes_no_copy_of_the_conversation(profile, controller):
+    """A plugin that writes a copy of the project aside: the first name comes back in the same turn. A conversation more
+    each time would push the others out of the archive."""
+    profile.open("/p/a.qgz")
+    profile.say("Once")
+    first = controller._conversation_id
+    for _ in range(3):
+        profile.name("/p/backup.qgz")
+        profile.name("/p/a.qgz")
+        profile.turn()
+    assert controller._conversation_id == first and len(profile.store.list()) == 1
+
+
+def test_the_conversation_open_can_be_deleted_and_nothing_writes_it_again(ctrl_module, profile, controller):
+    profile.open("/p/a.qgz")
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    engine.session.add_user_text("secret of the model")
+    controller._record("user", "secret of the user")
+    controller._save_transcript()
+    controller._save_session()
+    deleted = controller._conversation_id
+    assert profile.kept("secret")
+    controller._delete_conversation(deleted)
+    assert controller._transcript == [] and controller._engine is None and controller._conversation_id != deleted
+    controller._show_history()
+    controller._save_session()
+    profile.open("/p/b.qgz")
+    profile.open("/p/a.qgz")
+    assert controller._transcript == [] and profile.store.get(deleted) is None
+    assert not profile.kept("secret")
+
+
+def test_a_conversation_of_another_project_is_deleted_with_its_copy_in_the_settings(profile, controller):
+    profile.open("/p/a.qgz")
+    profile.say("secret of a")
+    deleted = controller._conversation_id
+    profile.open("/p/b.qgz")
+    profile.say("Words of b")
+    controller.panel.clear_thread.reset_mock()
+    controller._delete_conversation(deleted)
+    controller.panel.clear_thread.assert_not_called()  # the one open stays
+    assert profile.said() == ["Words of b"] and profile.kept("Words of b") and not profile.kept("secret")
+    listed = controller.panel.set_conversations.call_args[0][0]
+    assert [entry["title"] for entry in listed] == ["Words of b"]
+    profile.open("/p/a.qgz")  # its file kept the last conversation in the settings: it would have come back
+    assert controller._transcript == []
+
+
+def test_an_old_conversation_deleted_leaves_the_copy_of_the_current_one_in_the_settings(profile, controller):
+    profile.open("/p/a.qgz")
+    profile.say("Old of a")
+    old = controller._conversation_id
+    controller.new_conversation()
+    profile.say("Current of a")
+    profile.open("/p/b.qgz")
+    controller._delete_conversation(old)
+    assert profile.store.get(old) is None and "Current of a" in str(profile.settings.held)
+
+
+def test_the_question_says_where_a_copy_of_the_conversation_stays(profile, controller, monkeypatch):
+    profile.open("/p/a.qgz")
+    profile.say("secret")
+    first = controller._conversation_id
+    profile.name("/p/b.qgz")
+    profile.turn()
+    asked = []
+    monkeypatch.setattr(controller, "_ask_user", lambda title, text: asked.append(text) or True)
+    controller._delete_conversation(first)
+    assert "stays in: /p/b.qgz" in asked[0] and profile.said() == ["secret"]
+    controller._delete_conversation(controller._conversation_id)
+    assert "stays in" not in asked[1] and not profile.kept("secret")
+
+
+def test_it_is_said_that_the_words_deleted_may_stay_in_the_file(profile, controller):
+    """Another QGIS that reads the archive: the row goes, the file is not written again. It is once it left."""
+    profile.open("/p/a.qgz")
+    profile.say("secret")
+    real = profile.store._rewrite
+    profile.store._rewrite = lambda: setattr(profile.store, "rewritten", False)  # as a VACUUM refused
+    controller._delete_conversation(controller._conversation_id)
+    told, error = controller.panel.set_status.call_args[0][:2]
+    assert "may stay in its file" in told and error and profile.store.list() == []
+    with sqlite3.connect(str(profile.store.path)) as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 1
+    profile.store._rewrite = real
+    type(profile.store)(profile.store.path)  # FilterMate starts again
+    with sqlite3.connect(str(profile.store.path)) as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 0
+    assert not profile.kept("secret")
+
+
+def test_the_password_of_a_project_in_a_database_is_neither_kept_nor_shown(profile, controller):
+    profile.open("postgresql://gis:hunter2@db:5432?dbname=x&schema=y&project=z")
+    profile.say("Of the database")
+    controller._show_history()
+    assert not profile.kept("hunter2") and "hunter2" not in str(controller.panel.mock_calls)
+    profile.open("/p/a.qgz")
+    assert [entry["path"] for entry in profile.store.list()] == ["postgresql://db:5432?dbname=x&schema=y&project=z"]
+
+
+def test_every_conversation_can_be_deleted_at_once(profile, controller):
+    for path in ("/p/a.qgz", "/p/b.qgz"):
+        profile.open(path)
+        profile.say(f"secret of {path}")
+    controller.new_conversation()
+    profile.say("secret, the one open")
+    controller._delete_conversation()
+    assert profile.store.list() == [] and controller._transcript == [] and not profile.kept("secret")
+    for path in ("/p/a.qgz", "/p/b.qgz"):
+        profile.open(path)
+        assert controller._transcript == []
+
+
+def test_a_conversation_is_deleted_only_when_the_user_says_yes(profile, controller, monkeypatch):
+    profile.open("/p/a.qgz")
+    profile.say("Kept")
+    asked = []
+    monkeypatch.setattr(controller, "_ask_user", lambda title, text: asked.append(text) or False)
+    controller._delete_conversation(controller._conversation_id)
+    controller._delete_conversation()
+    assert len(asked) == 2 and "Kept" in asked[0] and "Kept" not in asked[1]
+    assert profile.said() == ["Kept"] and len(profile.store.list()) == 1
+    controller._building = True  # the agent works
+    controller._delete_conversation()
+    assert len(asked) == 2
+
+
+def test_a_conversation_that_cannot_be_deleted_stays_and_it_is_said(profile, controller):
+    profile.open("/p/a.qgz")
+    profile.say("Still there")
+    profile.hold()
+    controller._delete_conversation()
+    told, error = controller.panel.set_status.call_args[0][:2]
+    assert "Try again" in told and error and profile.said() == ["Still there"]
+    assert "Still there" in str(profile.settings.held)
+    profile.leave()
+    assert len(profile.store.list()) == 1
+
+
+class _DeletedPanel:
+    """A panel Qt deleted with its dock: any use raises, as PyQt does."""
+
+    def __getattr__(self, name):
+        raise RuntimeError("wrapped C/C++ object of type AgentPanel has been deleted")
+
+
+def test_a_tool_that_ends_after_the_plugin_unloaded_writes_nothing_in_its_panel(
+        ctrl_module, profile, controller, monkeypatch):
+    """The plugin is turned off while a tool waits in an event loop of its own: the panel goes, then the tool ends."""
+    failures = []
+    engine_module = sys.modules[f"{_PKG}.core.agent.chat_engine"]
+    monkeypatch.setattr(engine_module.logger, "exception", lambda *args, **kwargs: failures.append(args))
+    monkeypatch.setattr(controller, "_drop_chart_page", lambda: None)  # its module is not loaded here
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+
+    def tool(arguments):
+        with controller._activity("waiting"):
+            controller.shutdown()
+            controller.panel = _DeletedPanel()
+        return {"done": True}
+
+    engine, transport = _engine(ctrl_module, controller, tool)
+    controller._engine_model = SETTINGS.model
+    controller._engine_context = controller._session_context(SETTINGS)
+    controller._on_send("Asked before the end")
+    transport.starts[-1](_tool_turn(ctrl_module))
+    assert not engine.busy and failures == []
+    kept = profile.store.head(profile.store.project(controller._transcript_key))
+    assert kept["transcript"][0]["text"] == "Asked before the end"  # kept as it was when the plugin went
+    assert "Asked before the end" in kept["session"] and "How this call ended is not known" in kept["session"]
+    assert controller._engine is None
+
+
+def test_the_plugin_turned_off_while_a_request_is_prepared_sends_nothing(
+        ctrl_module, profile, controller, monkeypatch):
+    """The session of the account is renewed first, in an event loop: the panel may be gone when it ends."""
+    monkeypatch.setattr(controller, "_drop_chart_page", lambda: None)
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+    made = []
+
+    def build():
+        controller.shutdown()
+        controller.panel = _DeletedPanel()
+        made.append(_engine(ctrl_module, controller, lambda arguments: {}))
+        return made[0][0]
+    monkeypatch.setattr(controller, "_build_engine", build)
+    assert controller._on_send("Asked while the session is renewed") is False
+    assert made[0][1].starts == [] and controller._engine is None
+
+
+def test_a_plugin_loaded_again_is_not_written_over_by_the_one_before(ctrl_module, profile, controller):
+    """The new panel took the conversation up again, and went on with it before the tool of the first one ended."""
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+
+    def tool(arguments):
+        controller.shutdown()
+        opened = profile.store.head(profile.store.project(controller._transcript_key))
+        profile.store.save(opened["id"], opened["project"], opened["transcript"] + [
+            {"kind": "user", "text": "In the new panel", "ok": True, "detail": "", "count": ""}])
+        return {"done": True}
+
+    _made, transport = _engine(ctrl_module, controller, tool)
+    controller._on_send("In the first panel")
+    transport.starts[-1](_tool_turn(ctrl_module))
+    kept = profile.store.head(profile.store.project(controller._transcript_key))
+    assert [item["text"] for item in kept["transcript"] if item["kind"] == "user"] == [
+        "In the first panel", "In the new panel"]
+
+
+def test_what_the_model_was_told_of_a_project_is_not_kept_with_the_next_one(ctrl_module, profile, controller):
+    """The project is changed while a tool waits: until it ends, the engine is still that of the first project."""
+    profile.open("/p/a.qgz")
+    controller.panel.input.text.return_value = ""
+
+    def tool(arguments):
+        profile.open("/p/b.qgz")
+        controller._show_history()
+        return {"done": True}
+
+    _made, transport = _engine(ctrl_module, controller, tool)
+    controller._on_send("Of the first project")
+    transport.starts[-1](_tool_turn(ctrl_module))
+    first = next(entry["id"] for entry in profile.store.list() if entry["path"] == "/p/a.qgz")
+    assert "Of the first project" not in controller._stored_session()
+    session = json.loads(profile.store.get(first)["session"])
+    calls = [part["call_id"] for message in session["messages"] for part in message["parts"] if part["type"] == "call"]
+    answered = [part["call_id"] for message in session["messages"] for part in message["parts"]
+                if part["type"] == "result"]
+    assert calls and answered == calls  # the first one can go on: no call is left without its result
+
+
+def test_a_recipe_that_ends_after_the_plugin_unloaded_writes_nothing_in_its_panel(
+        ctrl_module, profile, controller, monkeypatch):
+    ran = []
+
+    def names_said(name):
+        def run(arguments):
+            ran.append(name)
+            controller.shutdown()
+            controller.panel = _DeletedPanel()
+            return {"ok": True}
+        return run
+    catalog = sys.modules[f"{_PKG}.core.agent.tool_catalog"]
+    tools = [tool for tool in catalog.chat_tools() if tool.name == "apply_filter"]
+    monkeypatch.setattr(controller, "tools_and_handlers",
+                        lambda values, for_chat=True: (tools, {"apply_filter": names_said("apply_filter")}, []))
+    step = {"tool": "apply_filter", "arguments": {"layer_name": "A", "expression": "1"}, "label": "one"}
+    ctrl_module._test_recipes.recipes = [{"id": "r1", "name": "R", "request": "", "steps": [step, step]}]
+    assert controller.run_recipe("r1") is False
+    assert ran == ["apply_filter"] and not controller._replaying
 
 
 # --- the context of a request taken out of the conversation is sent again ----------------------------------------
@@ -2660,6 +3496,26 @@ def test_a_session_that_cannot_be_renewed_is_said_as_the_chat_says_it(controller
     look.answer = types.SimpleNamespace(status=200, content=json.dumps(
         {"token_type": "Bearer", "expires_in": 300, "access_token": "a new session"}))
     assert look.click() is True and len(look.sent) == 1  # nothing is left behind: the next click works
+
+
+def test_the_plugin_turned_off_while_the_look_reads_writes_nothing_in_its_panel(ctrl_module, controller, monkeypatch):
+    failures = []
+    engine_module = sys.modules[f"{_PKG}.core.agent.chat_engine"]
+    monkeypatch.setattr(engine_module.logger, "exception", lambda *args, **kwargs: failures.append(args))
+    monkeypatch.setattr(controller, "_drop_chart_page", lambda: None)
+
+    def view(arguments):
+        controller.shutdown()
+        controller.panel = _DeletedPanel()
+        return {"layers": []}
+
+    monkeypatch.setattr(controller, "_view_map_tool", view)
+    look = _Look(controller, monkeypatch)
+    assert look.click() is True
+    messages = sys.modules[f"{_PKG}.core.agent.messages"]
+    look.sent[-1][1](messages.TurnComplete(messages.Message(
+        messages.ROLE_ASSISTANT, (messages.ToolCallPart("c1", "view_map", {}),)), messages.STOP_TOOL_USE))
+    assert isinstance(controller.panel, _DeletedPanel) and failures == [] and not look.turn.busy
 
 
 @pytest.mark.parametrize("meanwhile", ["stop", "project closed", "dock closed", "new conversation", "settings saved"])

@@ -121,6 +121,7 @@ def host(monkeypatch):
     made._say = MagicMock()
     made._set_request_posture, made._standing_of, made._posture = MagicMock(), MagicMock(), "act"
     made._look = SimpleNamespace(busy=False)
+    made._catch_up, made._unloaded = MagicMock(), False  # the archive of the conversations has nothing new to say
     made._engine, made._building, made._replaying, made._settings_open = None, False, False, False
     made._transcript, made._recap_from, made._memory_request = ["a", "b", "c"], 0, 0
     made._parent_widget = SimpleNamespace(isVisible=lambda: True)

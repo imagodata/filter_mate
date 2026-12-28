@@ -883,7 +883,8 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   shows it and closes it; **Back to the conversation** too), never a window. Tabs: **This project** (Undo the last,
   Redo, Send again, Save as recipe, Compare, Undo back to here), **All projects** (Send again, Empty the list),
   **Conversations** (Open conversation; a conversation of another project is **read** in the same place, with **Back
-  to the history**, and nothing of it is replayed or sent; opening one of this project returns to the thread) and
+  to the history**, and nothing of it is replayed or sent; opening one of this project returns to the thread; Delete this
+  conversation…, Delete all conversations…) and
   **Recipes**. Each button carries its words, two to a row at 380 px; each line is read by a screen reader as one
   sentence (time, request, what it changed, applied or undone).
 - The look of every line of the thread follows one grammar (`docs/AGENT_THREAD_GRAMMAR.md`, `ui/widgets/thread_style.py`).
@@ -894,8 +895,23 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
 - The cards of a turn that was undone say so (`↶`, dimmed, no Undo or Compare), and the transcript keeps it
   (`undone` on its entries), so a thread restored when the project reopens does not show them as applied; Redo shows
   them applied again while the session lasts.
-- The transcript (requests, actions, answers) is kept per project in the QGIS settings, keyed by the project path, and
-  shown again when the project opens. The model does not get it back: a conversation starts afresh.
+- The transcript (requests, actions, answers) and what the model was told are kept in the archive of the conversations
+  (`core/agent/conversations.py`, `agent-conversations.sqlite3` in the profile: the 200 latest of all projects), with a
+  copy of the current one of the 20 latest projects in the QGIS settings, keyed by the project path. The thread is shown
+  again when the project opens, and the model takes it up again when it can. A last request too long to keep
+  (250,000 characters) loses its long results, not its place. **Save as** gives the new file a copy of the conversation;
+  the first file keeps its own. The copies nothing was said in since are counted apart (50): they push no other
+  conversation out. A file that has its conversation keeps its identity when another project is saved over it, and its
+  thread comes back when nothing was said in that one. A project made from a template starts on an empty thread.
+- An archive that does not answer (another QGIS holds it, the disk is full, its file is damaged) stops nothing and loses
+  nothing: it is asked in one place (`AgentChatController._ask_archive`), waits two seconds at most for each action, and
+  what it could not take is said, kept aside in the settings (`conversation_store.set_aside`), and given to it first once
+  it answers, in this session of QGIS or another. What the settings hold is shown meanwhile.
+- **Deleting** a conversation, or all of them, asks first, then writes the archive again without its words (`VACUUM`) and
+  takes the copies out of the settings. When the file could not be written again it is said, and done at the next
+  opening. The one open leaves an empty thread. An identifier deleted is never written again: another QGIS that has the
+  conversation open says so, and starts a new one. The list of **All projects** is apart: it has its own Empty the list.
+- The path of a project kept in a database is written and shown without its password (`conversations.shown_path`).
 - A turn also records what it does beside the filters (`adapters/agent/turn_effects.py`): layers added or removed,
   selections, visibility in the layer tree. Undo and redo apply them with the filters. A removed layer comes back from
   its definition, same id, at its place in its group. Agent datasets in GDAL virtual memory can be restored;
@@ -920,7 +936,7 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   tooltip names the request. Folded, they are the dock ones again.
 - **In the conversation.** `undo_agent_step`, a tool of the chat alone, takes back the
   last request when the user asks for it, before any other change of the request; it can be redone.
-- New conversation forgets what was kept for the project; only the 20 latest projects are kept.
+- New conversation keeps the one before in the tab Conversations, and starts an empty thread.
 
 ## Driving QGIS and open data
 

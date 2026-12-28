@@ -1186,6 +1186,10 @@ def check_chat(provider, layer, work):
         check_undo_leftovers(chat, provider, settings, ask, layer)
         host.close()
         return
+    if os.environ.get("FM_ONLY") == "conversations":
+        check_kept_conversations(chat, provider, settings, ask, work)
+        host.close()
+        return
     if os.environ.get("FM_ONLY") == "modules":
         check_modules(chat, provider, settings, ask, layer)
         check_propose_panels(chat, provider, settings, ask, layer)
@@ -2052,6 +2056,7 @@ def check_chat(provider, layer, work):
     check_recipes(chat, provider, settings, ask, layer)
     check_history_in_the_chat(chat, provider, settings, ask, layer)
     check_look_at_the_map(chat, provider, settings, ask, layer)
+    check_kept_conversations(chat, provider, settings, ask, work)  # the last one: it turns the chat off
     host.close()
 
 
@@ -3399,6 +3404,156 @@ def check_history_in_the_chat(chat, provider, settings, ask, layer):
     host.resize(size)
 
 
+def check_kept_conversations(chat, provider, settings, ask, work):
+    """What is kept of the conversations (review of 27/12/2026): the project saved under another name, a conversation
+    deleted, another program that holds their file, and the plugin turned off while a tool waits."""
+    import logging
+    import sqlite3
+    from qgis.PyQt import sip
+
+    panel, project, store = chat.panel, QgsProject.instance(), chat._conversations
+
+    def said(entry):
+        return " ".join(item["text"] for item in entry["transcript"]) if entry else ""
+
+    def kept(words):
+        """Whether ``words`` are in the file of the conversations or in what the settings of QGIS hold of them."""
+        values = QgsSettings()
+        return words.encode("utf-8") in store.path.read_bytes() or any(
+            words in str(values.value(key)) for key in values.allKeys()
+            if key.startswith(("filter_mate/agent/transcripts", "filter_mate/agent/sessions", "filter_mate/agent/aside")))
+
+    settings()
+    check("kept: the project is written", project.write(os.path.join(work, "first.qgz")))
+    wait(lambda: False, 0.05)
+    provider.reset((200, {}, text_turn("retenu")))
+    ask("avant la copie")
+    first = chat._conversation_id
+    aside = project.write(os.path.join(work, "aside.qgz"))
+    project.setFileName(os.path.join(work, "first.qgz"))  # what a plugin that writes a copy aside does
+    wait(lambda: False, 0.05)
+    check("save as: a copy written aside makes no copy of the conversation", aside and chat._conversation_id == first,
+          (aside, project.fileName()))
+    copied = project.write(os.path.join(work, "copy.qgz"))
+    check("save as: the copy has a conversation of its own", copied and wait(lambda: chat._conversation_id != first, 2)
+          and "avant la copie" in said(store.get(chat._conversation_id)), said(store.get(chat._conversation_id)))
+    provider.reset((200, {}, text_turn("oui")))
+    ask("dans la copie")
+    told = json.dumps(provider.requests[0]["body"]["messages"], ensure_ascii=False) if provider.requests else ""
+    check("save as: the model goes on with what it knew", "avant la copie" in told and "dans la copie" in told, told[:300])
+    check("save as: the first file keeps its conversation as it was", said(store.get(first)) == "avant la copie retenu",
+          said(store.get(first)))
+    copy = chat._conversation_id
+    project.read(os.path.join(work, "first.qgz"))
+    check("save as: opened again, the first file shows its own", chat._conversation_id == first
+          and "dans la copie" not in panel.thread.toPlainText(), panel.thread.toPlainText()[-200:])
+    check("project closed: the conversation of the copy keeps the path of its file",
+          store.get(copy)["path"] == os.path.join(work, "copy.qgz"), store.get(copy)["path"])
+
+    # A project made from a template: QGIS reads it, then takes its name off, without clearing the project.
+    project.read(os.path.join(work, "first.qgz"))
+    project.setFileName("")
+    wait(lambda: False, 0.05)
+    check("template: the project made from it starts on an empty thread", panel.thread.toPlainText() == ""
+          and chat._conversation_id != first, panel.thread.toPlainText()[-200:])
+    provider.reset((200, {}, text_turn("noté")))
+    ask("dans le projet neuf")
+    project.write(os.path.join(work, "made.qgz"))
+    wait(lambda: False, 0.05)
+    made = chat._conversation_id
+    project.read(os.path.join(work, "first.qgz"))
+    check("template: it keeps its own conversation, and the file made from it another", chat._conversation_id == first
+          and said(store.get(first)) == "avant la copie retenu" and said(store.get(made)).startswith("dans le projet neuf")
+          and store.get(made)["path"] == os.path.join(work, "made.qgz"), (said(store.get(first)), said(store.get(made))))
+
+    # Another program holds the file: a new conversation all the same, it is said, and nothing is lost.
+    held = sqlite3.connect(str(store.path), isolation_level=None)
+    held.execute("BEGIN EXCLUSIVE")
+    try:
+        provider.reset((200, {}, text_turn("entendu")))
+        ask("pendant le verrou")
+        check("held: the end of the request says that the archive did not take it", "kept aside" in panel.thread.toPlainText(),
+              panel.thread.toPlainText()[-300:])
+        wait(lambda: False, 1.1)  # past the pause: it is asked again
+        began = time.monotonic()
+        chat.new_conversation()
+        spent = time.monotonic() - began
+        check("held: a new conversation starts, and it is said that the one before could not be saved",
+              panel.thread.toPlainText() == "" and "could not be saved" in panel.status.text(), panel.status.text())
+        check("held: it waits once, not at each step", spent < 4, spent)
+    finally:
+        held.close()
+    chat._archive_failed = 0.0
+    chat._show_history()
+    panel.show_thread()
+    check("held: what was said meanwhile goes to the archive once it answers", "avant la copie" in said(store.get(first))
+          and "pendant le verrou" in said(store.get(first)) and "entendu" in said(store.get(first)), said(store.get(first)))
+
+    # Deleted: from the History, once the user said yes.
+    questions, before = [], chat._ask_user
+    chat._ask_user = lambda title, text: questions.append(text) or True
+    try:
+        chat._show_history()
+        panel.history_tabs.setCurrentIndex(2)
+        row = next(index for index in range(panel.conversation_list.count())
+                   if panel.conversation_list.item(index).data(Qt.ItemDataRole.UserRole + 20) == copy)
+        panel.conversation_list.setCurrentRow(row)
+        check("deleted: its words were in the files", kept("dans la copie"))
+        panel.delete_conversation_button.click()
+        check("deleted: asked by its title, then gone from the list and from the files", len(questions) == 1
+              and "avant la copie" in questions[0] and store.get(copy) is None and not kept("dans la copie")
+              and copy not in [panel.conversation_list.item(index).data(Qt.ItemDataRole.UserRole + 20)
+                               for index in range(panel.conversation_list.count())], questions)
+        project.read(os.path.join(work, "copy.qgz"))
+        check("deleted: its project opens on an empty thread", panel.thread.toPlainText() == "",
+              panel.thread.toPlainText()[-200:])
+        provider.reset((200, {}, text_turn("noté")))
+        ask("la dernière question")
+        chat._show_history()
+        panel.history_tabs.setCurrentIndex(2)
+        panel.clear_conversations_button.click()
+        check("deleted: all of them at once, the open one with them", store.list() == [] and not kept("avant la copie")
+              and not kept("la dernière question") and panel.thread.toPlainText() == "" and not panel.history_shown,
+              [entry["title"] for entry in store.list()])
+        chat._show_history()
+        panel.show_thread()
+        check("deleted: nothing writes it again", not kept("la dernière question") and store.list() == [])
+    finally:
+        chat._ask_user = before
+
+    # The plugin turned off while a question of the agent waits: its panel goes, then the tool ends.
+    class Errors(logging.Handler):
+        def emit(self, record):
+            errors.append(record.getMessage() + " " + repr(record.exc_info[1] if record.exc_info else ""))
+
+    errors, handler = [], Errors(logging.ERROR)
+    logger, hook = logging.getLogger("FilterMate.agent"), sys.excepthook
+    logger.addHandler(handler)
+    sys.excepthook = lambda kind, value, trace: errors.append(repr(value))
+    try:
+        def turn_off():
+            chat.shutdown()
+            sip.delete(panel)
+
+        provider.reset((200, {}, tool_turn("ask_user", {"questions": [
+            {"question": "Laquelle ?", "header": "Routes", "options": [{"label": "A"}, {"label": "B"}]}]})),
+            (200, {}, text_turn("trop tard")))
+        QTimer.singleShot(1500, turn_off)
+        panel.input.setText("une question en suspens")
+        panel.input.returnPressed.emit()
+        ended = wait(lambda: sip.isdeleted(panel) and not chat.chat_busy(), 10)
+        wait(lambda: False, 0.2)
+        check("turned off: the tool that waited ends, and nothing is written in the panel gone", ended and not errors,
+              (ended, errors[:3]))
+        opened = store.head(store.project(chat._transcript_key))
+        check("turned off: the conversation is kept as it was", "une question en suspens" in said(opened)
+              and "une question en suspens" in opened["session"], said(opened))
+    finally:
+        sys.excepthook = hook
+        logger.removeHandler(handler)
+    project.read(os.path.join(work, "first.qgz"))  # its layer, for the checks after
+
+
 def check_look_at_the_map(chat, provider, settings, ask, layer):
     """5.1.4: a click on the network mark at rest makes the agent look at the map, then propose. A small turn of its own,
     in read only whatever the mode, its own tools, nothing of it in the conversation of the chat."""
@@ -4261,8 +4416,9 @@ def main():
     check_transport(provider, None)
     check_key_store()
     check_checkpoint(layer)
+    layer_id = layer.id()  # check_chat closes the project and opens it again
     check_chat(provider, layer, work)
-    check_effects(layer.id())
+    check_effects(layer_id)
 
 
 if __name__ == "__main__":
