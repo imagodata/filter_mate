@@ -69,6 +69,8 @@ class FakeCursor:
         elif "ESCAPE '!'" in flat and ("FROM pg_tables" in flat or "FROM pg_matviews" in flat):
             kind = "matview" if "pg_matviews" in flat else "table"
             patterns = [_like_to_regex(p, "!") for p in params if isinstance(p, str) and "%" in p]
+            if "matviewname = ANY" in flat:
+                patterns += [re.compile("^" + re.escape(name) + "$") for name in params[-1]]
             schemas = params[0] if params and isinstance(params[0], list) else None
             self._rows = [(s, n) for k, s, n in catalog.objects if k == kind and any(p.match(n) for p in patterns)
                           and (schemas is None or s in schemas)]

@@ -187,7 +187,7 @@ A toggle button in the EXPLORING ZONE sidebar (icon: `link.png`). When ON, synch
 ---
 
 ## Materialized View
-A temporary PostgreSQL table created by FilterMate for complex spatial queries involving many source features (>500 FIDs). FilterMate creates the materialized view, runs the spatial query against it, then cleans it up afterwards. This avoids passing large IN-lists directly in SQL and improves query plan efficiency for large selections. If cleanup fails, a "Schema cleanup failed" warning is shown.
+A temporary PostgreSQL table created by FilterMate for complex spatial queries involving many source features (>500 FIDs). FilterMate creates the materialized view, runs the spatial query against it, then cleans it up afterwards. A view a filtered layer reads stays on the server; `APP.OPTIONS.POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE` (off by default) drops at close those of the session that nothing reads. This avoids passing large IN-lists directly in SQL and improves query plan efficiency for large selections. If cleanup fails, a "Schema cleanup failed" warning is shown.
 
 ---
 

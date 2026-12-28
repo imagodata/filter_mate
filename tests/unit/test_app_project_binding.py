@@ -195,7 +195,7 @@ def test_layers_registered_bind_the_project_first():
 
 def test_the_plugin_unloaded_releases_the_favorites():
     app = MagicMock(_unloading=False, _canvas_frozen_token=None)
-    _method("cleanup", HEXAGONAL_AVAILABLE=False, POSTGRESQL_AVAILABLE=False)(app)
+    _method("cleanup", HEXAGONAL_AVAILABLE=False, POSTGRESQL_AVAILABLE=False, ENV_VARS={})(app)
     app.favorites_manager.teardown.assert_called_once_with()
 
 

@@ -25,7 +25,7 @@ def load_methods(filename, class_name, names, namespace):
 def app():
     namespace = {'logger': logging.getLogger(__name__), 'QTimer': MagicMock(),
                  'weakref': weakref, 'STABILITY_CONSTANTS': {}, 'HEXAGONAL_AVAILABLE': False,
-                 'POSTGRESQL_AVAILABLE': False, '_refuse_during_panel_pass': lambda task_name: False}
+                 'POSTGRESQL_AVAILABLE': False, '_refuse_during_panel_pass': lambda task_name: False, 'ENV_VARS': {}}
     methods = load_methods('filter_mate_app.py', 'FilterMateApp', [
         'manage_task', '_handle_remove_all_layers', '_stop_pending_layer_additions',
         '_on_layers_added', '_process_pending_added_layers',
@@ -48,6 +48,7 @@ def app():
     instance._initializing_project = False
     instance.tasks_descriptions = dict.fromkeys(['remove_layers', 'add_layers', 'new_project', 'project_read'])
     instance.session_id = 'session'
+    instance.db_file_path = None
     instance.app_postgresql_temp_schema = 'public'
     return instance
 

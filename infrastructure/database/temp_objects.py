@@ -25,6 +25,7 @@ inside FilterMate's own schemas.
 This module only depends on the standard library.
 """
 
+import json
 import logging
 import os
 import re
@@ -549,19 +550,94 @@ def _like_prefix(prefix: str) -> str:
     return prefix.replace('!', '!!').replace('_', '!_').replace('%', '!%') + '%'
 
 
-def pg_drop_session_views(connexion, cursor, schemas, session_id: str) -> list:
+# What the running session made in PostgreSQL (main thread only). 2026-12-27: its cleanup looked for a
+# connection in the layers of the project, which QGIS closes before it unloads the plugins.
+
+#: {identity of a database: (what opens a connection to it, names of the views made there)}
+_PG_SESSION_DATABASES = {}
+#: Texts of the projects saved since that name a temporary object: their files read it, and so do the copies made of them
+_PG_SAVED_TEXTS = set()
+
+
+def pg_note_session_objects(identity, source, names: Iterable[str]) -> None:
+    """Remember a database where a task made views or buffer tables, and the names of these views.
+
+    The source selection views are named after the backend that made them, not after the session:
+    only these names tell them. ``fm_temp_src_<hash of the query>`` is left out: another session
+    may have made the same one, and read it.
+    """
+    known = _PG_SESSION_DATABASES.setdefault(identity, (source, set()))[1]
+    # A name without a session in it (``fm_temp_mv_<hash>``, ``fm_temp_mv_<layer>``) is the same for every session
+    # that asks the same thing: never one of ours to drop. ``fm_temp_mv_<session>_…`` is found by its prefix.
+    known.update(name for name in names if name.startswith('fm_temp_mv_session_'))
+
+
+def pg_session_databases() -> list:
+    """The databases noted by :func:`pg_note_session_objects`: ``(source, names)``."""
+    return list(_PG_SESSION_DATABASES.values())
+
+
+def pg_note_saved_texts(texts: Iterable[str]) -> None:
+    """Remember what a project just saved names (:func:`pg_saved_texts`), whatever becomes of the project."""
+    _PG_SAVED_TEXTS.update(text for text in texts if 'fm_temp_' in text)
+
+
+def pg_saved_texts() -> set:
+    """The texts noted by :func:`pg_note_saved_texts`."""
+    return set(_PG_SAVED_TEXTS)
+
+
+def favorites_texts(db_path: str) -> Optional[List[str]]:
+    """What the favorites of a FilterMate database hold: their filters name the views they read.
+
+    Returns:
+        list: The texts (none without a database, or without favorites in it); None when they cannot be read:
+        a database that does not open, or whose file is not there (a profile on a drive that is gone).
+    """
+    if not db_path:
+        return []
+    if not os.path.isfile(db_path):
+        logger.warning(f"Favorites of {db_path} not read: no such file")
+        return None
+    try:
+        conn = _open_readonly(db_path)
+        try:
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'fm_favorites'").fetchone():
+                return []
+            return [str(value) for row in conn.execute('SELECT * FROM fm_favorites') for value in row if value]
+        finally:
+            conn.close()
+    except sqlite3.Error as e:
+        logger.warning(f"Favorites of {db_path} not read: {e}")
+        return None
+
+
+def pg_is_named(name: str, texts: Iterable[str]) -> bool:
+    """Whether one of ``texts`` names the object, even inside a longer name.
+
+    PostgreSQL cuts a name at 63 bytes, the subset strings do not: the name of the catalog may be
+    the start of the one they hold. JSON (the favorites) writes the accents of a name escaped.
+    """
+    forms = {name, json.dumps(name)[1:-1]}
+    return any(form in text for text in texts if text for form in forms)
+
+
+def pg_drop_session_views(connexion, cursor, schemas, session_id: str, names: Iterable[str] = (),
+                          exclude_referenced_by: Iterable[str] = ()) -> list:
     """Drop the materialized views of one session in FilterMate's schemas, never with CASCADE.
 
-    ``fm_temp_mv_<session>_*`` (and the legacy ``mv_<session>_*``) in ``schemas``; the session id
-    is matched literally and every name is checked again by :func:`is_filtermate_pg_temp_object`
-    (the legacy name counts in FilterMate's own schemas only). Dependent views (``..._dump``) go
-    first. The caller commits what is left to commit.
+    ``fm_temp_mv_<session>_*`` (and the legacy ``mv_<session>_*``) in ``schemas``, and the views
+    named in ``names``; the session id is matched literally and every name is checked again by
+    :func:`is_filtermate_pg_temp_object` (the legacy name counts in FilterMate's own schemas only).
+    Dependent views (``..._dump``) go first. The caller commits what is left to commit.
 
     Args:
         connexion: psycopg2 connection (commit / rollback per object).
         cursor: Cursor of that connection.
         schemas: Schemas to look in (the temp schema, and the earlier spelling).
         session_id: Session whose views go.
+        names: Other views of the session, whose names do not carry its id.
+        exclude_referenced_by: Subset strings and other texts in use: the views they name stay.
 
     Returns:
         list: The ``(kind, schema, name)`` tuples that are gone.
@@ -570,9 +646,10 @@ def pg_drop_session_views(connexion, cursor, schemas, session_id: str) -> list:
         return []
     cursor.execute(
         "SELECT schemaname, matviewname FROM pg_matviews WHERE schemaname = ANY(%s) "
-        "AND (matviewname LIKE %s ESCAPE '!' OR matviewname LIKE %s ESCAPE '!')",
-        (list(schemas), _like_prefix(f"fm_temp_mv_{session_id}_"), _like_prefix(f"mv_{session_id}_")))
+        "AND (matviewname LIKE %s ESCAPE '!' OR matviewname LIKE %s ESCAPE '!' OR matviewname = ANY(%s))",
+        (list(schemas), _like_prefix(f"fm_temp_mv_{session_id}_"), _like_prefix(f"mv_{session_id}_"), list(names)))
+    in_use = list(exclude_referenced_by)
     objects = [('matview', schema, name) for schema, name in cursor.fetchall()
-               if is_filtermate_pg_temp_object('matview', schema, name)]
+               if is_filtermate_pg_temp_object('matview', schema, name) and not pg_is_named(name, in_use)]
     objects.sort(key=lambda o: (o[1], -len(o[2]), o[2]))
     return pg_drop_temp_objects(connexion, cursor, objects)

@@ -8,13 +8,19 @@ The PostgreSQL cleanup helpers shared by every FilterMate cleanup.
   dropped only once the catalog no longer has it;
 - a schema is dropped only if it is one of FilterMate's own and holds nothing else.
 """
+import json
+import sqlite3
+
 import pytest
 
+from infrastructure.database import temp_objects
 from infrastructure.database.temp_objects import (
+    favorites_texts,
     pg_drop_filtermate_schema,
     pg_drop_session_views,
     pg_drop_temp_objects,
     pg_find_temp_objects,
+    pg_is_named,
     pg_quote_ident,
     pg_schema_content,
 )
@@ -210,3 +216,99 @@ class TestDropSessionViews:
         assert pg_drop_session_views(connection, connection.cursor(), ["filter_mate_temp"], "%") == []
         assert pg_drop_session_views(connection, connection.cursor(), ["filter_mate_temp"], "ab12_d34") == []
         assert catalog.has(f"fm_temp_mv_{SID}_a")
+
+    def test_the_views_named_by_the_tasks_go_too(self):
+        """2026-12-27: a source selection view is named after the backend that made it, not after the session."""
+        ours, other = "fm_temp_mv_session_0a349f07_84aa72da2b67", "fm_temp_mv_session_ffffffff_84aa72da2b67"
+        catalog = FakePgCatalog([("matview", "filter_mate_temp", ours), ("matview", "filter_mate_temp", other),
+                                 ("matview", "public", ours)])
+        connection = FakeConnection(catalog)
+
+        dropped = pg_drop_session_views(connection, connection.cursor(), ["filter_mate_temp"], SID, names={ours})
+
+        assert dropped == [("matview", "filter_mate_temp", ours)]
+        assert catalog.has(other) and catalog.has(ours, "public")
+
+    def test_a_view_a_text_in_use_names_stays(self):
+        read, unread = f"fm_temp_mv_{SID}_roads", f"fm_temp_mv_{SID}_zones"
+        catalog = FakePgCatalog([("matview", "filter_mate_temp", read), ("matview", "filter_mate_temp", unread)])
+        connection = FakeConnection(catalog)
+        subset = f'"id" IN (SELECT "{read}"."id" FROM "filter_mate_temp"."{read}")'
+
+        dropped = pg_drop_session_views(connection, connection.cursor(), ["filter_mate_temp"], SID,
+                                        exclude_referenced_by=["", subset])
+
+        assert dropped == [("matview", "filter_mate_temp", unread)] and catalog.has(read)
+
+
+class TestNamed:
+    def test_the_name_postgresql_cut_is_the_start_of_the_one_the_subset_holds(self):
+        asked = f"fm_temp_mv_{SID}_" + "a" * 60
+        assert pg_is_named(asked[:63], [f'SELECT 1 FROM "filter_mate_temp"."{asked}"'])
+
+    def test_a_name_with_accents_in_the_json_of_a_favorite(self):
+        name = f"fm_temp_mv_{SID}_Bâtiments"
+        text = json.dumps({"layer": {"expression": f'"id" IN (SELECT id FROM "filter_mate_temp"."{name}")'}})
+        assert name not in text and pg_is_named(name, [text])
+
+    def test_another_name(self):
+        assert not pg_is_named(f"fm_temp_mv_{SID}_roads", ["", None, f"fm_temp_mv_{SID}_zones", '"roads" = 1'])
+        assert not pg_is_named(f"fm_temp_mv_{SID}_roads", [])
+
+
+class TestFavoritesTexts:
+    def _database(self, tmp_path, *statements):
+        path = tmp_path / "filterMate_db.sqlite"
+        conn = sqlite3.connect(str(path))
+        for statement in statements:
+            conn.execute(*statement)
+        conn.commit()
+        conn.close()
+        return str(path)
+
+    def test_the_filters_of_every_project(self, tmp_path):
+        path = self._database(
+            tmp_path, ("PRAGMA journal_mode=WAL",),  # as FilterMate opens it
+            ("CREATE TABLE fm_favorites (id TEXT, project_uuid TEXT, expression TEXT, remote_layers TEXT)",),
+            ("INSERT INTO fm_favorites VALUES ('1', 'a', 'view_1', NULL), ('2', 'b', '', '{\"x\": \"view_2\"}')",))
+        texts = favorites_texts(path)
+        assert "view_1" in texts and '{"x": "view_2"}' in texts
+
+    def test_no_favorites_name_nothing(self, tmp_path):
+        assert favorites_texts(None) == []
+        assert favorites_texts(self._database(tmp_path, ("CREATE TABLE other (id TEXT)",))) == []
+
+    def test_a_database_whose_file_is_not_there_is_not_one_without_favorites(self, tmp_path):
+        """A profile on a network drive that is gone when QGIS quits: its favorites exist, and may read a view."""
+        assert favorites_texts(str(tmp_path / "missing.sqlite")) is None
+
+    def test_a_database_that_cannot_be_read_is_not_one_without_favorites(self, tmp_path):
+        path = tmp_path / "broken.sqlite"
+        path.write_bytes(b"not a database, " * 100)
+        assert favorites_texts(str(path)) is None
+
+
+class TestSessionNotes:
+    @pytest.fixture(autouse=True)
+    def _nothing_noted(self, monkeypatch):
+        monkeypatch.setattr(temp_objects, "_PG_SESSION_DATABASES", {})
+        monkeypatch.setattr(temp_objects, "_PG_SAVED_TEXTS", set())
+
+    def test_one_entry_per_database_with_the_views_of_all_its_tasks(self):
+        temp_objects.pg_note_session_objects("db1", "uri of a first layer", {"fm_temp_mv_session_0a349f07_a"})
+        temp_objects.pg_note_session_objects("db1", "uri of a second layer", {"fm_temp_mv_session_0a349f07_b"})
+        temp_objects.pg_note_session_objects("db2", "uri of a third layer", ())  # a buffer table only
+        assert temp_objects.pg_session_databases() == [
+            ("uri of a first layer", {"fm_temp_mv_session_0a349f07_a", "fm_temp_mv_session_0a349f07_b"}),
+            ("uri of a third layer", set())]
+
+    def test_a_view_another_session_may_have_made_is_not_noted(self):
+        """``fm_temp_src_<hash of the query>``, and a view named without a session (``fm_temp_mv_<hash>``, or after
+        the layer alone): every session that asks the same thing makes and reads the same one."""
+        temp_objects.pg_note_session_objects("db", "uri", {
+            "fm_temp_src_0123abcd", "fm_temp_mv_84aa72da2b67", "fm_temp_mv_zones", "fm_temp_mv_session_0a349f07_a"})
+        assert temp_objects.pg_session_databases() == [("uri", {"fm_temp_mv_session_0a349f07_a"})]
+
+    def test_only_the_texts_that_name_a_temporary_object_are_kept(self):
+        temp_objects.pg_note_saved_texts(['"id" = 1', 'SELECT 1 FROM "filter_mate_temp"."fm_temp_mv_a"'])
+        assert temp_objects.pg_saved_texts() == {'SELECT 1 FROM "filter_mate_temp"."fm_temp_mv_a"'}
