@@ -263,7 +263,9 @@ class ChoiceFollower(QObject):
             if not now and driver.owes(host_id):
                 raise Waits
             # Which layers the panel reads together is all that is asked: as it was last read, nothing is read for it
-            reading = facets.known(host_id) or (facets.of(host_id) if now else driver._left_by(host_id))
+            reading = facets.known(host_id)
+            if reading is None or not reading.covers(layer_id):  # or it was read before its widget was put
+                reading = facets.of(host_id) if now else driver._left_by(host_id)
         if reading is None or not reading.covers(layer_id):
             return None
         linked = [found for found in map(project.mapLayer, dict.fromkeys((*reading.told, *reading.layers)))

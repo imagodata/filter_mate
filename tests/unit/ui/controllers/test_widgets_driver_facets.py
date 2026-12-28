@@ -709,6 +709,9 @@ def test_a_layer_is_counted_once_until_it_changes_whoever_asks(env, alone, monke
     driver.remove_host("module_m1")
     ask(), ask()
     assert len(alone.counts) == 7, "nothing tells of the changes of a layer no panel reads"
+    alone.count = 9  # edited since, and nobody told
+    driver.add_host(Host("module_m1", [stat("s", "sum")]))
+    assert ask() == ask() == (9, False) and len(alone.counts) == 8, "counted again as a panel reads it, then once"
 
 
 @pytest.fixture

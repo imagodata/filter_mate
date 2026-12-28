@@ -1659,9 +1659,12 @@ class WidgetsDriver(QObject):
         """How many features reading ``layer`` goes through (``to_read``), counted once until it tells of a change: for all
         its widgets, the turns they wait and the band. QGIS goes through a layer in memory that holds a filter each time
         it is asked, 0.15 s for 300,000 features."""
-        subset, known = layer.subsetString() or "", self._counted.get(layer.id())
-        if known is None or known[0] != subset or self._layers.get(layer.id()) is not layer:
-            known = self._counted[layer.id()] = (subset, to_read(layer))
+        told = self._layers.get(layer.id()) is layer  # nothing tells of the changes of one no widget reads yet
+        subset, known = layer.subsetString() or "", self._counted.get(layer.id()) if told else None
+        if known is None or known[0] != subset:
+            known = subset, to_read(layer)
+            if told:
+                self._counted[layer.id()] = known
         return known[1]
 
     def _count_first(self, *layers):

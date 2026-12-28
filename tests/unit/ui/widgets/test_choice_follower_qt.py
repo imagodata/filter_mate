@@ -267,6 +267,19 @@ def test_the_map_follows_a_table_without_reading_it(scene, long_table):
     assert long_table.at_once == []
 
 
+@pytest.mark.parametrize("now", (False, True))
+def test_a_table_put_in_the_panel_since_it_was_last_read_leads_to_the_map(scene, long_table, now):
+    """What was known of the panel is of before the widget the choice is made in."""
+    long_table.known["module_m1"] = SimpleNamespace(told=("P",), layers=("P",), covers=lambda key: key == "P")
+    scene.layers["L"].selected = [1, 2]
+    if now:
+        scene.follower.chosen("module_m1", "T")
+        scene.follower.follow_now()
+    said = scene.dock.said() if now else scene.choose("T")
+    assert said[-1:] == [("exploring", "L", [1, 2], "multiple_selection")]
+    assert long_table.at_once == ["module_m1"] * now
+
+
 def test_a_choice_made_while_its_table_is_read_leads_to_the_map_once_it_is(scene, long_table):
     long_table.known["module_m1"], follower = long_table.reading, scene.follower
     long_table.owed.add("module_m1")
