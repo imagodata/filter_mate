@@ -15016,6 +15016,11 @@ Supprimer quand même ?</translation>
         <translation>Le service n'a pas pu être lu. Veuillez réessayer.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>{0} des {1} entités choisies sont introuvables : elles sont laissées de côté.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Chargement de l'emprise filtrée…</translation>

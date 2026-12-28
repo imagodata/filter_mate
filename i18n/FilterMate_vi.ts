@@ -15219,6 +15219,11 @@ Van xoa?</translation>
         <translation>Không đọc được dịch vụ. Vui lòng thử lại.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>Không tìm thấy {0} trong số {1} đối tượng đã chọn: chúng được bỏ qua.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Đang tải phạm vi đã lọc…</translation>

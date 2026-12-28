@@ -15219,6 +15219,11 @@ Drop anyway?</source>
         <translation>サービスを読み取れませんでした。再試行してください。</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>選択した {1} 件の地物のうち {0} 件が見つかりません。これらは除外されます。</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>フィルタ後の範囲を読み込んでいます…</translation>

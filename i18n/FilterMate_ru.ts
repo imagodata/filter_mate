@@ -15219,6 +15219,11 @@ Drop anyway?</source>
         <translation>Не удалось прочитать службу. Повторите попытку.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>Не найдено объектов: {0} из {1} выбранных. Они пропущены.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Загрузка отфильтрованного экстента…</translation>

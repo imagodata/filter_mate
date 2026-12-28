@@ -15219,6 +15219,11 @@ Drop anyway?</source>
         <translation>无法读取该服务。请重试。</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>在所选的 {1} 个要素中有 {0} 个未找到：已忽略。</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>正在加载过滤后的范围…</translation>

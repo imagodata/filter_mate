@@ -15219,6 +15219,11 @@ Drop anyway?</source>
         <translation>सेवा पढ़ी नहीं जा सकी। कृपया पुनः प्रयास करें।</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>चुने गए {1} फ़ीचर में से {0} नहीं मिले: उन्हें छोड़ दिया गया है।</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>फ़िल्टर किया गया विस्तार लोड हो रहा है…</translation>

@@ -15219,6 +15219,11 @@ Trotzdem löschen?</translation>
         <translation>Der Dienst konnte nicht gelesen werden. Bitte versuchen Sie es erneut.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>{0} der {1} ausgewählten Objekte wurden nicht gefunden: sie werden ausgelassen.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Gefilterter Ausdehnungsbereich wird geladen …</translation>

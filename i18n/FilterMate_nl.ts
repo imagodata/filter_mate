@@ -15219,6 +15219,11 @@ Toch verwijderen?</translation>
         <translation>De dienst kon niet worden gelezen. Probeer het opnieuw.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>{0} van de {1} gekozen objecten zijn niet gevonden: ze worden overgeslagen.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Gefilterd extent laden…</translation>
