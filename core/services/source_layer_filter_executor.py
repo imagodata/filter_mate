@@ -145,9 +145,6 @@ class SourceLayerFilterExecutor:
 
         logger.info("📡 TaskBridge: Trying v3 attribute filter delegation")
 
-        # Call parent's _try_v3_attribute_filter method
-        # Note: This requires the method to be accessible
-        # For now, return None to indicate fallback
         logger.debug("TaskBridge: Falling back to legacy attribute filter")
         return None
 

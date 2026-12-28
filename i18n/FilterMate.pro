@@ -42,6 +42,7 @@ SOURCES = \
     ../adapters/qgis/stream_copy.py \
     ../adapters/qgis/server_filter_translation.py \
     ../adapters/qgis/server_subset_job.py \
+    ../adapters/qgis/source_capability_probe.py \
     ../adapters/qgis/subset_failure_reason.py \
     ../core/services/app_initializer.py \
     ../core/services/cross_filter_service.py \

@@ -251,6 +251,20 @@ def test_key_list_subsets_of_previous_spatial_steps(subset, pk, key_list):
     assert orchestrator_module.FilterOrchestrator._is_key_list_subset(_layer(subset, pk), subset) is key_list
 
 
+@pytest.mark.parametrize("subset, key_list", [
+    ('FID IN (1, 2)', True),          # what FilterMate writes where a field is named "fid"
+    ('"fid" IN (1, 2)', False),       # a filter of the user on this field
+    ('fid IN (1, 2)', False),
+    ('$id IN (1, 2)', True),
+])
+def test_a_list_on_a_field_fid_is_the_filter_of_the_user(subset, key_list):
+    """2026-12-28: the next spatial filter replaced it, where "fid" is a field and the layer has another key."""
+    layer = _layer(subset, pk="code")
+    layer.fields.return_value.__iter__.return_value = [
+        types.SimpleNamespace(name=lambda name=name: name) for name in ("code", "fid")]
+    assert orchestrator_module.FilterOrchestrator._is_key_list_subset(layer, subset) is key_list
+
+
 def test_hybrid_attribute_subsets_are_not_taken_for_spatial_key_lists():
     """A hybrid attribute filter (native_dialect.hybrid_sql) stays an attribute filter, 2026-11-12.
 

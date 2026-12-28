@@ -250,7 +250,8 @@ def exercise_unreadable_files():
     check('unreadable: the user is told once for each of the two files', len(task._deferred_warnings) == 2
           and all(name in text for name, text in zip(('held.gpkg', 'bare.gpkg'), task._deferred_warnings)),
           task._deferred_warnings)
-    check('unreadable: each file is closed again', len(opened) == 4 and all(one.closed for one in opened),
+    # Twice each: for its geometry column, and for whether the layer is a view of it, whose key is to be proven (2026-12-28)
+    check('unreadable: each file is closed again', len(opened) == 8 and all(one.closed for one in opened),
           [one.closed for one in opened])
     with closing(sqlite3.connect(str(database))) as known:
         stored = known.execute('SELECT COUNT(DISTINCT layer_id) FROM fm_project_layers_properties').fetchone()[0]
