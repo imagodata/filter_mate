@@ -74,6 +74,7 @@ Trades that study a territory with the layers of the project: what to read first
 the result means and what it does not. They are listed on one line in `load_skill` (`TERRITORY_SKILLS`,
 `core/agent/skills.py`) and joined to a request that studies in the words of the trade, when it asks for no other
 task that has a skill: bringing data in, a style, a layout, a delivery, a panel (`core/agent/preoffer.py`, `ALONE`).
+A request that studies and then asks for a new panel is joined both (`_two_parts`).
 
 | Skill | Scope | Example request |
 |---|---|---|
