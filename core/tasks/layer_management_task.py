@@ -36,6 +36,7 @@ import re
 # Import logging configuration
 from ...infrastructure.logging import setup_logger, safe_log
 from ...config.config import ENV_VARS
+from ..services.task_management_service import calls_project_layers
 
 # Setup logger
 logger = setup_logger(
@@ -162,6 +163,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.sql.spatialite.expression_builder import gpkg_geometry_column
 
 
+@calls_project_layers
 class LayersManagementEngineTask(QgsTask):
     """
     QgsTask for managing layer tracking, properties, and spatial indexes.

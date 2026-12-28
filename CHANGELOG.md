@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **Closing a project while a filter runs no longer crashes QGIS**: the filter still read a layer QGIS had just removed.
+  The filter is now stopped first, and QGIS waits for it, three seconds at most. A layer removed from the project during
+  a filter no longer does it either: the filter stops when it is its source, and goes on with the other targets otherwise.
 - **A request is no longer lost to the reasoning of the ones before it**: what the model thought came back to it with the
   tools or the instructions of another request, or after an earlier answer had lost its image or been shortened, which the
   newest Claude models refuse. That reasoning now leaves the conversation when what came before it changes, and a request

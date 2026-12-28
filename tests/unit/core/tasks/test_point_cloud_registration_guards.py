@@ -184,6 +184,9 @@ def _load_task_module():
         f"{_ROOT}.core": _module(f"{_ROOT}.core"),
         f"{_ROOT}.core.tasks": _module(f"{_ROOT}.core.tasks"),
         f"{_ROOT}.core.domain": _module(f"{_ROOT}.core.domain"),
+        f"{_ROOT}.core.services": _module(f"{_ROOT}.core.services"),
+        f"{_ROOT}.core.services.task_management_service": _module(
+            f"{_ROOT}.core.services.task_management_service", calls_project_layers=lambda cls: cls),
         f"{_ROOT}.filtermate_core.domain.point_cloud_support": _module(
             f"{_ROOT}.filtermate_core.domain.point_cloud_support",
             build_point_cloud_layer_properties=_build_point_cloud_layer_properties,
