@@ -62,7 +62,7 @@ ANSWER = (b'data: {"type":"content_block_start","index":0,"content_block":{"type
 
 @pytest.fixture
 def service(monkeypatch):
-    made = types.SimpleNamespace(status=200, headers={}, body=ANSWER)
+    made = types.SimpleNamespace(status=200, headers={}, body=ANSWER, pieces=False)
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *_args):
@@ -75,7 +75,11 @@ def service(monkeypatch):
                 self.send_header(name, value)
             self.send_header("Content-Length", str(len(made.body)))
             self.end_headers()
-            self.wfile.write(made.body)
+            for piece in made.body.split(b"\n\n") if made.pieces else [made.body]:
+                self.wfile.write(piece + (b"\n\n" if made.pieces and piece else b""))
+                self.wfile.flush()
+                if made.pieces:
+                    time.sleep(0.03)
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     server.daemon_threads = True
@@ -122,3 +126,16 @@ def test_a_refusal_keeps_the_model_it_names(service):
     events = asked(service)
     assert [type(event).__name__ for event in events] == ["StreamFailure"]
     assert events[0].error.model == "claude-sonnet-5-6"
+
+
+def test_an_answer_in_several_pieces_announces_once(service):
+    service.pieces = True
+    service.headers = {"X-FilterMate-Effort": "low"}
+    assert [type(event).__name__ for event in asked(service)] == ["Served", "TextDelta", "TurnComplete"]
+
+
+def test_an_answer_read_whole_at_its_end_is_announced_too(service, monkeypatch):
+    """The bytes may all be there when the reply ends, with no readyRead before."""
+    monkeypatch.setattr(transport.QtStreamingRequest, "_on_ready_read", lambda self: None)
+    service.headers = {"X-FilterMate-Effort": "low"}
+    assert [type(event).__name__ for event in asked(service)] == ["Served", "TextDelta", "TurnComplete"]

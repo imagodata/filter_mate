@@ -143,3 +143,17 @@ def test_the_choice_of_automatic_is_kept_in_the_settings(fake_qgs_settings):
     ({"subscription_status": "past_due"}, "")])
 def test_what_the_account_said_of_a_first_payment_is_kept_for_the_words_of_a_refusal(fake_qgs_settings, account, said):
     assert agent_settings.account_first_payment(read(fake_qgs_settings, account)) == said
+
+
+def test_a_number_that_is_not_one_of_ascii_is_no_length():
+    provider = FilterMateCloudProvider(ProviderConfig("claude-haiku-5-5", api_key="token"))
+    provider.build_request("", [], [])
+    [served] = provider.new_parser().served({"X-FilterMate-Max-Tokens": "\u00b2", "X-FilterMate-Effort": "low"})
+    assert (served.max_tokens, served.effort) == (None, "low")
+
+
+def test_a_service_left_to_choose_that_names_no_model_is_heard_too():
+    provider = FilterMateCloudProvider(ProviderConfig("claude-haiku-5-5", api_key="token", model_by_service=True))
+    provider.build_request("", [], [])
+    [served] = provider.new_parser().served({})
+    assert served.model == ""

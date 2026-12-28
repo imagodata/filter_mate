@@ -506,6 +506,10 @@ class AgentSession:
         self.images_left_out += 1
         return True
 
+    def forget_thoughts(self) -> None:
+        """The reasoning blocks leave the conversation: another model than the one it is kept for wrote some."""
+        self._messages = _without_thoughts(self._messages)
+
     def shorten(self) -> None:
         """A request kept for what it changed was too large for the service: the next one would be too, with it. Its
         images leave, and the long results of every request; what was asked, done and answered stays."""

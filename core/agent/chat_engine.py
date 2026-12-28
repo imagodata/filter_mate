@@ -39,8 +39,9 @@ OUTCOME_CANCELLED = "cancelled"
 # then that long.
 RETRY_WAITS = (2.0, 6.0)
 # A Retry-After beyond this is not a busy moment: the failure is shown at once. FilterMate Cloud counts the requests by
-# minute and never says more than 60 s; the rest is a margin. Up to there the wait is the one said, whole: sent again
-# sooner, the request is refused again.
+# minute, and then never says more than 60 s; the rest is a margin. It can count those of a trial by the hour and say up
+# to an hour: that one is shown, with its minutes. Up to the margin the wait is the one said, whole: sent again sooner,
+# the request is refused again.
 NO_RETRY_ABOVE = 90.0
 # A tool that took this long writes its time in the log, as the other timings of FilterMate (core/agent/performance.py
 # reads them for diagnose_performance). 2026-11-23: a freeze of 15 s in a cross filter of the agent showed only in

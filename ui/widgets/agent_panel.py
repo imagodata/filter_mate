@@ -3514,6 +3514,7 @@ class AgentSettingsDialog(QDialog):
         self.model.setEditText(values.model)  # the list follows the account (_fill_models)
         self._automatic_listed, self._named_model = False, values.model
         self._automatic_saved = getattr(values, 'model_auto', False) is True
+        self._automatic_over = values.model  # the model « Automatic » was chosen over: another one takes the choice back
         self.base_url = QLineEdit(values.base_url, self)
         self.base_url.setPlaceholderText(target_of(""))
         self.address_label = QLabel(_tr("Address"), self)
@@ -3548,6 +3549,9 @@ class AgentSettingsDialog(QDialog):
             label.setObjectName("label_agent_settings_leaving")
             label.setWordWrap(True)
             notice.addWidget(label)
+        from ...adapters.agent.cloud_account import LegalLinks
+        self.legal_links = LegalLinks(self)  # the terms the first sentence names, when the service says where they are
+        notice.addWidget(self.legal_links)
         self.consent = QCheckBox(_tr("I agree to send this data to {}").format("FilterMate Cloud"), self)
         consent_note = QLabel(_tr("Choosing another address asks for this agreement again."), self)
         consent_note.setObjectName("label_agent_consent_note")
@@ -3569,6 +3573,8 @@ class AgentSettingsDialog(QDialog):
             cloud_account.lend(self.chosen_target)
         self.cloud_account = cloud_account
         cloud_account.account_read.connect(self._fill_models)
+        cloud_account.account_read.connect(self._show_legal)
+        cloud_account.account_changed.connect(self._show_legal)
         if cloud_library is not None:
             self.cloud_account.enable_library(*cloud_library)
         self.cloud_link = QPushButton(_tr('Cloud account…'), self)
@@ -4553,6 +4559,8 @@ class AgentSettingsDialog(QDialog):
         """The models of the account signed in to at this address (``settings.models_offered``); the one written stays."""
         from ...adapters.agent.settings import AgentSettings, cloud_ref, models_offered, offers_automatic
         target, chosen, automatic = self.chosen_target(), self.chosen_model(), self.chosen_automatic()
+        if self._automatic_listed:  # kept while another address, which may not offer it, is typed
+            self._automatic_saved, self._automatic_over = automatic, chosen
         account = AgentSettings(model=chosen, base_url=target, authcfg=cloud_ref(target), key_target=target)
         offered, _elsewhere = models_offered(account, MODEL_SUGGESTIONS)
         self._automatic_listed = offers_automatic(account)
@@ -4569,7 +4577,12 @@ class AgentSettingsDialog(QDialog):
         """A session and a consent are for one server: another one starts without them."""
         self.cloud_account.destination_changed()
         self._fill_models()
+        self._show_legal()
         self.consent.setChecked(self._values.consent and self._values.consent_target == self.chosen_target())
+
+    def _show_legal(self) -> None:
+        from ...adapters.agent.settings import legal_links
+        self.legal_links.show_links(legal_links(self.chosen_target()))
 
     def chosen_target(self) -> str:
         return self._target_of(self.base_url.text())
@@ -4577,10 +4590,15 @@ class AgentSettingsDialog(QDialog):
     def chosen_model(self) -> str:
         """The name of a model; under « Automatic », the one that answers when the service does not choose."""
         text = self.model.currentText().strip()
-        return self._named_model if self._automatic_listed and text == _tr("Automatic") else text
+        return self._named_model if self._says_automatic(text) else text
 
     def chosen_automatic(self) -> bool:
         """Whether « Automatic » is chosen. Not listed here (another account or address), what was saved stays."""
         if self._automatic_listed:
-            return self.model.currentText().strip() == _tr("Automatic")
-        return self._automatic_saved
+            return self._says_automatic(self.model.currentText().strip())
+        return self._automatic_saved and self.chosen_model() == self._automatic_over
+
+    @staticmethod
+    def _says_automatic(text: str) -> bool:
+        """Whether ``text``, picked or typed, is the choice of « Automatic »: never the name of a model."""
+        return text.casefold() in ("auto", "automatic", _tr("Automatic").casefold())

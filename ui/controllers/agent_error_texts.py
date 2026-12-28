@@ -9,6 +9,7 @@ No QGIS here but the translation function: ``error_words`` takes what it needs t
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Optional
 from urllib.parse import urlsplit
@@ -166,7 +167,8 @@ def error_words(error: ProviderError, model: str = "", address: str = "", sales_
     if kind == ERROR_RATE_LIMIT:
         wait = error.retry_after
         if wait is not None and 90 < wait <= 86_400:  # the requests of a trial counted by the hour: not « a moment »
-            return ErrorWords(_tr("Too many requests for now: try again in {} min.").format(_minutes(wait)), "", RETRY)
+            return ErrorWords(_tr("Too many requests for now: try again in {} min.").format(math.ceil(wait / 60)), "",
+                              RETRY)
         return ErrorWords(_tr("Too many requests for now: try again in a moment."), "", RETRY)
     if reason == REASON_REDIRECT:
         return ErrorWords(_tr("FilterMate Cloud answered with a redirection, which is not followed."),
@@ -194,12 +196,13 @@ def _refusal_words(code: str, sales_closed: Optional[bool] = None, subscription:
     account, the plan or the month, which sending the request again does not change. None for another code."""
     if code == "subscription_required" and first_payment:  # the words of the account page, which names where to go
         page = QCoreApplication.translate
-        advice = page("AgentPanel", "The first payment of your subscription is not finished. Go on with it or give it up "
-                                    "in your account on the FilterMate Cloud site.") \
-            if first_payment == "unfinished" else \
-            page("AgentPanel", "Payment is being confirmed. Refresh your account after Checkout.")
-        return ErrorWords(_tr("The payment of your FilterMate Cloud subscription needs your attention."), advice, SETTINGS,
-                          tab=ACCOUNT_TAB)
+        if first_payment == "processing":  # nothing to do on the payment: no attention asked for it
+            return ErrorWords(page("AgentPanel", "Payment is being confirmed. Refresh your account after Checkout."), "",
+                              SETTINGS, tab=ACCOUNT_TAB)
+        return ErrorWords(_tr("The payment of your FilterMate Cloud subscription needs your attention."),
+                          page("AgentPanel", "The first payment of your subscription is not finished. Go on with it or "
+                                             "give it up in your account on the FilterMate Cloud site."),
+                          SETTINGS, tab=ACCOUNT_TAB)
     if code == "subscription_required" and subscription in PAYMENT_DUE:  # it has one: paying it is what to do
         return ErrorWords(_tr("The payment of your FilterMate Cloud subscription needs your attention."),
                           _tr("Check your payment in the billing portal, from the Cloud account tab of the agent "

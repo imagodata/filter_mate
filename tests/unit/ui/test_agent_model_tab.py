@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""The Model tab of the agent settings, on real Qt widgets (PyQt5, offscreen): the models of FilterMate Cloud, the
+"""The Model tab of the agent settings, on real Qt widgets (Qt5/Qt6, offscreen): the models of FilterMate Cloud, the
 address, the consent that holds for one address.
 
-Loaded under a private package with ``qgis.PyQt`` pointing at PyQt5 for the import only (the root conftest mocks Qt
-for the other tests), and ``qgis.core`` mocked: no request leaves. Skipped without PyQt5.
+Loaded under a private package with ``qgis.PyQt`` pointing at the installed binding for the import only (the root conftest mocks Qt
+for the other tests), and ``qgis.core`` mocked: no request leaves. Skipped without Qt.
 """
 import importlib
 import os
@@ -16,8 +16,11 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-QtWidgets = pytest.importorskip("PyQt5.QtWidgets")
-from PyQt5 import QtCore, QtGui  # noqa: E402
+try:
+    from PyQt6 import QtCore, QtGui, QtWidgets
+except ImportError:
+    QtWidgets = pytest.importorskip("PyQt5.QtWidgets")
+    from PyQt5 import QtCore, QtGui
 
 _ROOT = pathlib.Path(__file__).resolve().parents[3]
 _PKG = "fm_agent_model_tab_test"
@@ -188,3 +191,44 @@ def test_automatic_is_proposed_when_the_account_says_the_service_can_choose(monk
     assert saved.model.currentText() == "Automatic" and saved.chosen_model() == "claude-sonnet-5-6"
     saved.base_url.setText(ELSEWHERE)  # no account there: the name is shown
     assert saved.chosen_model() == "claude-sonnet-5-6" and "Automatic" not in _models(saved)
+
+
+def _offering(monkeypatch, offered=True):
+    """What the account of CLOUD last said; another address has no account."""
+    monkeypatch.setattr(settings_module, "offers_automatic",
+                        lambda values: offered and values.base_url == CLOUD)
+
+
+@pytest.mark.parametrize("typed", ["auto", "AUTOMATIC", " Automatic "])
+def test_automatic_typed_is_the_choice_and_never_a_model(monkeypatch, typed):
+    _offering(monkeypatch)
+    dialog = _dialog(base_url=CLOUD, model="claude-haiku-5-5")
+    dialog._fill_models()
+    dialog.model.setEditText(typed)
+    assert (dialog.chosen_automatic(), dialog.chosen_model()) == (True, "claude-haiku-5-5")
+
+
+def test_automatic_typed_where_it_is_not_offered_is_not_sent_as_a_model(monkeypatch):
+    _offering(monkeypatch, offered=False)
+    dialog = _dialog(base_url=CLOUD, model="claude-haiku-5-5")
+    dialog.model.setEditText("auto")
+    assert (dialog.chosen_automatic(), dialog.chosen_model()) == (False, "claude-haiku-5-5")
+
+
+def test_a_model_picked_where_automatic_is_not_offered_takes_the_choice_back(monkeypatch):
+    _offering(monkeypatch, offered=False)
+    dialog = _dialog(base_url=CLOUD, model="claude-haiku-5-5", model_auto=True)
+    dialog._fill_models()
+    assert dialog.chosen_automatic() is True  # nothing was touched
+    dialog.model.setEditText("claude-sonnet-5-6")
+    assert dialog.chosen_automatic() is False
+
+
+def test_automatic_chosen_is_not_lost_by_another_address_and_back(monkeypatch):
+    _offering(monkeypatch)
+    dialog = _dialog(base_url=CLOUD, model="claude-haiku-5-5")
+    dialog._fill_models()
+    dialog.model.setEditText("Automatic")
+    dialog.base_url.setText(ELSEWHERE)
+    dialog.base_url.setText(CLOUD)
+    assert dialog.chosen_automatic() is True and dialog.model.currentText() == "Automatic"

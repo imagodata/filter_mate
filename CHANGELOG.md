@@ -14,6 +14,8 @@ All notable changes to FilterMate will be documented in this file.
   that answered is said where the model is shown. A reasoning effort is then sent only when you chose one.
 - A purchase FilterMate Cloud opens on a page of its own, to ask for your agreement first, opens in your browser; it read
   « The billing page could not open ». Only https on the address of the service itself, or Stripe.
+- When FilterMate Cloud says where its terms, privacy policy and legal notice are, links to them are shown under the
+  agreement to send your data and on the Cloud account page.
 - Too many requests for more than a moment (a trial counted by the hour) says how many minutes to wait.
 - **Delete the conversations of AGENT**: « Delete this conversation… » and « Delete all conversations… », in History →
   Conversations, take them off this computer for good, from their file and from the settings of QGIS. The consent and

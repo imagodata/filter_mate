@@ -729,7 +729,7 @@ class AgentChatController(QObject):
     def _answered_by(self, model: str) -> None:
         """The model the service chose for an answer, or for a refusal: said where the model is shown."""
         values = load_settings()
-        if not model or model == getattr(self, "_served_model", "") or not chooses_model(values):
+        if model == getattr(self, "_served_model", "") or not chooses_model(values):
             return
         self._served_model = model
         if self._header_label is None:
@@ -745,11 +745,15 @@ class AgentChatController(QObject):
         if self._abandoned:
             return
         self._answered_by(served.model)
+        if served.model and served.model != load_settings().model:
+            self._other_model_answered = True  # its reasoning is not kept for the named one (``on_finished``)
         self._say_lower_effort(served)
 
     def _say_lower_effort(self, served) -> None:
         """A level lower than the one asked, when the units left no longer cover it: said once, until an answer comes
-        at the level asked again. Not the ceiling of the model: the levels offered already follow it."""
+        at the level asked again, and once a thread. Not the ceiling of the model: the levels offered already follow it.
+        Not said of an account that had plenty at the last count: the end of the month's budget of the service lowers it
+        too (``_few_units``)."""
         if served.asked_effort not in EFFORT_LEVELS or served.effort not in EFFORT_LEVELS:
             return
         if EFFORT_LEVELS.index(served.effort) >= EFFORT_LEVELS.index(served.asked_effort):
@@ -757,9 +761,11 @@ class AgentChatController(QObject):
             return
         values = load_settings()
         limit = output_limit(replace(values, model=served.model) if served.model else values)
-        if limit and served.max_tokens is not None and served.max_tokens >= min(limit, served.asked_tokens or limit):
+        ceiling = min((value for value in (limit, served.asked_tokens) if value), default=0)
+        if ceiling and served.max_tokens is not None and served.max_tokens >= ceiling:
             return
-        if getattr(self, "_effort_said", False):
+        left = self.panel.units_gauge.left
+        if getattr(self, "_effort_said", False) or (left is not None and left.used < WARNED):
             return
         self._effort_said = True
         note = _tr("The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.").format(
@@ -4217,7 +4223,7 @@ class AgentChatController(QObject):
         turn. Until it ends, what it reports is not shown (_abandoned).
         """
         self._tuning_offered = set()  # the model of the next conversation has not been told
-        self._served_model, self._effort_said = "", False  # nothing of the next one is known yet
+        self._served_model, self._other_model_answered = "", False  # nothing of the next one is known yet
         engine = self._engine
         if engine is not None and engine.busy:
             engine.cancel()
@@ -4250,6 +4256,7 @@ class AgentChatController(QObject):
         # The look at the map goes with the thread: its proposals would come into the next one (audit of 2026-11-30).
         self._look.cancel()
         self._restart_engine()
+        self._effort_said = False  # another thread: its note may be said again
         session_store.save(self._transcript_key, "")  # a reset must not resurrect the conversation just saved
         self._kept_session, self._deleted, self._unread, self._said = "", False, False, False
         aside = self._aside
@@ -4430,12 +4437,16 @@ class AgentChatController(QObject):
         self._policy.begin_request(continues)
         if self._engine is not None and getattr(self, "_engine_skills", None) not in (None, _own_skills()):
             self._restart_engine()  # a skill of the user written, changed or turned off since: it lists them as they are
+        if self._engine is not None and getattr(self, "_engine_chooses", None) not in (None, chooses_model(values)):
+            self._restart_engine()  # the account can, or can no longer, choose the model since the conversation was made
+            self._refresh_ready()
         if self._engine is None:
             self._building = True
             try:
                 with owned_by(CHAT_WAITS):
                     self._engine = self._build_engine()
                 self._engine_skills = _own_skills()
+                self._engine_chooses = chooses_model(load_settings())  # the settings may have been saved meanwhile
                 # A conversation taken up again remembers: no recap of the thread. One that starts with a thread
                 # already shown is told what it asked and did.
                 self._recap = "" if self._engine is None or self._engine.session.messages else transcript_recap(
@@ -6541,13 +6552,19 @@ class AgentChatController(QObject):
         self._took_line = None  # the words of the status line the cost completes, when the request ends with them
         if outcome.error is not None and outcome.error.model and not abandoned:
             self._answered_by(outcome.error.model)  # a refusal names the model the service chose
+        if getattr(self, "_other_model_answered", False) and not abandoned and self._engine is not None:
+            # The conversation is kept under the named model, which may be asked next: it must not be sent the
+            # reasoning another one signed. Once the request is over, so that none stays behind a message that changed.
+            self._engine.session.forget_thoughts()
+            self._other_model_answered = False
         if self._interface_handoffs:
             with self.panel.hold_queued():
                 self._finish_turn_view(outcome)
         else:
             self._finish_turn_view(outcome)
         # A session refused, or not read (the password of QGIS not given), would be again: it is not asked twice.
-        refused = getattr(outcome.error, "kind", "") == ERROR_AUTH
+        # A subscription asked for is no session refused: the reading says where a first payment is now.
+        refused = getattr(outcome.error, "kind", "") == ERROR_AUTH and outcome.error.code != "subscription_required"
         if not abandoned and generation == self._memory_generation and not refused:
             self.read_cost(self._request_id, self._took_line, "" if self._took_line is None else self._tokens_words())
         if not abandoned and generation == self._memory_generation and outcome.status != OUTCOME_DONE:

@@ -512,12 +512,17 @@ def test_a_first_payment_reads_as_on_the_account_page(first_payment, said):
     """It sent to the billing portal, which has nothing of a first payment to take up again."""
     error = failure(messages.ERROR_AUTH, "x", status=403, code="subscription_required")
     answer = words(error, subscription="incomplete", first_payment=first_payment)
-    assert answer.advice == said and (answer.action, answer.tab) == (texts.SETTINGS, texts.ACCOUNT_TAB)
+    if first_payment == "processing":  # nothing to do on the payment: no attention asked for it
+        assert (answer.title, answer.advice) == (said, "")
+    else:
+        assert answer.advice == said
+    assert (answer.action, answer.tab) == (texts.SETTINGS, texts.ACCOUNT_TAB)
     assert "billing portal" in words(error, subscription="past_due").advice
 
 
 @pytest.mark.parametrize("wait, said", [
-    (None, "in a moment."), (30, "in a moment."), (3600, "in 60 min."), (float("nan"), "in a moment."),
+    (None, "in a moment."), (30, "in a moment."), (90, "in a moment."), (91, "in 2 min."), (149, "in 3 min."),
+    (3569, "in 60 min."), (3600, "in 60 min."), (float("nan"), "in a moment."),
     (float("inf"), "in a moment.")])
 def test_requests_counted_by_the_hour_say_how_long_to_wait(wait, said):
     answer = words(failure(messages.ERROR_RATE_LIMIT, "x", status=429, code="rate_limit", retry_after=wait))

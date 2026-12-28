@@ -335,5 +335,6 @@ def test_automatic_heads_the_models_only_when_it_can_be_chosen():
     assert chosen == ["auto"]
     panel.fill_options(SOURCES, [(name, False) for name, _current in MODELS], automatic=True)
     first = panel.models_menu.actions()[0]
+    assert first.isChecked()  # as the menu opens
     first.trigger()  # chosen again: it stays the one in use
     assert first.isChecked() and chosen == ["auto"]

@@ -138,8 +138,9 @@ class FilterMateCloudProvider:
                 """What the service says it asked of the model; nothing from one that says nothing."""
                 level, longest = header(headers, 'x-filtermate-effort'), header(headers, 'x-filtermate-max-tokens')
                 model = served_model(headers)
-                longest = int(longest) if longest.isdigit() and len(longest) < 10 else None
-                if not level and not model and longest is None:
+                longest = int(longest) if longest.isascii() and longest.isdigit() and len(longest) < 10 else None
+                # Left to choose, a service that names no model has that said too: the name shown before goes.
+                if not level and not model and longest is None and not parent._chooses:
                     return []
                 return [Served(model, level, longest, effort, tokens)]
 

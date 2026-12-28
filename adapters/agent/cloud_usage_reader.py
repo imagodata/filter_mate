@@ -45,20 +45,23 @@ def read_usage(values, done: Callable[[Optional[dict]], Any]) -> Callable[[], No
         if usage is not None:
             remember_service(session.origin, usage, values.authcfg)
             if output_limits(usage) is None:
-                _read_document(session.origin)
+                read_document(session.origin)
         done(usage)
     return fetch_later(read, session.origin + USAGE_ROUTE, headers={"Authorization": "Bearer " + session.access_token},
                        max_bytes=MAX_BYTES, timeout_ms=TIMEOUT_MS)
 
 
-def _read_document(origin: str) -> None:
+def read_document(origin: str, then: Callable[[], None] = _nothing) -> None:
     """The public document of the service, read once since QGIS started: an account signed in before the service said
-    its limits there never read it again."""
+    its limits, or its legal pages, there never read it again. ``then``: once what it says is kept."""
     if origin in _documents:
         return
     _documents.add(origin)
-    fetch_later(lambda outcome: remember_service(origin, _usage(outcome)), origin + DOCUMENT_ROUTE, max_bytes=MAX_BYTES,
-                timeout_ms=TIMEOUT_MS)
+
+    def read(outcome) -> None:
+        remember_service(origin, _usage(outcome))
+        then()
+    fetch_later(read, origin + DOCUMENT_ROUTE, max_bytes=MAX_BYTES, timeout_ms=TIMEOUT_MS)
 
 
 def _later(done) -> Callable[[], None]:

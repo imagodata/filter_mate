@@ -31,6 +31,7 @@ def chat(host, account, monkeypatch):  # noqa: F811
     host._header_label, host._answer = None, []
     host.panel = MagicMock()
     host.panel._effort_label = lambda level: level.title()
+    host.panel.units_gauge.left = None  # no count of the units yet
     host._record = MagicMock()
     for name in ("on_served", "_answered_by", "_destination", "_say_lower_effort", "_flush_answer"):
         setattr(host, name, MethodType(getattr(Controller, name), host))
@@ -114,3 +115,57 @@ def test_another_model_under_automatic_takes_the_choice_back(chat):
     automatic(chat)
     Controller._on_model_chosen(chat, SONNET)
     assert (chat.store["values"].model, chat.store["values"].model_auto) == (SONNET, False)
+
+
+@pytest.mark.parametrize("used, said", [(0.05, 0), (0.9, 1)])
+def test_an_account_that_had_plenty_is_not_told_its_units_lowered_the_level(chat, used, said):
+    """The end of the month's budget of the service lowers it too (review of 28/12/2026)."""
+    chat.panel.units_gauge.left = SimpleNamespace(used=used)
+    chat.on_served(lowered())
+    assert chat.panel.add_note.call_count == said
+
+
+def test_without_the_limit_of_the_model_the_length_asked_is_the_ceiling(chat, account):
+    del account["max_output_tokens"]
+    chat.on_served(lowered(max_tokens=4_096, asked_tokens=4_096))
+    chat.panel.add_note.assert_not_called()
+    chat.on_served(lowered(max_tokens=2_000, asked_tokens=4_096))
+    chat.panel.add_note.assert_called_once()
+
+
+def test_the_ceiling_is_that_of_the_model_that_answered(chat, account):
+    account["max_output_tokens"][SONNET] = 8_000
+    automatic(chat)
+    chat.on_served(lowered(model=SONNET, max_tokens=8_000))
+    chat.panel.add_note.assert_not_called()
+
+
+def test_a_200_that_names_no_model_takes_the_name_before_away(chat):
+    automatic(chat)
+    chat.on_served(Served(model=SONNET))
+    chat.on_served(Served())
+    assert chat._served_model == ""
+    chat.panel.set_destination.assert_called_with("FilterMate Cloud · Automatic")
+
+
+def test_an_answer_no_longer_waited_for_says_nothing(chat):
+    automatic(chat)
+    chat._abandoned = True
+    chat.on_served(lowered(model=SONNET))
+    chat.panel.set_destination.assert_not_called()
+    chat.panel.add_note.assert_not_called()
+
+
+def test_a_conversation_let_go_of_forgets_the_model_that_answered(chat):
+    chat._served_model, chat._effort_said, chat._engine = SONNET, True, None
+    Controller._drop_engine(chat)
+    assert chat._served_model == ""
+    assert chat._effort_said is True  # the thread goes on: its note was said
+
+
+@pytest.mark.parametrize("model, other", [(SONNET, True), (HAIKU, False)])
+def test_a_model_other_than_the_named_one_is_remembered_for_the_end_of_the_request(chat, model, other):
+    automatic(chat)
+    chat._other_model_answered = False
+    chat.on_served(Served(model=model))
+    assert chat._other_model_answered is other

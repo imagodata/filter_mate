@@ -11,9 +11,10 @@ import logging
 import time
 from dataclasses import dataclass
 from typing import Any, List, Optional, Sequence, Tuple
+from urllib.parse import urlsplit
 
 from qgis.core import QgsApplication, QgsAuthMethodConfig, QgsSettings
-from qgis.PyQt.QtCore import QCoreApplication
+from qgis.PyQt.QtCore import QCoreApplication, QUrl
 
 from ...core.agent.cloud_session import Session, service_url
 from ...core.agent.cloud_usage import (
@@ -187,6 +188,37 @@ def _announced(origin: str) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+# The pages of the service its public document may name (``legal``), in the order they are shown.
+LEGAL_PAGES = ('terms', 'privacy', 'notice')
+MAX_LEGAL_ADDRESS = 300
+
+
+def _legal_address(value: Any) -> bool:
+    """Whether ``value`` is a whole https address to show and open: no credentials, no blank, not too long."""
+    if not isinstance(value, str) or len(value) > MAX_LEGAL_ADDRESS \
+            or any(char <= ' ' or char.isspace() or char in '<>"\\' for char in value):
+        return False
+    try:
+        parts = urlsplit(value)
+        parts.port  # raises for a port that is no number
+    except ValueError:
+        return False
+    return parts.scheme == 'https' and bool(parts.hostname) and '@' not in parts.netloc and QUrl(value).isValid()
+
+
+def _legal_pages(document: Any) -> dict:
+    said = document.get('legal') if isinstance(document, dict) else None
+    return {page: said[page] for page in LEGAL_PAGES if _legal_address(said.get(page))} if isinstance(said, dict) else {}
+
+
+def legal_links(origin: str) -> list:
+    """``(page, address)`` of the legal pages the public document of the service at ``origin`` named; [] signed out."""
+    if not cloud_ref(origin):
+        return []
+    kept = _announced(origin).get('legal')
+    return list(_legal_pages({'legal': kept}).items())
+
+
 def remember_service(origin: str, document: Any, account: str = '') -> None:
     """Keep what the service says of itself in ``document`` (the account, its usage, the public document), for the
     requests that follow; what it does not say this time stays as it was.
@@ -198,6 +230,12 @@ def remember_service(origin: str, document: Any, account: str = '') -> None:
     said = dict(known, **({} if limits is None else {'max_output_tokens': {**(output_limits(known) or {}), **limits}}),
                 **({} if closed is None else {'sales_closed': closed, 'offers_full': closed and offers_full(document)}),
                 **({'plan_of_models': plans} if plans else {}))
+    if isinstance(document, dict) and isinstance(document.get('support_available'), bool):
+        said['support_available'] = document['support_available']
+    if not account and isinstance(document, dict):  # the public document: what it no longer names goes
+        said.pop('legal', None)
+        if _legal_pages(document):
+            said['legal'] = _legal_pages(document)
     if account and isinstance(document, dict):
         said['account'] = dict({name: document[name] for name in KEPT if name in document},
                                ref=account, read_at=int(time.time()))
@@ -236,6 +274,11 @@ def sales_are_closed(origin: str) -> Optional[bool]:
 def offers_are_full(origin: str) -> bool:
     """Whether it sells none because no plan has a place left (``sales_are_closed`` is then true as well)."""
     return _announced(origin).get('offers_full') is True
+
+
+def support_announced(origin: str) -> bool:
+    """Whether the service last said it has an address of support."""
+    return _announced(origin).get('support_available') is True
 
 
 def offers_automatic(values: AgentSettings) -> bool:
