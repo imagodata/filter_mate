@@ -2650,7 +2650,8 @@ def check_modules(chat, provider, settings, ask, layer):
               and "Zones (m1)" in labels, labels)
         if "Zones (m1)" in labels:
             line.completer.activated[QModelIndex].emit(line.completer.popup().model().index(labels.index("Zones (m1)"), 0))
-        check("@: the panel chosen writes its title and its id", line.text() == "“Zones” (m1) ", line.text())
+        # as its menu names it, without the colon: the word for a panel is what brings the tools of a panel
+        check("@: the panel chosen writes its title and its id", line.text() == "Panel “Zones” (m1) ", line.text())
         line.completer.popup().hide()
         line.clear()
         # « Filter directly » is one option of the dock, an entry beside the panels: undone with the turn that set it
