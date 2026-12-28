@@ -628,6 +628,11 @@ Perché: {}
         <translation>Accetta l'invio dei tuoi dati a FilterMate Cloud per usare l'agente.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Scegli un modello nelle impostazioni dell'agente per usare l'agente.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Connessione a {}…</translation>
@@ -1648,6 +1653,11 @@ I suoi strumenti vedranno del tuo progetto solo ciò che l'agente invia loro, e 
         <translation>I nuovi abbonamenti sono chiusi per ora. La scheda Account Cloud delle impostazioni dell'agente mostrerà i piani non appena apriranno.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>Le offerte sono al completo per ora. La scheda Cloud account delle impostazioni dell'agente le proporrà di nuovo quando si libererà un posto.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
         <source>The agent of FilterMate Cloud is out of service for now.</source>
         <translation>L'agente di FilterMate Cloud è fuori servizio per ora.</translation>
@@ -1671,6 +1681,26 @@ I suoi strumenti vedranno del tuo progetto solo ciò che l'agente invia loro, e 
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>Un'altra richiesta di questo account è ancora in corso.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Il tuo abbonamento potrebbe essere cambiato nel frattempo. Controllalo nella scheda Cloud account delle impostazioni dell'agente, poi invia di nuovo la richiesta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud ha abbandonato questa richiesta prima della risposta del modello.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Se non hai chiesto di chiuderlo, contatta l'assistenza.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>Questo account FilterMate Cloud è sospeso o in fase di chiusura.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -2421,6 +2451,16 @@ Acconsenti?</translation>
         <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
         <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
         <translation>Aggiorna FilterMate nel gestore dei plugin di QGIS, poi invia di nuovo la richiesta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>Nel frattempo, una nuova conversazione può funzionare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>Installa l'aggiornamento di FilterMate se il gestore dei plugin di QGIS ne propone uno. Altrimenti il servizio potrebbe non essere ancora pronto per questa versione: riprova più tardi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
@@ -5925,6 +5965,11 @@ Usare Auto?</translation>
         <translation>Assistenza account…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Il mio account sul sito</translation>
+    </message>
+    <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>Disdetta programmata per il {}.</translation>
     </message>
@@ -5947,9 +5992,19 @@ Usare Auto?</translation>
         <translation>{} · €{}/mese IVA esclusa</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · al completo per ora</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>Le sue unità si aprono con il pagamento, di solito entro un'ora. Aggiornate allora l'account.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>Hai esercitato il recesso da questo abbonamento: l'agente non risponde più con esso.</translation>
     </message>
     <message>
         <source>Choose a version</source>
@@ -6165,6 +6220,41 @@ Usare Auto?</translation>
         <translation>I nuovi abbonamenti sono attualmente chiusi.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Se hai già un account, accedi come al solito.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud non accetta nuovi abbonamenti per ora.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>Per ora le offerte sono al completo. Riprova più tardi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>Al momento non ci sono più posti per questa offerta. Riprova più tardi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Continuare alla pagina di accesso?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>Un account creato ora apre le ricette e gli algoritmi di Processing di FilterMate, ma non l'agente.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>Il tuo account apre già le ricette e gli algoritmi di Processing di FilterMate.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
         <source>Trial: {} units left of {}.</source>
         <translation>Prova: restano {} unità su {}.</translation>
@@ -6180,6 +6270,11 @@ Usare Auto?</translation>
         <translation>Una volta esaurite, l'agente si ferma finché non aprono i nuovi abbonamenti.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>Una volta esaurite, l'agente si ferma finché non si libera un posto in un'offerta.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>Scegli un piano per continuare con l'agente.</translation>
@@ -6191,6 +6286,41 @@ Usare Auto?</translation>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
         <translation>Pagamento in fase di conferma. Aggiorna l’account dopo il pagamento.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>Questo non ferma un abbonamento: disdicilo nel tuo account sul sito di FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>Questo account non ha più una pagina di fatturazione: non c'è nulla da gestire lì. Un nuovo abbonamento ne apre un'altra.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>Il primo pagamento del tuo abbonamento non è terminato. Continualo o abbandonalo nel tuo account sul sito di FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>La fatturazione di questo account sta cambiando. Attendi un momento, aggiorna il tuo account, poi riprova.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>Questo account non ha ancora una pagina di fatturazione.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>Questo account ha già un abbonamento. Aggiorna il tuo account, poi apri «{}».</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>Il pagamento di un'altra offerta è ancora aperto. Completalo o abbandonalo nel tuo account sul sito di FilterMate Cloud, poi riprova.</translation>
     </message>
     <message>
         <source>Pending</source>
@@ -6285,6 +6415,11 @@ Usare Auto?</translation>
         <translation>Hai effettuato la disconnessione in QGIS. Se necessario, controlla le sessioni attive nel browser.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Uscire solo da QGIS? La sessione resta aperta presso FilterMate Cloud finché non la chiudi nel tuo account sul sito.</translation>
+    </message>
+    <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
         <translation>Istruzioni GIS specializzate, cronologia e risposte più brevi e, per impostazione predefinita, sforzo di ragionamento basso. Autorizzazioni e strumenti restano gli stessi. Disponibile con Claude Haiku 5.5.</translation>
     </message>
@@ -6323,6 +6458,16 @@ Usare Auto?</translation>
     <message>
         <source>The browser could not be opened.</source>
         <translation>Impossibile aprire il browser.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>Se QGIS è in esecuzione in un container o su un altro computer, l'accesso non può concludersi nel tuo browser.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Apri questo indirizzo in un browser di questo computer per accedere, poi torna in QGIS.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
@@ -6377,8 +6522,18 @@ Usare Auto?</translation>
         <translation>Questo elemento è stato modificato su un altro dispositivo. Aggiorna la biblioteca prima di modificarlo.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Questo elemento non è più nella tua libreria Cloud. Aggiorna la libreria.</translation>
+    </message>
+    <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
         <translation>Questo elemento supera i limiti della biblioteca o contiene dati non supportati.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>La libreria Cloud non accetta questo nome. Dai all'elemento un nome più corto, su una sola riga e senza caratteri invisibili (alcune emoji ne contengono), poi invialo di nuovo.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
@@ -26209,6 +26364,11 @@ Cartella: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
         <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
         <translation>AGENT filtra, dà stile e porta dati a partire da una frase, con un account FilterMate Cloud. Anche gli algoritmi Processing di FilterMate lo richiedono. Filtrare, esplorare, esportare e i tuoi pannelli funzionano senza account.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>Una chiave API personale e Ollama non funzionano più con AGENT: l'account li sostituisce.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

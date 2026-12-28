@@ -628,6 +628,11 @@ Do you agree?</source>
         <translation>에이전트를 사용하려면 FilterMate Cloud로의 데이터 전송에 동의하세요.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>에이전트를 사용하려면 에이전트 설정에서 모델을 선택하세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>{}에 연결 중…</translation>
@@ -1648,6 +1653,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>신규 구독은 현재 닫혀 있습니다. 열리면 에이전트 설정의 Cloud 계정 탭에 요금제가 표시됩니다.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>현재 모든 상품이 마감되었습니다. 자리가 생기면 에이전트 설정의 Cloud account 탭에 다시 표시됩니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
         <source>The agent of FilterMate Cloud is out of service for now.</source>
         <translation>FilterMate Cloud의 에이전트는 현재 서비스되지 않습니다.</translation>
@@ -1671,6 +1681,26 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>이 계정의 다른 요청이 아직 실행 중입니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>그사이 구독이 변경되었을 수 있습니다. 에이전트 설정의 Cloud account 탭에서 확인한 다음 요청을 다시 보내세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud가 모델이 응답하기 전에 이 요청을 중단했습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>해지를 요청하지 않았다면 지원팀에 문의하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>이 FilterMate Cloud 계정은 정지되었거나 해지 중입니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -2421,6 +2451,16 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
         <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
         <translation>QGIS 플러그인 관리자에서 FilterMate를 업데이트한 후 요청을 다시 보내세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>그동안 새 대화는 통과될 수 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>QGIS 플러그인 관리자에 FilterMate 업데이트가 있으면 설치하세요. 없으면 서비스가 아직 이 버전을 지원할 준비가 되지 않았을 수 있습니다. 나중에 다시 시도하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
@@ -5925,6 +5965,11 @@ Auto를 사용하시겠습니까?</translation>
         <translation>계정 지원…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>사이트의 내 계정</translation>
+    </message>
+    <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>{}에 해지될 예정입니다.</translation>
     </message>
@@ -5947,9 +5992,19 @@ Auto를 사용하시겠습니까?</translation>
         <translation>{} · €{}/월 (세금 별도)</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · 현재 마감</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>단위는 결제와 함께 열리며, 보통 한 시간 이내입니다. 그때 계정을 새로 고치세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>이 구독을 철회했습니다. 에이전트는 더 이상 이 구독으로 답변하지 않습니다.</translation>
     </message>
     <message>
         <source>Choose a version</source>
@@ -6165,6 +6220,41 @@ Auto를 사용하시겠습니까?</translation>
         <translation>지금은 신규 구독을 받지 않습니다.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>이미 계정이 있다면 평소처럼 로그인하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud는 현재 신규 구독을 받지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>현재 모든 상품이 마감되었습니다. 나중에 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>지금은 이 상품에 남은 자리가 없습니다. 나중에 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>로그인 페이지로 계속할까요?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>지금 만드는 계정으로는 FilterMate의 레시피와 Processing 알고리즘을 사용할 수 있지만 에이전트는 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>이 계정으로 FilterMate의 레시피와 Processing 알고리즘을 이미 사용할 수 있습니다.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
         <source>Trial: {} units left of {}.</source>
         <translation>체험: 남은 유닛 {} / {}.</translation>
@@ -6180,6 +6270,11 @@ Auto를 사용하시겠습니까?</translation>
         <translation>모두 사용하면 신규 구독이 열릴 때까지 에이전트가 중지됩니다.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>모두 사용하면 상품에 빈자리가 생길 때까지 에이전트가 중지됩니다.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>에이전트를 계속 사용하려면 요금제를 선택하세요.</translation>
@@ -6191,6 +6286,41 @@ Auto를 사용하시겠습니까?</translation>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
         <translation>결제를 확인하는 중입니다. Checkout 후에 계정을 새로 고치세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>이것으로 구독이 중지되지는 않습니다. FilterMate Cloud 사이트의 계정에서 구독을 해지하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>이 계정에는 더 이상 결제 페이지가 없어 관리할 내용이 없습니다. 새로 구독하면 다른 페이지가 열립니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>구독의 첫 결제가 완료되지 않았습니다. FilterMate Cloud 사이트의 계정에서 결제를 계속하거나 취소하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>이 계정의 결제 정보가 변경되는 중입니다. 잠시 기다렸다가 계정을 새로 고친 다음 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>이 계정에는 아직 결제 관리 페이지가 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>이 계정에는 이미 구독이 있습니다. 계정을 새로 고친 다음 “{}”을(를) 여세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>다른 상품의 결제가 아직 열려 있습니다. FilterMate Cloud 사이트의 계정에서 결제를 완료하거나 취소한 다음 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Pending</source>
@@ -6285,6 +6415,11 @@ Auto를 사용하시겠습니까?</translation>
         <translation>QGIS에서 로그아웃했습니다. 필요하면 브라우저에서 활성 세션을 확인하세요.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>QGIS에서만 로그아웃할까요? 사이트의 계정에서 닫을 때까지 FilterMate Cloud에서는 세션이 열린 상태로 유지됩니다.</translation>
+    </message>
+    <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
         <translation>GIS 전용 지침, 더 짧은 기록과 답변, 기본적으로 낮은 추론 노력을 사용합니다. 권한과 도구는 그대로입니다. Claude Haiku 5.5에서 사용할 수 있습니다.</translation>
     </message>
@@ -6323,6 +6458,16 @@ Auto를 사용하시겠습니까?</translation>
     <message>
         <source>The browser could not be opened.</source>
         <translation>브라우저를 열 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>QGIS가 컨테이너나 다른 컴퓨터에서 실행 중이면 브라우저에서 로그인을 완료할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>이 컴퓨터의 브라우저에서 이 주소를 열어 로그인한 다음 QGIS로 돌아오세요.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
@@ -6377,8 +6522,18 @@ Auto를 사용하시겠습니까?</translation>
         <translation>이 항목은 다른 기기에서 변경되었습니다. 업데이트하기 전에 라이브러리를 새로 고치세요.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>이 항목은 더 이상 Cloud 라이브러리에 없습니다. 라이브러리를 새로 고치세요.</translation>
+    </message>
+    <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
         <translation>이 항목은 라이브러리 한도를 초과하거나 지원되지 않는 콘텐츠를 사용합니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>Cloud 라이브러리에서 이 이름을 받지 않습니다. 항목에 보이지 않는 문자가 없는 한 줄로 된 더 짧은 이름을 지정한 다음(일부 이모지에는 이런 문자가 있습니다) 다시 보내세요.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
@@ -26209,6 +26364,11 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
         <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
         <translation>AGENT는 FilterMate Cloud 계정으로 문장에서 필터링하고, 스타일을 지정하고, 데이터를 가져옵니다. FilterMate의 Processing 알고리즘에도 이 계정이 필요합니다. 필터링, 탐색, 내보내기와 직접 만든 패널은 계정 없이 작동합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>사용자의 API 키와 Ollama는 더 이상 AGENT에서 작동하지 않습니다. 계정이 이를 대신합니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

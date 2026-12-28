@@ -628,6 +628,11 @@ Sunteți de acord?</translation>
         <translation>Acceptați trimiterea datelor către FilterMate Cloud pentru a folosi agentul.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Alegeți un model în setările agentului pentru a folosi agentul.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Se conectează la {}…</translation>
@@ -1648,6 +1653,11 @@ Instrumentele sale vor vedea din proiectul dumneavoastră doar ceea ce le trimit
         <translation>Abonamentele noi sunt închise deocamdată. Fila Cont Cloud din setările agentului va arăta planurile când se deschid.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>Momentan ofertele sunt complete. Fila Cloud account din setările agentului le va propune din nou când se eliberează un loc.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
         <source>The agent of FilterMate Cloud is out of service for now.</source>
         <translation>Agentul FilterMate Cloud este deocamdată indisponibil.</translation>
@@ -1671,6 +1681,26 @@ Instrumentele sale vor vedea din proiectul dumneavoastră doar ceea ce le trimit
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>O altă cerere a acestui cont este încă în curs.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Este posibil ca abonamentul dvs. să se fi schimbat între timp. Verificați-l în fila Cloud account a setărilor agentului, apoi trimiteți din nou cererea.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud a renunțat la această cerere înainte ca modelul să răspundă.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Dacă nu ați cerut închiderea lui, contactați asistența.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>Acest cont FilterMate Cloud este suspendat sau în curs de închidere.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -2421,6 +2451,16 @@ Sunteți de acord?</translation>
         <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
         <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
         <translation>Actualizați FilterMate în managerul de extensii din QGIS, apoi trimiteți din nou cererea.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>Între timp, o conversație nouă poate reuși.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>Instalați actualizarea FilterMate dacă managerul de extensii din QGIS propune una. Altfel, este posibil ca serviciul să nu fie încă pregătit pentru această versiune: încercați din nou mai târziu.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
@@ -5925,6 +5965,11 @@ Utilizați Auto?</translation>
         <translation>Asistență pentru cont…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Contul meu de pe site</translation>
+    </message>
+    <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>Anulare programată pentru {}.</translation>
     </message>
@@ -5947,9 +5992,19 @@ Utilizați Auto?</translation>
         <translation>{} · €{}/lună fără taxe</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · complet momentan</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>Unitățile se deschid odată cu plata, de obicei într-o oră. Actualizați atunci contul.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>V-ați retras din acest abonament: agentul nu mai răspunde pentru el.</translation>
     </message>
     <message>
         <source>Choose a version</source>
@@ -6165,6 +6220,41 @@ Utilizați Auto?</translation>
         <translation>Abonamentele noi sunt închise momentan.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Dacă aveți deja un cont, conectați-vă ca de obicei.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud nu acceptă abonamente noi deocamdată.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>Momentan ofertele sunt complete. Încercați din nou mai târziu.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>Momentan nu mai sunt locuri libere în această ofertă. Încercați din nou mai târziu.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Continuați la pagina de autentificare?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>Un cont creat acum deschide rețetele și algoritmii Processing ai FilterMate, dar nu și agentul.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>Contul dvs. deschide deja rețetele și algoritmii Processing ai FilterMate.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
         <source>Trial: {} units left of {}.</source>
         <translation>Probă: au rămas {} unități din {}.</translation>
@@ -6180,6 +6270,11 @@ Utilizați Auto?</translation>
         <translation>După ce se epuizează, agentul se oprește până la deschiderea abonamentelor noi.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>După ce se epuizează, agentul se oprește până când o ofertă are din nou un loc liber.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>Alegeți un plan pentru a continua cu agentul.</translation>
@@ -6191,6 +6286,41 @@ Utilizați Auto?</translation>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
         <translation>Plata este în curs de confirmare. Actualizați contul după plată.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>Acest lucru nu oprește un abonament: anulați-l în contul dvs. de pe site-ul FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>Acest cont nu mai are pagină de facturare: nu este nimic de gestionat acolo. Un abonament nou deschide alta.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>Prima plată a abonamentului dvs. nu este finalizată. Continuați-o sau renunțați la ea în contul dvs. de pe site-ul FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>Facturarea acestui cont este în curs de modificare. Așteptați puțin, reîmprospătați contul, apoi încercați din nou.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>Acest cont nu are încă o pagină de facturare.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>Acest cont are deja un abonament. Reîmprospătați contul, apoi deschideți „{}”.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>Plata unei alte oferte este încă deschisă. Finalizați-o sau renunțați la ea în contul dvs. de pe site-ul FilterMate Cloud, apoi încercați din nou.</translation>
     </message>
     <message>
         <source>Pending</source>
@@ -6285,6 +6415,11 @@ Utilizați Auto?</translation>
         <translation>V-ați deconectat din QGIS. Dacă este necesar, verificați sesiunile active în browser.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Vă deconectați numai din QGIS? Sesiunea rămâne deschisă la FilterMate Cloud până când o închideți în contul dvs. de pe site.</translation>
+    </message>
+    <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
         <translation>Instrucțiuni GIS specializate, istoric și răspunsuri mai scurte și efort de raționament redus în mod implicit. Permisiunile și instrumentele rămân aceleași. Disponibil cu Claude Haiku 5.5.</translation>
     </message>
@@ -6323,6 +6458,16 @@ Utilizați Auto?</translation>
     <message>
         <source>The browser could not be opened.</source>
         <translation>Browserul nu a putut fi deschis.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>Dacă QGIS rulează într-un container sau pe alt calculator, conectarea nu se poate încheia în browserul dvs.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Deschideți această adresă într-un browser de pe acest computer pentru a vă autentifica, apoi reveniți în QGIS.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
@@ -6377,8 +6522,18 @@ Utilizați Auto?</translation>
         <translation>Acest element a fost modificat pe alt dispozitiv. Actualizați biblioteca înainte de a-l modifica.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Acest element nu mai este în biblioteca dvs. Cloud. Reîmprospătați biblioteca.</translation>
+    </message>
+    <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
         <translation>Acest element depășește limitele bibliotecii sau conține date neacceptate.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>Biblioteca Cloud nu acceptă acest nume. Dați elementului un nume mai scurt, pe un singur rând și fără caractere invizibile (unele emoji conțin astfel de caractere), apoi trimiteți-l din nou.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
@@ -26209,6 +26364,11 @@ Dosar: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
         <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
         <translation>AGENT filtrează, stilizează și aduce date dintr-o propoziție, cu un cont FilterMate Cloud. Și algoritmii Processing ai FilterMate au nevoie de el. Filtrarea, explorarea, exportul și panourile dvs. funcționează fără cont.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>O cheie API proprie și Ollama nu mai funcționează cu AGENT: contul le ia locul.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

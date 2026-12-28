@@ -628,6 +628,11 @@ Onaylıyor musunuz?</translation>
         <translation>Aracıyı kullanmak için verilerinizin FilterMate Cloud'a gönderilmesini kabul edin.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Aracıyı kullanmak için aracı ayarlarında bir model seçin.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>{} bağlantısı kuruluyor…</translation>
@@ -1648,6 +1653,11 @@ Bağlayıcının araçları projenizden yalnızca aracının kendilerine gönder
         <translation>Yeni abonelikler şimdilik kapalı. Açıldıklarında aracı ayarlarının Cloud hesabı sekmesi planları gösterecek.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>Teklifler şu anda dolu. Boş yer olduğunda aracı ayarlarının Cloud account sekmesi bunları yeniden sunacak.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
         <source>The agent of FilterMate Cloud is out of service for now.</source>
         <translation>FilterMate Cloud aracısı şimdilik hizmet dışı.</translation>
@@ -1671,6 +1681,26 @@ Bağlayıcının araçları projenizden yalnızca aracının kendilerine gönder
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>Bu hesabın başka bir isteği hâlâ çalışıyor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Aboneliğiniz bu arada değişmiş olabilir. Ajan ayarlarının Cloud account sekmesinde kontrol edin, ardından isteği yeniden gönderin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud, model yanıt vermeden bu istekten vazgeçti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Kapatılmasını siz istemediyseniz destekle iletişime geçin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>Bu FilterMate Cloud hesabı askıya alındı veya kapatılıyor.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -2421,6 +2451,16 @@ Onaylıyor musunuz?</translation>
         <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
         <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
         <translation>FilterMate'i QGIS eklenti yöneticisinde güncelleyin, ardından isteği yeniden gönderin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>Bu arada yeni bir konuşma sonuç verebilir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>QGIS eklenti yöneticisi bir güncelleme sunuyorsa FilterMate güncellemesini kurun. Aksi halde hizmet bu sürüm için henüz hazır olmayabilir: daha sonra yeniden deneyin.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
@@ -5925,6 +5965,11 @@ Auto kullanılsın mı?</translation>
         <translation>Hesap desteği…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Sitedeki hesabım</translation>
+    </message>
+    <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>İptal {} tarihine planlandı.</translation>
     </message>
@@ -5947,9 +5992,19 @@ Auto kullanılsın mı?</translation>
         <translation>{} · €{}/ay, vergi hariç</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · şu anda dolu</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>Birimleri ödemeyle birlikte açılır, genellikle bir saat içinde. O zaman hesabınızı yenileyin.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>Bu abonelikten caydınız: aracı artık bu abonelikle yanıt vermiyor.</translation>
     </message>
     <message>
         <source>Choose a version</source>
@@ -6165,6 +6220,41 @@ Auto kullanılsın mı?</translation>
         <translation>Yeni abonelikler şu anda kapalı.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Zaten bir hesabınız varsa her zamanki gibi oturum açın.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud şimdilik yeni abonelik almıyor.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>Teklifler şu anda dolu. Daha sonra yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>Bu teklifte şu anda boş yer kalmadı. Daha sonra yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Oturum açma sayfasına devam edilsin mi?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>Şimdi oluşturulan bir hesap FilterMate'in tariflerini ve Processing algoritmalarını açar, ancak ajanı açmaz.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>Hesabınız FilterMate'in tariflerini ve Processing algoritmalarını zaten açıyor.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
         <source>Trial: {} units left of {}.</source>
         <translation>Deneme: kalan {} / {} birim.</translation>
@@ -6180,6 +6270,11 @@ Auto kullanılsın mı?</translation>
         <translation>Tükendiklerinde, yeni abonelikler açılana kadar aracı durur.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>Tükendiklerinde, bir teklifte boş yer olana kadar aracı durur.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>Aracıyla devam etmek için bir plan seçin.</translation>
@@ -6191,6 +6286,41 @@ Auto kullanılsın mı?</translation>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
         <translation>Ödeme onaylanıyor. Ödemeden sonra hesabınızı yenileyin.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>Bu, aboneliği durdurmaz: aboneliği FilterMate Cloud sitesindeki hesabınızda iptal edin.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>Bu hesabın artık faturalandırma sayfası yok: orada yönetilecek bir şey yok. Yeni bir abonelik başka bir sayfa açar.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>Aboneliğinizin ilk ödemesi tamamlanmadı. FilterMate Cloud sitesindeki hesabınızda ödemeye devam edin veya ödemeden vazgeçin.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>Bu hesabın faturalaması şu anda değişiyor. Biraz bekleyin, hesabınızı yenileyin, ardından yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>Bu hesabın henüz bir faturalama sayfası yok.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>Bu hesabın zaten bir aboneliği var. Hesabınızı yenileyin, ardından “{}” seçeneğini açın.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>Başka bir teklifin ödemesi hâlâ açık. FilterMate Cloud sitesindeki hesabınızda ödemeyi tamamlayın veya ödemeden vazgeçin, ardından yeniden deneyin.</translation>
     </message>
     <message>
         <source>Pending</source>
@@ -6285,6 +6415,11 @@ Auto kullanılsın mı?</translation>
         <translation>QGIS'te oturum kapatıldı. Gerekirse tarayıcıdan etkin oturumları kontrol edin.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Yalnızca QGIS oturumu kapatılsın mı? Sitedeki hesabınızda kapatana kadar oturum FilterMate Cloud tarafında açık kalır.</translation>
+    </message>
+    <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
         <translation>Uzmanlaşmış CBS talimatları, daha kısa geçmiş ve yanıtlar ve varsayılan olarak düşük akıl yürütme çabası. İzinleriniz ve araçlarınız aynı kalır. Claude Haiku 5.5 ile kullanılabilir.</translation>
     </message>
@@ -6323,6 +6458,16 @@ Auto kullanılsın mı?</translation>
     <message>
         <source>The browser could not be opened.</source>
         <translation>Tarayıcı açılamadı.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>QGIS bir kapsayıcıda veya başka bir bilgisayarda çalışıyorsa oturum açma işlemi tarayıcınızda tamamlanamaz.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Oturum açmak için bu adresi bu bilgisayardaki bir tarayıcıda açın, ardından QGIS'e dönün.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
@@ -6377,8 +6522,18 @@ Auto kullanılsın mı?</translation>
         <translation>Bu öğe başka bir cihazda değiştirildi. Güncellemeden önce kitaplığı yenileyin.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Bu öğe artık Cloud kitaplığınızda değil. Kitaplığı yenileyin.</translation>
+    </message>
+    <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
         <translation>Bu öğe kitaplık sınırlarını aşıyor veya desteklenmeyen içerik kullanıyor.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>Cloud kitaplığı bu adı kabul etmiyor. Öğeye daha kısa, tek satırlık ve görünmez karakter içermeyen bir ad verin (bazı emojilerde bunlardan bulunur), ardından yeniden gönderin.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
@@ -26209,6 +26364,11 @@ Klasör: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
         <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
         <translation>AGENT, FilterMate Cloud hesabıyla bir cümleden filtreler, stil verir ve veri getirir. FilterMate'in Processing algoritmaları da bu hesabı gerektirir. Filtreleme, keşfetme, dışa aktarma ve panelleriniz hesapsız çalışır.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>Kendi API anahtarınız ve Ollama artık AGENT ile çalışmıyor: yerlerini hesap alıyor.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
