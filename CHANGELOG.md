@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **A conversation kept as a skill**: « Save this conversation as a skill… », in « Your skills » or asked in words, has
+  AGENT write the method of the discussion, without the data of your project, and opens the form filled: you read it,
+  correct it, then save or cancel. Enter saves nothing there, Stop closes it, and Undo leaves a skill you saved.
+- « Your skills » says which version of FilterMate an imported skill asks for, and offers to drop it when it is later
+  than yours; a skill whose instructions are only invisible characters is refused in your language; the search of the
+  library is kept when you open a skill to change it and cancel.
+
 - A layer removed from the project while FilterMate reads the layers just added costs only itself. QGIS stopped the whole
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,

@@ -119,9 +119,9 @@ def loaded_skills(messages: Sequence[Message]) -> Dict[str, Tuple[Tuple[int, int
 # Why a skill is left out, for a screen to say it in the language of the user (ui/controllers/agent_skill_names.py);
 # HEADER is any other fault of the standard, whose words are the message itself.
 (HEADER, TOO_LONG, TOO_BIG, LATER, OTHER_NAME, TAKEN, IN_PROFILE, KEPT_NAME, LINK, HIDDEN, TOO_MANY, UNREADABLE, FULL,
- RESOURCES) = (
+ RESOURCES, EMPTY, UNREAD) = (
     "header", "too_long", "too_big", "later", "other_name", "taken", "in_profile", "kept_name", "link", "hidden",
-    "too_many", "unreadable", "full", "resources")
+    "too_many", "unreadable", "full", "resources", "empty", "unread")
 
 
 class SkillError(ValueError):

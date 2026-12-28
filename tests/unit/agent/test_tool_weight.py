@@ -101,7 +101,7 @@ def test_a_source_ticked_leaves_the_paragraph():
     assert "find_place" not in paragraph and "add_basemap" not in paragraph and "add_elevation" in paragraph
 
 
-def test_the_fixed_part_is_under_23000(bench):
+def test_the_fixed_part_is_under_23050(bench):
     """Instructions with the index, and the tools of the core, as the default settings send them."""
     instructions, tools, _held = bench.default_setup()
     fixed = len(instructions) + sum(weight_of(tool) for tool in tools)
@@ -131,4 +131,6 @@ def test_the_fixed_part_is_under_23000(bench):
     # arrives placed and styled, and that the layers of the user are not restyled unasked (+255): 22,096.
     # 2026-11-29 (skills and context, 2 of 2): the list of load_skill, one line of at most 66 characters for each skill:
     # 21,297 before, 20,750 (-547).
-    assert fixed < 23000, fixed
+    # 2026-12-27 (propose_skill): 22,993 before; its line of the index (+33) is all a request pays until the words ask
+    # for it, the tool carrying its own instructions rather than a skill more in the list of load_skill (about +90).
+    assert fixed < 23050, fixed

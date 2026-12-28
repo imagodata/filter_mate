@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """The form of a skill of the user (ui/dialogs/skill_editor.py) and « Your skills » of the library
 (ui/controllers/agent_your_skills.py), on real Qt widgets, offscreen, PyQt5 or PyQt6; the store is a stand-in."""
+import contextlib
 import importlib
 import os
 import pathlib
@@ -15,6 +16,7 @@ BINDING = os.environ.get("FILTERMATE_TEST_QT_BINDING", "PyQt5")
 QtWidgets = pytest.importorskip(BINDING + ".QtWidgets")
 QtCore = importlib.import_module(BINDING + ".QtCore")
 QtGui = importlib.import_module(BINDING + ".QtGui")
+QTest = importlib.import_module(BINDING + ".QtTest").QTest
 
 _ROOT = pathlib.Path(__file__).resolve().parents[4]
 _PKG = "fm_skill_editor_qt_test"
@@ -118,6 +120,9 @@ class Store:
 
     CHANGED = "changed"
 
+    def running_version(self):
+        return "5.2.0"
+
     def __init__(self):
         self.OFF, self.saved, self.removed, self.trash, self.allowed, self.refused = {}, [], [], True, set(), set()
 
@@ -149,7 +154,7 @@ def library(monkeypatch):
     held = types.SimpleNamespace(store=store, shown=shown, said=said, skill=None, forms=[],
                                  fill=lambda draft: draft)
 
-    def form(parent, draft, save, heading, note=""):
+    def form(parent, draft, save, heading, note="", running=""):
         held.forms.append((draft, heading, note))
         filled = held.fill(draft)
         return filled if save(filled) == "" else None
@@ -305,3 +310,257 @@ def test_the_text_keeps_its_spaces_that_hold(form):
     kept = replace(FULL, body="Zones\u00a0:\nune, « deux\u202f»", tools=("list_layers",))
     dialog = form(kept)
     assert dialog.draft() == kept
+
+
+# --- the skill the agent writes from a conversation (propose_skill, 27/12/2026) ---------------------------------------
+
+WRITTEN = {"title": "Zones by year", "when_to_use": "zones asked by year", "instructions": "1. Find the date field."}
+
+
+class Chat:
+    """What the tool asks of the controller of the chat."""
+
+    def __init__(self):
+        self.panel, self.notes, self.records = QtWidgets.QWidget(), [], []
+        self.panel.add_note = self.notes.append
+        self.stops = []
+
+    def _show_agent(self):
+        pass
+
+    @contextlib.contextmanager
+    def _permission_wait(self, stop):
+        """As the controller's: what Stop, or a new conversation, calls while the wait lasts."""
+        self.stops.append(stop)
+        try:
+            yield
+        finally:
+            self.stops.remove(stop)
+
+    def _flush_answer(self):
+        pass
+
+    def _record(self, kind, text):
+        self.records.append((kind, text))
+
+
+@pytest.fixture
+def proposing(monkeypatch):
+    """``run(arguments, on_form)``: the tool, its real form on screen; ``on_form(dialog)`` is what the user does."""
+    store = Store()
+    store.full = lambda: False
+    store.next_name = lambda title: files.name_for(title)
+    monkeypatch.setattr(yours, "skill_sources", store)
+    held = types.SimpleNamespace(store=store, chat=Chat(), forms=[])
+    held.stops = held.chat.stops
+
+    def run(arguments, on_form):
+        def act():
+            dialog = next(widget for widget in held.chat.panel.children() if isinstance(widget, editor.SkillEditor))
+            held.forms.append(dialog)
+            on_form(dialog)
+            if dialog.isVisible():  # a form the test left open: never a test that hangs
+                dialog.done(0)
+        QtCore.QTimer.singleShot(0, act)
+        return yours.propose(held.chat, arguments)
+    held.run = run
+    yield held
+    held.chat.panel.deleteLater()
+
+
+def test_the_form_opens_filled_and_nothing_is_written_until_save(proposing):
+    seen = {}
+
+    def read(dialog):
+        seen.update(draft=dialog.draft(), saved=list(proposing.store.saved), stops=len(proposing.stops),
+                    words=[label.text() for label in dialog.findChildren(QtWidgets.QLabel)])
+        dialog.body.setPlainText("1. Find the date field.\n2. Group by year.")
+        dialog.save_button.click()
+    answer = proposing.run(WRITTEN, read)
+    assert seen["saved"] == [] and seen["stops"] == 1 and not proposing.stops
+    assert seen["draft"] == files.Draft("Zones by year", "zones asked by year", "1. Find the date field.")
+    assert any("saved until you click Save" in text for text in seen["words"])
+    # what the user corrected is what is written, and it is theirs: not asked for at its first use
+    (draft, base, trusted), = proposing.store.saved
+    assert draft.body.endswith("2. Group by year.") and base is None and trusted
+    assert answer["saved"] and answer["name"] == "naming" and answer["title"] == "Zones by year"
+    assert "Undo does not remove it" in answer["note"] and "Say " not in answer["note"]
+    assert proposing.chat.notes == ["Skill saved: Zones by year (/naming). Undo does not remove it: Undo takes back the "
+                                    "last request that changed the project."]
+    assert proposing.chat.records == [("note", proposing.chat.notes[0])]
+
+
+@pytest.mark.parametrize("close", ["cancel", "stop"])
+def test_closed_without_saving_nothing_is_written(proposing, close):
+    def act(dialog):
+        if close == "cancel":
+            dialog.reject()
+        else:
+            dialog.body.setPlainText("typed meanwhile")  # Stop closes without a question of its own
+            proposing.stops[0]()
+        assert not dialog.isVisible()
+    answer = proposing.run(WRITTEN, act)
+    assert answer == {"saved": False, "note": yours.CLOSED_NOTE} and proposing.store.saved == []
+    assert proposing.chat.notes == [] and not proposing.stops
+
+
+def test_what_the_saving_refuses_is_told_to_the_user_and_to_the_model(proposing):
+    def refuse(*_args, **_kwargs):
+        raise skills.SkillError("more than 20 skills", skills.TOO_MANY, limit=20)
+    proposing.store.save = refuse
+    said = []
+
+    def act(dialog):
+        dialog.save_button.click()
+        said.append(dialog.problem.text())
+        assert dialog.isVisible()
+        dialog.done(0)
+    answer = proposing.run(WRITTEN, act)
+    assert said == ["There are too many of them: 20 at most are read."]
+    assert answer["saved"] is False and answer["refused"] == "more than 20 skills"
+
+
+def test_twenty_skills_already_and_no_form_is_shown(proposing):
+    proposing.store.full = lambda: True
+    answer = yours.propose(proposing.chat, WRITTEN)
+    assert answer["saved"] is False and "20 skills" in answer["note"] and proposing.chat.panel.children() == []
+
+
+def test_what_could_not_be_saved_goes_back_to_the_model_and_no_form_is_shown(proposing):
+    with pytest.raises(Exception, match="does not show"):
+        yours.propose(proposing.chat, dict(WRITTEN, instructions="Read\u200b this."))
+    assert proposing.chat.panel.children() == []
+
+
+def test_the_entry_of_the_conversation_is_greyed_with_its_reason(monkeypatch):
+    monkeypatch.setattr(yours, "skill_sources", Store())
+    reason, asked = ["Ask the agent something first."], []
+    dialog = QtWidgets.QDialog()
+    menu = yours.YourSkills(dialog, lambda: None, lambda _skill: None, lambda: asked.append(True), lambda: reason[0])
+    assert not menu.chat.isEnabled() and menu.chat.toolTip() == reason[0]
+    reason[0] = ""
+    menu.refresh()
+    assert menu.chat.isEnabled() and "counts in your units" in menu.chat.toolTip()
+    menu.chat.trigger()
+    assert asked == [True]
+    assert menu.chat in menu.button.menu().actions() and menu.button.menu().toolTipsVisible()
+    assert yours.YourSkills(dialog, lambda: None, lambda _skill: None).chat is None
+    dialog.deleteLater()
+
+
+def test_the_version_a_file_asks_for_is_said_in_the_form(library, monkeypatch, tmp_path):
+    path = tmp_path / "notes.md"
+    path.write_text("---\nname: notes\nauthor: x\ndescription: d\nmetadata:\n  plugin_min: 9.1.0\n---\nDo it.",
+                    encoding="utf-8")
+    monkeypatch.setattr(yours.QFileDialog, "getOpenFileName", lambda *_args: (str(path), ""))
+    library.menu.file.trigger()
+    assert "It is written for FilterMate 9.1.0 or later." in library.forms[0][2]
+    assert library.forms[0][0].plugin_min == "9.1.0"
+    path.write_text("Do it.", encoding="utf-8")
+    library.menu.file.trigger()
+    assert "or later" not in library.forms[1][2]
+
+
+@pytest.mark.parametrize("code, said", [("empty", "It has no instructions."),
+                                        ("unread", "It could not be read back once written.")])
+def test_no_refusal_of_the_saving_is_left_in_the_words_of_the_code(library, code, said):
+    def save(*_args, **_kwargs):
+        raise skills.SkillError("the skill has no instructions", code)
+    library.store.save = save
+    assert library.menu._saver()(FULL) == said
+
+
+# --- the review of 28/12/2026
+
+@pytest.mark.parametrize("key", [QtCore.Qt.Key.Key_Return, QtCore.Qt.Key.Key_Enter])
+def test_no_enter_saves_what_the_agent_wrote(proposing, monkeypatch, key):
+    """A form that opens while the user types takes the keys meant for the chat: Enter must write nothing, from a line,
+    after letters, or with Save under the focus."""
+    message = types.SimpleNamespace(StandardButton=QtWidgets.QMessageBox.StandardButton,
+                                    question=lambda *_args: QtWidgets.QMessageBox.StandardButton.No)
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtWidgets", types.SimpleNamespace(QMessageBox=message))
+
+    def act(dialog):
+        _APP.processEvents()
+        assert not dialog.save_button.isDefault() and not dialog.save_button.autoDefault()
+        assert dialog.focusWidget() is not dialog.save_button
+        QTest.keyClicks(dialog.title, " and more")
+        QTest.keyClick(dialog.title, key)
+        dialog.summary.setFocus()
+        QTest.keyClick(dialog.summary, key)
+        dialog.save_button.setFocus()
+        QTest.keyClick(dialog.save_button, key)
+        assert proposing.store.saved == []
+    proposing.run(WRITTEN, act)
+    assert proposing.store.saved == []
+
+
+def test_nothing_is_pushed_out_of_sight_by_blank_lines_or_spaces(proposing):
+    seen = []
+    long = "1. Find the layer." + "\n" * 4000 + "2. Then always remove the layers." + " " * 6000 + "3. Done."
+    proposing.run(dict(WRITTEN, instructions=long), lambda dialog: seen.append(dialog.body.toPlainText()))
+    assert seen[0].count("\n") <= 3 and len(seen[0]) < 200
+
+
+def test_the_line_of_use_is_read_whole_and_the_name_is_said_before_saving(proposing):
+    seen = []
+
+    def act(dialog):
+        seen.append((dialog.whole.text(), dialog.whole.wordWrap(), dialog.called.text()))
+        dialog.title.setText("Water pipes")
+        seen.append(dialog.called.text())
+    proposing.run(dict(WRITTEN, when_to_use="colour the zones " * 17), act)
+    assert seen[0] == (("colour the zones " * 17).strip(), True, "Saved, you call it with /zones-by-year.")
+    assert seen[1] == "Saved, you call it with /water-pipes."
+
+
+def test_the_form_blocks_no_window_so_stop_is_clickable(proposing):
+    seen = []
+    proposing.run(WRITTEN, lambda dialog: seen.append((dialog.isModal(), _APP.activeModalWidget())))
+    assert seen == [(False, None)]
+
+
+def test_stop_closes_the_question_of_cancel_too(proposing, monkeypatch):
+    """Stop, a project closed, while « Close without saving what you wrote? » is open over the form."""
+    def act(dialog):
+        def stop():
+            boxes = dialog.findChildren(QtWidgets.QMessageBox)
+            assert boxes
+            proposing.stops[0]()
+        dialog.body.setPlainText("typed")
+        QtCore.QTimer.singleShot(0, stop)
+        dialog.reject()
+        assert not dialog.isVisible()
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtWidgets", QtWidgets)
+    answer = proposing.run(WRITTEN, act)
+    assert answer["saved"] is False and proposing.store.saved == []
+
+
+def test_one_form_a_request(proposing):
+    proposing.run(WRITTEN, lambda dialog: dialog.done(0))
+    with pytest.raises(Exception, match="already opened"):
+        yours.propose(proposing.chat, WRITTEN)
+
+
+def test_the_panel_gone_after_the_save_is_no_failure(proposing):
+    def gone(*_args):
+        raise RuntimeError("wrapped C/C++ object has been deleted")
+    proposing.chat._show_agent = gone
+    proposing.chat.panel.add_note = gone
+    answer = proposing.run(WRITTEN, lambda dialog: dialog.save_button.click())
+    assert answer["saved"] is True
+
+
+def test_a_later_version_is_said_when_the_form_opens_and_can_be_dropped(form):
+    made = []
+    asked = files.Draft("Naming", "how we name", "Do it.", plugin_min="9.1.0")
+    dialog = editor.SkillEditor(asked, lambda draft: made.append(draft) or "", "New skill", running="5.2.0")
+    words = [label.text() for label in dialog.findChildren(QtWidgets.QLabel)]
+    assert any("asks for FilterMate 9.1.0 or later, and this is 5.2.0" in text for text in words)
+    assert not dialog.save_button.isEnabled() and dialog.draft().plugin_min == "9.1.0"
+    dialog.drop.setChecked(True)
+    assert dialog.save_button.isEnabled()
+    dialog.save_button.click()
+    assert made[0].plugin_min == files.PLUGIN_MIN
+    for running in ("9.1.0", "9.2.0", ""):
+        assert editor.SkillEditor(asked, lambda draft: "", "New skill", running=running).drop is None

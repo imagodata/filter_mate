@@ -3747,6 +3747,32 @@
   ],
   "type": "object"
  },
+ "propose_skill": {
+  "additionalProperties": false,
+  "properties": {
+   "instructions": {
+    "maxLength": 8999,
+    "minLength": 1,
+    "type": "string"
+   },
+   "title": {
+    "maxLength": 100,
+    "minLength": 1,
+    "type": "string"
+   },
+   "when_to_use": {
+    "maxLength": 300,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "title",
+   "when_to_use",
+   "instructions"
+  ],
+  "type": "object"
+ },
  "qgis_capabilities": {
   "additionalProperties": false,
   "properties": {},
