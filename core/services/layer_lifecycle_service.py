@@ -585,7 +585,8 @@ class LayerLifecycleService:
             temp_schema: PostgreSQL temp schema
             project_layers: Dictionary of layers to cleanup
             dockwidget: Reference to dockwidget for UI cleanup
-            auto_cleanup_enabled: Whether PostgreSQL auto-cleanup is enabled
+            auto_cleanup_enabled: Whether to drop the session's views now: the setting
+                APP.OPTIONS.POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE (off by default), unless the session switched it off
             postgresql_available: Whether PostgreSQL is available
             db_file_path: FilterMate's database (its favorites may read a view of the session)
 
@@ -605,7 +606,7 @@ class LayerLifecycleService:
                 postgresql_available=postgresql_available
             )
         else:
-            logger.info("PostgreSQL auto-cleanup disabled - session views not cleaned")
+            logger.debug("PostgreSQL session views left on the server: their cleanup at close is off")
 
         if dockwidget is not None:
             # Clean all list_widgets to avoid KeyError

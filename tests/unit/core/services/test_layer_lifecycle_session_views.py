@@ -7,6 +7,7 @@ before it unloads the plugins, and an entry of ``PROJECT_LAYERS`` holds no layer
 views of every session stayed on the server. The filter tasks now note their databases (temp_objects). Kept: what a
 layer of the open project, a project saved during the session or a favorite names.
 """
+import ast
 import importlib
 import json
 import sqlite3
@@ -251,3 +252,67 @@ def test_nothing_goes_when_the_favorites_cannot_be_read(session, tmp_path):
     path = tmp_path / "filterMate_db.sqlite"
     path.write_bytes(b"not a database, " * 100)
     assert len(session.end(str(path))) == 4 and session.opened == []
+
+
+# --- 2026-12-28: dropping objects in the database of the user is off unless the profile turns it on ------------------
+
+SETTING = "POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE"
+
+
+def _app_cleanup(session, monkeypatch, config, dockwidget=None):
+    """``FilterMateApp.cleanup`` as written, with the real lifecycle service."""
+    tree = ast.parse((_ROOT / "filter_mate_app.py").read_text(encoding="utf-8"))
+    cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FilterMateApp")
+    method = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == "cleanup")
+    namespace = {"logger": MagicMock(), "ENV_VARS": {"CONFIG_DATA": config}, "HEXAGONAL_AVAILABLE": False,
+                 "POSTGRESQL_AVAILABLE": True}
+    exec(compile(ast.Module(body=[method], type_ignores=[]), "filter_mate_app.py", "exec"), namespace)
+    dropping = MagicMock(wraps=session.service.cleanup_postgresql_session_views)
+    monkeypatch.setattr(session.service, "cleanup_postgresql_session_views", dropping)
+    app = MagicMock(dockwidget=dockwidget, session_id=SID, app_postgresql_temp_schema="filter_mate_temp",
+                    PROJECT_LAYERS={}, project_datasources={}, db_file_path=None, _canvas_frozen_token=None,
+                    _unloading=False, _saved_file=None, _layer_settings_question=None)
+    app._get_layer_lifecycle_service.return_value = session.service
+    namespace["cleanup"](app)
+    assert app._unloading is True  # the whole of cleanup ran
+    return dropping
+
+
+def _profile(value):
+    return {"APP": {"OPTIONS": {SETTING: {"value": value, "choices": [True, False]}}}}
+
+
+def test_dropping_the_views_is_off_in_the_shipped_settings():
+    for name in ("config.default.json", "config.json"):
+        option = json.loads((_ROOT / "config" / name).read_text(encoding="utf-8"))["APP"]["OPTIONS"][SETTING]
+        assert option["value"] is False and option["choices"] == [True, False] and option["description"]
+
+
+@pytest.mark.parametrize("config", [
+    _profile(False), _profile("false"), _profile(None), {"APP": {"OPTIONS": {}}}, {}, None,
+    {"APP": {"OPTIONS": {SETTING: True}}},  # not a setting as the panel writes it
+])
+def test_the_setting_off_nothing_is_dropped_and_nothing_opened(session, monkeypatch, config):
+    session.note()
+    dropping = _app_cleanup(session, monkeypatch, config)
+    dropping.assert_not_called()
+    assert session.opened == [] and len(session.catalog.objects) == 4
+
+
+def test_the_setting_on_the_end_of_the_session_drops_its_views(session, monkeypatch):
+    session.note()
+    _app_cleanup(session, monkeypatch, _profile(True)).assert_called_once()
+    assert {name for _kind, _schema, name in session.catalog.objects} == {OTHER_SESSION}
+
+
+@pytest.mark.parametrize("switch, left", [(False, 4), (True, 1)])
+def test_the_switch_of_the_session_turns_the_setting_off(session, monkeypatch, switch, left):
+    session.note()
+    _app_cleanup(session, monkeypatch, _profile(True), MagicMock(_pg_auto_cleanup_enabled=switch))
+    assert len(session.catalog.objects) == left
+
+
+def test_the_switch_of_the_session_never_turns_the_setting_on(session, monkeypatch):
+    session.note()
+    _app_cleanup(session, monkeypatch, _profile(False), MagicMock(_pg_auto_cleanup_enabled=True))
+    assert session.opened == [] and len(session.catalog.objects) == 4

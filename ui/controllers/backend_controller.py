@@ -966,7 +966,7 @@ class BackendController(BaseController):
     def pg_auto_cleanup_enabled(self, value: bool) -> None:
         """Set PostgreSQL auto-cleanup enabled state."""
         self._pg_auto_cleanup_enabled = value
-        if hasattr(self.dockwidget, '_pg_auto_cleanup_enabled'):
+        if self.dockwidget is not None:  # the end of the session reads it there (FilterMateApp.cleanup)
             self.dockwidget._pg_auto_cleanup_enabled = value
 
     def toggle_pg_auto_cleanup(self) -> bool:

@@ -417,7 +417,12 @@ class FilterMateApp:
             self._unfreeze_canvas_after_task(frozen_token)
         service = self._get_layer_lifecycle_service()
         if service:
-            auto_cleanup_enabled = getattr(self.dockwidget, '_pg_auto_cleanup_enabled', True) if self.dockwidget else True
+            # 2026-12-28: dropping objects in the database of the user is off unless the profile turns it on; the
+            # switch of the session can only turn it off
+            option = (ENV_VARS.get("CONFIG_DATA") or {}).get("APP", {}).get("OPTIONS", {}).get(
+                "POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE")
+            auto_cleanup_enabled = (isinstance(option, dict) and option.get("value") is True
+                                    and getattr(self.dockwidget, '_pg_auto_cleanup_enabled', True))
             service.cleanup(session_id=self.session_id, temp_schema=self.app_postgresql_temp_schema,
                           project_layers=self.PROJECT_LAYERS, dockwidget=self.dockwidget,
                           auto_cleanup_enabled=auto_cleanup_enabled, postgresql_available=POSTGRESQL_AVAILABLE,

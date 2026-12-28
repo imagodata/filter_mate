@@ -20,9 +20,11 @@ worker thread, no Python error or critical message. ``FM_PG_DEBUG=1`` prints the
 task and the stack of every subset change of the target.
 
 2026-12-27, the views and the buffer tables of a session: the Unfilter button keeps its view, Undo gives the filter
-back with it; the project closed then the extension unloaded (the order of QGIS when it quits), nothing of the session
-is left; in a second session, only what the project saved with its filter and a favorite read is left, and that project
-still opens filtered.
+back with it. 2026-12-28, the setting APP.OPTIONS.POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE, off by default: the project
+closed then the extension unloaded (the order of QGIS when it quits), every view and table of the session is still there
+and no connection was opened. Turned on as in the Configuration tab: in a second session nothing of the session is left;
+in a third one (the setting read back from the profile), only what the project saved with its filter and a favorite read
+is left, and that project still opens filtered.
 """
 import faulthandler
 import logging
@@ -48,6 +50,7 @@ PACKAGE = 'filter_mate'
 EXCLUDED = ('.git', '.github', '.claude', '.serena', '_bmad', '_bmad-output', 'dist', 'build', 'scripts',
             'knowledge', 'website', 'tests', 'docs', 'logs', '__pycache__', '*.pyc', 'test_*.py')
 TEMP_SCHEMA = 'filter_mate_temp'
+SETTING = 'POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE'
 # A source of more than 100,000 features: the PostgreSQL backend filters it through a materialized view
 ZONES_SIDE = int(os.environ.get('FM_PG_ZONES_SIDE', '330'))
 POINTS = int(os.environ.get('FM_PG_POINTS', '20000'))
@@ -267,6 +270,10 @@ def s_open_plugin():
     return lambda: dock() is not None and ids <= set(app().PROJECT_LAYERS) and tasks_idle()
 
 
+def s_setting_off_by_default():
+    check('setting off by default', setting() is False, repr(setting()))
+
+
 def s_prepare():
     d = dock()
     d.comboBox_filtering_current_layer.setLayer(layer('zones'))
@@ -448,11 +455,40 @@ def s_filter_with_buffer_check():
           f"{tables} rows={rows_read('pts')} subset(pts)={layer('pts').subsetString()[:160]!r}")
 
 
+def setting():
+    """The value of the setting in the configuration of the running extension."""
+    return sys.modules[f'{PACKAGE}.config.config'].ENV_VARS['CONFIG_DATA']['APP']['OPTIONS'][SETTING]['value']
+
+
 def end_session():
     """What QGIS does when it quits: the project is closed, then the extension unloaded (no layer is left to it)."""
+    import psycopg2
     STATE['objects_before_end'] = session_objects()
     project.clear()
-    qgis.utils.unloadPlugin(PACKAGE)
+    connect, opened = psycopg2.connect, []
+    psycopg2.connect = lambda *args, **kwargs: (opened.append(1), connect(*args, **kwargs))[1]
+    try:
+        qgis.utils.unloadPlugin(PACKAGE)
+    finally:
+        psycopg2.connect = connect
+    STATE['opened_at_end'] = len(opened)
+
+
+def s_end_of_session_off_check():
+    before, left = STATE['objects_before_end'], session_objects()
+    check('setting off: the views and buffer tables of the session are still there after the unload',
+          left == before and any(name.startswith('fm_temp_mv_') for name in left)
+          and any(name.startswith('fm_temp_buf_') for name in left), f"before={len(before)} left={len(left)}")
+    check('setting off: no connection opened at the unload', STATE['opened_at_end'] == 0, str(STATE['opened_at_end']))
+    for name in matviews():  # left for the next sessions of this check, which count what they leave
+        sql(f'DROP MATERIALIZED VIEW IF EXISTS "{TEMP_SCHEMA}"."{name}" CASCADE', fetch=False)
+    for (table,) in sql(r"SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'fm\_temp\_%'"):
+        sql(f'DROP TABLE public."{table}"', fetch=False)
+
+
+def s_turn_setting_on():
+    dock()._config_model_manager.apply_settings({f'APP.OPTIONS.{SETTING}': True})
+    check('setting turned on as in the Configuration tab', setting() is True)
 
 
 def s_end_of_session():
@@ -461,8 +497,9 @@ def s_end_of_session():
 
 def s_end_of_session_check():
     left = sorted(session_objects())
-    check('end of the session: none of its views and buffer tables left', not left,
-          f"before={len(STATE['objects_before_end'])} left={left}")
+    check('setting on: none of the views and buffer tables of the session left',
+          not left and STATE['objects_before_end'] and STATE['opened_at_end'] > 0,
+          f"before={len(STATE['objects_before_end'])} left={left} opened={STATE['opened_at_end']}")
 
 
 def s_second_session():
@@ -471,6 +508,10 @@ def s_second_session():
     qgis.utils.plugins[PACKAGE].run()
     ids = {layer('zones').id(), layer('pts').id()}
     return lambda: dock() is not None and ids <= set(app().PROJECT_LAYERS) and tasks_idle()
+
+
+def s_setting_read_back():
+    check('setting on: read back from the profile by the next session', setting() is True)
 
 
 def s_save_project():
@@ -511,11 +552,13 @@ def s_finish():
     os._exit(1 if failed else 0)
 
 
-STEPS = [s_setup, s_open_plugin, s_prepare, s_filter, s_filter_check, s_unfilter_canceled_by_a_filter,
+STEPS = [s_setup, s_open_plugin, s_setting_off_by_default, s_prepare, s_filter, s_filter_check, s_unfilter_canceled_by_a_filter,
          s_unfilter_canceled_check, s_double_click, s_double_click_check, s_reset, s_reset_check,
          s_filter, s_unfilter_button, s_unfilter_button_check, s_undo_button, s_undo_button_check, s_reset,
-         s_filter_with_buffer, s_filter_with_buffer_check, s_reset, s_end_of_session, s_end_of_session_check,
-         s_second_session, s_prepare, s_filter, s_save_project, s_filter, s_keep_favorite, s_filter, s_unfilter_button,
+         s_filter_with_buffer, s_filter_with_buffer_check, s_end_of_session, s_end_of_session_off_check,
+         s_second_session, s_turn_setting_on, s_prepare, s_filter, s_filter_with_buffer, s_filter_with_buffer_check,
+         s_reset, s_end_of_session, s_end_of_session_check,
+         s_second_session, s_setting_read_back, s_prepare, s_filter, s_save_project, s_filter, s_keep_favorite, s_filter, s_unfilter_button,
          s_end_of_session, s_end_of_second_session_check, s_finish]
 
 

@@ -177,6 +177,14 @@ def controller(backend_module):
     return controller
 
 
+def test_the_switch_of_the_session_reaches_the_dock_that_never_held_it(backend_module):
+    """2026-12-28: the end of the session reads the dock, which holds no switch until something writes it."""
+    dock = types.SimpleNamespace()
+    controller = backend_module.BackendController(dock)
+    assert controller.toggle_pg_auto_cleanup() is False
+    assert dock._pg_auto_cleanup_enabled is False
+
+
 def _make_gpkg(path):
     conn = sqlite3.connect(str(path))
     conn.executescript("""
