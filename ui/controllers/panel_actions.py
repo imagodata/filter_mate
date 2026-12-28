@@ -920,13 +920,14 @@ class PanelActions(QObject):
             logger.warning("What was selected on the map is not a choice of the panel", exc_info=True)
 
     def choose(self, module_id: str, layer: QgsVectorLayer,
-               found: Optional[Tuple[QgsVectorLayer, List[int]]] = None) -> Optional[List[Any]]:
+               found: Optional[Tuple[QgsVectorLayer, List[int]]] = None, hold: bool = False) -> Optional[List[Any]]:
         """What is selected in ``layer`` is what the duo of ``module_id`` chooses there.
 
         Args:
             found: ``(where they are read, ids of features there)``, chosen instead of the selection, and selected in
                 ``layer`` where it shows them: those « Keep nearby » found in a copy of ``layer`` without the filters
                 of the panels (``near``).
+            hold: A call of the agent chooses, not the user (``ModulesController._row_changed``).
 
         Returns:
             The keys chosen; None for more than a choice holds (said in the panel).
@@ -952,7 +953,7 @@ class PanelActions(QObject):
             changed["mode"] = MULTIPLE
         if not any(held["id"] == row["id"] for module in panels.modules() for held in module["rows"]):
             panels.save(model.with_row(panels.modules(), owner, row))  # without a choice: nothing waits for Filter yet
-        panels._row_changed(panels._generation, panels.tab(owner), changed)
+        panels._row_changed(panels._generation, panels.tab(owner), changed, hold=hold)
         panels.refresh_status()
         return keys
 
@@ -1511,7 +1512,7 @@ class PanelActions(QObject):
             if hasattr(control, "set_near_layers"):
                 control.set_near_layers(names)
 
-    def near_soon(self, module_id: str, cleared: bool = False) -> None:
+    def near_soon(self, module_id: str, cleared: bool = False, hold: bool = False) -> None:
         """``near`` once the change of the card is saved and drawn, and once no operation runs: a change made during
         one is saved when it is over (``ModulesController._row_changed``), and ``near`` saves the choice of another
         row."""
@@ -1520,12 +1521,12 @@ class PanelActions(QObject):
                 if getattr(self._panels, "_feedback", None) is not None:
                     QTimer.singleShot(NEAR_WAIT_MS, later)
                     return
-                self.near(module_id, cleared)
+                self.near(module_id, cleared, hold)
             except Exception:  # noqa: BLE001 - a call of a timer: what is chosen stays as it was
                 logger.warning("The features near the objects kept were not chosen", exc_info=True)
         QTimer.singleShot(0, later)
 
-    def near(self, module_id: str, cleared: bool = False) -> None:
+    def near(self, module_id: str, cleared: bool = False, hold: bool = False) -> None:
         """« Keep nearby » of the « Similar objects » of the duo of ``module_id``: the features of its layers of
         features within its distance of the objects kept, and of the one clicked, are selected on the map and are
         what the duo chooses there (``choose``), as with a zone drawn. Each layer is read without the filters of the
@@ -1534,6 +1535,7 @@ class PanelActions(QObject):
 
         Args:
             cleared: The box was unticked, or its card went: what it chose goes.
+            hold: Its distance was changed by a call of the agent: the passes these choices ask are the agent's.
         """
         from ...adapters.modules.near_features import within
         panels = self._panels
@@ -1563,7 +1565,7 @@ class PanelActions(QObject):
                     reader = self._unfiltered(layer)
                     ids = sorted({fid for crs, wkts in objects.values()
                                   for fid in within(reader, wkts, crs, distance, context)}) if distance else []
-                    keys = self.choose(self._chooser(module_id, layer), layer, (reader, ids))
+                    keys = self.choose(self._chooser(module_id, layer), layer, (reader, ids), hold)
                     if distance and keys == []:
                         none.append(layer.name())
                 except (model.ModuleError, ValueError) as exc:  # this one refused: the others are chosen

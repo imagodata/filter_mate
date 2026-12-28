@@ -786,20 +786,25 @@ def check_memory(chat, provider, settings, ask, layer):
 
 
 def check_agent_options(chat, provider, settings, ask):
-    """The agent turns its sources off without a question, once the request ends; turning one on is asked (2026-11-16)."""
+    """The agent turns its sources on or off once the request ends (2026-11-16), each asked in Act: Undo takes neither
+    back (28/12/2026)."""
     from qgis.PyQt.QtCore import QCoreApplication
     from filter_mate.adapters.agent.settings import load_settings
 
     settings(enabled_sources=("datagouv",))
     asked = []
     answer_before = chat._ask_user
+    for agreed in (False, True):
+        chat._ask_user = lambda title, text: asked.append(text) or agreed
+        provider.reset((200, {}, tool_turn("turn_off_agent_options", {"sources": ["datagouv"]})),
+                       (200, {}, text_turn("ok")))
+        check("options: a request that turns a source off ends", ask("coupe data.gouv"))
+        for _ in range(5):
+            QCoreApplication.processEvents()
+        check(f"options: turning off is asked, {'then applies after the request' if agreed else 'and declined changes nothing'}",
+              len(asked) == 1 and "data.gouv" in asked.pop()
+              and ("datagouv" in load_settings().enabled_sources) is not agreed, load_settings().enabled_sources)
     chat._ask_user = lambda title, text: asked.append(text) or False  # declined
-    provider.reset((200, {}, tool_turn("turn_off_agent_options", {"sources": ["datagouv"]})), (200, {}, text_turn("ok")))
-    check("options: a request that turns a source off ends", ask("coupe data.gouv"))
-    for _ in range(5):
-        QCoreApplication.processEvents()
-    check("options: turning off asks nothing and applies after the request",
-          not asked and "datagouv" not in load_settings().enabled_sources, (asked, load_settings().enabled_sources))
     provider.reset((200, {}, tool_turn("turn_on_agent_options", {"sources": ["datagouv"]})), (200, {}, text_turn("ok")))
     ask("remets data.gouv")
     for _ in range(5):

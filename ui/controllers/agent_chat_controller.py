@@ -399,6 +399,7 @@ class AgentChatController(QObject):
                                         rules=load_settings().rules)
         self._policy.standing = self._standing_of(load_settings())  # the chat only: recipes read none
         self._policy.agent_script = _agent_script  # each run of a script the agent wrote is asked
+        self._policy.replaces_file = self._replaces_file  # and each export over a file it did not write
         # Code is read in a dialog of its own; a test that answers the questions gets it in the text.
         self._ask_code = ((lambda title, text, code: ask_code(parent_widget, title, text, code)) if ask_user is None
                           else (lambda title, text, code: ask_user(title, text + "\n\n" + code)))
@@ -2063,6 +2064,12 @@ class AgentChatController(QObject):
             lines.append(line)
         return _tr("The agent wants to turn these on:\n{}\n\nDo you agree?").format("\n".join(lines))
 
+    def _turn_off_question(self, source_ids) -> str:
+        """The sources the agent would untick, by their titles."""
+        titles = {source.id: source.title for source in self._options_sources(load_settings())}
+        return _tr("The agent wants to turn these off:\n{}\n\nDo you agree?").format("\n".join(
+            f"• {one_line(titles.get(source_id, source_id), 100)}" for source_id in source_ids))
+
     def _apply_pending_options(self) -> None:
         """The changes the agent made during the request that ended, over the settings as they are now."""
         pending, self._pending_options = self._pending_options, []
@@ -2126,8 +2133,6 @@ class AgentChatController(QObject):
         if for_chat and not _holds_web_service_layers():
             # Nothing to copy: it would only weigh on every request of the chat. A recipe always has it.
             left_out.add(COPY_TOOL)
-        if for_chat:
-            self._copy_offered = COPY_TOOL not in left_out  # else offered once a web service layer comes in
         if not databases or not for_chat:
             left_out.update((LIST_TABLES, ADD_TABLE))
         # the tools a setting brings after the others (lot 4 of the token diet: the start stays alike for the cache)
@@ -2910,9 +2915,12 @@ class AgentChatController(QObject):
 
     def _module_tool(self, name, arguments, share_values=True):
         from ...adapters.agent.modules_tools import ModuleTools
+        made = self._request_panel.get("made")
         answer = ModuleTools(self._parent_widget, self._protection, self._request_panel, _split_words).run(
             name, arguments, share_values)
-        if name == "create_module":  # a plan still on its card is being built: its Build would make it twice
+        # A plan still on its card is being built, by create_widget alone too: its Build would make it twice. A widget
+        # added to a panel that was there builds none of it.
+        if name == "create_module" or self._request_panel.get("made") != made:
             from . import agent_panels
             agent_panels.close_plans(self)
         return answer
@@ -3292,6 +3300,7 @@ class AgentChatController(QObject):
         reviewed_rules = dict(values.rules)
         policy = PermissionPolicy(level, protector=self._protection, rules=reviewed_rules)
         policy.agent_script = _agent_script  # a step that runs a script the agent wrote is asked at each run
+        policy.replaces_file = self._replaces_file  # and one that exports over a file the agent did not write
         if not title:
             title = (_tr("Live recipe: {} (its source was saved)") if live else _tr("Recipe: {}")).format(recipe["name"])
         steps = recipe["steps"]
@@ -3676,6 +3685,9 @@ class AgentChatController(QObject):
                 self._say(str(exc), error=True, offer_settings=ACCOUNT_TAB)
             return None
         tools, handlers, active = self.tools_and_handlers(values)
+        # What this conversation starts with, else offered once a web service layer comes in. Not said by
+        # tools_and_handlers, that the list of « / » reads too: the conversation in hand gains nothing there.
+        self._copy_offered = any(tool.name == COPY_TOOL for tool in tools)
         self._opens_web = getattr(self, "_last_opens_web", False)  # what the checks before a question read (adapters/agent/call_checks.py)
         offered = [tool.name for tool in tools]  # before the families: a tool a skill brings later is offered too
         # Nothing connects here: a connector the user ticked is an entry of load_skill, connected when the model
@@ -3983,6 +3995,7 @@ class AgentChatController(QObject):
             self._conversation_id = identifier
             self._save_transcript()
         self._policy.forget()  # another conversation, or another project: what was allowed is asked again
+        self._outputs.written.clear()  # and the files written before are no longer those of this conversation
         # What came before was said to another account or model, or under other settings: the next one is not told.
         self._recap_from = len(self._transcript)
         self.panel.clear_thread()
@@ -5324,17 +5337,38 @@ class AgentChatController(QObject):
     # The layers the title of a filter names (``_describe``), by tool: told there, so not again in the detail.
     _TITLE_LAYERS = {"cross_filter": ("source_layer", "target_layers"), "geometry_filter": ("target_layers",),
                      "apply_filter": ("layer_name",), "point_cloud_filter": ("layers",), "clear_filters": ("layers",)}
+    # The arguments the title and the detail of a tool tell (``_describe``, ``_run_detail``), where the detail does not
+    # tell them all: the question writes the others after it.
+    _DETAIL_TELLS = {"set_layer_style": ("layer", "mode", "field", "ramp", "classes", "color", "blend", "opacity"),
+                     "set_labels": ("layer", "field"), "create_layout": ("name", "title", "page", "orientation"),
+                     "export_layout": ("name", "format", "dpi", "subfolder")}
     # The shortest cut of a title among the questions (confirm_many, confirm_each): a longer title loses its end.
     _TITLE_SHOWN = 160
     _OPERATORS = COMBINE_OPERATORS
 
     def _call_detail(self, call: ToolCallPart) -> str:
         """What a call does beyond its title, on one line, for the question that asks the user about it: what is
-        written for its tool (``_run_detail``), else its arguments in words (``_call_words``)."""
-        detail = one_line(self._run_detail(call), 300) or one_line(self._call_words(call), 300)
+        written for its tool (``_run_detail``) then what that leaves out, else its arguments in words
+        (``_call_words``). Never cut: the user approves what the question shows, and the end of an expression counts as
+        much as its start."""
+        detail = self._run_detail(call).strip()
+        if not detail:
+            detail = self._call_words(call)
+        elif call.name in self._DETAIL_TELLS:
+            detail = WORDS_SEPARATOR.join([detail, *named_arguments(
+                layer_names.named(call.arguments, call.name), self._DETAIL_TELLS[call.name], _tr("Yes"), _tr("No"))])
         if call.name == "add_service_layer" and (preview := self._source_confirmation_text(call)):
-            detail = one_line(f"{preview}{WORDS_SEPARATOR}{detail}", 300)
-        return detail
+            detail = f"{preview}{WORDS_SEPARATOR}{detail}"
+        if call.name == "export_layers" and (replaced := self._replaced_words(call)):
+            detail = f"{detail}{WORDS_SEPARATOR}{replaced}"
+        return one_line(detail, len(detail))
+
+    def _replaced_words(self, call: ToolCallPart) -> str:
+        """The files an export of layers replaces, "" when it replaces none for sure (its own question says that)."""
+        facts = card_facts.export_layers_facts(call.arguments, self._schema_of(call), self._export_root_now())
+        if facts["zipped"] or (facts["predicted"] and not facts["existing"]):
+            return ""
+        return card_texts.replaced_words(facts["existing"], facts["predicted"], facts["zipped"])
 
     def _call_words(self, call: ToolCallPart) -> str:
         """The arguments of a call in words, never as JSON (2026-11-29: the card of a cross filter read
@@ -5431,8 +5465,9 @@ class AgentChatController(QObject):
         if call.name == "update_features" and isinstance(call.arguments, dict):
             changes = dict(call.arguments.get("values") or {}, **(call.arguments.get("formulas") or {}))
             where = str(call.arguments.get("expression") or "")
+            chosen = _tr("(selected features)") if call.arguments.get("selected_only") else ""
             return " · ".join(part for part in (", ".join(f"{name} = {value}" for name, value in changes.items()),
-                                                where) if part)
+                                                where, chosen) if part)
         if call.name in ("delete_features",) and isinstance(call.arguments, dict):
             return _tr("selection") if call.arguments.get("selected_only") and not call.arguments.get("expression") \
                 else ""
@@ -5557,18 +5592,19 @@ class AgentChatController(QObject):
 
     def _confirm_action(self, call: ToolCallPart) -> bool:
         title = _tr("FilterMate agent")
-        if call.name == TURN_ON_OPTIONS:
-            # What it would turn on, in words: nothing already on is asked; a call the tool refuses runs to say why.
-            from ...core.agent.agent_options import plan_on
+        if call.name in (TURN_ON_OPTIONS, TURN_OFF_OPTIONS):
+            # Nothing already on, or already off, is asked; a call the tool refuses runs to say why.
+            from ...core.agent.agent_options import plan_off, plan_on
             values = load_settings()
             try:
-                change, _answer = plan_on(self._options_sources(values), values.enabled_sources,
-                                          call.arguments.get("sources") or [])
+                change, _answer = (plan_on if call.name == TURN_ON_OPTIONS else plan_off)(
+                    self._options_sources(values), values.enabled_sources, call.arguments.get("sources") or [])
             except ValueError:
                 return True
-            if not change.sources_on:
+            if not (change.sources_on or change.sources_off):
                 return True
-            return bool(self._ask_user(title, self._turn_on_question(change)))
+            if change.sources_on:
+                return bool(self._ask_user(title, self._turn_on_question(change)))
         gate = connector_gate(call)
         if gate is not None:
             loader = self._connectors
@@ -5764,6 +5800,13 @@ class AgentChatController(QObject):
         from ...filtermate_api.config import configured_export_root
         return configured_export_root()
 
+    def _replaces_file(self, arguments) -> bool:
+        """Whether an export of layers would write over a file the agent did not write in this conversation. True too
+        when no export folder is chosen yet: what the folder holds is not known."""
+        spec = (getattr(self, "_tools", None) or {}).get("export_layers")
+        files = card_facts.replaced_files(arguments, getattr(spec, "input_schema", None), self._export_root_now())
+        return files is None or not all(self._outputs.wrote(path) for path in files)
+
     def _add_layer_kind(self, call: ToolCallPart) -> str:
         """Where an ``add_layer`` leads: a file of this computer, an address on the host of a source ticked, or any
         other address."""
@@ -5832,6 +5875,8 @@ class AgentChatController(QObject):
             return card_texts.export_undo()
         if call.name == "export_layout":
             return card_texts.export_layout_undo()
+        if call.name == TURN_OFF_OPTIONS:  # a setting of the agent, kept beyond the project
+            return _tr("⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).")
         policy = getattr(self, "_policy", None)
         if policy is not None and policy.runs_agent_script(call.name, call.arguments):
             return _tr("⚠ Undo removes the layers it made, not what the code of the script did.")
@@ -5982,7 +6027,8 @@ class AgentChatController(QObject):
         if bbox:
             lines.append(_service_request_area_text(bbox))
         if service and arguments.get("filter"):
-            lines.append(_tr("Service filter · {}").format(one_line(arguments["filter"], 300)))
+            said = str(arguments["filter"])
+            lines.append(_tr("Service filter · {}").format(one_line(said, len(said))))
         return "\n".join(lines + comparison)
 
     @staticmethod
@@ -6065,7 +6111,7 @@ class AgentChatController(QObject):
                 chosen = (chosen + " " if chosen else "") + _tr("(selected features)")
             text = _tr("The agent wants to delete features of this layer:\n{}\n{}\n\nThey stay in the edit buffer "
                        "until you save the layer edits, and undoing the turn brings them back. Do you agree?").format(
-                one_line(str(said.get("layer", "")), 100), one_line(chosen, 300))
+                one_line(str(said.get("layer", "")), 100), one_line(chosen, len(chosen)))
             matching = card_facts.matching_count(call.arguments)
             if matching is not None:
                 text = text.replace("\n\n", "\n" + card_texts.matching_features(matching) + "\n\n", 1)
@@ -6074,13 +6120,17 @@ class AgentChatController(QObject):
             text = card_texts.remove_layers_body(layers, memory, unsaved)
         elif call.name in ("change_settings", "apply_settings_profile"):
             text = self._settings_text(call)
+        elif call.name == TURN_OFF_OPTIONS:
+            text = self._turn_off_question(call.arguments.get("sources") or [])
         elif call.name == "export_layers":
             facts = card_facts.export_layers_facts(call.arguments, self._schema_of(call), self._export_root_now())
+            replaced = card_texts.replaced_words(facts["existing"], facts["predicted"], facts["zipped"])
+            if self._policy.replaces_file_of_user(call.name, call.arguments):  # why its card offers Yes and No alone
+                replaced += " " + _tr("Replacing a file the agent did not write is asked each time.")
             text = card_texts.export_layers_body(
                 layers, card_texts.export_folder_text(facts["folder"], facts["subfolder"]),
                 card_texts.export_format_words(facts["vector"], facts["raster"], facts["cloud"], facts["package"],
-                                               facts["single"], facts["styles"]),
-                card_texts.replaced_words(facts["existing"], facts["predicted"], facts["zipped"]))
+                                               facts["single"], facts["styles"]), replaced)
         else:  # a change the level of autonomy shows first, or a tool added since these texts were written
             # The words of the question hold a line for the detail: none is left empty when the title says it all.
             text = _tr("The agent wants to do this:\n{}\n{}\n\nDo you agree?").format(
@@ -6234,9 +6284,9 @@ class AgentChatController(QObject):
             self.panel.clear_steps()
             self._refresh_history()
             return
-        if not dropped:
+        if not dropped or outcome.kept_steps:
             # The failed/stopped exchange may have ended before it could send these corrections. Keep them
-            # visible and paused; a dropped exchange gives back the combined request below instead.
+            # visible and paused; a dropped exchange gives back the combined request below instead, unless it did steps.
             for text in reversed(outcome.pending_messages):
                 self.panel.restore_queued(text, self._request_posture)
         steps = recipe_steps(self._request_calls, self._tools)
@@ -6274,6 +6324,12 @@ class AgentChatController(QObject):
             if known:  # sent again whole, the request would do those steps twice: the agent knows where it stopped
                 detail = _tr("The request stopped midway. Steps already done, which stay in place (Undo takes "
                              "them back): {}. Ask the agent to go on when you are ready.").format(kept)
+            elif kept and outcome.error.about_content:
+                # Sent again whole, it would do those steps twice, and the agent no longer knows of them: it does not
+                # come back to the line, the user writes what is left (27/12/2026).
+                detail = " ".join(part for part in (
+                    _tr("The {} steps before stay, and can be undone.").format(kept), words.advice if fix else "",
+                    _tr("The agent has forgotten this request: ask only for what is left to do.")) if part)
             else:
                 returned = self._give_back_request()
                 if returned:  # sent again with Enter, it is the same one, as with « Send it again »

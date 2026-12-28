@@ -153,8 +153,10 @@ Rules worth keeping:
   since 27/12/2026: FilterMate Cloud answers it 422 with the code `inference_refused`, not 502 as an outage, and the
   thread reads « The model did not take this request. »; a 413 makes the conversation shorter), and a
   request stopped by a session that ended or units used up, since fixing the settings starts another conversation: the
-  thread then says which steps stay. The next request follows a message of tool results: each adapter sends two
-  messages of the user in a row as one.
+  thread then says which steps stay. A request refused for what it holds after steps that changed something does not
+  come back in the line either (27/12/2026): the conversation has forgotten it, and sent again whole it would do them
+  twice. The thread says which steps stay and to ask only for what is left. The next request follows a message of tool
+  results: each adapter sends two messages of the user in a row as one.
 - **Redirections are not followed**, since the key is in the headers.
 - **Undo this turn** captures every layer before the first change of a request and pushes one `CrossOperation` in the
   automation history: rasters and point clouds get their source back, a layer changed since is left alone, and the
@@ -441,7 +443,11 @@ handlers accept, and their kind):
 | Answer (`respond`, advisor) | read | loading a connector | every change: the model is told to describe the steps |
 | Propose (`propose`, careful) | read | every change, even one allowed in the Permissions tab or for the conversation | |
 | **Act** (`act`, standard, default) | up to edit buffer, and (a) | (b), irreversible, (c), (d), the settings of FilterMate | |
-| Auto (`auto`, autonomous) | up to irreversible, (a) and (b) | (c), (d), all settings of FilterMate and source activation | |
+| Auto (`auto`, autonomous) | up to irreversible, (a) and (b) | (c), (d), all settings of FilterMate and source activation, an export of layers over a file the agent did not write | |
+
+A source or a connector turned off (`turn_off_agent_options`) is of the irreversible class (28/12/2026): asked in Act,
+and its card says that Undo does not take it back. The setting is kept beyond the project, and no step of the history
+holds it: the user ticks the source again in the agent settings, Sources tab.
 
 - Protected layers and tools set to *Never* are refused before any mode, Auto included; *Always ask* asks in every
   mode, Auto included.
@@ -451,6 +457,15 @@ handlers accept, and their kind):
   An action already executing finishes, then the model continues under the new mode and reconsiders pending calls.
   *Send it again* and *Continue* follow a mode picked since the card appeared. A queued message keeps the mode it
   was typed in. Auto requests require Auto to still be selected.
+- **An export of layers over a file of the user is asked each time** (27 and 28/12/2026;
+  `PermissionPolicy.replaces_file_of_user`), in Auto too: an export replaces a file of its name, which nothing gives
+  back. *Always allow*, *Allow for this conversation* and *Never ask again* given for the exports do not cover it: its
+  card offers Yes and No alone, names the files and says why. The files are found as the export names them
+  (`card_facts.replaced_files`: style files and the single GeoPackage too, not a file the export refuses to replace). One
+  the agent wrote itself in this conversation, not changed since, is replaced as the mode says: its size and its date,
+  with those of the other files of a Shapefile and of what SQLite has not yet written in a GeoPackage
+  (`AgentOutputsController.wrote`). One question too many in two cases: no export folder is chosen yet, and the files of
+  an export of so many layers that its answer was cut (8 000 characters) are taken for those of the user.
 - What is saved (`adapters/agent/settings.read_posture` / `write_posture`) is the pair an older version reads: the
   legacy mode (`filter_mate/agent/mode`: `ask`, `plan`, `act`) and the level (`filter_mate/agent/autonomy`), the level
   being no setting of its own any more, only what tells Act from Auto. A profile of 5.1.3 migrates by what its pair did,
@@ -503,9 +518,9 @@ handlers accept, and their kind):
   its data files are never deleted) and what it does not: a layer held in memory only is lost for good; a layer with
   unsaved edits is not removed (the tool refuses it). `export_layers` and `export_layout` say the folder they write into (the export folder and the sub-folder), the
   format of each kind of layer, and whether a file is replaced: an export of layers overwrites a file of the same name
-  (the card names the files it will replace when it can tell them exactly, and says the rule otherwise: style files, a
-  zip, a single GeoPackage), an export of a layout never does (`…_2`), a zip neither. A connector
-  action shows its arguments in words, and `delete_features` the number of features that match. The third button's
+  (the card names each file it will replace, and says the rule while no export folder is chosen), an export of a layout
+  never does (`…_2`), a zip neither. The question that lists several calls names these files too. A connector action shows its arguments in words, and `delete_features` the number of
+  features that match. The third button's
   scope is written under the buttons: every file of the computer, every layer from that host, the features of that
   layer, any removal, any export, or the tool by name. The arguments of a `cross_filter` or a `point_cloud_filter`
   are words for every kind of source (`Slope ≤ 10 %`, `Aspect from 135° to 225°`, `Pixel classes 1, 3, 5`,
@@ -516,30 +531,49 @@ handlers accept, and their kind):
 - An invalid call is never asked nor refused: it runs to answer its mistake.
 - **One question for a turn** (`ChatEngine._confirm_together`, `confirm_many` of the listener): when the model calls
   several tools in one turn and two or more of them would be asked, the user gets one question listing them, all or
-  none; a recipe does the same for its steps. Code (`run_pyqgis`) keeps its own dialog, one run at a time; a listener
-  without `confirm_many` (the bench) is asked call by call. The verdicts are the same as call by call: refused calls
-  stay refused, the others run alone.
+  none; a recipe does the same for its steps. What a call does is written there to its end, a long expression in a part
+  that scrolls (`agent_thread.LongText`), on the card of one call as on this one (27/12/2026), with every argument of the
+  call: the title and the detail of a style, of labels or of a layout tell some of them, the others are written after
+  (`AgentChatController._DETAIL_TELLS`), and an edit of the selected features says so. Code (`run_pyqgis`) keeps
+  its own dialog, one run at a time; a listener without `confirm_many` (the bench) is asked call by call. The verdicts
+  are the same as call by call: refused calls stay refused, the others run alone.
 - **Exceptions by tool** (Permissions tab, `AgentSettings.tool_rules`): *As the mode says* (default), *Always ask* (at
-  every call; never allowed for a conversation), *Always allow* (not past Answer, never for code) or
+  every call; never allowed for a conversation), *Always allow* (not past Answer, never for code nor over a file of the
+  user) or
   *Never*: the tool is left out of the tools offered to the model and answered `TURNED_OFF` if it is called anyway,
   or in a recipe. The notes and `undo_agent_step` have no
   exception. A protected layer is refused before any exception.
-- **Protected layers** (`adapters/agent/protected_layers.py`, kept in the project by their ids, ticked in the Permissions
-  tab): a call that would change one (`permissions.CHANGED_LAYERS`: its filter, style, labels, features, fields, join,
-  name, or the layer itself) gets the verdict `PROTECTED`, refused in every mode, never turned into a question nor
-  allowed for a conversation; in a recipe it stops the replay; `QGISFilterMateAccessor` checks every change again on
-  the main thread. Protected layers that cannot be read refuse
-  a change (`PROTECTION_UNREADABLE`), never let it through. Reading
-  one, using it as the source of a cross filter or the table of a join, zooming, selecting or showing it stays
-  allowed. Their names go with each request. A favorite is checked on the layers applying it would change (its
-  layer, its remote layers, its clips: `operations.favorite_layers`, found as `apply_favorite` finds them); a map
+- **Protected layers** (`adapters/agent/protected_layers.py`, kept in the project by their ids, ticked in the
+  Permissions tab): a call that would change one (`permissions.CHANGED_LAYERS`: its filter, style, labels, features,
+  fields, join, name, or the layer itself) gets the verdict `PROTECTED`, refused in every mode, never turned into a
+  question nor allowed for a conversation; in a recipe it stops the replay; `QGISFilterMateAccessor` checks every change
+  again on the main thread. Protected layers that cannot be read refuse a change (`PROTECTION_UNREADABLE`), never let it
+  through. Reading one, using it as the source of a cross filter or the table of a join, zooming, selecting or showing
+  it stays allowed. **A panel is no way round it** (27/12/2026): a tool that makes, sets, splits or removes a panel or a
+  widget is refused when the call can write or take back the filter of a protected layer, now or in the pass of the
+  panel at the end of the turn (`permissions.PANEL_PASSES`, the layers found by `core/modules/call_layers.py`: those
+  named to be filtered, the source of a spatial filter that filters it too (`filter_source`), and in a panel that
+  filters directly the layers of its widgets and those « Keep nearby » filters in its duo). A widget that only shows or
+  selects a protected layer stays allowed. The pass is checked again where it writes: one asked by a call of the agent
+  does not start when it would filter a protected layer (`panel_pass.PROTECTED`, said under the panel), and leaves the
+  protected layers linked to it as they are; the agent is told with its next request (`request_context.pass_stopped`),
+  so that it does not count on a filter that is not there. The gestures of the user on the same panel (a value picked,
+  Filter, Unfilter) are never refused, a pass of the agent dropped before it ran leaves nothing behind it: a layer is
+  protected from the agent, not from its owner. **Its data are protected, not only the layer** (28/12/2026): a call that
+  edits (`permissions.DATA_WRITES`) another layer opened on the same file, table or service is refused too
+  (`ProjectProtection.same_data`; what one address does not say, such as the table of a GeoPackage, is taken for the
+  same). A filter or a style put on that other layer is not: it changes nothing of the protected one. Not seen: the same
+  server written in another way (its name and its address), a view on the table. A tool added to the catalogue must say
+  what it changes: `tests/unit/agent/test_permissions.py` reads the whole catalogue and fails for a tool that writes and
+  is in none of `CHANGED_LAYERS`, `IN_PROJECT` and `LEFT_AS_IS`, or that names a layer in an argument none of them says.
+  The names of the protected layers go with each request. A favorite is checked on the layers applying it would change
+  (its layer, its remote layers, its clips: `operations.favorite_layers`, found as `apply_favorite` finds them); a map
   theme applied on the layers whose current style or legend items it would change (`layer_tree.theme_changed_layers`,
-  compared with what QGIS records from the map now; a layer of the theme hidden now counts); removing a layer counts
-  as a change of the layers that join it (`permissions.JOINED_CHANGES`: QGIS removes the join). Editing a joined layer
-  does not (an editable join and a cascaded delete write from the layer that holds the join into the joined one);
-  relations (kept by the project, not by a layer) and virtual layers (their query stays, they can no longer read a
-  layer removed) are not counted. Not
-  covered: `run_pyqgis` (code, asked at every run).
+  compared with what QGIS records from the map now; a layer of the theme hidden now counts); removing a layer counts as
+  a change of the layers that join it (`permissions.JOINED_CHANGES`: QGIS removes the join). Editing a joined layer does
+  not (an editable join and a cascaded delete write from the layer that holds the join into the joined one); relations
+  (kept by the project, not by a layer) and virtual layers (their query stays, they can no longer read a layer removed)
+  are not counted. Not covered: `run_pyqgis` (code, asked at every run).
 - The question of a change the mode shows first (a filter in Propose) says what the tool does and its arguments; a
   tool added later without a text of its own gets the same, instead of the text of an export.
 
@@ -606,7 +640,9 @@ those the filter left. `show_plan` (26/12/2026, `core/agent/plan_card.py`) shows
 card: four panels at most, each a line to tick with its widgets under it, then Build and Dismiss. The tool makes
 nothing and only reads; Build sends the order of the user as their next request (« Build these panels of the plan:
 “Sites”, “Bâti”. »), which the agent builds as any order, in the mode chosen (the Answer mode says to choose
-another, a request that runs to wait). In
+another, a request that runs to wait). A panel the agent makes closes the cards of the plans that wait, one that
+`create_widget` makes for its widget too (27/12/2026), so that Build cannot make the panels twice; a widget added to a
+panel already there leaves them. In
 English the name of the panel may stand before the noun after a possessive only (« my Sites panel »). A review
 asked as a question, and nothing after it, is offered nothing that changes.
 

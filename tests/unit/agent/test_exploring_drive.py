@@ -85,6 +85,12 @@ def test_an_action_is_pressed_and_a_toggle_is_set():
     assert problems == [] and plan["press"] == ["zoom", "identify"]
 
 
+def test_what_is_pressed_only_shows():
+    """set_exploring presses on a protected layer too (adapters/public_api/exploring_drive.py refuses its tools and its
+    choices there): an action that writes, or filters, needs that refusal first."""
+    assert {name for kind in KINDS for name in actions_of(kind)} == {"zoom", "identify"}
+
+
 def test_the_users_own_buttons_are_never_driven():
     _plan, problems = check_request(VECTOR, {"more": True}, ["reset"], rail(VECTOR))
     assert len(problems) == 2 and all("not driven" in problem for problem in problems)
