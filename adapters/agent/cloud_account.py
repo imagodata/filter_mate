@@ -72,6 +72,22 @@ def _sales_closed_words(status=None):
                           _tr('Your account already opens the recipes and the Processing algorithms of FilterMate.'))
 
 
+def _on_the_service(address, origin):
+    """Whether ``address`` is a page of the service at ``origin`` itself: https, exactly its host and port, nothing before
+    them. Before a first payment it can ask for an agreement on a page of its own, which then leads to Stripe."""
+    if not address.isascii() or any(char <= ' ' or char == '\\' for char in address):  # read otherwise by a browser
+        return False
+    url, service = urlsplit(address), urlsplit(service_url(origin))
+    if url.scheme != 'https' or service.scheme != 'https':
+        return False
+    host = service.netloc.lower()
+    host = host[:-4] if host.endswith(':443') else host
+    allowed = {host, service.netloc.lower()}
+    if service.port in (None, 443):
+        allowed.add(host + ':443')
+    return url.netloc.lower() in allowed
+
+
 def _refusal_words(status, code, path=''):
     """What the service refuses for the account, its billing or its library (``path``: the route asked), in words: the same
     for the codes that ask for the same thing. "" for the others."""
@@ -730,7 +746,7 @@ class CloudAccountWidget(QWidget):
         self.remove_button.setEnabled(has_session and not self._busy and not self.login.active)
         self.manage_button.setEnabled(available and self._status.get('portal_available') is True and not self._busy)
         self.reference_button.setVisible(bool(self._status.get('account_reference')))
-        self.support_button.setVisible(self._status.get('support_available') is True or self._refused in SUSPENDED)
+        self.support_button.setVisible(self._status.get('support_available') is True)
         self.site_button.setVisible(self._refused in ON_THE_SITE or self._unfinished(self._status))
         self.reference_button.setEnabled(available and not self._busy)
         offers = {item['code']: item for item in self._status.get('plans', [])}
@@ -1115,7 +1131,9 @@ class CloudAccountWidget(QWidget):
             self.note.setText(_tr('Support reference copied.'))
 
     def _support(self):
-        if self._status.get('support_available') is True or self._refused in SUSPENDED:
+        # /account/help answers 404 without an address of support: only when the service said it has one. A suspended
+        # account that was never read has « My account on the site », whose pages give the address when there is one.
+        if self._status.get('support_available') is True:
             QDesktopServices.openUrl(QUrl(service_url(self._origin()) + '/account/help'))
 
     def _site(self):
@@ -1272,11 +1290,13 @@ class CloudAccountWidget(QWidget):
                 raise ValueError()
             url = urlsplit(value['url'])
             host = 'checkout.stripe.com' if plan else 'billing.stripe.com'
-            if url.scheme != 'https' or url.hostname != host or url.username or url.password:
+            ours = bool(plan) and _on_the_service(value['url'], self._origin())
+            if not ours and (url.scheme != 'https' or url.hostname != host or url.username or url.password):
                 raise ValueError()
             if not QDesktopServices.openUrl(QUrl(value['url'])):
                 raise ValueError()
-            self.note.setText(_tr('Complete the operation in Stripe, then refresh your account.'))
+            self.note.setText(_tr('Complete the operation in your browser, then refresh your account.') if ours else
+                              _tr('Complete the operation in Stripe, then refresh your account.'))
         except (ValueError, KeyStoreError, KeyError, TypeError) as exc:
             if getattr(exc, 'code', '') == 'sales_full' and self.refresh() and not self._status.get('checkout_available'):
                 return  # the last place went between the reading and the click: all are full, and the account says so

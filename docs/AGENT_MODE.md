@@ -75,6 +75,11 @@ An optional [Haiku optimization profile](HAIKU_OPTIMIZATION.md) specializes the 
 shortens the tool index and history, compacts tool-result JSON and defaults to low effort. Enable it in the Model tab
 with Claude Haiku 5.5. Permissions and tool schemas remain enforced as before.
 
+When `GET /v1/me` says `model_by_request`, « Automatic » is offered: the requests carry `X-Agent-Model: auto` beside a
+real model name, a reasoning effort is sent only when the user chose one, and `X-FilterMate-Model` names the model that
+answered. `X-FilterMate-Effort` and `X-FilterMate-Max-Tokens` say what was asked of it; a level lowered for lack of units
+is said in the thread.
+
 An adapter never touches the network. `build_request` gives URL, headers and body; `new_parser` turns the bytes of the
 response into events. The transport is the caller's: `QgsNetworkAccessManager` in the dock (it follows the proxy settings
 of QGIS), `urllib` in the bench. `AgentSession` holds no thread, so a Qt transport can drive it from signals.

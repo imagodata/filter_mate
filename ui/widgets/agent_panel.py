@@ -48,6 +48,7 @@ from ...infrastructure.wording import labelled
 from ...core.agent.mentions import mention_rows
 from ...core.agent.skill_commands import completion_prefix, matching
 from ...core.agent.tool_catalog import SETTINGS_TAB_ALIASES
+from ...core.agent.cloud_usage import AUTOMATIC_MODEL
 from ...core.agent.modes import ACT, ASK, PLAN  # noqa: F401 - ASK and PLAN: a legacy mode set_mode takes
 from ...core.agent.postures import ACT as POSTURE_ACT
 from ...core.agent.postures import AUTO, PROPOSE, RESPOND, as_posture, posture_from_mode, posture_or_default, \
@@ -2396,10 +2397,10 @@ class AgentPanel(QFrame):
         if before != value:
             self.effort_changed.emit(value)
 
-    def fill_options(self, sources, models, elsewhere=()) -> None:
+    def fill_options(self, sources, models, elsewhere=(), automatic=None) -> None:
         """The menu of the button "\u22ef" opens: ``sources`` ``[(source id, name)]``, the ones ticked (the whole catalog
         is in the settings), ``models`` ``[(name, current)]``, ``elsewhere`` ``[(name, plan)]``, those only another plan
-        gives: in sight, greyed."""
+        gives: in sight, greyed. ``automatic``: whether the service chooses the model, None when it cannot."""
         for submenu in self._option_menus:  # clear() leaves the submenus alive: they would pile up
             submenu.deleteLater()
         self._option_menus = []
@@ -2415,6 +2416,14 @@ class AgentPanel(QFrame):
         self.sources_menu.addAction(_tr("Choose sources\u2026")).triggered.connect(
             lambda: self.settings_tab_requested.emit("sources"))
         self.models_menu.clear()
+        if automatic is not None:
+            action = self.models_menu.addAction(_tr("Automatic"))
+            action.setCheckable(True)
+            action.setChecked(automatic)
+            if automatic:
+                action.triggered.connect(lambda checked, action=action: action.setChecked(True))
+            else:
+                action.triggered.connect(lambda checked: self.model_chosen.emit(AUTOMATIC_MODEL))
         for name, current in models:
             action = self.models_menu.addAction(name.replace("&", "&&"))
             action.setCheckable(True)
@@ -2479,11 +2488,15 @@ class AgentPanel(QFrame):
             self._show_examples()
             if ready:
                 self._examples_on_screen()  # the welcome may be there: its requests come in sight
+        self.set_destination(destination if ready else "")
+
+    def set_destination(self, destination: str) -> None:
+        """Where the requests go, said under the line of the chat; "" says nothing."""
         if hasattr(self, "destination"):
-            text = _tr("Sent to: {}").format(destination) if ready and destination else ""
+            text = _tr("Sent to: {}").format(destination) if destination else ""
             self.destination.set_full_text(text)
             self.destination.setAccessibleName(text)
-            self.destination.setVisible(bool(ready and destination))
+            self.destination.setVisible(bool(destination))
 
     def set_by_hand(self, available: bool) -> None:
         """Whether the dock builds panels without the agent (« + »): the welcome offers it while no model is set up."""
@@ -3472,6 +3485,8 @@ class AgentSettingsDialog(QDialog):
         self.model = QComboBox(self)
         self.model.setEditable(True)
         self.model.setEditText(values.model)  # the list follows the account (_fill_models)
+        self._automatic_listed, self._named_model = False, values.model
+        self._automatic_saved = getattr(values, 'model_auto', False) is True
         self.base_url = QLineEdit(values.base_url, self)
         self.base_url.setPlaceholderText(target_of(""))
         self.address_label = QLabel(_tr("Address"), self)
@@ -4509,13 +4524,15 @@ class AgentSettingsDialog(QDialog):
 
     def _fill_models(self) -> None:
         """The models of the account signed in to at this address (``settings.models_offered``); the one written stays."""
-        from ...adapters.agent.settings import AgentSettings, cloud_ref, models_offered
-        target, chosen = self.chosen_target(), self.chosen_model()
-        offered, _elsewhere = models_offered(AgentSettings(
-            model=chosen, base_url=target, authcfg=cloud_ref(target), key_target=target), MODEL_SUGGESTIONS)
+        from ...adapters.agent.settings import AgentSettings, cloud_ref, models_offered, offers_automatic
+        target, chosen, automatic = self.chosen_target(), self.chosen_model(), self.chosen_automatic()
+        account = AgentSettings(model=chosen, base_url=target, authcfg=cloud_ref(target), key_target=target)
+        offered, _elsewhere = models_offered(account, MODEL_SUGGESTIONS)
+        self._automatic_listed = offers_automatic(account)
+        self._named_model = chosen or offered[0]
         self.model.clear()
-        self.model.addItems(offered)
-        self.model.setEditText(chosen or offered[0])
+        self.model.addItems(([_tr("Automatic")] if self._automatic_listed else []) + offered)
+        self.model.setEditText(_tr("Automatic") if automatic and self._automatic_listed else self._named_model)
 
     def _update_haiku_optimization(self, _text: str = "") -> None:
         from ...core.agent.haiku_optimization import supported
@@ -4531,4 +4548,12 @@ class AgentSettingsDialog(QDialog):
         return self._target_of(self.base_url.text())
 
     def chosen_model(self) -> str:
-        return self.model.currentText().strip()
+        """The name of a model; under « Automatic », the one that answers when the service does not choose."""
+        text = self.model.currentText().strip()
+        return self._named_model if self._automatic_listed and text == _tr("Automatic") else text
+
+    def chosen_automatic(self) -> bool:
+        """Whether « Automatic » is chosen. Not listed here (another account or address), what was saved stays."""
+        if self._automatic_listed:
+            return self.model.currentText().strip() == _tr("Automatic")
+        return self._automatic_saved

@@ -34,7 +34,9 @@ def test_the_page_says_each_thing_kept_of_the_last_reading_of_the_account():
     said = {"limit_micro_usd": "your units", "remaining_micro_usd": "your units",
             "trial_limit_micro_usd": "of the trial", "trial_remaining_micro_usd": "of the trial",
             "renewal_pending": "a renewal is under way", "period_ends_at": "when the period ends",
-            "models": "the models of your account", "subscription_status": "the state of your subscription"}
+            "models": "the models of your account", "subscription_status": "the state of your subscription",
+            "checkout_pending": "a first payment is open", "checkout_processing": "being confirmed",
+            "model_by_request": "can choose the model"}
     tree = ast.parse((ROOT / "core" / "agent" / "cloud_usage.py").read_text(encoding="utf-8"))
     kept = next(ast.literal_eval(node.value) for node in tree.body
                 if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "KEPT")

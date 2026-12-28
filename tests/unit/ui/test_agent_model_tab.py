@@ -167,3 +167,24 @@ def test_what_leaves_is_shown_whole_and_its_box_stays_in_sight_on_a_small_screen
         assert dialog.rect().contains(box)
     dialog.close()
     dialog.deleteLater()
+
+
+def test_automatic_is_proposed_when_the_account_says_the_service_can_choose(monkeypatch):
+    said = {"account": {"ref": "ref1", "models": ["claude-haiku-5-5", "claude-sonnet-5-6"]}}
+    monkeypatch.setattr(settings_module, "cloud_ref", lambda origin: "ref1" if origin == CLOUD else "")
+    monkeypatch.setattr(settings_module, "_announced", lambda origin: said)
+    today = _dialog(model="claude-sonnet-5-6", model_auto=True)  # the service of today: nothing changes
+    assert _models(today) == ["claude-haiku-5-5", "claude-sonnet-5-6"]
+    assert today.chosen_model() == "claude-sonnet-5-6" and today.chosen_automatic()  # what was saved stays
+    said["account"]["model_by_request"] = True
+    dialog = _dialog(model="claude-sonnet-5-6")
+    assert _models(dialog) == ["Automatic", "claude-haiku-5-5", "claude-sonnet-5-6"]
+    assert dialog.chosen_model() == "claude-sonnet-5-6" and not dialog.chosen_automatic()
+    dialog.model.setCurrentIndex(0)
+    assert dialog.chosen_model() == "claude-sonnet-5-6" and dialog.chosen_automatic()
+    dialog.model.setEditText("claude-haiku-5-5")
+    assert (dialog.chosen_model(), dialog.chosen_automatic()) == ("claude-haiku-5-5", False)
+    saved = _dialog(model="claude-sonnet-5-6", model_auto=True)
+    assert saved.model.currentText() == "Automatic" and saved.chosen_model() == "claude-sonnet-5-6"
+    saved.base_url.setText(ELSEWHERE)  # no account there: the name is shown
+    assert saved.chosen_model() == "claude-sonnet-5-6" and "Automatic" not in _models(saved)

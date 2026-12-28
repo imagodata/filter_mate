@@ -107,13 +107,13 @@ def retry_words(error: ProviderError, seconds: int) -> str:
 
 
 def error_words(error: ProviderError, model: str = "", address: str = "", sales_closed: Optional[bool] = None,
-                subscription: str = "", offers_full: bool = False) -> ErrorWords:
+                subscription: str = "", offers_full: bool = False, first_payment: str = "") -> ErrorWords:
     """The words and the button for a failure of FilterMate Cloud.
 
     ``model``: the model chosen; ``address``: where the service is, as the settings hold it; ``sales_closed``: whether
     the service last said it has no plan to sell to this account, None when it never said; ``offers_full``: because none
     has a place left; ``subscription``: the state of the subscription of the account at its last reading, "" when it is
-    not known.
+    not known; ``first_payment``: what it said of a first payment then (``settings.account_first_payment``).
     """
     kind, reason = error.kind, error.reason
     model = (model or "").strip()
@@ -138,7 +138,7 @@ def error_words(error: ProviderError, model: str = "", address: str = "", sales_
             advice += " " + _tr("A new conversation may go through meanwhile.")
         return ErrorWords(_tr("FilterMate Cloud and this version of FilterMate do not match."), advice,
                           NEW if code == "agent_text_unknown" else NOTHING if code in CLOUD_MISMATCH else SETTINGS)
-    refused = _refusal_words(code, sales_closed, subscription, offers_full)
+    refused = _refusal_words(code, sales_closed, subscription, offers_full, first_payment)
     if refused is not None:
         return refused
     # The service refuses a name it does not hold with a 403, which is not about the session
@@ -164,6 +164,9 @@ def error_words(error: ProviderError, model: str = "", address: str = "", sales_
     if kind == ERROR_QUOTA:
         return ErrorWords(_tr("The credit or quota of this account is used up."), "", SETTINGS, tab=ACCOUNT_TAB)
     if kind == ERROR_RATE_LIMIT:
+        wait = error.retry_after
+        if wait is not None and 90 < wait <= 86_400:  # the requests of a trial counted by the hour: not « a moment »
+            return ErrorWords(_tr("Too many requests for now: try again in {} min.").format(_minutes(wait)), "", RETRY)
         return ErrorWords(_tr("Too many requests for now: try again in a moment."), "", RETRY)
     if reason == REASON_REDIRECT:
         return ErrorWords(_tr("FilterMate Cloud answered with a redirection, which is not followed."),
@@ -185,9 +188,18 @@ def error_words(error: ProviderError, model: str = "", address: str = "", sales_
         _named(error) if error.status else error.message), "", RETRY)
 
 
-def _refusal_words(code: str, sales_closed: Optional[bool] = None, subscription: str = "", offers_full: bool = False):
+def _refusal_words(code: str, sales_closed: Optional[bool] = None, subscription: str = "", offers_full: bool = False,
+                   first_payment: str = ""):
     """What FilterMate Cloud refuses a request for, in words (the table « Refus de l'agent » of its README): the
     account, the plan or the month, which sending the request again does not change. None for another code."""
+    if code == "subscription_required" and first_payment:  # the words of the account page, which names where to go
+        page = QCoreApplication.translate
+        advice = page("AgentPanel", "The first payment of your subscription is not finished. Go on with it or give it up "
+                                    "in your account on the FilterMate Cloud site.") \
+            if first_payment == "unfinished" else \
+            page("AgentPanel", "Payment is being confirmed. Refresh your account after Checkout.")
+        return ErrorWords(_tr("The payment of your FilterMate Cloud subscription needs your attention."), advice, SETTINGS,
+                          tab=ACCOUNT_TAB)
     if code == "subscription_required" and subscription in PAYMENT_DUE:  # it has one: paying it is what to do
         return ErrorWords(_tr("The payment of your FilterMate Cloud subscription needs your attention."),
                           _tr("Check your payment in the billing portal, from the Cloud account tab of the agent "

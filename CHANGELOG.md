@@ -4,6 +4,17 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A first payment of FilterMate Cloud refused, or waiting for the bank, reads in AGENT as on the account page, where it
+  sent you to the billing portal.
+- « Account support… » is offered only when the service says it has an address for it: without one, its page answered
+  « not found ». A suspended account has « My account on the site ».
+- When the last units of FilterMate Cloud no longer cover the reasoning effort you chose, AGENT says once in the thread
+  which one the answer uses.
+- When FilterMate Cloud can choose the model for your account, « Automatic » is listed with the models, and the model
+  that answered is said where the model is shown. A reasoning effort is then sent only when you chose one.
+- A purchase FilterMate Cloud opens on a page of its own, to ask for your agreement first, opens in your browser; it read
+  « The billing page could not open ». Only https on the address of the service itself, or Stripe.
+- Too many requests for more than a moment (a trial counted by the hour) says how many minutes to wait.
 - When FilterMate Cloud says that no subscription is for sale and gives no trial, it is said before you create an account,
   not after: what the account opens all the same (the recipes and the Processing algorithms of FilterMate) and that the
   agent does not come with it, then whether to go on. « Connect FilterMate » says first that an account you have signs in

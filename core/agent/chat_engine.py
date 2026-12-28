@@ -14,7 +14,7 @@ from typing import Any, Callable, Dict, Mapping, Optional, Protocol, Sequence, T
 
 from .filtered_zip import filtered_zip
 from .messages import (
-    ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, ProviderError, RequestNotSent,
+    ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, ProviderError, RequestNotSent, Served,
     StreamEvent, StreamFailure, TextDelta, ToolCallPart, ToolResultPart, TurnComplete,
 )
 from .preoffer import requested_read_tools, requested_report_layer
@@ -117,6 +117,7 @@ class ChatListener(Protocol):
 
     # Optional: ``confirm_many(calls) -> bool``, one question for several calls of a turn, all or none.
     # Optional: ``on_retry(seconds, error)``, the provider failed for a moment: the turn is asked again after this wait.
+    # Optional: ``on_served(served)``, what the service says it asked of the model for the answer that begins.
     # Optional: ``on_images_left_out()``, the request was too large with all its images: its oldest ones no longer go.
     # Optional: ``on_settling()``, the answer is in and the request waits for what its turn owes (``Checkpoint.settle``).
 
@@ -385,6 +386,10 @@ class ChatEngine:
             self._streamed = True
             self._partial_answer.append(event.text)
             self._notify(self._listener.on_text, event.text)
+        elif isinstance(event, Served):
+            told = getattr(self._listener, "on_served", None)
+            if told is not None:
+                self._notify(told, event)
         elif isinstance(event, StreamFailure):
             self._handle = None
             if not self._retry(event.error):
