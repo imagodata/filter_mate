@@ -2642,6 +2642,51 @@ Do you agree?</source>
         <translation>正在显示面板计划</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>已停止。您保存的技能会保留。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>请求中途停止。您保存的技能会保留。准备好后请让智能体继续。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>您已有 {limit} 个技能，这是读取上限：请先删除一个。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>智能体尚未回答：请先重新发送您的请求。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>智能体已不记得上面的对话：请先向它提问。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>此功能需要一个在智能体设置“工具”标签页中已关闭的工具。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>正在根据对话编写技能</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>将此对话保存为技能。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>请先向智能体提问：此对话为空。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>正在读取面板 {}</translation>
@@ -8950,6 +8995,51 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>导入技能…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>保存后，用 /{name} 调用它。</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>仍为此版本保存，去掉该要求</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>它要求 FilterMate {version} 或更高版本，当前为 {running}：无法按原样保存。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>写入后无法重新读取。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>其中没有任何说明。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>技能已保存：{title}（/{name}）。撤销不会删除它。撤销会撤回最后一个修改过项目的请求。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>智能体根据您的对话写出了以下内容。请通读并按需修改：在您点击“保存”之前不会保存任何内容。保存后，它就是您的技能，使用时不再询问您。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>智能体会写出此对话中的方法并打开表单：您阅读后再保存。这会向智能体发送一个请求。它会计入您的用量单位。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>将此对话保存为技能…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>

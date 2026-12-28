@@ -2642,6 +2642,51 @@ Do you agree?</source>
         <translation>กำลังแสดงแผนของแผง</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>หยุดแล้ว สกิลที่คุณบันทึกยังอยู่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>คำขอหยุดกลางคัน สกิลที่คุณบันทึกยังอยู่ ให้เอเจนต์ทำต่อเมื่อคุณพร้อม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>คุณมีสกิล {limit} รายการ ซึ่งเป็นจำนวนสูงสุดที่อ่าน: ลบออกหนึ่งรายการก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>เอเจนต์ยังไม่ได้ตอบ: ส่งคำขอของคุณอีกครั้งก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>เอเจนต์จำบทสนทนาด้านบนไม่ได้แล้ว: ถามอะไรสักอย่างก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>ต้องใช้เครื่องมือที่ปิดอยู่ในแท็บเครื่องมือของการตั้งค่าเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>กำลังเขียนสกิลจากการสนทนา</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>บันทึกการสนทนานี้เป็นสกิล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>ถามเอเจนต์ก่อน: การสนทนานี้ยังว่างอยู่</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>กำลังอ่านแผง {}</translation>
@@ -8950,6 +8995,51 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>นำเข้าสกิล…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>เมื่อบันทึกแล้ว เรียกใช้ด้วย /{name}</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>บันทึกสำหรับรุ่นนี้อยู่ดี โดยไม่มีข้อกำหนดนั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>ต้องใช้ FilterMate {version} ขึ้นไป แต่นี่คือ {running}: บันทึกตามสภาพเดิมไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>เขียนแล้วแต่อ่านกลับไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>ไม่มีคำแนะนำใดๆ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>บันทึกสกิลแล้ว: {title} (/{name}) การเลิกทำจะไม่ลบสกิลนี้ เลิกทำจะย้อนคำขอล่าสุดที่เปลี่ยนโครงการ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>เอเจนต์เขียนสิ่งนี้จากการสนทนาของคุณ อ่านทั้งหมดและแก้ไขตามต้องการ จะไม่มีการบันทึกใดๆ จนกว่าคุณจะคลิกบันทึก เมื่อบันทึกแล้วจะเป็นสกิลของคุณ และใช้ได้โดยไม่ถามอีก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>เอเจนต์จะเขียนวิธีการจากการสนทนานี้แล้วเปิดแบบฟอร์ม ให้คุณอ่านก่อนแล้วจึงบันทึก การทำเช่นนี้จะส่งคำขอไปยังเอเจนต์ นับรวมในหน่วยของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>บันทึกการสนทนานี้เป็นสกิล…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
