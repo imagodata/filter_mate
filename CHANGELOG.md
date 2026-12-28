@@ -4,6 +4,21 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **AGENT puts a panel on the dashboard and lays that page out**: « put the Sites panel on the dashboard », « take it off
+  the dashboard », « make the chart larger, at the right », « show the map on the dashboard », « keep this page as Meeting »
+  and « show the Meeting page again »; a page kept is also renamed or forgotten. It did none of it: you had to go through
+  « Placement ▸ Dashboard » and « Edit the page ». The page still arranges its tiles itself, so AGENT says where a tile
+  stands when it is not where you asked. Undo of the turn puts the panel back where it was (the dock, where it comes back
+  folded, its panel of QGIS, its tab), with the page as it was; what you moved since stays, and is named. Where the panels
+  window cannot open, AGENT says it. AGENT also shows or hides the buttons beside a panel and gives the button of a
+  spatial filter its icon.
+- « Show the Relations tab of the panels window »: AGENT opens it and reads what it draws, the links the panels follow,
+  those only guessed, and the layers that follow each choice. It does not confirm a guessed link there, nor edit a widget
+  from that map: a link confirmed changes which layers a choice filters. You do it in the tab, or ask AGENT for the
+  relation of the project.
+- When the project refuses to keep a widget or a tab AGENT moved, AGENT now says it: it answered that it was done, and the
+  panels were back at their places once the project was opened again. A widget moved in a panel of the dashboard: AGENT
+  says at which rank the page shows it, only when it is not the one asked.
 - **Delete the conversations of AGENT**: « Delete this conversation… » and « Delete all conversations… », in History →
   Conversations, take them off this computer for good, from their file and from the settings of QGIS. The consent and
   docs/AI_AND_DATA.md now say what is kept: the last 200 conversations, in your QGIS profile. They said « until you

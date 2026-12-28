@@ -34,6 +34,7 @@ def panel(rows=ROWS, **extra):
 def project(dock, monkeypatch):  # noqa: F811 - the fixture
     dock.saved["modules"] = model.with_module([], panel())
     monkeypatch.setattr(store, "layer_state", lambda row, project=None: "")
+    monkeypatch.setattr(modules_tools.dashboard_page.pages_store, "read_pages", lambda project=None: {})
     return dock
 
 
@@ -48,6 +49,12 @@ def test_a_panel_is_read_with_the_field_of_each_widget_and_what_is_remarked(proj
         ("m1.w1", "stat", ""), ("m1.w2", "chart", "usage"), ("m1.w3", "values", "usage"), ("m1.w4", "values", "usage")]
     # The count first, the chart, the lists: the order skills/modules gives is no remark (review of 26/12/2026)
     assert answer["remarks"] == [modules_tools.panel_review.NO_TITLE.format(ids="m1.w4", fields="usage")]
+
+
+def test_the_pages_the_project_keeps_are_named_whatever_panel_is_read(project, monkeypatch):
+    """Review of 27/12/2026: only a panel of the dashboard page said them, and the user has no list of them."""
+    monkeypatch.setattr(modules_tools.dashboard_page.pages_store, "read_pages", lambda project=None: {"Meeting": {}, "Site": {}})
+    assert describe(project)["dashboard"] == {"saved": ["Meeting", "Site"]}
 
 
 def test_it_is_named_by_its_title_too_and_an_unknown_one_is_refused(project):

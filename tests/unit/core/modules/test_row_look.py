@@ -2,7 +2,7 @@
 widget and a layout session set by hand, taken in the options of create_widget and set_widget."""
 import pytest
 
-from core.modules import model, row_look, row_shape
+from core.modules import icons, kinds, model, row_look, row_shape
 from core.modules.errors import WidgetError
 
 pytestmark = pytest.mark.unit
@@ -176,3 +176,48 @@ def test_the_model_is_told_what_is_kept_and_shows_nothing(layout, one, look, wor
             dict(RANGE, id="m1.w3"), row(id="m1.w4", kind="stat")]
     said = row_look.unseen(tab(*rows, layout=layout), next(r for r in rows if r["id"] == one), look)
     assert (word in said and "{" not in said) if word else said == ""  # the tool formats its notes: no brace
+
+
+# --- the icon of its button, its rank on the dashboard page (27/12/2026) --------------------------------------------
+
+NEAR = row(kind="spatial", id="m1.w1", show_title=False)
+
+
+def test_an_icon_is_one_of_the_words_of_the_panels_and_goes_back_to_the_one_of_its_kind():
+    row_look.checked({"icon": "tree"})
+    row_look.checked({"icon": ""})
+    for wrong in ("nothing", 3, True, "../tree.png"):
+        with pytest.raises(WidgetError, match="icon is one of these words.*tree"):
+            row_look.checked({"icon": wrong})
+    made = row_look.shown(NEAR, {"icon": "tree"})
+    assert made["icon"] == icons.file_name("tree") and model.shows_only(NEAR, made)
+    assert row_look.shown(made, {"icon": ""})["icon"] == kinds.get("spatial").icon
+    assert row_look.shown(made, {"folded": True})["icon"] == made["icon"]
+    assert row_look.alone({"options": {"icon": "tree"}}) is True
+
+
+def test_a_widget_without_a_button_takes_no_icon():
+    for kind in ("stat", "summary"):
+        with pytest.raises(WidgetError, match="no button"):
+            row_look.refused_before(kind, {"icon": "tree"})
+        with pytest.raises(WidgetError, match="no button"):
+            row_look.shown(row(kind=kind), {"icon": "tree"})
+        row_look.refused_before(kind, {"icon": ""})
+
+
+def test_the_icon_is_told_where_a_button_bears_it():
+    first = row_look.shown(NEAR, {"icon": "tree"})
+    series = tab(first, dict(NEAR, id="m1.w2"))
+    assert row_look.told(first, series) == {"icon": "tree"} and row_look.unseen(series, first, {"icon": "tree"}) == ""
+    assert row_look.told(dict(NEAR, id="m1.w2"), series) == {}
+    mixed = tab(first, dict(RANGE, id="m1.w2"))
+    assert row_look.told(first, mixed) == {} and row_look.unseen(mixed, first, {"icon": "tree"}) == row_look.ICON_KEPT
+    off = dict(first, on=False)
+    assert row_look.told(off, tab(off, dict(RANGE, id="m1.w2"))) == {"icon": "tree"}  # its button turns it on again
+
+
+def test_the_rank_on_the_page_is_said_when_it_is_not_the_one_asked():
+    assert row_look.on_page(None, 0, 3) == "" and row_look.on_page(1, 1, 3) == ""
+    assert row_look.on_page(2, 11, 3) == ""  # past the last: the last
+    said = row_look.on_page(2, 0, 3)
+    assert "rank 2" in said and "not 0" in said and "dashboard.tiles" in said and "{" not in said

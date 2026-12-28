@@ -1806,6 +1806,19 @@ def test_a_question_leaves_no_argument_out(ctrl_module, controller):  # noqa: F8
     assert "\n\n\n" not in controller._confirm_text(cleared)  # no empty line where the detail would be
 
 
+def test_the_page_and_the_margin_of_a_panel_are_said_in_words(ctrl_module, controller, monkeypatch):  # noqa: F811
+    """27/12/2026: an empty margin was not on the card, the page was JSON, and the step done named the panel alone."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    _module(monkeypatch, ".ui.controllers.panel_actions", _tool_word=str.capitalize)
+    kept = call("1", "set_module", {"module_id": "m1", "dashboard": {"on": True, "save": "Meeting"}, "margin": {}})
+    assert controller._describe(kept) == "Custom panels: m1 · Dashboard · Kept: Meeting"
+    assert controller._call_words(kept) == ("Dashboard: Yes · Buttons of this panel: As for every panel of its layers"
+                                            " · module id m1")
+    hidden = call("2", "set_module", {"module_id": "m1", "margin": {"zoom": False}})
+    assert controller._describe(hidden) == "Custom panels: m1"
+    assert controller._call_words(hidden) == "Buttons of this panel: Hidden: Zoom · module id m1"
+
+
 def test_no_card_asks_each_action_while_nothing_runs(ctrl_module, controller):  # noqa: F811
     call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
     assert controller.confirm_each([call("1", "remove_layers", {"layers": ["A"]})]) is None
@@ -4072,10 +4085,12 @@ def test_the_request_lists_the_panels_in_the_order_of_their_tabs(controller, mon
     shown = MagicMock(side_effect=lambda dock, modules: modules[::-1])
     _module(monkeypatch, ".adapters.modules")
     _module(monkeypatch, ".adapters.modules.store", read_modules=lambda: panels)
+    _module(monkeypatch, ".adapters.modules.pages_store", read_pages=lambda: {"Meeting": {}})
     _module(monkeypatch, ".adapters.agent.modules_tools", as_read=shown)
     monkeypatch.setattr(controller, "_read_project", lambda: None)
     sent = controller._project_context(full=True)
     assert 0 < sent.index("Roads") < sent.index("Zones")
+    assert 'Dashboard pages kept: ["Meeting"]' in sent  # 27/12/2026: « show Meeting again » names one of them
     shown.assert_called_once_with(controller._parent_widget, panels)
 
 

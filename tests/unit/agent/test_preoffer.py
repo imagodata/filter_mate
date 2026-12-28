@@ -1589,6 +1589,82 @@ def test_what_only_looks_like_a_layout_brings_no_more(text, skill):
     assert found.skills == (() if skill is None else (skill,)) and "panel_layout" not in found.why, found
 
 
+@pytest.mark.parametrize("text", [
+    "Mets le panneau Sites sur le tableau de bord", "Envoie ce panneau sur la page du tableau de bord",
+    "Retire le panneau Sites du tableau de bord", "Enlève mon panneau de la page du tableau de bord",
+    "Agrandis la tuile du graphique sur le tableau de bord", "Affiche la carte sur le tableau de bord",
+    "Ajoute la carte au tableau de bord", "Put the Sites panel on the dashboard page", "Send this panel to the dashboard",
+    "Take the Sites panel off the dashboard", "Move the chart tile to the right of the dashboard",
+    "Show the map on the dashboard"])
+def test_a_panel_a_tile_or_the_map_of_the_dashboard_page_brings_what_sets_it(text):
+    """27/12/2026: these brought create_widget and the card of the dashboards to make, never set_module."""
+    found = decide(text)
+    assert found.skills == ("panel-design",) and "set_module" in found.tools, found
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Fais-moi un tableau de bord", "modules"), ("Ajoute un graphique au tableau de bord", "modules"),
+    ("Mets un nouveau panneau sur le tableau de bord", "modules"), ("Add a chart to my dashboard", "modules"),
+    ("Crée un panneau Sites sur le tableau de bord", "modules")])
+def test_a_dashboard_or_a_widget_to_make_is_not_a_panel_put_on_the_page(text, skill):
+    found = decide(text)
+    assert found.skills == (skill,) and "panel_layout" not in found.why, found
+
+
+@pytest.mark.parametrize("text", [
+    # what the CHANGELOG quotes
+    "Put the Sites panel on the dashboard", "Take it off the dashboard", "Make the chart larger, at the right",
+    "Show the map on the dashboard", "Keep this page as Meeting", "Show the Meeting page again",
+    "Show the Relations tab of the panels window",
+    # several panels, « le », the map taken out
+    "Mets tous les panneaux sur le tableau de bord", "Mets les panneaux Sites et Zones sur le tableau de bord",
+    "Put all the panels on the dashboard", "Enlève-le du tableau de bord", "Masque la carte du tableau de bord",
+    "Hide the map on the dashboard",
+    # a tile
+    "Agrandis le graphique sur le tableau de bord", "Mets le graphique à droite sur le tableau de bord",
+    # the page kept, shown again, renamed, forgotten
+    "Enregistre cette disposition du tableau de bord sous Réunion", "Garde cette page sous le nom Réunion",
+    "Garde ce tableau de bord sous le nom Réunion", "Remets la page Réunion", "Remets la disposition Réunion du tableau de bord",
+    "Affiche de nouveau la page Réunion du tableau de bord", "Supprime la page Réunion du tableau de bord",
+    "Oublie la page de tableau de bord Réunion", "Renomme la page Réunion en Comité", "Save this dashboard layout as Meeting",
+    "keep this dashboard as Meeting", "Show the Meeting dashboard page again", "Delete the Meeting dashboard page",
+    # the window
+    "Ouvre la fenêtre des panneaux", "Affiche le tableau de bord", "Ouvre l'onglet Relations de la fenêtre des panneaux",
+    "Montre les relations entre les panneaux",
+    # the buttons of the margin
+    "Cache le bouton Zoom de la marge du panneau Sites", "Masque les boutons à côté du panneau Sites",
+    "Hide the Flash button of the Sites panel"])
+def test_what_set_module_does_with_the_page_is_offered_however_it_is_asked(text):
+    """Follow-up of 27/12/2026: most of these brought create_widget alone, or nothing at all."""
+    found = decide(text)
+    assert found.skills == ("panel-design",) and "set_module" in found.tools, found
+
+
+def test_the_pages_that_are_kept_are_read_and_an_icon_is_set_on_its_widget():
+    for text in ("Quelles pages de tableau de bord sont enregistrées ?", "Montre-moi mes tableaux de bord enregistrés",
+                 "List the saved dashboard pages"):
+        assert decide(text).tools[0] == "describe_module", decide(text)
+    for text in ("Change l'icône du widget des usages", "Mets une icône d'arbre au filtre spatial du panneau Sites",
+                 "Change the icon of the Sites panel"):
+        assert decide(text).tools[:2] == ("set_widget", "set_module"), decide(text)
+    made = decide("Crée un panneau Sites et mets-le sur le tableau de bord")  # made first, then sent
+    assert made.tools == ("create_module", "create_widget", "set_module") and made.skills == ("modules",), made
+
+
+@pytest.mark.parametrize("text", [
+    "Show the map on the dashboard of my Power BI", "Montre la carte dans mon tableau de bord Excel",
+    "Mets-les sur le tableau de bord Power BI", "Enregistre cette page en PDF", "Supprime la page 2 de la mise en page",
+    "Garde cette vue sous le nom Centre-ville", "Ajoute-le au tableau de bord", "Ne cache pas la carte du tableau de bord",
+    "Ajoute un bouton par commune au panneau Sites", "Add a button for each district to the panel",
+    "La marge d'erreur des mesures du panneau", "Montre les relations entre les couches",
+    "Ouvre l'onglet Relations des propriétés du projet", "Mets une icône d'arbre sur la couche des arbres",
+    "Make the labels larger", "Agrandis la carte", "Enlève les panneaux solaires de la carte"])
+def test_another_page_another_button_and_another_icon_do_not_bring_the_tools_of_a_panel(text):
+    found = decide(text)
+    assert not {"panel_page", "pages_kept", "tile_sized", "panel_margin", "panel_icon", "panel_layout"} & set(found.why), found
+    assert "set_module" not in found.tools or "custom_tabs" in found.why, found
+
+
 def test_a_form_keeps_its_tools():
     for text in ("Organise les widgets du formulaire de la couche communes", "Mets les widgets du formulaire côte à côte"):
         assert {"set_form", "relations"} <= set(decide(text).tools), decide(text)
