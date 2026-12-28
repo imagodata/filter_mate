@@ -99,15 +99,28 @@ Rules worth keeping:
   `identify_at` are not offered; values already written in filters
   and favorites are still sent, and the dialog says so.
 - **The session** of the account lives in the QGIS authentication database, which asks for the master password, never in a
-  settings file. It is only sent to the service that opened it, and Disconnect removes it. Its token shows in the network
-  log of QGIS if the user turns that log on. The agent has one account page (`CloudAccountWidget`), kept by the welcome
+  settings file. It is only sent to the service that opened it, and Disconnect removes it. Its access token shows in
+  the network log of QGIS if the user turns that log on: `QgsNetworkAccessManager` records a request after its
+  preprocessors, and one that took the header away would take it from the request too. The renewals and the account page
+  use private managers, which are not recorded. The agent has one account page (`CloudAccountWidget`), kept by the welcome
   (`ui/controllers/agent_welcome_cloud.py`) and lent to the settings while they are open: a sign-in goes on once they are
   closed. The same account (`Session.same_account`, the `sub` of its token) keeps its reference in the database, and with
   it the conversation; a session renewed is waited for by all who need it (`_Renewal`), the service taking each refresh
-  token once. Another account signed in to while the agent works is held in memory (`CloudLogin.hold`) until the request
-  and those queued behind it are done. A session opened and not kept in QGIS is closed at the service, unless the one kept
-  may be the same there (the `sid` of their tokens, equal or unknown). A session that lasts for weeks (`offline_access`) is
-  asked for only where the public document of the service announces it.
+  token once. It is renewed when its dates say so, and once when the service refuses it (401) while they are good (the clock
+  of the computer was put back): the turn is then sent again, at most once for a request of the user
+  (`FilterMateCloudProvider.renew_session`), once for a request of the account page and once for a dictation, whose
+  recording is sent again (`SpeechRequest`, `renewed`). A token another QGIS of the profile has renewed meanwhile is read
+  from the database and used as it is; a renewal refused reads the entry again a second later (`RENEWED_ELSEWHERE_MS`)
+  before the session is said over. Another account signed in to while the agent works is
+  held in memory (`CloudLogin.hold`) until the request and those queued behind it are done. A session opened and not kept
+  in QGIS is closed at the service, unless the one kept may be the same there (the `sid` of their tokens, equal or
+  unknown). A session that lasts for weeks (`offline_access`) is asked for only where the public document of the service
+  announces it. The same document may say `sales_open` (a boolean: any account can take a subscription now): false and
+  without a trial, `CloudLogin.confirm(creates)` asks before the browser opens; absent, nothing is asked
+  (`cloud_session.opens_no_agent`). The question of « Connect FilterMate » (`creates` false) is for who may have an account
+  already: it says so first, and Yes is the default. Without a browser to open, the sign-in waits all the same, and
+  `CloudLogin.address` is shown with « Copy » (`ui/widgets/address_row.py`), under the account and on the welcome, until the
+  browser comes back.
 - **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 920 s without a
   byte of the answer: the service gives an answer 800 s by default and 900 s at most, and a long parameter of a tool comes in one piece), not
   the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is made and ignores the one
@@ -118,9 +131,14 @@ Rules worth keeping:
 - **A failure says what happened and what to do** (`ui/controllers/agent_error_texts.py`, `ProviderError.reason`), with
   the button that helps: a silence (*took too long*, *Send it again*), a refused connection, an unknown host or a TLS
   failure (the settings), a model the service does not know (the settings), a 5xx (*not on your side*, *Send it again*), an
-  answer cut, empty or unreadable (*Send it again*). Every code the service can answer has its words. *Send it again* is
+  answer cut, empty or unreadable (*Send it again*). Every code the service can answer has its words. A text the service
+  does not hold (`agent_text_unknown`) or a 404 does not say which of the two is behind: update FilterMate if the plugin
+  manager offers it, else try later; only `plugin_update_required` asks for the update. The first may be a text this
+  conversation read (a skill), which goes with each of its requests: *Start a new conversation*. A code without words is
+  named, or « HTTP n »; the body of an answer never is (a proxy has pages of its own). *Send it again* is
   offered only where sending again can work; what only the settings fix opens them; a service out for the month, or a
   trial paused while no plan is for sale (`settings.sales_are_closed`, from what the account last read), has no button.
+  Offers with no place left are not said closed (`settings.offers_are_full`).
 - **A busy service is asked again** (`core/agent/chat_engine.py`): after a 429, a 5xx or 529, an `overloaded_error`
   or `rate_limit_error` in the stream, or a connection reset or timed out, the model turn is sent again, twice at most,
   after the whole `Retry-After` of the server, or 2 s then 6 s without one. The wait is a `QTimer`, the status line
@@ -763,8 +781,9 @@ and the agent's tools use the same project descriptions, controls and layer driv
   effort. The network mark (`activity_icon`) animates at `effort_speed(levels, level)`: 0.6 at the lowest level of the
   model, 1.8 at the highest (geometric), 1.0 for Automatic and for a model without an effort; it is fixed when a request
   begins (`set_working(True)`). A click on the mark opens `activity_menu` (by hand: `activity_icon.menu()` is `None`), filled by
-  `activity_entries()` when it opens, when the agent cannot look at the map (below): a request running: Stop (and Send now / take back the messages waiting); no account: connect, set up, how it
-  works; otherwise up to four requests of the welcome after at most two map improvements the controller supplies
+  `activity_entries()` when it opens, when the agent cannot look at the map (below): a request running: Stop (and Send now / take back the messages waiting); no account: connect
+  (or, connected without the agreement to send or without a model, open the settings where it is given, as the line and the
+  welcome then say: `agent_error_texts.missing_words`), set up, how it works; otherwise up to four requests of the welcome after at most two map improvements the controller supplies
   (`activity_proposals`, `_map_proposals` in the controller), and Choose sources… in a project with no layer.
 - **Look at the map, then propose** (a click on the mark at rest, `core/agent/look_turn.py`, `ui/controllers/agent_look.py`):
   a second `ChatEngine` beside the one of the chat, with its own session. Instructions of a few sentences

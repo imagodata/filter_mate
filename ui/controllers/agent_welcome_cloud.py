@@ -73,6 +73,7 @@ class WelcomeCloud:
             account.account_changed.connect(self._account_changed)
             account.account_read.connect(self._chat._refresh_ready)  # its units and its models are known
             account.sign_in_cancelled.connect(self._let_go)
+            account.login.page_opened.connect(self._page_opened)
             # Connected after the widget's own: it has stored the session and read the account when these run.
             account.login.completed.connect(self._signed_in)
             account.login.failed.connect(self._sign_in_ended)
@@ -183,6 +184,14 @@ class WelcomeCloud:
         self._show(account.note.text(), "cancel" if account.login.active else "")
         return bool(account.login.active)
 
+    def _page_opened(self) -> None:
+        """No browser to open, for the click or for a sign-in of the settings closed since: the address of the page, to open
+        by hand; then what the account says once the browser came back."""
+        if self._closed or self._chat._settings_open and self._pending is None:  # the settings show it
+            return
+        if self._account.login.address or self._waiting == "button":
+            (self._show if self._pending is not None else self._tell)(self._account.note.text(), "cancel")
+
     def _signed_in(self, _secret) -> None:
         """The session is stored and the account read (the widget did both before this runs): go on once the network
         reply that brought it is done, never inside it (the settings may open a dialog before the request). A sign-in of
@@ -282,10 +291,15 @@ class WelcomeCloud:
         self._waiting = ""
 
     def _show(self, words: str, way_out: str = "", offer: bool = True) -> None:
-        """Under the button; the panel keeps none of it while a model is set up (``set_cloud_words``)."""
+        """Under the button; the panel keeps none of it while a model is set up (``set_cloud_words``). While the browser is
+        waited for and there is none to open, the address of its page goes with it. Of a session that is over, the way out is
+        the page of the account, never the consent that may be missing too."""
         panel = self._chat.panel
+        if words and not way_out and self._account.expired:
+            way_out = "account"
+        address = self._account.login.address if way_out == "cancel" else ""
         panel.set_cloud_offer(offer and self._trial > 0)
-        panel.set_cloud_words(words, way_out)
+        panel.set_cloud_words(words, way_out, *((address,) if address else ()))
         self._waiting = "button" if way_out == "cancel" else ""
 
     def close(self) -> None:

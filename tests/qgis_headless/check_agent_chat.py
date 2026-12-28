@@ -116,6 +116,8 @@ class Provider:
         self.requests = []
         self.last = ""  # the request of the user the last call was part of
         self.document = {}  # the public document of the service
+        self.identity = (400, b'{"error":"invalid_grant"}')  # asked to renew a session: over there too
+        self.renewals = 0
         self.release = threading.Event()
         provider = self
 
@@ -126,7 +128,14 @@ class Provider:
                 pass
 
             def do_POST(self):
-                body = cloud_fixture.composed(self.rfile.read(int(self.headers["Content-Length"])))
+                raw = self.rfile.read(int(self.headers["Content-Length"]))
+                if self.path.endswith("/protocol/openid-connect/token"):
+                    provider.renewals += 1
+                    self.send_response(provider.identity[0])
+                    self.end_headers()
+                    self.wfile.write(provider.identity[1])
+                    return
+                body = cloud_fixture.composed(raw)
                 provider.requests.append({"path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()},
                                           "body": body, "size": int(self.headers["Content-Length"])})
                 provider.last = self.headers.get("X-Agent-Request", "")

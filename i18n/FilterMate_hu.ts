@@ -628,6 +628,11 @@ Egyetért?</translation>
         <translation>Fogadja el az adatai küldését a FilterMate Cloudnak az ügynök használatához.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Válasszon modellt az ügynök beállításaiban az ügynök használatához.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Csatlakozás: {}…</translation>
@@ -1648,6 +1653,11 @@ Az eszközei a projektjéből csak azt látják, amit az ügynök küld nekik, �
         <translation>Az új előfizetések egyelőre zárva vannak. Az ügynök beállításainak Cloud-fiók lapja megmutatja a csomagokat, amint megnyílnak.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>Az ajánlatok jelenleg beteltek. Az ügynök beállításainak Cloud account lapja újra felkínálja őket, amint felszabadul egy hely.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
         <source>The agent of FilterMate Cloud is out of service for now.</source>
         <translation>A FilterMate Cloud ügynöke egyelőre nem üzemel.</translation>
@@ -1671,6 +1681,26 @@ Az eszközei a projektjéből csak azt látják, amit az ügynök küld nekik, �
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>Ennek a fióknak egy másik kérése még fut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Az előfizetése időközben megváltozhatott. Ellenőrizze az ügynök beállításainak Cloud account lapján, majd küldje el újra a kérést.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>A FilterMate Cloud elvetette ezt a kérést, mielőtt a modell válaszolt volna.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Ha nem Ön kérte a megszüntetését, forduljon az ügyfélszolgálathoz.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>Ez a FilterMate Cloud fiók fel van függesztve, vagy éppen megszűnik.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -2421,6 +2451,16 @@ Elfogadja?</translation>
         <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
         <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
         <translation>Frissítse a FilterMate-et a QGIS modulkezelőjében, majd küldje el újra a kérést.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>Egy új beszélgetés közben sikerülhet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>Telepítse a FilterMate frissítését, ha a QGIS modulkezelője kínál egyet. Ellenkező esetben a szolgáltatás talán még nem áll készen erre a verzióra: próbálja újra később.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
@@ -5925,6 +5965,11 @@ Használja az Autót?</translation>
         <translation>Fiókkal kapcsolatos támogatás…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Fiókom a webhelyen</translation>
+    </message>
+    <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>A lemondás időpontja: {}.</translation>
     </message>
@@ -5947,9 +5992,19 @@ Használja az Autót?</translation>
         <translation>{} · €{}/hó, adó nélkül</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · jelenleg betelt</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>Egységei a fizetéssel nyílnak meg, általában egy órán belül. Akkor frissítse a fiókját.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>Ön elállt ettől az előfizetéstől: az ügynök ezzel már nem válaszol.</translation>
     </message>
     <message>
         <source>Choose a version</source>
@@ -6165,6 +6220,41 @@ Használja az Autót?</translation>
         <translation>Új előfizetés jelenleg nem köthető.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Ha már van fiókja, jelentkezzen be a szokásos módon.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>A FilterMate Cloud jelenleg nem fogad új előfizetést.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>Az ajánlatok jelenleg beteltek. Próbálja újra később.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>Ebben az ajánlatban jelenleg nincs több szabad hely. Próbálja újra később.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Továbblép a bejelentkezési oldalra?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>A most létrehozott fiók megnyitja a FilterMate receptjeit és Processing-algoritmusait, de az ügynököt nem.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>A fiókja már megnyitja a FilterMate receptjeit és Processing-algoritmusait.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
         <source>Trial: {} units left of {}.</source>
         <translation>Próba: {} egység maradt, összesen {}.</translation>
@@ -6180,6 +6270,11 @@ Használja az Autót?</translation>
         <translation>Ha elfogytak, az ügynök leáll, amíg az új előfizetések meg nem nyílnak.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>Ha elfogytak, az ügynök leáll, amíg valamelyik ajánlatban fel nem szabadul egy hely.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>Válasszon csomagot, hogy folytathassa az ügynökkel.</translation>
@@ -6191,6 +6286,41 @@ Használja az Autót?</translation>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
         <translation>A fizetés megerősítése folyamatban. A fizetés után frissítse a fiókját.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>Ez nem állítja le az előfizetést: mondja le a fiókjában a FilterMate Cloud webhelyén.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>Ennek a fióknak már nincs számlázási oldala: ott nincs mit kezelni. Egy új előfizetés másikat nyit.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>Az előfizetése első fizetése nem fejeződött be. Folytassa vagy szakítsa meg a fiókjában a FilterMate Cloud webhelyén.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>Ennek a fióknak a számlázása éppen változik. Várjon egy kicsit, frissítse a fiókját, majd próbálja újra.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>Ennek a fióknak még nincs számlázási oldala.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>Ennek a fióknak már van előfizetése. Frissítse a fiókját, majd nyissa meg ezt: „{}”.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>Egy másik ajánlat fizetése még nyitva van. Fejezze be vagy szakítsa meg a fiókjában a FilterMate Cloud webhelyén, majd próbálja újra.</translation>
     </message>
     <message>
         <source>Pending</source>
@@ -6285,6 +6415,11 @@ Használja az Autót?</translation>
         <translation>Kijelentkezett a QGIS-ben. Szükség esetén ellenőrizze az aktív munkameneteket a böngészőben.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Csak a QGIS-ből jelentkezik ki? A munkamenet nyitva marad a FilterMate Cloudnál, amíg be nem zárja a fiókjában a webhelyen.</translation>
+    </message>
+    <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
         <translation>Speciális térinformatikai utasítások, rövidebb előzmények és válaszok, alapértelmezés szerint alacsony gondolkodási ráfordítás. A jogosultságai és az eszközei nem változnak. Claude Haiku 5.5 modellel érhető el.</translation>
     </message>
@@ -6323,6 +6458,16 @@ Használja az Autót?</translation>
     <message>
         <source>The browser could not be opened.</source>
         <translation>A böngészőt nem sikerült megnyitni.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>Ha a QGIS konténerben vagy másik számítógépen fut, a bejelentkezés nem fejeződhet be a böngészőjében.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Nyissa meg ezt a címet egy böngészőben ezen a számítógépen a bejelentkezéshez, majd térjen vissza a QGIS-be.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
@@ -6377,8 +6522,18 @@ Használja az Autót?</translation>
         <translation>Ez az elem egy másik eszközön megváltozott. Módosítás előtt frissítse a könyvtárat.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Ez az elem már nincs a Cloud-könyvtárában. Frissítse a könyvtárat.</translation>
+    </message>
+    <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
         <translation>Ez az elem túllépi a könyvtár korlátait, vagy nem támogatott tartalmat használ.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>A Cloud-könyvtár nem fogadja el ezt a nevet. Adjon az elemnek rövidebb, egysoros nevet, láthatatlan karakterek nélkül (egyes emojikban vannak ilyenek), majd küldje el újra.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
@@ -26209,6 +26364,11 @@ Mappa: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
         <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
         <translation>Az AGENT egy mondatból szűr, stílust ad és adatokat hoz be, FilterMate Cloud-fiókkal. A FilterMate Processing-algoritmusaihoz is szükség van rá. A szűrés, a felfedezés, az exportálás és az Ön paneljei fiók nélkül működnek.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>A saját API-kulcs és az Ollama már nem működik az AGENT-tel: a fiók veszi át a helyüket.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

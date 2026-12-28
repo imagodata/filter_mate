@@ -628,6 +628,11 @@ Do you agree?</source>
         <translation>ወኪሉን ለመጠቀም ውሂብዎን ወደ FilterMate Cloud ለመላክ ይስማሙ።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>ወኪሉን ለመጠቀም በወኪሉ ቅንብሮች ውስጥ ሞዴል ይምረጡ።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>ከ{} ጋር በመገናኘት ላይ…</translation>
@@ -1648,6 +1653,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>አዲስ ምዝገባዎች ለጊዜው ዝግ ናቸው። ሲከፈቱ የወኪሉ ቅንብሮች Cloud መለያ ትር ዕቅዶቹን ያሳያል።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>ቅናሾቹ ለጊዜው ሞልተዋል። ባዶ ቦታ ሲገኝ የወኪሉ ቅንብሮች Cloud account ትር እንደገና ያቀርባቸዋል።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
         <source>The agent of FilterMate Cloud is out of service for now.</source>
         <translation>የFilterMate Cloud ወኪል ለጊዜው አገልግሎት አይሰጥም።</translation>
@@ -1671,6 +1681,26 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>የዚህ መለያ ሌላ ጥያቄ አሁንም በሂደት ላይ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>የደንበኝነት ምዝገባዎ በዚህ መካከል ተቀይሮ ሊሆን ይችላል። በወኪሉ ቅንብሮች ውስጥ ባለው Cloud account ትር ያረጋግጡት፣ ከዚያ ጥያቄውን እንደገና ይላኩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud ሞዴሉ ከመመለሱ በፊት ይህን ጥያቄ ትቶታል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>እንዲዘጋ ካልጠየቁ ድጋፍን ያነጋግሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>ይህ የFilterMate Cloud መለያ ታግዷል ወይም በመዘጋት ላይ ነው።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -2421,6 +2451,16 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
         <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
         <translation>FilterMateን በQGIS ተሰኪ አስተዳዳሪ ውስጥ ያዘምኑ፣ ከዚያ ጥያቄውን እንደገና ይላኩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>እስከዚያ ድረስ አዲስ ውይይት ሊሳካ ይችላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>የQGIS ተሰኪ አስተዳዳሪ የFilterMate ዝማኔ ካቀረበ ይጫኑት። ካልሆነ አገልግሎቱ ለዚህ ስሪት ገና ዝግጁ ላይሆን ይችላል፦ ቆይተው እንደገና ይሞክሩ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
@@ -5925,6 +5965,11 @@ Auto ይጠቀም?</translation>
         <translation>የመለያ ድጋፍ…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>በድረ-ገጹ ላይ ያለው መለያዬ</translation>
+    </message>
+    <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>ስረዛው ለ{} ቀጠሮ ተይዞለታል።</translation>
     </message>
@@ -5947,9 +5992,19 @@ Auto ይጠቀም?</translation>
         <translation>{} · €{}/ወር ያለ ግብር</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · ለጊዜው ሞልቷል</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>ክፍሎቹ ከክፍያው ጋር ይከፈታሉ፣ አብዛኛውን ጊዜ በአንድ ሰዓት ውስጥ። ከዚያ መለያዎን ያድሱ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>ከዚህ የደንበኝነት ምዝገባ ወጥተዋል፦ ወኪሉ ከእንግዲህ በእሱ አይመልስም።</translation>
     </message>
     <message>
         <source>Choose a version</source>
@@ -6165,6 +6220,41 @@ Auto ይጠቀም?</translation>
         <translation>አዲስ ምዝገባዎች በአሁኑ ጊዜ ዝግ ናቸው።</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>አስቀድሞ መለያ ካለዎት እንደተለመደው ይግቡ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud ለጊዜው አዲስ የደንበኝነት ምዝገባ አይቀበልም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>ቅናሾቹ ለጊዜው ሞልተዋል። ቆይተው እንደገና ይሞክሩ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>ይህ ቅናሽ ለጊዜው ባዶ ቦታ የለውም። ቆይተው እንደገና ይሞክሩ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>ወደ መግቢያ ገጹ ይቀጥሉ?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>አሁን የሚፈጠር መለያ የFilterMate ሬሲፒዎችንና የProcessing አልጎሪዝሞችን ይከፍታል፣ ወኪሉን ግን አይከፍትም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>መለያዎ የFilterMate ሬሲፒዎችንና የProcessing አልጎሪዝሞችን አስቀድሞ ይከፍታል።</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
         <source>Trial: {} units left of {}.</source>
         <translation>ሙከራ፦ {} አሃዶች ከ{} ቀርተዋል።</translation>
@@ -6180,6 +6270,11 @@ Auto ይጠቀም?</translation>
         <translation>ካለቁ በኋላ አዲስ ምዝገባዎች እስኪከፈቱ ድረስ ወኪሉ ይቆማል።</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>ካለቁ በኋላ በአንድ ቅናሽ ውስጥ ባዶ ቦታ እስኪገኝ ድረስ ወኪሉ ይቆማል።</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>ከወኪሉ ጋር ለመቀጠል ዕቅድ ይምረጡ።</translation>
@@ -6191,6 +6286,41 @@ Auto ይጠቀም?</translation>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
         <translation>ክፍያው እየተረጋገጠ ነው። ከክፍያው በኋላ መለያዎን ያድሱ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>ይህ የደንበኝነት ምዝገባን አያቆምም፦ በFilterMate Cloud ድረ-ገጽ ላይ ባለው መለያዎ ውስጥ ይሰርዙት።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>ይህ መለያ ከእንግዲህ የክፍያ መጠየቂያ ገጽ የለውም፦ እዚያ የሚተዳደር ነገር የለም። አዲስ የደንበኝነት ምዝገባ ሌላ ገጽ ይከፍታል።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>የደንበኝነት ምዝገባዎ የመጀመሪያ ክፍያ አልተጠናቀቀም። በFilterMate Cloud ድረ-ገጽ ላይ ባለው መለያዎ ውስጥ ይቀጥሉት ወይም ይተዉት።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>የዚህ መለያ ክፍያ በመቀየር ላይ ነው። ትንሽ ይጠብቁ፣ መለያዎን ያድሱ፣ ከዚያ እንደገና ይሞክሩ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>ይህ መለያ ገና የክፍያ መጠየቂያ ገጽ የለውም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>ይህ መለያ አስቀድሞ የደንበኝነት ምዝገባ አለው። መለያዎን ያድሱ፣ ከዚያ “{}” የሚለውን ይክፈቱ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>የሌላ አቅርቦት ክፍያ ገና ክፍት ነው። በFilterMate Cloud ድረ-ገጽ ላይ ባለው መለያዎ ውስጥ ያጠናቅቁት ወይም ይተዉት፣ ከዚያ እንደገና ይሞክሩ።</translation>
     </message>
     <message>
         <source>Pending</source>
@@ -6285,6 +6415,11 @@ Auto ይጠቀም?</translation>
         <translation>ከQGIS ወጥተዋል። አስፈላጊ ከሆነ ንቁ ክፍለ-ጊዜዎችን በአሳሹ ውስጥ ይመልከቱ።</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>ከQGIS ብቻ ይውጡ? በድረ-ገጹ ላይ ባለው መለያዎ ውስጥ እስኪዘጉት ድረስ ክፍለ-ጊዜው በFilterMate Cloud ክፍት ሆኖ ይቆያል።</translation>
+    </message>
+    <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
         <translation>ልዩ የGIS መመሪያዎች፣ አጠር ያለ ታሪክና መልሶች፣ እንዲሁም በነባሪ ዝቅተኛ የማመዛዘን ጥረት። ፈቃዶችዎና መሣሪያዎችዎ እንዳሉ ይቆያሉ። ከClaude Haiku 5.5 ጋር ይገኛል።</translation>
     </message>
@@ -6323,6 +6458,16 @@ Auto ይጠቀም?</translation>
     <message>
         <source>The browser could not be opened.</source>
         <translation>አሳሹን መክፈት አልተቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>QGIS በኮንቴይነር ውስጥ ወይም በሌላ ኮምፒውተር ላይ የሚሠራ ከሆነ መግባቱ በአሳሽዎ ውስጥ ሊጠናቀቅ አይችልም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>ለመግባት ይህን አድራሻ በዚህ ኮምፒውተር አሳሽ ውስጥ ይክፈቱ፣ ከዚያ ወደ QGIS ይመለሱ።</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
@@ -6377,8 +6522,18 @@ Auto ይጠቀም?</translation>
         <translation>ይህ ንጥል በሌላ መሣሪያ ላይ ተቀይሯል። ከማዘመንዎ በፊት ቤተ መጻሕፍቱን ያድሱ።</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>ይህ ንጥል ከእንግዲህ በCloud ቤተ-መጽሐፍትዎ ውስጥ የለም። ቤተ-መጽሐፍቱን ያድሱ።</translation>
+    </message>
+    <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
         <translation>ይህ ንጥል የቤተ መጻሕፍቱን ገደቦች ያልፋል ወይም የማይደገፍ ይዘት ይጠቀማል።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>የCloud ቤተ-መጽሐፍት ይህን ስም አይቀበልም። ለንጥሉ በአንድ መስመር፣ የማይታዩ ቁምፊዎች የሌሉት አጠር ያለ ስም ይስጡት (አንዳንድ ኢሞጂዎች ይይዟቸዋል)፣ ከዚያ እንደገና ይላኩት።</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
@@ -26209,6 +26364,11 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
         <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
         <translation>AGENT በ FilterMate Cloud መለያ ከአንድ ዓረፍተ ነገር ያጣራል፣ ስታይል ይሰጣል እና ውሂብ ያመጣል። የFilterMate የProcessing አልጎሪዝሞችም ይህ መለያ ያስፈልጋቸዋል። ማጣራት፣ ማሰስ፣ ወደ ውጭ መላክ እና ፓነሎችዎ ያለ መለያ ይሠራሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>የራስዎ የAPI ቁልፍና Ollama ከእንግዲህ ከAGENT ጋር አይሠሩም፦ መለያው ይተካቸዋል።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

@@ -236,6 +236,23 @@ def check_after(language, translated, origin, values, target_of):
     price = QLocale().toString(9.0, 'f', 2)
     assert account.essential_button.text() == tr('{} · €{}/month excl. tax').format('Essentiel', price), \
         account.essential_button.text()
+
+    def words(text):
+        return QCoreApplication.translate('AgentPanel', text)
+
+    offers = {'subscription_status': 'none', 'plan': None, 'trial_units': 0}
+    pro = {'code': 'pro', 'name': 'Pro', 'monthly_eur_cents_ex_tax': 2900, 'models': [], 'full': True}
+    said('one_offer_full', dict(offers, checkout_available=True, plans=[dict(plans[0], full=False), pro]))
+    assert account.essential_button.isEnabled() and account.pro_button.isVisible() and not account.pro_button.isEnabled()
+    assert account.pro_button.text() == words('{} · full for now').format('Pro'), account.pro_button.text()
+    full = said('offers_full', dict(offers, checkout_available=False, plans=[dict(plans[0], full=True), pro]))
+    assert words('The offers are full for now. Try again later.') in full, full
+    assert words('New subscriptions are currently closed.') not in full and not account.pro_button.isVisible(), full
+    assert not account.site_button.isVisible()
+    unfinished = said('first_payment_not_finished', dict(offers, subscription_status='incomplete', checkout_pending=True,
+                                                         checkout_available=True, plans=[dict(plans[0], full=False), pro]))
+    assert unfinished == words('The first payment of your subscription is not finished. Go on with it or give it up in your '
+                               'account on the FilterMate Cloud site.') and account.site_button.isVisible(), unfinished
     dialog.close()
 
     refused = ProviderError('bad_request', 'x', code='subscription_required')

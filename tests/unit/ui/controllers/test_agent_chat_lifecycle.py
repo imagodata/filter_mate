@@ -172,7 +172,8 @@ def ctrl_module(monkeypatch):
                  ".adapters.qgis.coverage_layers", ".filtermate_api", ".ui", ".ui.controllers", ".ui.widgets"):
         _module(monkeypatch, name)
     _module(monkeypatch, ".adapters.agent.settings", load_settings=lambda: SETTINGS, CLOUD_PRESET="filtermate_cloud",
-            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False, account_state=lambda values: '', output_limit=lambda values: None,
+            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False,
+            offers_are_full=lambda origin: False, account_state=lambda values: '', output_limit=lambda values: None,
             account_units=lambda values: (None, None), models_offered=lambda values, suggested: (list(suggested), []))
     _module(monkeypatch, '.adapters.agent.conversation_store', open_store=lambda: None)
     _module(monkeypatch, '.adapters.public_api.qgis_interface', chat_handlers=lambda schedule=None: {
@@ -1092,6 +1093,22 @@ def test_plans_are_not_advised_while_none_is_sold(ctrl_module, controller, monke
     controller._on_send("add the parks")
     transport.starts[0](_failure(ctrl_module, "quota", "trial_exhausted", status=402, code="trial_exhausted"))
     assert asked == [SETTINGS.target] and "closed for now" in controller.panel.show_error.call_args[0][1]
+    monkeypatch.setattr(ctrl_module, "offers_are_full", lambda origin: origin == SETTINGS.target)
+    controller._on_send("add the parks")
+    transport.starts[1](_failure(ctrl_module, "quota", "trial_exhausted", status=402, code="trial_exhausted"))
+    assert "The offers are full for now." in controller.panel.show_error.call_args[0][1]
+
+
+def test_a_text_the_service_does_not_know_offers_a_new_conversation(ctrl_module, controller):
+    """It may be one this conversation read (a skill), and goes with each of its requests: « Send it again » would not
+    pass, and nothing was offered (review of 28/12/2026)."""
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    transport.starts[0](_failure(ctrl_module, "bad_request", "x", status=422, code="agent_text_unknown"))
+    _title, detail, settings, action, callback, second, _on_second = controller.panel.show_error.call_args[0]
+    assert (settings, action, second) == (False, "Start a new conversation", "")
+    assert callback == controller.new_conversation and "The request is back in the line below." in detail
 
 
 def _cut_turn(ctrl_module, *parts, written=0):
@@ -2584,6 +2601,7 @@ class _Look:
 
         monkeypatch.setattr(settings, "provider_config", provider_config)
         self.account = _load(monkeypatch, "adapters.agent.cloud_account", "adapters/agent/cloud_account.py")
+        monkeypatch.setattr(self.account, "QTimer", types.SimpleNamespace(singleShot=lambda ms, step: step()))
         self.asked, self.waiting, self.sent = [], lambda: None, []
         self.answer = types.SimpleNamespace(status=200, content=json.dumps(
             {"token_type": "Bearer", "expires_in": 300, "access_token": "a new session", "refresh_token": "r2"}))
@@ -2940,6 +2958,20 @@ def test_the_gauge_does_not_wait_for_the_agreement_to_send(ctrl_module, controll
     controller._refresh_ready()
     controller.panel.set_units.assert_called_once_with("25 units", read_at=1)
     assert controller._cloud_cost.stopped == 0
+
+
+@pytest.mark.parametrize("has_key, has_consent, model, lacks", [
+    (True, False, "m", "Agree to send your data to FilterMate Cloud to use the agent."), (True, True, "m", ""),
+    (True, True, "", "Choose a model in the agent settings to use the agent."), (False, False, "", ""), (False, True, "m", "")])
+def test_the_panel_is_told_what_is_missing_once_the_account_is_there(ctrl_module, controller, monkeypatch, has_key,
+                                                                     has_consent, model, lacks):
+    ready = has_key and has_consent and bool(model)
+    monkeypatch.setattr(ctrl_module, "load_settings", lambda: types.SimpleNamespace(**dict(
+        vars(SETTINGS), ready=ready, has_key=has_key, has_consent=has_consent, model=model)))
+    controller._cloud_cost = _Costs()
+    controller._refresh_ready()
+    _ready, _destination, told = controller.panel.set_ready.call_args[0]
+    assert (_ready, told) == (ready, lacks)
 
 
 def test_nothing_is_read_once_the_plugin_unloads(controller):

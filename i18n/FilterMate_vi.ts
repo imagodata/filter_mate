@@ -628,6 +628,11 @@ Quý vị có đồng ý không?</translation>
         <translation>Hãy đồng ý gửi dữ liệu của bạn đến FilterMate Cloud để dùng tác tử.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Hãy chọn một mô hình trong cài đặt tác nhân để dùng tác tử.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Đang kết nối với {}…</translation>
@@ -1648,6 +1653,11 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <translation>Hiện chưa nhận đăng ký mới. Thẻ Tài khoản Cloud trong cài đặt tác nhân sẽ hiển thị các gói khi mở đăng ký.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>Các gói hiện đã đầy. Thẻ Cloud account trong cài đặt tác nhân sẽ đề xuất lại các gói khi còn chỗ trống.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
         <source>The agent of FilterMate Cloud is out of service for now.</source>
         <translation>Tác nhân của FilterMate Cloud hiện ngừng phục vụ.</translation>
@@ -1671,6 +1681,26 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>Một yêu cầu khác của tài khoản này vẫn đang chạy.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Gói đăng ký của bạn có thể đã thay đổi trong lúc đó. Hãy kiểm tra trong thẻ Cloud account của cài đặt tác tử, rồi gửi lại yêu cầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud đã bỏ yêu cầu này trước khi mô hình trả lời.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Nếu bạn không yêu cầu đóng tài khoản, hãy liên hệ bộ phận hỗ trợ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>Tài khoản FilterMate Cloud này đã bị tạm ngưng hoặc đang được đóng.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -2421,6 +2451,16 @@ Bạn có đồng ý không?</translation>
         <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
         <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
         <translation>Hãy cập nhật FilterMate trong trình quản lý phần mở rộng của QGIS rồi gửi lại yêu cầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>Trong lúc đó, một cuộc trò chuyện mới có thể thành công.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>Hãy cài bản cập nhật FilterMate nếu trình quản lý phần mở rộng của QGIS đề xuất. Nếu không, có thể dịch vụ chưa sẵn sàng cho phiên bản này: hãy thử lại sau.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
@@ -5925,6 +5965,11 @@ Dùng Auto?</translation>
         <translation>Hỗ trợ tài khoản…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Tài khoản của tôi trên trang web</translation>
+    </message>
+    <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>Đã lên lịch hủy vào {}.</translation>
     </message>
@@ -5947,9 +5992,19 @@ Dùng Auto?</translation>
         <translation>{} · €{}/tháng chưa gồm thuế</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · hiện đã đầy</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>Đơn vị của kỳ này mở khi thanh toán xong, thường trong vòng một giờ. Khi đó hãy làm mới tài khoản.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>Bạn đã rút khỏi gói đăng ký này: tác tử không còn trả lời theo gói đó.</translation>
     </message>
     <message>
         <source>Choose a version</source>
@@ -6165,6 +6220,41 @@ Dùng Auto?</translation>
         <translation>Hiện chưa nhận đăng ký mới.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Nếu bạn đã có tài khoản, hãy đăng nhập như thường lệ.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>Hiện FilterMate Cloud không nhận đăng ký mới.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>Các gói hiện đã đầy. Hãy thử lại sau.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>Hiện gói này không còn chỗ trống. Hãy thử lại sau.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Tiếp tục đến trang đăng nhập?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>Tài khoản tạo lúc này mở các công thức và các thuật toán Processing của FilterMate, nhưng không mở tác tử.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>Tài khoản của bạn đã mở sẵn các công thức và các thuật toán Processing của FilterMate.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
         <source>Trial: {} units left of {}.</source>
         <translation>Dùng thử: còn {} đơn vị trên {}.</translation>
@@ -6180,6 +6270,11 @@ Dùng Auto?</translation>
         <translation>Khi dùng hết, tác tử sẽ dừng cho đến khi mở đăng ký mới.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>Khi dùng hết, tác tử sẽ dừng cho đến khi có gói còn chỗ trống.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>Hãy chọn một gói để tiếp tục với tác tử.</translation>
@@ -6191,6 +6286,41 @@ Dùng Auto?</translation>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
         <translation>Đang xác nhận thanh toán. Hãy làm mới tài khoản sau khi hoàn tất Checkout.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>Việc này không dừng gói đăng ký: hãy hủy nó trong tài khoản của bạn trên trang FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>Tài khoản này không còn trang thanh toán: không có gì để quản lý ở đó. Một đăng ký mới sẽ mở trang khác.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>Khoản thanh toán đầu tiên của gói đăng ký chưa hoàn tất. Hãy tiếp tục hoặc hủy nó trong tài khoản của bạn trên trang FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>Việc thanh toán của tài khoản này đang thay đổi. Hãy đợi một lát, làm mới tài khoản, rồi thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>Tài khoản này chưa có trang thanh toán.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>Tài khoản này đã có gói đăng ký. Hãy làm mới tài khoản, rồi mở “{}”.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>Khoản thanh toán của một gói khác vẫn đang mở. Hãy hoàn tất hoặc hủy nó trong tài khoản của bạn trên trang FilterMate Cloud, rồi thử lại.</translation>
     </message>
     <message>
         <source>Pending</source>
@@ -6285,6 +6415,11 @@ Dùng Auto?</translation>
         <translation>Đã đăng xuất trong QGIS. Nếu cần, hãy kiểm tra các phiên đang hoạt động trong trình duyệt.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Chỉ đăng xuất khỏi QGIS? Phiên vẫn mở tại FilterMate Cloud cho đến khi bạn đóng nó trong tài khoản của mình trên trang web.</translation>
+    </message>
+    <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
         <translation>Hướng dẫn GIS chuyên biệt, lịch sử và câu trả lời ngắn hơn, mặc định nỗ lực suy luận thấp. Quyền và công cụ của bạn không thay đổi. Dùng được với Claude Haiku 5.5.</translation>
     </message>
@@ -6323,6 +6458,16 @@ Dùng Auto?</translation>
     <message>
         <source>The browser could not be opened.</source>
         <translation>Không thể mở trình duyệt.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>Nếu QGIS chạy trong một container hoặc trên máy tính khác, việc đăng nhập không thể hoàn tất trong trình duyệt của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Hãy mở địa chỉ này trong trình duyệt trên máy tính này để đăng nhập, rồi quay lại QGIS.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
@@ -6377,8 +6522,18 @@ Dùng Auto?</translation>
         <translation>Mục này đã thay đổi trên thiết bị khác. Làm mới thư viện trước khi cập nhật.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Mục này không còn trong thư viện Cloud của bạn. Hãy làm mới thư viện.</translation>
+    </message>
+    <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
         <translation>Mục này vượt quá giới hạn thư viện hoặc dùng nội dung không được hỗ trợ.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>Thư viện Cloud không chấp nhận tên này. Hãy đặt cho mục một tên ngắn hơn, trên một dòng và không có ký tự ẩn (một số biểu tượng cảm xúc có chứa), rồi gửi lại.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
@@ -26209,6 +26364,11 @@ Thư mục: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
         <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
         <translation>AGENT lọc, tạo kiểu và đưa dữ liệu vào từ một câu, với một tài khoản FilterMate Cloud. Các thuật toán Processing của FilterMate cũng cần tài khoản này. Lọc, khám phá, xuất và các bảng của bạn hoạt động mà không cần tài khoản.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>Khóa API riêng của bạn và Ollama không còn dùng được với AGENT: tài khoản thay thế chúng.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
