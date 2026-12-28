@@ -350,6 +350,17 @@ Do you agree?</source>
 Sind Sie einverstanden?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Der Agent möchte Folgendes deaktivieren:
+{}
+
+Sind Sie einverstanden?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>sendet, was der Agent verlangt, an {}</translation>
@@ -1014,6 +1025,11 @@ In der Processing-Werkzeugkiste installieren?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Rückgängig entfernt die erzeugten Layer, nicht das, was der Code des Skripts getan hat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ „Rückgängig“ stellt das nicht wieder her. Haken Sie die Quellen in den Einstellungen des Agenten (Tab „Quellen“) wieder an.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Sind Sie einverstanden?</translation>
         <translation>Diese Dateien werden ersetzt: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Das Ersetzen einer Datei, die der Agent nicht geschrieben hat, wird jedes Mal erfragt.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>Die ZIP-Datei ersetzt nichts: Existiert der Name bereits, wird eine Nummer angehängt.</translation>
@@ -2724,6 +2745,11 @@ Sind Sie einverstanden?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Die {} Schritte davor bleiben und können rückgängig gemacht werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Der Agent hat diese Anfrage vergessen: Bitten Sie nur um das, was noch zu tun ist.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17725,6 +17751,11 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <translation>Nicht mit den anderen gefiltert, da in Bearbeitung: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Nicht mit den anderen gefiltert, da vor dem Agenten geschützt: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Räumliche Liste</translation>
@@ -17863,6 +17894,16 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate hat den Layer {} noch nicht gelesen: Filtern Sie gleich noch einmal.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Die vor dem Agenten geschützten Layer konnten nicht gelesen werden. Klicken Sie auf Filtern, um es selbst zu tun.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Der Agent kann die Layer nicht filtern, die Sie vor ihm geschützt haben: {}. Klicken Sie auf Filtern, um es selbst zu tun.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

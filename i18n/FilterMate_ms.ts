@@ -350,6 +350,17 @@ Do you agree?</source>
 Adakah anda bersetuju?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Ejen mahu mematikan perkara ini:
+{}
+
+Adakah anda bersetuju?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>menghantar apa yang diminta oleh ejen ke {}</translation>
@@ -1014,6 +1025,11 @@ Pasang dalam kotak alat Processing?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Buat asal mengalih keluar lapisan yang dibuatnya, bukan apa yang dilakukan oleh kod skrip.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Buat asal tidak mengembalikannya. Tandakan semula sumber dalam tetapan ejen (tab Sumber).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Adakah anda bersetuju?</translation>
         <translation>Fail ini akan diganti: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Menggantikan fail yang tidak ditulis oleh ejen ditanya setiap kali.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>Zip tidak menggantikan apa-apa: nombor ditambah pada namanya jika ia sudah wujud.</translation>
@@ -2724,6 +2745,11 @@ Adakah anda bersetuju?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>{} langkah sebelum ini kekal, dan boleh dibuat asal.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Ejen telah melupakan permintaan ini: minta hanya apa yang masih perlu dibuat.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -17725,6 +17751,11 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <translation>Tidak ditapis bersama yang lain kerana sedang disunting: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Tidak ditapis bersama yang lain kerana dilindungi daripada ejen: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Senarai ruang</translation>
@@ -17863,6 +17894,16 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate belum membaca lapisan {}: tapis semula sebentar lagi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Lapisan yang dilindungi daripada ejen tidak dapat dibaca. Klik Tapis untuk melakukannya sendiri.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Ejen tidak boleh menapis lapisan yang anda lindungi daripadanya: {}. Klik Tapis untuk melakukannya sendiri.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
