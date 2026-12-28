@@ -11,6 +11,8 @@ All notable changes to FilterMate will be documented in this file.
   tools or the instructions of another request, or after an earlier answer had lost its image or been shortened, which the
   newest Claude models refuse. That reasoning now leaves the conversation when what came before it changes, and a request
   FilterMate Cloud says was refused for it is sent again without it.
+- Under « Automatic », a model saved with another plan is no longer sent to FilterMate Cloud, which refused the
+  request: the first model of your plan goes in its place, and the service still chooses the one that answers.
 - **More power for one request**: when FilterMate Cloud says it takes it and « Automatic » is chosen, the menu of the
   models has « More power for the next request »: the larger model answers that request, as long as your units cover it,
   and the tick goes with it. « Send again » of the history then asks the same thing of the larger model. A request sent
