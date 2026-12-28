@@ -14261,6 +14261,11 @@ Thuoc tinh dau tien: {1}</translation>
         <translation>Mở hướng dẫn sử dụng</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>Xem những gì đã thay đổi trong {0}</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>
         <source>This expression cannot be evaluated safely for a service.</source>
         <translation>Biểu thức này không thể được đánh giá an toàn cho dịch vụ.</translation>

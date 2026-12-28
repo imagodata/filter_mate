@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- « What's new in FilterMate »: for who comes from before 5.2, the button that opens the page of what changed says
+  « See what changed in 5.2 »; it said « Open the user guide ».
 - **The agent stops asking the same thing again**: when it has made the same calls three turns in a row and got the same
   answers, all of them successes, it has to answer with what it has. Only the calls that failed ended the steps; a
   call that worked, asked again and again, went on to the limit of the turns, each one paid for. A state read again

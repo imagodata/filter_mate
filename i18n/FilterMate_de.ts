@@ -14261,6 +14261,11 @@ Erstes Attribut: {1}</translation>
         <translation>Benutzerhandbuch öffnen</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>Sehen, was sich in {0} geändert hat</translation>
+    </message>
+    <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>
         <source>This expression cannot be evaluated safely for a service.</source>
         <translation>Dieser Ausdruck kann für einen Dienst nicht sicher ausgewertet werden.</translation>

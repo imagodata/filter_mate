@@ -1177,6 +1177,21 @@ def test_a_text_the_service_does_not_know_offers_a_new_conversation(ctrl_module,
     assert callback == controller.new_conversation and "The request is back in the line below." in detail
 
 
+def test_a_refusal_of_the_service_is_written_in_the_log(ctrl_module, controller, caplog):
+    """What the panel says was only on the screen: a refusal left « failed » in the history and nothing in
+    filtermate.log (28/12/2026). The log gets its kind, status, code and model, never the words of the request."""
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    with caplog.at_level("WARNING", logger="FilterMate.agent"):
+        transport.starts[0](_failure(ctrl_module, "bad_request", "x", status=422, code="agent_text_unknown"))
+    said = [record.getMessage() for record in caplog.records if record.name == "FilterMate.agent"
+            and record.levelname == "WARNING"]
+    assert len(said) == 1
+    assert all(part in said[0] for part in ("bad_request", "422", "agent_text_unknown", "model m"))
+    assert "add the parks" not in said[0]
+
+
 def _cut_turn(ctrl_module, *parts, written=0):
     messages = sys.modules[f"{_PKG}.core.agent.messages"]
     return messages.TurnComplete(messages.Message(messages.ROLE_ASSISTANT, parts), messages.STOP_MAX_TOKENS,
