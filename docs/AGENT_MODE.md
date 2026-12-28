@@ -76,7 +76,8 @@ shortens the tool index and history, compacts tool-result JSON and defaults to l
 with Claude Haiku 5.5. Permissions and tool schemas remain enforced as before.
 
 When `GET /v1/me` says `model_by_request`, « Automatic » is offered: the requests carry `X-Agent-Model: auto` beside a
-real model name, a reasoning effort is sent only when the user chose one, and `X-FilterMate-Model` names the model that
+real model name (one of the `models` of the account: `settings.model_named`), a reasoning effort is sent only when the
+user chose one, and `X-FilterMate-Model` names the model that
 answered, `X-FilterMate-Model-Why` the reason of the choice (`cloud_usage.MODEL_REASONS`; another word is ignored).
 `X-FilterMate-Effort` and `X-FilterMate-Max-Tokens` say what was asked of it; a level lowered for lack of units is said in
 the thread. Every request carries `X-Agent-Conversation`, a random identifier made with the provider, so with each
