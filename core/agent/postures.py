@@ -10,7 +10,8 @@ of it (``posture_level``), no longer a setting:
 - ``ACT`` (Agir): changes the project at once, and brings in the data of the sources the user enabled; asks for an
   address no enabled source gives, the files written, the layers removed, the features deleted, code, the settings
   of FilterMate and the connectors;
-- ``AUTO``: asks only for code, the settings of FilterMate and the connectors. Only the user picks it, in the menu
+- ``AUTO``: asks only for code, the settings of FilterMate, the connectors, a file of the user an export would
+  replace and the first address sent to a site it does not know. Only the user picks it, in the menu
   of the mode button: never a default, a migration from anything but the autonomous level, nor the model.
 
 Pure: no QGIS. What the settings keep is the pair an older version reads, the legacy mode (``ask``/``plan``/``act``)
@@ -40,7 +41,7 @@ PROPOSE_NOTE = ("Mode chosen by the user for this request: Propose. Read what th
 ACT_NOTE = ("Mode chosen by the user for this request: Act. Make the requested changes and use enabled data sources. "
             "The interface asks for confirmation where required.")
 AUTO_NOTE = ("Mode chosen by the user for this request: Auto. Data of the network, exports, removals and deletions "
-             "run without a question; only code, the settings of FilterMate and connectors are confirmed. Say what "
+             "run unasked; only code, settings, connectors, new sites and replaced files are confirmed. Say what "
              "you downloaded, wrote, removed or deleted.")
 
 # The legacy mode each posture runs the request with (core/agent/modes.py).

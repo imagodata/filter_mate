@@ -22,7 +22,7 @@ except ImportError:  # Qt 5: QAction is in QtWidgets
 
 from ...adapters.modules import layout_store
 from ...core.modules import model as module_model
-from ...core.modules import kinds, panel_layout, row_shape
+from ...core.modules import kinds, panel_layout, row_shape, window_grid
 from ...core.modules.model import section_key as model_section_key
 from ...infrastructure.wording import EDIT_KEYS, REDO_KEYS, UNDO_KEYS, with_keys
 from ..layout.exploring_layout import BESIDE_THE_CHOICE, GROUPS, ExploringDrag, alt_alone as _alt_alone, arrange_groups
@@ -887,11 +887,20 @@ class LayoutEditor(QObject):
             return self.ROWS_LEFT
         return self.ROWS_BACK if self._set_line(host, line) and self.positions()[host] != shown else self.ROWS_LEFT
 
-    def on_page(self, host):
-        """Whether ``host`` is shown on the page of tiles of the panels window, which arranges its tiles itself: a
-        widget placed in its panel may not stand there where it was asked."""
-        board = self._page_board()
-        return board is not None and host in getattr(board.window, "members", ())
+    def page_rank(self, row_id):
+        """The rank of a widget among those of its panel as the page of the panels window is read, from 0: the page
+        arranges its tiles itself, a widget placed in its panel may not stand there where it was asked. None when it
+        shows no tile of it."""
+        board, row = self._page_board(), self.rows.get(row_id)
+        if board is None or row is None:
+            return None
+        names = {name for name, other in self.rows.items() if other.owner == row.owner}
+        read = [name for name in window_grid.reading(board.cells()) if name in names]
+        return read.index(row_id) if row_id in read else None
+
+    def unsaved(self):
+        """Whether the project did not take the layout as it is now (``_write``): what was moved is so on screen only."""
+        return bool(self._save_error) and not self.closed
 
     def _page_board(self):
         """The page of the panels window while it shows its tiles; None otherwise."""

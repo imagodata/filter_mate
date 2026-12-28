@@ -102,7 +102,7 @@ the values to choose when the user gives none.
 
 "Add the cycle paths of Toulouse and keep those over 2 km."
 
-1. search_datasets on an enabled platform, then add_layer (the user confirms it unless the chat is in Auto) or
+1. search_datasets on an enabled platform, then add_layer (the user confirms it, in Auto if a new site) or
    add_service_layer.
 2. describe_layer on the new layer: its fields and values are not those you expect. Then filter it as any layer.
 

@@ -1095,6 +1095,33 @@ Ajetaanko?</translation>
         <translation>Tämän keskustelun vanhimmat pyynnöt on nyt tiivistetty muutamaan riviin, jotta se pysyy lyhyenä.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Tämän tason osoite johtaa sivustolle {}, jolta yksikään lähteistäsi tai tasoistasi ei ole peräisin:
+{}
+
+Pyyntö menee sille sivustolle. Tason sisältö voidaan lähettää FilterMate Cloudiin. Agentti kysyy kerran kutakin sivustoa kohti. Hyväksytkö?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Viime pyyntö maksoi {}. Yksiköitä jäljellä: {}. Seuraava voi kuluttaa niistä suuren osan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Agentti haluaa lisätä tason sivustolta {}, jolta yksikään lähteistäsi tai tasoistasi ei ole peräisin:
+{}
+
+Koko osoite lähetetään sivustolle, ja se voi sisältää projektisi tietoja. Tason sisältö voidaan lähettää FilterMate Cloudiin. Agentti kysyy kerran kutakin sivustoa kohti. Hyväksytkö?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Muistiinpano tallennettu tälle projektille</translation>
@@ -4227,6 +4254,15 @@ Käytetäänkö Autoa?</translation>
         <translation>Auto-tila</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto tekee kaiken kysymättä: se lukee verkkoa, kirjoittaa vientejä, poistaa tasoja ja poistaa kohteita. Se kysyy silti ennen koodin suorittamista, FilterMaten asetusten muuttamista, liittimien käyttöä, osoitteen lähettämistä tuntemattomalle sivustolle ja muun kuin itse kirjoittamansa tiedoston korvaamista.
+
+Käytetäänkö Autoa?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Takaisin historiaan</translation>
@@ -5702,6 +5738,11 @@ Käytetäänkö Autoa?</translation>
         <translation>tekee sen lähteidesi tiedoilla; kysyy ennen tiedostoja, tasojen ja kohteiden poistoja sekä muita osoitteita</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>tekee kaiken; kysyy ennen koodia, asetuksia, liittimiä, uusia sivustoja ja tiedostojasi</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5781,11 @@ Käytetäänkö Autoa?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>näyttää jokaisen muutoksen ennen toteutusta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Mitä agentti saa tehdä: Vastaa lukee muuttamatta mitään. Ehdota näyttää jokaisen muutoksen ennen toteutusta. Toimi muuttaa projektia ja tuo käyttöön ottamiesi lähteiden tiedot; se kysyy ennen tiedostojen kirjoittamista, tasojen poistamista, kohteiden poistamista, mitä tahansa muuta osoitetta, koodia, asetuksia ja liittimiä. Auto kysyy vain ennen koodia, FilterMaten asetuksia, liittimiä, uudelle sivustolle menevää osoitetta ja tiedostosi korvaamista.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>

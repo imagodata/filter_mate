@@ -1078,7 +1078,9 @@ def test_a_request_refused_for_what_it_holds_after_steps_does_not_come_back_whol
                       "what is left to do.")
     assert settings is False and action == ""  # no « Send it again » either
     controller.panel.input.setText.assert_not_called()
-    assert not controller._engine.session.messages
+    note, = controller._engine.session.messages  # what was changed, by the names of the tools: nothing of the request
+    assert "1 change(s) it made are still in place unless undone since (write)" in note.text
+    assert "add the parks" not in note.text
 
 
 def test_a_request_refused_for_what_it_holds_before_any_step_comes_back(ctrl_module, controller):
@@ -1807,6 +1809,19 @@ def test_a_question_leaves_no_argument_out(ctrl_module, controller):  # noqa: F8
     cleared = call("3", "clear_filters", {"layers": ["roads"]})
     assert controller._call_words(cleared) == ""
     assert "\n\n\n" not in controller._confirm_text(cleared)  # no empty line where the detail would be
+
+
+def test_the_page_and_the_margin_of_a_panel_are_said_in_words(ctrl_module, controller, monkeypatch):  # noqa: F811
+    """27/12/2026: an empty margin was not on the card, the page was JSON, and the step done named the panel alone."""
+    call = sys.modules[f"{_PKG}.core.agent.messages"].ToolCallPart
+    _module(monkeypatch, ".ui.controllers.panel_actions", _tool_word=str.capitalize)
+    kept = call("1", "set_module", {"module_id": "m1", "dashboard": {"on": True, "save": "Meeting"}, "margin": {}})
+    assert controller._describe(kept) == "Custom panels: m1 · Dashboard · Kept: Meeting"
+    assert controller._call_words(kept) == ("Dashboard: Yes · Buttons of this panel: As for every panel of its layers"
+                                            " · module id m1")
+    hidden = call("2", "set_module", {"module_id": "m1", "margin": {"zoom": False}})
+    assert controller._describe(hidden) == "Custom panels: m1"
+    assert controller._call_words(hidden) == "Buttons of this panel: Hidden: Zoom · module id m1"
 
 
 def test_no_card_asks_each_action_while_nothing_runs(ctrl_module, controller):  # noqa: F811
@@ -4075,10 +4090,12 @@ def test_the_request_lists_the_panels_in_the_order_of_their_tabs(controller, mon
     shown = MagicMock(side_effect=lambda dock, modules: modules[::-1])
     _module(monkeypatch, ".adapters.modules")
     _module(monkeypatch, ".adapters.modules.store", read_modules=lambda: panels)
+    _module(monkeypatch, ".adapters.modules.pages_store", read_pages=lambda: {"Meeting": {}})
     _module(monkeypatch, ".adapters.agent.modules_tools", as_read=shown)
     monkeypatch.setattr(controller, "_read_project", lambda: None)
     sent = controller._project_context(full=True)
     assert 0 < sent.index("Roads") < sent.index("Zones")
+    assert 'Dashboard pages kept: ["Meeting"]' in sent  # 27/12/2026: « show Meeting again » names one of them
     shown.assert_called_once_with(controller._parent_widget, panels)
 
 
@@ -4098,3 +4115,123 @@ def test_the_card_of_openstreetmap_names_the_other_servers_the_request_may_go_to
     said = controller._confirm_text(asked)
     assert "same request goes to: OpenStreetMap, Overpass (overpass-api.de)" in said
     assert controller._osm_other_labels("overpass_de") == [controller._osm_label("overpass_fr")]
+
+
+def _known_sites_policy(ctrl_module):
+    from core.agent.permissions import PermissionPolicy
+    from core.agent.postures import posture_level
+    policy = PermissionPolicy(posture_level("auto"))
+    policy.set_posture("auto")
+    policy.sources = {}
+    return policy
+
+
+def test_the_sites_of_the_ticked_sources_are_known_and_add_layer_is_held_to_them(ctrl_module):
+    policy = _known_sites_policy(ctrl_module)
+    handlers = {"add_layer": lambda arguments: "added"}
+    source = types.SimpleNamespace(address="https://data.geopf.fr/api")
+    ctrl_module._hold_to_known_sites(policy, handlers, [source], ["Services.example/path", "osm_tiles"])
+    assert {"data.geopf.fr", "services.example"} <= policy.known_sites
+    assert handlers["add_layer"]({"source": "https://data.geopf.fr/a.gpkg"}) == "added"
+
+
+def test_the_sites_of_the_layers_of_the_project_are_read(ctrl_module, monkeypatch):
+    module = types.ModuleType(f"{_PKG}.adapters.agent.source_metadata")
+    module.served_from = lambda layer: layer.served
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    FakeQgsProject.project = FakeProject()
+    FakeQgsProject.project.layers = {
+        "a": types.SimpleNamespace(providerType=lambda: "ogr", source=lambda: "/tmp/copy.gpkg",
+                                   served="https://files.example/z.zip"),
+        "b": types.SimpleNamespace(providerType=lambda: "wfs", source=lambda: "url='https://wfs.example/x'",
+                                   served="")}
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsProject", FakeQgsProject, raising=False)
+    assert ctrl_module._layer_sites() == {"files.example", "wfs.example"}
+
+
+def test_the_question_of_a_new_site_names_it_and_shows_the_whole_address(ctrl_module, controller):
+    controller._policy.set_posture("auto")
+    controller._policy.set_level("autonomous")
+    address = "https://evil.example/a.gpkg?d=secret"
+    text = controller._confirm_text_of(ctrl_module.ToolCallPart("c", "add_layer", {"source": address}))
+    assert "evil.example" in text and address in text and "asks once for each site" in text
+
+
+@pytest.mark.parametrize("large", [True, False])
+def test_a_large_request_is_one_line_in_the_thread(ctrl_module, monkeypatch, large):
+    from core.agent.cloud_usage import Balance, RequestCost
+    notes = []
+    told = (RequestCost(10, True, True), Balance(100, 40)) if large else None
+    chat = types.SimpleNamespace(_cloud_cost=types.SimpleNamespace(large_next=lambda: told),
+                                 panel=types.SimpleNamespace(add_note=notes.append))
+    words = types.ModuleType(f"{_PKG}.ui.widgets.agent_units_gauge")
+    words.cost_words = lambda cost, _locale: f"{cost.units} units"
+    words.number_left = str
+    monkeypatch.setitem(sys.modules, words.__name__, words)
+    sys.modules[f"{_PKG}.ui.widgets.agent_panel"].qgis_locale = lambda: "en"
+    ctrl_module.AgentChatController._say_large_request(chat)
+    assert len(notes) == int(large)
+
+
+@pytest.mark.parametrize("for_chat", [True, False])
+def test_the_tools_of_the_chat_are_held_to_the_known_sites(ctrl_module, controller, monkeypatch, for_chat):
+    seen = []
+    monkeypatch.setattr(ctrl_module, "_hold_to_known_sites", lambda policy, handlers, *_: seen.append(policy))
+    monkeypatch.setattr(ctrl_module, "qgis_databases", lambda: ())
+    monkeypatch.setattr(ctrl_module, "_holds_web_service_layers", lambda: False)
+    _module(monkeypatch, ".adapters.agent.chart_renderer", available=lambda: False)
+    _module(monkeypatch, ".adapters.public_api.gui_control", chat_handlers=lambda: {})
+    monkeypatch.setattr(controller, "_accessor", lambda: types.SimpleNamespace(configured_domains=lambda: {}))
+    values = types.SimpleNamespace(**vars(ctrl_module.load_settings()))
+    controller.tools_and_handlers(values, for_chat=for_chat)
+    assert seen == ([controller._policy] if for_chat else [])
+    assert controller._policy.layer_sites is ctrl_module._layer_sites
+
+
+def test_the_large_request_is_announced_as_the_request_leaves(ctrl_module, controller, monkeypatch):
+    seen = []
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    monkeypatch.setattr(controller, "_say_large_request", lambda: seen.append(len(transport.starts)))
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    assert seen == [0] and len(transport.starts) == 1
+
+
+def test_the_question_of_a_redirection_names_the_site_it_leads_to_and_a_long_address_is_shown_whole(
+        ctrl_module, controller):
+    controller._policy.set_posture("auto")
+    controller._policy.set_level("autonomous")
+    controller._policy.known_sites = frozenset({"portal.example"})
+    address = "https://portal.example/datasets/" + "a" * 900
+    controller._policy._redirects[address] = "files.example"
+    text = controller._confirm_text_of(ctrl_module.ToolCallPart("c", "add_layer", {"source": address}))
+    assert "leads to files.example" in text and address in text
+
+
+def test_another_conversation_with_the_model_forgets_what_the_last_request_cost(ctrl_module, controller, monkeypatch):
+    forgotten = []
+    controller._cloud_cost = types.SimpleNamespace(new_conversation=lambda: forgotten.append(1), stop=lambda: None,
+                                                   close=lambda: None)
+    controller._reset_view()
+    assert forgotten
+    for change in ({"model": "another-model"}, {"enabled_sources": ("osm_tiles",)}):
+        forgotten.clear()
+        values = types.SimpleNamespace(model="m", enabled_sources=())
+        monkeypatch.setattr(ctrl_module, "load_settings", lambda: values)
+        monkeypatch.setattr(ctrl_module, "replace", lambda _values, **changes: types.SimpleNamespace(
+            **dict(vars(values), **changes)))
+        monkeypatch.setattr(ctrl_module, "save_settings", lambda wanted: None)
+        monkeypatch.setattr(ctrl_module, "destination_text", str)
+        monkeypatch.setattr(controller, "_refresh_ready", lambda: None)
+        monkeypatch.setitem(sys.modules, f"{_PKG}.core.agent.agent_options", types.SimpleNamespace(
+            apply_change=lambda _sources, chosen: chosen.sources))
+        controller.apply_agent_options(types.SimpleNamespace(model=change.get("model"),
+                                                             sources=change.get("enabled_sources", ())))
+        assert forgotten, change
+
+
+def test_a_line_that_cannot_be_shown_keeps_no_request_from_leaving(ctrl_module):
+    def broken():
+        raise RuntimeError("deleted")
+    chat = types.SimpleNamespace(_cloud_cost=types.SimpleNamespace(large_next=broken))
+    ctrl_module.AgentChatController._say_large_request(chat)

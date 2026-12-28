@@ -45,6 +45,14 @@ Kept as plain tuples in the operation of the turn, so undo and redo reach them w
   the panel in the project, which the panels' effect gives back. Applied after the panels and their tabs, and only
   while they stand as the turn left them: moved by the user since, or in a panel left as the user has it, they stay
   and it is said (``LayoutEditor.rows_back``). A widget made after the others is the panels' effect alone;
+* ``("dashboard", "", before, after)``: where the panels are (the dock, a panel of QGIS, the page of the panels window),
+  how that window shows its own (columns or the page, its tiles, its map, its tab in view) and the pages kept under a
+  name (``adapters/agent/dashboard_page.state``, as JSON), around the calls of such a turn that changed it: set_module
+  with ``dashboard``, a panel or a widget removed from the page, a split. Applied once, after the panels, their tabs and
+  their widgets, from what it was before them (they are read again, and the page with them): what still stands as the
+  turn left it goes back, what the user moved since stays and is named (``core/modules/page_state.taken_back``). A panel
+  back in the dock is folded there: the section open then stays, unless the panels are read again (``_panels_back``).
+  Empty when a call that set the page could not be read before or after: its page is named among what is left;
 * ``("direct", "", before, after)``: « Filter directly » of the dock (``adapters/modules/store.direct``), on or off, a
   turn whose create_module or set_module asked it (``auto``): one option for every panel, kept beside them in the
   project. Applied after the panels, undone or again (the option writes them too), once for several steps, only while
@@ -142,6 +150,12 @@ def _export_options_label() -> str:
 def _panel_json(value: Any) -> str:
     import json
     return json.dumps(value, sort_keys=True, ensure_ascii=False)
+
+
+def _page_json(value: Any) -> str:
+    """The state of the dashboard page (``_dashboard``), the pages kept under a name in their order, that of the project."""
+    import json
+    return json.dumps(value, ensure_ascii=False)
 
 
 def _settings_label() -> str:
@@ -264,6 +278,11 @@ def _modules_label() -> str:
     return QCoreApplication.translate("Modules", "Custom panels")
 
 
+def _dashboard_label() -> str:
+    from qgis.PyQt.QtCore import QCoreApplication
+    return QCoreApplication.translate("SectionPanels", "Dashboard")
+
+
 TABS_FOUND = 50  # undone or done again, their tabs kept (and their panels)
 # (undone, ids of « tabs » effects) -> (these effects, [(the tabs as their last move left them, those it found)])
 _TABS_FOUND: Dict[Tuple[bool, FrozenSet[int]], Tuple[Any, List[Tuple[Dict[str, Any], Dict[str, Any]]]]] = {}
@@ -302,6 +321,20 @@ def _row_lines() -> Optional[Dict[str, Any]]:
         return None
 
 
+def _dashboard() -> Optional[Dict[str, Any]]:
+    """Where the panels are and the page of the panels window; None without a dock that has one, {} when it cannot be
+    read. It never refuses a call of the agent."""
+    import json
+    try:
+        from ..public_api.panel_options import running_dock
+        from .dashboard_page import state
+        found = state(running_dock())
+        return None if found is None else json.loads(_page_json(found))  # as an effect keeps it
+    except Exception:  # noqa: BLE001
+        logger.warning("Agent undo: the dashboard page not read", exc_info=True)
+        return {}
+
+
 class _Names(list):
     """The names :func:`apply_effects` gives back, each with the layer ``of`` the effect being applied and why it is there:
     ``why``, unless the line that adds it says another reason."""
@@ -318,8 +351,9 @@ def _left_name(project: QgsProject, effect: Tuple[Any, ...]) -> str:
     """What the user reads of an effect that failed."""
     kind = effect[0]
     label = {"modules": _modules_label, "tabs": _modules_label, "rows": _modules_label, "direct": _direct_label,
-             "tree": _tree_label, "bookmarks": _bookmarks_label, "themes": _themes_label, "notes": _notes_label,
-             "recipes": _recipes_label, "settings": _settings_label, "exploring": _exploring_label}.get(kind)
+             "dashboard": _dashboard_label, "tree": _tree_label, "bookmarks": _bookmarks_label,
+             "themes": _themes_label, "notes": _notes_label, "recipes": _recipes_label, "settings": _settings_label,
+             "exploring": _exploring_label}.get(kind)
     if label is not None:
         return label()
     # A layer still there under its name now; else (it is gone, a layout, a relation, a favorite) the name kept
@@ -671,6 +705,11 @@ class EffectsRecorder:
         # (panel, before, after) of the calls that moved widgets among those shown in a panel, as the tabs
         self._rows: List[Tuple[str, List[str], List[str]]] = []
         self._rows_at_call: Optional[Dict[str, Any]] = None
+        # (before, after) of the calls that moved a panel or changed the page of the panels window, as the tabs
+        self._pages: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
+        self._page_at_call: Optional[Dict[str, Any]] = None
+        self._page_asked = False  # the call under way sets the page (``dashboard``)
+        self._page_unread = False  # one that did was not read: what it changed is not known
         self._direct: Optional[bool] = None  # « Filter directly » before the first call that asked it (``auto``)
         # The ids of the favorites when the save_favorite under way began, and those that came during such calls.
         self._favorite_call: Optional[Set[str]] = None
@@ -735,6 +774,7 @@ class EffectsRecorder:
                 self._modules_before_call(project)
             if self._modules is not None:
                 self._tabs_before_call()
+                self._page_asked = name == "set_module" and bool(arguments.get("dashboard"))
             if self._direct is None and name in ("create_module", "set_module") \
                     and isinstance(arguments.get("auto"), bool):
                 # Only a call that asks it: in a project of before the option is read from the panels, and a panel
@@ -1000,6 +1040,7 @@ class EffectsRecorder:
             self._tabs_after_call()
         self._tabs_at_call, self._tabs_open = _tab_order(), True
         self._rows_at_call = _row_lines()
+        self._page_at_call = _dashboard()
 
     def _rows_after_call(self) -> None:
         """The widgets shown in a panel a call left otherwise: moved, or removed (it comes back where it was shown,
@@ -1019,9 +1060,23 @@ class EffectsRecorder:
             if was != now:
                 self._rows.append((host, was, now))
 
+    def _page_after_call(self) -> None:
+        """The panels on the page of the panels window, its tiles, its map, the pages kept, as a call left them."""
+        before, after = self._page_at_call, _dashboard()
+        if before is None or after is None:
+            return
+        if not before or not after:
+            self._page_unread = self._page_unread or self._page_asked
+            return
+        if self._pages and self._pages[-1][1] == before:
+            before = self._pages.pop()[0]
+        if before != after:
+            self._pages.append((before, after))
+
     def _tabs_after_call(self) -> None:
         self._tabs_open = False
         self._rows_after_call()
+        self._page_after_call()
         before, after = self._tabs_at_call, _tab_order()
         if before is None or after is None:
             return
@@ -1217,6 +1272,9 @@ class EffectsRecorder:
                 self._tabs_after_call()
             effects.extend(("tabs", "", _panel_json(before), _panel_json(after)) for before, after in self._tabs)
             effects.extend(("rows", "", _panel_json(was), _panel_json(now), host) for host, was, now in self._rows)
+            effects.extend(("dashboard", "", _page_json(before), _page_json(after)) for before, after in self._pages)
+            if self._page_unread:
+                effects.append(("dashboard", "", "", ""))
         if self._direct is not None:
             from ..modules.store import direct
             after_direct = direct(project)
@@ -1423,7 +1481,7 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
     stayed: Dict[str, str] = {}  # the panels left as the user has them: {id: title}
     leaving = {effect[1] for effect in effects if takes_away(effect, undo) and effect[1] not in keep | stay}
     ordered = [effect for effect in (reversed(effects) if undo else effects)
-               if effect[0] not in ("direct", "tabs", "rows", "local_copy")]
+               if effect[0] not in ("direct", "tabs", "rows", "dashboard", "local_copy")]
     # « Filter directly » writes the panels too: after them, whichever way (their own effect checks what they hold),
     # and once for the steps that changed it, from what the first found to what the last left
     directs = [effect for effect in effects if effect[0] == "direct"]
@@ -1441,6 +1499,13 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
         ordered.append(("tabs", "", tabs_now, tabs))
     # Then the widgets in their order in each panel, once the panels hold them again
     ordered.extend(effect for effect in (reversed(effects) if undo else effects) if effect[0] == "rows")
+    # The page of the panels window last, all the steps together, from what it is now: the panels read again put it back
+    # as the project keeps it, their widgets are what its tiles hold
+    pages = [effect for effect in (reversed(effects) if undo else effects) if effect[0] == "dashboard" and effect[2]]
+    if pages:
+        ordered.append(("dashboard", "", _dashboard(), pages))
+    ordered.extend(effect for effect in effects if effect[0] == "dashboard" and not effect[2])
+    panels_left = False  # the panels could not be put back: nor the page that holds them
     rows_left = False  # the widgets of a panel stayed as the user has them: said once, and the others still go back
     for effect in ordered:
         kind, layer_id = effect[0], effect[1]
@@ -1619,7 +1684,9 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                 elif layer is not None:
                     left.append(layer.name())
             elif kind == "modules":
+                panels_left = True  # until they are, an error included
                 changed = _panels_back(project, effect[2], undo, stayed)
+                panels_left = changed is None
                 if changed is None:
                     left.append(_modules_label())
                 elif changed[0] or changed[1] and tabs_now is None:  # only moved, they are said with their tabs
@@ -1671,6 +1738,35 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                     # Moved by the user since, or a layout session is open: they stay, and it is said (as the tabs)
                     left.append(label, CHANGED)
                     rows_left = True
+            elif kind == "dashboard":
+                import json
+                from ..modules import store
+                from ..public_api.panel_options import running_dock
+                from .dashboard_page import put_back
+                from ...core.modules import page_state
+                from ...core.modules.model import section_key
+                dock, label = running_dock(), _dashboard_label()
+                editor = getattr(dock, "_fm_layout_editor", None)
+                if not effect[2] or panels_left or editor is not None and editor.editing is True:
+                    # Not read when the turn set it, nor now; its panels did not come back; or a layout session is open,
+                    # whose Discard puts the panels back as it found them
+                    if label not in left:
+                        left.append(label, FAILED)
+                    continue
+                changes = [tuple(json.loads(text) for text in ((one[3], one[2]) if undo else (one[2], one[3])))
+                           for one in effect[3]]
+                titles = {section_key(panel["id"]): panel["title"] for panel in store.read_modules(project)}
+                wanted, moved, page_left = page_state.taken_back(
+                    effect[2], changes, {section_key(name) for name in stayed})
+                back = put_back(dock, wanted)
+                if wanted != effect[2] and back:
+                    done.append(label)
+                for key in (key for key in moved if key in titles):
+                    left.append(titles[key], CHANGED)  # put elsewhere by the user since
+                if page_left:
+                    left.append(label, CHANGED)  # by the user since
+                elif not back:
+                    left.append(label, FAILED)  # the window or the project did not take it
             elif kind == "direct":
                 from ..modules import store
                 from ...core.modules import model

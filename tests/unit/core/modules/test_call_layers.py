@@ -57,6 +57,7 @@ def test_panels_that_wait_for_filter_filter_nothing(panels):
 @pytest.mark.parametrize("arguments, layers", [
     ({"kind": "range", "layer": "roads", "field": "m"}, ["roads", "parcels"]),  # its condition is taken back
     ({"title": "Length"}, []), ({"options": {"folded": True}}, []), ({"title": "L", "options": {"height": 40}}, []),
+    ({"options": {"icon": "tree"}}, []),
     ({"options": {"position": 2}}, []),  # one spatial filter: the order changes nothing
     ({"options": {"position": "last"}}, []),  # refused by the tool
 ])

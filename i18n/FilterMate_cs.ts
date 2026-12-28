@@ -1095,6 +1095,33 @@ Spustit?</translation>
         <translation>Nejstarší požadavky této konverzace jsou nyní shrnuty do několika řádků, aby zůstala krátká.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Adresa této vrstvy vede na {}, web, ze kterého nepochází žádný z vašich zdrojů ani vrstev:
+{}
+
+Požadavek jde na tento web. Obsah vrstvy může být odeslán do FilterMate Cloud. Agent se ptá jednou pro každý web. Souhlasíte?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Poslední požadavek stál {}. Zbývající jednotky: {}. Další z nich může spotřebovat velkou část.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Agent chce přidat vrstvu z {}, z webu, ze kterého nepochází žádný z vašich zdrojů ani vrstev:
+{}
+
+Na tento web se odešle celá adresa a ta může obsahovat data z vašeho projektu. Obsah vrstvy může být odeslán do FilterMate Cloud. Agent se ptá jednou pro každý web. Souhlasíte?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Poznámka uložená pro tento projekt</translation>
@@ -4227,6 +4254,15 @@ Použít Auto?</translation>
         <translation>Režim Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto dělá vše bez ptaní: čte web, zapisuje exporty, odebírá vrstvy a maže prvky. Stále se ptá před spuštěním kódu, změnou nastavení FilterMate, použitím konektorů, odesláním adresy na neznámý web a nahrazením souboru, který sám nezapsal.
+
+Použít Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Zpět do historie</translation>
@@ -5702,6 +5738,11 @@ Použít Auto?</translation>
         <translation>udělá to, s daty vašich zdrojů; ptá se před soubory, odebráním, mazáním a jinými adresami</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>dělá vše; ptá se před kódem, nastavením, konektory, novými weby a vašimi soubory</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5781,11 @@ Použít Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>ukazuje každou změnu před provedením</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Co smí agent dělat: Odpovědět čte a nic nemění. Navrhnout ukáže každou změnu před provedením. Jednat mění projekt a přináší data zdrojů, které jste zapnuli; ptá se před zápisem souborů, odebráním vrstev, smazáním prvků, jakoukoli jinou adresou, kódem, nastavením a konektory. Auto se ptá jen před kódem, nastavením FilterMate, konektory, adresou pro nový web a nahrazením vašeho souboru.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>

@@ -19,7 +19,7 @@ from ...core.modules.errors import WidgetError
 from ...core.modules.facets import Link
 from . import links
 from . import project_profile
-from .project_profile import read_project
+from .project_profile import READ_MAX_AGE, read_project
 from .rows import create_row
 from .store import read_modules, retired
 
@@ -32,6 +32,7 @@ RETRY = 10.0  # seconds the map is drawn without the guesses of layers that fail
 # {the state of the layers asked (``_state``): (the links guessed between them, until when for those that failed, or
 # None)}: their values are read once
 _GUESSED: Dict[FrozenSet[Tuple[Any, ...]], Tuple[Tuple[Link, ...], Optional[float]]] = {}
+_GUESSED_AT: Dict[Any, float] = {}  # when each was read: not kept past READ_MAX_AGE
 _ERA = 0  # how many times the project was forgotten: ``era``
 
 
@@ -52,6 +53,9 @@ def _hints(layer: Any) -> ready_duos.Hints:
 
 # What describe_layer says with the fields of a filtered layer (``layer_told``): they are those the filter left
 OF_THE_FILTERED = "read from the features the filter of the layer keeps"
+# A table of a server can change without QGIS knowing: its reading is kept a while (``project_profile.READ_MAX_AGE``)
+MAY_BE_LATE = "values changed outside QGIS in the last 5 minutes may be missing"
+_DATABASES = ("postgres", "spatialite", "mssql", "oracle", "hana")
 
 
 def layer_told(layer: Any, project: Any = None, **reading: Any) -> Tuple[Dict[str, str], Dict[str, Any]]:
@@ -69,7 +73,15 @@ def layer_told(layer: Any, project: Any = None, **reading: Any) -> Tuple[Dict[st
     fits = ready_duos.fits(read, _hints(layer)) if whole else {}
     if fits and read.filtered:
         fits["read"] = OF_THE_FILTERED
-    return profile.flaws(read), fits
+    flaws = profile.flaws(read)  # the fields to avoid come from the same reading
+    if (fits or flaws) and _provider(layer) in _DATABASES:
+        fits["read"] = "; ".join(filter(None, (fits.get("read"), MAY_BE_LATE)))
+    return flaws, fits
+
+
+def _provider(layer: Any) -> str:
+    provider = getattr(layer, "providerType", None)
+    return provider() if provider is not None else ""
 
 
 def layer_fits(layer: Any, project: Any = None) -> Dict[str, Any]:
@@ -197,7 +209,8 @@ def guessed_between(layers: Sequence[Any], project: Any = None,
     """
     project = QgsProject.instance() if project is None else project
     key = frozenset(_state(layer) for layer in layers)
-    if key in _GUESSED and (_GUESSED[key][1] is None or clock() < _GUESSED[key][1]):
+    if key in _GUESSED and (clock() - _GUESSED_AT.get(key, clock()) <= READ_MAX_AGE if _GUESSED[key][1] is None
+                            else clock() < _GUESSED[key][1]):
         return _GUESSED[key][0]
     found: Tuple[Link, ...] = ()
     until: Optional[float] = None
@@ -212,6 +225,7 @@ def guessed_between(layers: Sequence[Any], project: Any = None,
     while len(_GUESSED) >= links.MOST_SETS:
         _GUESSED.pop(next(iter(_GUESSED)))
     _GUESSED[key] = (found, until)
+    _GUESSED_AT[key] = clock()
     return found
 
 

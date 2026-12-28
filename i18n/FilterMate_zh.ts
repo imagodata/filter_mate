@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>为保持简短，本次对话中最早的请求现已概括为几行。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>此图层的地址指向 {}，您的数据源和图层都不是来自该网站：
+{}
+
+请求会发送到该网站。图层内容可能会发送到 FilterMate Cloud。智能体对每个网站询问一次。是否同意？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>上一个请求消耗了 {}。剩余单位：{}。下一个请求可能会用掉其中很大一部分。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>智能体想从 {} 添加图层，您的数据源和图层都不是来自该网站：
+{}
+
+完整地址会发送到该网站，其中可能包含您项目的数据。图层内容可能会发送到 FilterMate Cloud。智能体对每个网站询问一次。是否同意？</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>已为此项目保存备注</translation>
@@ -4227,6 +4254,15 @@ Use Auto?</source>
         <translation>Auto 模式</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto 会不经询问完成所有操作：读取网络数据、写入导出文件、移除图层、删除要素。在运行代码、更改 FilterMate 的设置、使用连接器、向不认识的网站发送地址以及替换并非由它写入的文件之前，它仍然会询问。
+
+使用 Auto 吗？</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>返回历史记录</translation>
@@ -5702,6 +5738,11 @@ Use Auto?</source>
         <translation>直接执行，使用您来源中的数据；涉及文件、移除、删除和其他地址时会询问</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>完成所有操作；仅在代码、设置、连接器、新网站和您的文件之前询问</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>自动</translation>
@@ -5740,6 +5781,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>在应用前显示每项更改</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>智能体可执行的操作：“回答”只读取而不更改。“建议”在应用前显示每项更改。“执行”会更改项目并引入您已启用来源的数据；在写入文件、移除图层、删除要素、访问任何其他地址，以及涉及代码、设置和连接器之前会询问。“自动”仅在涉及代码、FilterMate 设置、连接器、向新网站发送地址和替换您的文件时询问。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>

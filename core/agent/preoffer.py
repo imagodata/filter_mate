@@ -550,6 +550,13 @@ _WHERE = (r"\b(?:en haut|en bas|tout en haut|au debut|en premier|en dernier|en t
 _PART_SHOWN = r"(?:" + _KIND + r"|(?:chiffres?|figures?|totaux|total|choix|choice)\b(?! de la carte)|widgets?\b)"
 _WIDGET_PART = r"(?:" + _PART_SHOWN + r"|(?:carte|card)\b(?! de (?:la carte|chaleur|densite|situation|fond|base)\b))"
 _THEN_ALONE = r"(?=\s*(?:[.,;!?]|$|(?:et|and|puis|then|mais|but)\b))"  # nothing more is said of it
+# 27/12/2026: the dashboard page of the panels window (set_module, ``dashboard``): a panel sent there or brought back, one
+# of its tiles, the map among them. Not « crée un tableau de bord », nor « ajoute un graphique au tableau de bord ».
+# One of another program is not it (« on the dashboard of my Power BI »).
+_THE_PAGE = (r"(?:la page |the page )?(?:du |de |des |of )?(?:le |mon |the |my )?(?:tableau de bord|dashboard)\b(?: page\b)?"
+             r"(?!(?: (?:dans|sur|de|of|in|on|with))?(?: (?:le|mon|notre|the|my|our))? (?:excel|power ?bi|grafana|looker)\b)")
+_ON_PAGE = r"(?:(?:sur|dans|vers|on|onto|to|in|into) |au )" + _THE_PAGE
+_OFF_PAGE = r"(?:(?:hors|out)(?: de| of)? |from |off )?" + _THE_PAGE
 _ARRANGED = "|".join((
     r"\b(?:(?:chang\w*|amelior\w*|modifi\w*|revoi[rs]|improve) (?:la |l'|the )?)?" + _LAID_OUT + r"[^.;:!?\n]{0,40}?(?:" + _ONE_PANEL + r"|\bwidgets?\b)",
     _ONE_PANEL + r"[^.;:!?\n]{0,30}?\b(?:disposition|agencement|arrangement)\b",
@@ -586,7 +593,70 @@ _ARRANGED = "|".join((
     # where one of its widgets goes, and what is folded (the panel said in the same sentence: ``_layout_place``)
     _PUTS + _THOSE + r"(?:[^\s.;:!?,]+ ){0,2}?" + _WIDGET_PART + r"[^.;:!?\n]{0,40}?" + _WHERE,
     r"\b(?:repli(?:e|er|ez)|depli(?:e|er|ez)|fold|unfold|collapse) " + _THOSE + r"(?:[^\s.;:!?,]+ ){0,2}?" + _WIDGET_PART,
+    r"(?:" + _PUTS + r"|\b(?:ajout(?:e|er|ez)|envo(?:ie|yer|yez)|affich(?:e|er|ez)|montr(?:e|er|ez)|add|send|show)(?:-(?:moi|nous))? )(?:"
+    + _THAT_PANEL + r"(?<!tableau de bord)(?<!dashboard)" + _ITS_NAME + r"|la carte|the map) " + _ON_PAGE,
+    r"\b(?:retir(?:e|er|ez)|enlev(?:e|er|ez)|sor(?:s|tir|tez)|ot(?:e|er|ez)|remove|take|bring) " + _THAT_PANEL
+    + r"(?<!tableau de bord)(?<!dashboard)" + _ITS_NAME + r" " + _OFF_PAGE,
+    r"\b(?:tuiles?|tiles?)\b[^.;:!?,\n]{0,40}? (?:" + _ON_PAGE + r"|" + _THE_PAGE + r")",
 ))
+# Follow-up of 27/12/2026: what else is said of that page, whose words name no panel (« take it off the dashboard ») or
+# nothing but the page: several panels sent there, the map taken out, a tile sized, the page kept under a name, shown
+# again, renamed or forgotten, and the window with its tab Relations. « Ajoute-le au tableau de bord » stays with the
+# widgets: a chart of the conversation goes there too.
+_DO = r"(?<!\bne )(?<!\bn')(?<!\bnot )(?<!\bdon't )\b"
+_TO_US = r"(?:-(?:moi|nous)| me| us)? "
+_IT = r"(?:-(?:le|la|les)| it| them)"
+_KEPT_PAGE = r"(?:page|disposition|agencement|arrangement|(?:dashboard|page) layout)\b"
+_SHORT = r"[^.;:!?,\n]{0,40}?"
+_TILE = (r"(?:graphiques?|charts?|histogramm\w*|histograms?|camemberts?|listes?|lists?|curseurs?|sliders?|compteurs?|counters?|"
+         r"chiffres?|figures?|totaux|total|widgets?|tuiles?|tiles?)\b")
+_SIZES = r"(?:agrandi\w*|elargi\w*|retreci\w*|redimension\w*|redui[st]\w*|enlarge|widen|shrink|resize)"
+_PAGE_SET = "|".join((
+    # panels said together, « them », the map
+    _DO + r"(?:mets?|mettre|mettez|place[rz]?|envo(?:ie|yer|yez)|affiche[rz]?|put|place|send|move|show)(?:" + _IT + r" |" + _TO_US
+    + r"(?:tou(?:s|tes) |all (?:of )?|both )?(?:les|mes|ces|the|my|these) (?:[\w'-]+ )?" + _SEVERAL_PANELS + _SHORT + r" )" + _ON_PAGE,
+    _DO + r"(?:retire[rz]?|enleve[rz]?|sor(?:s|tir|tez)|ote[rz]?|remove|take|bring)(?:" + _IT + r" |" + _TO_US
+    + r"(?:tou(?:s|tes) |all (?:of )?|both )?(?:les|mes|ces|the|my|these) (?:[\w'-]+ )?" + _SEVERAL_PANELS + _SHORT + r" |"
+    + _TO_US + r"(?:la carte|the map) )" + _OFF_PAGE,
+    _DO + r"(?:masque[rz]?|cache[rz]?|hide)(?: la carte| the map) (?:" + _ON_PAGE + r"|" + _OFF_PAGE + r")",
+    # a tile: its size, and its side of the page
+    _DO + _SIZES + r"(?: (?:le|la|les|mon|ma|mes|the|my))? (?:[^\s.;:!?,]+ ){0,2}?(?:" + _TILE + r"|carte\b|map\b)" + _SHORT + r" "
+    + r"(?:" + _ON_PAGE + r"|" + _THE_PAGE + r")",
+    _PUTS + _THOSE + r"(?:[^\s.;:!?,]+ ){0,2}?(?:" + _TILE + r"|carte\b|map\b)" + _SHORT + r" (?:a (?:droite|gauche)|en (?:haut|bas)|"
+    r"(?:to|at|on) the (?:right|left|top|bottom))\b" + _SHORT + r" (?:" + _ON_PAGE + r"|" + _THE_PAGE + r")",
+    # the page kept under a name, and what is done with the pages kept
+    _DO + r"(?:garde[rz]?|enregistre[rz]?|sauvegarde[rz]?|memorise[rz]?|save|keep|store)" + _TO_US + r"(?:cet(?:te)?|ce|la|l'|ma|mon|this|the|my) ?"
+    r"(?:(?:" + _KEPT_PAGE + r"|" + _THE_PAGE + r")" + _SHORT + r" (?:sous|as|comme|under)\b(?! (?:elle|il|it is|an? )\b)|"
+    + _KEPT_PAGE + r" " + _THE_PAGE + r")",
+    _DO + r"(?:affiche[rz]?|montre[rz]?|ouvr(?:e|ir|ez)|applique[rz]?|utilise[rz]?|reprend\w*|supprime[rz]?|efface[rz]?|show|display|open|"
+    r"apply|use|restore|delete|remove)" + _TO_US + r"(?:de nouveau )?(?:la|l'|ma|mes|les|the|my) ?(?:" + _SHORT + _KEPT_PAGE + _SHORT
+    + r" " + _THE_PAGE + r"|[^.;:!?,\n]{0,30}?\bdashboard page\b)",
+    _DO + r"(?:remets?|remettre|remettez|reaffiche[rz]?|rappelle[rz]?|oublie[rz]?|renomme[rz]?|bring back|recall|restore|forget|rename)" + _TO_US
+    + r"(?:la|l'|ma|the|my) ?(?:[\w'-]+ ){0,2}?" + _KEPT_PAGE + r"(?! (?:\d|suivante|precedente|d'accueil|de l'atlas))",
+    r"\bshow (?:the |my )?(?:[\w'-]+ ){1,3}?page again\b",
+    # the window, and its tab Relations (not that of the properties of the project)
+    _DO + r"(?:ouvr(?:e|ir|ez)|affiche[rz]?|montre[rz]?|open|show|display)" + _TO_US + r"(?:la fenetre des panneaux|(?:the|my) panels'? window|"
+    r"(?:le |mon |the |my )" + _THE_PAGE + _THEN_ALONE + r")",
+    r"\b(?:onglet|carte|vue) (?:des )?relations\b(?! (?:des? |du )(?:proprietes|projet|couches?))",
+    r"\brelations (?:tab|map|view)\b(?! (?:of|in) the (?:project|layer))",
+    r"\brelations? (?:entre|between|de|des|of) (?:(?:les|mes|ces|the|my|these|nos|our|deux|two) ){0,2}(?:" + _SEVERAL_PANELS + r"|widgets\b)",
+))
+# On paper, in a file: another page
+_ON_PAPER = r"\b(?:pdf|png|jpe?g|svg|csv|excel|atlas|imprim\w*|print\w*|mises? en page|(?:in|on|of) (?:the|my|a) (?:print )?layout|formulaires?)\b"
+_PAGES_KEPT = (r"\b(?:tableaux? de bords?|dashboards?|pages|dispositions)\b" + _SHORT + r"\b(?:enregistre|garde|sauvegarde|memorise)e?s?\b|"
+               r"\b(?:saved|kept) (?:dashboards?|pages)\b|\b(?:dashboards?|dashboard pages) (?:(?:are|have been|i have|i) )?(?:saved|kept)\b")
+# A widget said to be larger or smaller, no page named: its height in its panel, or its tile
+_TILE_SIZED = (_DO + r"(?:make|rend(?:s|re|ez)?) " + _THOSE + r"(?:[^\s.;:!?,]+ ){0,2}?" + _TILE + r"(?: [^\s.;:!?,]+){0,3}? "
+               r"(?:larger|bigger|wider|taller|smaller|narrower|shorter|plus (?:grand|large|haut|petit|etroit)\w*)\b(?! (?:than|que)\b)|"
+               + _DO + _SIZES + r" " + _THOSE + r"(?:[^\s.;:!?,]+ ){0,2}?" + _TILE)
+# The buttons beside a panel (``margin``): those there are, not one made to choose with (« ajoute un bouton par usage au panneau »)
+_MARGIN = (_DO + r"(?:masque[rz]?|cache[rz]?|retire[rz]?|enleve[rz]?|affiche[rz]?|montre[rz]?|remets?|remettre|hide|show|remove|bring back)" + _TO_US
+           + r"(?:le|la|les|ses|tous les|the|all the|its) (?:[\w'-]+ ){0,2}?(?:boutons?|buttons?)\b[^.;:!?\n]{0,40}?\b(?:marge|margin|" + _PANELS + r")|"
+           r"\b(?:marge|margin)\b(?! (?:d'erreur|of error))" + _SHORT + r" " + _PANELS + r"|" + _PANELS + r"(?:'s)? margin\b")
+_ICON = (_DO + r"(?:chang\w*|mets?|mettre|mettez|donne[rz]?|remplace[rz]?|retire[rz]?|enleve[rz]?|choisi\w*|set|give|put|use|replace|remove|pick)\b"
+         r"[^.;:!?,\n]{0,40}?\b(?:icones?|icons?)\b" + _SHORT + r"\b(?:widgets?\b|filtres? spatia\w+|spatial filters?\b|" + _PANELS + r")|"
+         + _DO + r"(?:chang\w*|donne[rz]?|set|give|replace)\b[^.;:!?,\n]{0,40}?\b(?:widgets?|spatial filters?|" + _PANELS + r")(?:'s)?"
+         r"[^.;:!?,\n]{0,30}?\b(?:icones?|icons?)\b")
 _ARRANGED_RE = re.compile(_ARRANGED)
 _ROW_ID = re.compile(r"\b(m\d+)\.(w\d+)\b")
 # What stands around the words of a layout and says they are not one. In the same sentence before them: a panel or a
@@ -884,6 +954,13 @@ RULES: Tuple[Rule, ...] = (
        r"altitudes?|pixels?)\b)", "create_widget", skill="panel-widgets", needs="layer", not_words=_COVERAGE_CHANGED),
     # 27/12/2026: the panels that are there, laid out (above ``_ARRANGED``, read by ``_layout_place``)
     _r("panel_layout", _ARRANGED, "set_module set_widget", skill="panel-design", needs="vector"),
+    # Follow-up of 27/12/2026: what these words left out, each with the one tool it needs (``_PAGE_SET``)
+    _r("panel_page", _PAGE_SET, "set_module", skill="panel-design", needs="vector", not_words=_ON_PAPER),
+    _r("pages_kept", _PAGES_KEPT, "describe_module set_module", skill="panel-design", needs="vector", not_words=_ON_PAPER),
+    _r("tile_sized", _TILE_SIZED, "set_widget set_module", skill="panel-design", needs="vector",
+       not_words=_ON_PAPER + r"|\bwidgets?\b"),  # said a widget: ``widget_change``
+    _r("panel_margin", _MARGIN, "set_module", skill="panel-design", needs="vector", not_words=_ON_PAPER),
+    _r("panel_icon", _ICON, "set_widget set_module", skill="panel-design", needs="vector"),
     _r("custom_tabs", r"\b(?:onglet\w*|custom tabs?|panneaux? personnalis\w*|custom panels?|module\w*)", "create_module set_module remove_module create_widget",
        skill="modules", needs="vector"),
     # 2026-12-08: "panneau" alone offered nothing; since 2026-12-13 every widget is a row of a custom panel
