@@ -1,23 +1,24 @@
 """The links a project says without a relation, in the complete plugin, run by QGIS with --code: the form of a field
-(« Value relation ») and the joins (asked on 28/12/2026: the panels after the relations of the layers of the project).
+(« Value relation ») and the joins (asked on 28/12/2026). Neither proves a link: they are proposed first, their values
+read, and the panels follow one once the user adds it.
 
 Same harness as check_ready_duos.py (a disposable --profiles-path, FM_LAYOUT_GUI_WORK, FM_LAYOUT_GUI_SOURCE). Districts
-and their places, in GeoPackages, in three projects: a form alone says the link, a join alone, a relation and the same
-form.
+and their places, in GeoPackages, in as many projects:
 
-What it holds, for each:
+- a form alone, then a join alone: nothing is followed; « + » offers the duo with the link to add; once added there it is
+  a relation of the project, and a district chosen, then Filter, keeps its places, counted one by one; Undo gives them
+  back; the card of a district and the map of the relations take it;
+- a district joined to its three readings, of which QGIS takes the first: the link offered is the other way round, and
+  the map of the relations adds it;
+- a key that repeats, numbers written « 00001 »: nothing is offered, by « + » nor by the map;
+- a relation and the same form: one link, that of the project;
+- a project of before, two panels that are no duo and a filter saved with it: with a form or without, each keeps the
+  same features and says the same figures, before it is closed and once it is open again;
+- the agent is told of each, with what is followed: ``describe_layer`` from both sides, and the state of the project sent
+  with a request, which says it again only once it changed. No database is asked for it.
 
-- the link is read once, with what says it; the names QGIS gives to the parts of the form are those read;
-- « + » offers the duo that follows it, with nothing to confirm; a district chosen there, then Filter, keeps the places
-  of that district, counted one by one, and Undo gives them back;
-- the card of a district takes its linked places, and counts them;
-- the map of the relations draws it as a link the panels follow;
-- the agent is told of it: ``describe_layer`` from both sides, and the state of the project sent with a request, which
-  says it again only once it changed.
-
-Then what is no proof of a link, on real layers (several keys in a field, one table for several lists, an expression, an
-alias, a virtual field, a date, the labels moved by hand); a foreign key of a GeoPackage; the field a form names the
-features of a layer by; and the time ``links.between`` takes on 30 layers of 40 fields.
+Then what a form or a join says no link by, on real layers; a foreign key of a GeoPackage; the field a form names the
+features of a layer by; and the time it takes on 30 layers of 40 fields.
 """
 import faulthandler
 import json
@@ -52,7 +53,7 @@ START = time.monotonic()
 
 
 def save_report():
-    report = {"qgis": Qgis.QGIS_VERSION, "scope": "the links the forms and the joins of a project say",
+    report = {"qgis": Qgis.QGIS_VERSION, "scope": "the links the forms and the joins of a project say, proposed",
               "results": RESULTS, "exceptions": ERRORS, "elapsed_seconds": round(time.monotonic() - START, 2)}
     (WORK / "results.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
@@ -107,6 +108,9 @@ DISTRICTS = [dict(id=key, nom=name) for key, name in enumerate(
 TYPES = ("Café", "Bar", "Restaurant", "Commerce", "Pharmacie", "École")
 
 
+MOST_BETWEEN, MOST_TOLD = 0.1, 6  # milliseconds, four times what they take (0.02 and 1.4 on 28/12/2026)
+
+
 def rows_of():
     """The places, always the same ones: 240, one in ten of no district. ``ref`` is a number no district has: nothing
     in its name nor its values tells a link."""
@@ -121,6 +125,8 @@ def rows_of():
 
 
 PLACES = rows_of()
+READINGS = [dict(id=8 * year + key, zone=key, annee=2024 + year, valeur=key * 10 + year)
+            for year in range(3) for key in range(1, 9)]
 
 
 def memory(name, fields, rows=(), geometry="None"):
@@ -183,8 +189,8 @@ def related(parent, parent_field, child, child_field):
     QgsProject.instance().relationManager().addRelation(relation)
 
 
-def no_proof():
-    """What a form or a join does not prove says no link."""
+def says_none():
+    """What a form or a join says no link by: no filter could follow it."""
     from filter_mate.adapters.modules import links
     project = QgsProject.instance()
     names = ("code:string(5)", "liste:string(10)", "nom:string(20)", "depuis:date")
@@ -195,21 +201,25 @@ def no_proof():
     project.addMapLayers([lists, cables])
 
     def said():
-        links.forget()
-        return list(links.origins([lists, cables], project).values())
+        return list(links.stated([lists, cables], project).values())
     config = shows(cables, "etat", lists, "code", "nom")
-    check("no proof: the names QGIS gives to the parts of the form are those read", {
-        "Layer", "Key", "Value", "AllowMulti", "FilterExpression"} <= set(config) and config["Layer"] == lists.id()
-          and config["Key"] == "code" and config["Value"] == "nom" and not config["AllowMulti"]
-          and not config["FilterExpression"], config)
+    check("said: the names QGIS gives to the parts of the form are those read", {
+        "Layer", "LayerName", "Key", "Value", "AllowMulti"} <= set(config) and config["Layer"] == lists.id()
+          and config["LayerName"] == "Listes" and config["Key"] == "code" and config["Value"] == "nom"
+          and not config["AllowMulti"], config)
     note(f"the form QGIS {Qgis.QGIS_VERSION} writes: {config}")
-    check("no proof: this form alone is a link", said() == ["form"], said())
-    config = shows(cables, "etat", lists, "code", "nom", FilterExpression="\"liste\" = 'état'")
-    check("no proof: one table for several lists, told apart by the filter of the form",
-          config["FilterExpression"] and said() == [], (config, said()))
+    check("said: this form says a link, and none is followed", said() == ["form"]
+          and links.origins([lists, cables], project) == {}, said())
+    # Taken away and added again: the form keeps the id of the first one, and QGIS finds the layer by its name
+    cables.setEditorWidgetSetup(1, QgsEditorWidgetSetup("ValueRelation", dict(config, Layer="Listes_d_hier")))
+    check("said: a layer added again is found by its name", said() == ["form"], said())
+    twin = memory("Listes", names)
+    project.addMapLayer(twin)
+    check("said: but not when two bear it", links.stated([lists, cables, twin], project) == {}, said())
+    project.removeMapLayer(twin.id())
     config = shows(cables, "listes", lists, "code", "nom", AllowMulti=True)
     cables.setEditorWidgetSetup(1, QgsEditorWidgetSetup("TextEdit", {}))
-    check("no proof: a field that holds several keys", config["AllowMulti"] and said() == [], (config, said()))
+    check("said: not by a field that holds several keys", config["AllowMulti"] and said() == [], (config, said()))
     cables.setEditorWidgetSetup(3, QgsEditorWidgetSetup("TextEdit", {}))
     for label, field, key in (("an expression", "etat", 'upper("code")'), ("the alias of another field", "etat", "Code"),
                               ("a date", "jour", "depuis"), ("a field that is gone", "etat", "parti")):
@@ -217,31 +227,38 @@ def no_proof():
         index = cables.fields().lookupField(field)
         cables.setEditorWidgetSetup(index, QgsEditorWidgetSetup("ValueRelation", {
             "Layer": lists.id(), "Key": key, "Value": "nom"}))
-        check(f"no proof: {label} as the key", said() == [], said())
+        check(f"said: not by {label} as the key", said() == [], said())
         cables.setEditorWidgetSetup(index, QgsEditorWidgetSetup("TextEdit", {}))
     cables.addExpressionField('"etat"', QgsField("calcul", cables.fields().at(1).type()))
     shows(cables, "calcul", lists, "code", "nom")
-    check("no proof: the form of a virtual field, which no filter can name", said() == [], said())
+    check("said: not by the form of a virtual field, which no filter can name", said() == [], said())
     joins(cables, "calcul", lists, "code")
-    check("no proof: nor a join on it", said() == [] and len(cables.vectorJoins()) == 1, said())
+    check("said: nor by a join on it", said() == [] and len(cables.vectorJoins()) == 1, said())
     joined = next(name for name in cables.fields().names() if name.endswith("_nom"))
     shows(cables, joined, lists, "nom", "code")
-    check("no proof: nor the form of a joined field", said() == [], said())
+    check("said: nor by the form of a joined field", said() == [], said())
     cables.removeJoin(lists.id())
     try:
         moved = project.auxiliaryStorage().createAuxiliaryLayer(cables.fields().at(0), cables)
         cables.setAuxiliaryLayer(moved)
-        check("no proof: the labels moved by hand are a join of no layer of the project",
+        check("said: the labels moved by hand are a join of no layer of the project",
               len(cables.vectorJoins()) == 1 and said() == [], (cables.vectorJoins(), said()))
     finally:
         cables.setAuxiliaryLayer(None)
     joins(cables, "etat", lists, "code")
-    check("no proof: a join on its own field is a link", said() == ["join"], said())
+    check("said: a join on its own field says a link, and none is followed", said() == ["join"]
+          and links.origins([lists, cables], project) == {}, said())
     project.removeMapLayers([lists.id(), cables.id()])
 
 
-def of_the_database():
-    """A foreign key of a GeoPackage is a link its database says, before what a form says of the same two tables."""
+# What each image reads of the foreign keys of a GeoPackage: ``{QGIS: (GDAL, the keys it finds)}``. One line each, never
+# worked out from the answer: another GDAL in an image fails here, and its line is written again by hand
+KEYS_FOUND = {"3.28": ("3.4.1", 0), "3.44": ("3.12.2", 1), "4.4": ("3.10.3", 1)}
+
+
+def of_the_database(chat):
+    """A foreign key of a GeoPackage is a link its database says. The agent is told of it once a panel, « + » or the map
+    has read it: it asks no catalogue by itself."""
     from filter_mate.adapters.modules import links
     from filter_mate.adapters.public_api.introspection import describe_layer
     path = str(WORK / "foreign_key.gpkg")
@@ -260,17 +277,48 @@ def of_the_database():
     project = QgsProject.instance()
     project.addMapLayers([types, visits])
     shows(visits, "autre", types, "fid", "nom")
-    links.forget()
-    # Without the relations of GDAL 3.6, QGIS finds no key in a GeoPackage (3.28 here): the form is all that says a link
+    qgis_version, gdal_version = ".".join(Qgis.QGIS_VERSION.split(".")[:2]), gdal.VersionInfo("RELEASE_NAME")
     read = len(QgsRelationManager.discoverRelations([], [types, visits]))
-    note(f"foreign keys QGIS finds in a GeoPackage: {read} (GDAL {gdal.VersionInfo('RELEASE_NAME')})")
-    check("QGIS finds the key where GDAL reads it", read == (int(gdal.VersionInfo()) >= 3060000), read)
-    field, says = ("type", "database") if read else ("autre", "form")
-    found = {(link.child_field, link.parent_field): origin for link, origin in links.origins([types, visits], project).items()}
-    check(f"of a foreign key and the form of another field, one link: the {says}", found == {(field, "fid"): says}, found)
-    relations = describe_layer(visits.id())["relations"]
-    check("and describe_layer says so", relations == [dict(role="child", layer="types", origin=says, fields=[
-        dict(field=field, other_field="fid")])], relations)
+    note(f"QGIS {qgis_version}, GDAL {gdal_version}: {read} foreign key read in a GeoPackage")
+    check("QGIS reads the keys of a GeoPackage this image is known to read",
+          (gdal_version, read) == KEYS_FOUND.get(qgis_version), (qgis_version, gdal_version, read))
+    by_key, by_form = (links.Link(types.id(), "fid", visits.id(), field) for field in ("type", "autre"))
+    asked = []
+
+    class Counted:
+        @staticmethod
+        def discoverRelations(existing, layers):  # noqa: N802 - QGIS name
+            asked.append(len(layers))
+            return QgsRelationManager.discoverRelations(existing, layers)
+
+    def agent():
+        """What the state and ``describe_layer`` say; the state read again, as when an answer ends."""
+        state = chat._project_context(full=True)
+        chat._remember_project()
+        return ([line for line in state.splitlines() if line.startswith("- types.")], [
+            (row["origin"], row["followed"], row["fields"][0]["field"]) for row in describe_layer(visits.id())["relations"]])
+    try:
+        links.QgsRelationManager = Counted
+        links.forget()
+        del asked[:]
+        first = agent()
+        check("the agent, before a panel reads the links: what the form says", first == (
+            ["- types.fid ← visites.autre (form)"], [("form", False, "autre")]), first)
+        more = memory("Résultat", ("id:integer",), [dict(id=1)])
+        project.addMapLayer(more)
+        added = agent()
+        project.removeMapLayer(more.id())
+        check("and with a layer added, then taken away, without a request to a database", first == added == agent()
+              and asked == [], (added, asked))
+        found = links.origins([types, visits], project)
+        check("the panels follow the key of the database where QGIS reads it, never the form",
+              found == ({by_key: links.DATABASE} if KEYS_FOUND[qgis_version][1] else {}) and asked == [2], (found, asked))
+        said = agent()
+        check("the agent is then told of it, in place of the form between the same two tables", said == (
+            (["- types.fid ← visites.type (database)"], [("database", True, "type")]) if KEYS_FOUND[qgis_version][1]
+            else first) and asked == [2] and by_form in links.stated([types, visits], project), (said, asked))
+    finally:
+        links.QgsRelationManager = QgsRelationManager
     project.removeMapLayers([types.id(), visits.id()])
 
 
@@ -301,7 +349,8 @@ def named():
 
 
 def speed():
-    """``links.between`` on 30 layers of 40 fields, a form in each of 29, 10 fields with a form of another kind."""
+    """30 layers of 40 fields, a form in each of 29, 10 fields with a form of another kind: what the panels ask at each
+    click (``links.between``), and what each request of the agent does (``links.told``)."""
     from filter_mate.adapters.modules import links
     project = QgsProject.instance()
     names = [f"f{index}:string(10)" for index in range(40)]
@@ -314,19 +363,20 @@ def speed():
             one.setEditorWidgetSetup(index, QgsEditorWidgetSetup("TextEdit", {"IsMultiline": False}))
     links.forget()
 
-    def took(asked):
+    def took(read):
         spent = []
         for _ in range(40):
             start = time.perf_counter()
-            links.between(asked, project)
+            read(layers, project)
             spent.append((time.perf_counter() - start) * 1000)
-        return round(statistics.median(spent), 2)
+        return round(statistics.median(spent), 3)
     links.between(layers, project)
-    found = links.between(layers, project)
-    every, two = took(layers), took(layers[:2])
-    note(f"links.between: {every} ms for 30 layers of 40 fields, {two} ms for 2")
-    check("30 layers of 40 fields: every form is read", len(found) == 29, len(found))
-    check("and at each click it costs a few milliseconds", every < 40, every)
+    followed, told = took(links.between), took(links.told)
+    note(f"30 layers of 40 fields: links.between {followed} ms, links.told {told} ms")
+    check("30 layers of 40 fields: every form is read, none is followed", len(links.told(layers, project)) == 29
+          and links.between(layers, project) == [], len(links.told(layers, project)))
+    check("the panels wait no longer for it", followed < MOST_BETWEEN, followed)
+    check("and a request of the agent a few milliseconds", told < MOST_TOLD, told)
     project.removeMapLayers([one.id() for one in layers])
 
 
@@ -370,7 +420,8 @@ def main():
     from filter_mate.adapters.public_api.introspection import describe_layer
     from filter_mate.core.agent import project_summary
     from filter_mate.core.modules import model
-    from filter_mate.core.modules.ready_duos import KEYS
+    from filter_mate.core.modules.ready_duos import GUESSED, KEYS, WHY_STATED
+    from filter_mate.ui.controllers.ready_duos import words
     from filter_mate.ui.layout import relations_view
     Link, view = links.Link, sections.view
     iface.mainWindow().resize(1580, 960)
@@ -401,53 +452,62 @@ def main():
         return next(modules.tab(module["id"]).control(row["id"]) for module in store.read_modules(project)
                     for row in module["rows"] if row["kind"] == kind and row["layer_id"] == districts.id())
 
+    def values_of(widget):
+        return next(modules.tab(module["id"]).control(row["id"]) for module in store.read_modules(project)
+                    for row in module["rows"] if row["title"] == widget)
+
+    def choose(name):
+        listed = control("pick").list
+        listed.setCurrentIndex(listed.findText(name))
+        listed.activated.emit(listed.currentIndex())
+        settle(900)
+
+    def tick(widget, *names):
+        listed = values_of(widget)
+        for index in range(listed.values.count()):
+            item = listed.values.item(index)
+            item.setCheckState(Qt.CheckState.Checked if item.text().rsplit(" (", 1)[0] in names
+                               else Qt.CheckState.Unchecked)
+        listed.flush()
+        settle(900)
+
+    def linked_cards(page):
+        """The offers of « + » that wait for a link to be added."""
+        return [card for card in page.cards if card.confirm.isVisibleTo(card.details)]
+
+    def drawn():
+        return relations_view.read_project(dock)[0]
+
     def told_to_the_agent(tag, origin):
-        said = dict(name="Quartiers_Lieux") if origin == links.RELATION else dict(origin=origin)
+        """``describe_layer`` from both sides, then the state of a request: what says the link, and if it is followed."""
+        followed = origin in links.FOLLOWED
+        said = dict(dict(name="") if origin == links.RELATION else dict(origin=origin), followed=followed)
         ways = [(places, dict(said, role="child", layer="Quartiers", fields=[dict(field="zone", other_field="id")])),
                 (districts, dict(said, role="parent", layer="Lieux", fields=[dict(field="id", other_field="zone")]))]
         for layer, wanted in ways:
-            relations = describe_layer(layer.id())["relations"]
-            check(f"{tag}: describe_layer says it of {layer.name()}, once", relations == [wanted], relations)
+            relations = [dict(row, name="") if "name" in row else row for row in describe_layer(layer.id())["relations"]]
+            check(f"{tag}: describe_layer says it of {layer.name()}, once, {'followed' if followed else 'not followed'}",
+                  relations == [wanted], relations)
+        note(f"describe_layer: {json.dumps(describe_layer(places.id())['relations'], ensure_ascii=False)}")
         chat, line = dock._agent_chat, f"- Quartiers.id ← Lieux.zone ({origin})"
+        header = project_summary.LINKS_HEADER + ("" if followed else project_summary.LIKELY) + ":"
         state = chat._project_context(full=True)
         note(state)
         lines = state.splitlines()
-        check(f"{tag}: the state of the project says it after the layers", line in lines
-              and lines.index(line) == lines.index(project_summary.LINKS_HEADER) + 1 > 2 + lines.index(
-                  project_summary.LAYERS_HEADER) and state.count("←") == 2, state)
+        check(f"{tag}: the state of the project says it after the layers, and what the panels follow", line in lines
+              and lines.index(line) == lines.index(header) + 1 > 2 + lines.index(project_summary.LAYERS_HEADER)
+              and state.count("Quartiers.id ←") == 1, state)
         chat._remember_project()  # the answer ends
         chat._context_memory.sent()
         again = chat._project_context(full=False)
         check(f"{tag}: and not again while it stays the same", project_summary.UNCHANGED in again and "←" not in again,
               again)
 
-    def scene(tag, origin):
-        """A project whose link is said by ``origin``: read, offered, followed, drawn."""
+    def follows(tag):
+        """The project follows the link of the places and their district: a district chosen, Filter, the card, the map."""
         link = Link(districts.id(), "id", places.id(), "zone")
-        found = links.origins([districts, places], project)
-        check(f"{tag}: the link is read once, and says where from", found == {link: origin}, found)
-        told_to_the_agent(tag, origin)
-        relations = len(project.relationManager().relations())
-        offers = ready_duos.offers(project, places.id(), modules=[])
-        first = offers[0] if offers else None
-        check(f"{tag}: the linked duo is offered first, with nothing to confirm", first is not None
-              and first.kind == KEYS and "zone" in str(first.why) and not first.links, offers and (first.kind, first.why))
-        page = plus()
-        texts = [[label.text() for label in card.findChildren(QLabel)] for card in page.cards]
-        require(f"{tag}: « + » shows it", page.cards and any("zone" in text for text in texts[0]), texts)
-        shot(f"{tag}_1_plus.png")
-        QTest.mouseClick(page.cards[0], Qt.MouseButton.LeftButton)
-        QTest.mouseClick(page.add, Qt.MouseButton.LeftButton)
-        until(lambda: not page.isVisible(), 10)
-        settle(1500)
-        made = store.read_modules(project)
-        check(f"{tag}: Add makes its panels, and writes no relation", made and model.duos(made)
-              and len(project.relationManager().relations()) == relations, [module["title"] for module in made])
-        listed = control("pick").list
         for name in ("Centre", "Gare"):
-            listed.setCurrentIndex(listed.findText(name))
-            listed.activated.emit(listed.currentIndex())
-            settle(900)
+            choose(name)
             wanted = {row["id"] for row in PLACES if row["zone"] == next(
                 item["id"] for item in DISTRICTS if item["nom"] == name)}
             if not places.subsetString():  # once filtered, those of another district are out of the map until Filter
@@ -476,10 +536,41 @@ def main():
         count = sum(item["zone"] == record.key for item in PLACES) if record is not None else -1
         check(f"{tag}: the card of a district takes its places, and counts them", row["related"]["layer_id"] == places.id()
               and record is not None and record.linked_count == count > 0, record)
-        drawn = relations_view.read_project(dock)[0]
         check(f"{tag}: the map of the relations draws the link as one the panels follow, not as a guess",
-              drawn.links == (link,) and drawn.guessed == (), (drawn.links, drawn.guessed))
+              drawn().links == (link,) and drawn().guessed == (), (drawn().links, drawn().guessed))
         shot(f"{tag}_3_card.png")
+
+    def scene(tag, origin):
+        """A project whose link only a form or a join says: offered by « + », followed once added there."""
+        link = Link(districts.id(), "id", places.id(), "zone")
+        found = links.stated([districts, places], project)
+        check(f"{tag}: the link is said once, and the panels follow none", found == {link: origin}
+              and links.origins([districts, places], project) == {}, found)
+        told_to_the_agent(tag, origin)
+        offers = ready_duos.offers(project, places.id(), modules=[])
+        first = offers[0] if offers else None
+        check(f"{tag}: its duo is offered first, the link to add", first is not None and first.kind == GUESSED
+              and first.links == (link,) and first.why == (WHY_STATED[origin], "zone"), offers and (
+                  first.kind, first.why, first.links))
+        page = plus()
+        texts = [[label.text() for label in card.findChildren(QLabel)] for card in page.cards]
+        note(f"{tag}: the cards of « + »: {texts}")
+        require(f"{tag}: « + » says what says it, and leaves its box unticked", page.cards
+                and words(WHY_STATED[origin]).format("zone") in texts[0] and linked_cards(page)[:1] == page.cards[:1]
+                and not page.cards[0].confirm.isChecked()
+                and any("Lieux.zone → Quartiers.id" in text for text in texts[0]), texts)
+        shot(f"{tag}_1_plus.png")
+        QTest.mouseClick(page.cards[0], Qt.MouseButton.LeftButton)
+        page.cards[0].confirm.setChecked(True)
+        QTest.mouseClick(page.add, Qt.MouseButton.LeftButton)
+        until(lambda: not page.isVisible(), 10)
+        settle(1500)
+        made, relations = store.read_modules(project), project.relationManager().relations()
+        require(f"{tag}: Add makes its panels and the relation of the project", made and model.duos(made)
+                and len(relations) == 1 and links.origins([districts, places], project) == {link: links.RELATION},
+                ([module["title"] for module in made], list(relations)))
+        told_to_the_agent(f"{tag}, once added", links.RELATION)
+        follows(tag)
 
     def another(tag):
         """Another project, the same two layers in other files."""
@@ -490,8 +581,141 @@ def main():
         districts, places = layers_of(tag)
         settle(300)
 
+    def readings():
+        """The district is joined to its readings, three each: the join takes the first, and the link is the other way."""
+        another("readings")
+        counts = stored("releves", "Relevés", ("id:integer", "zone:integer", "annee:integer", "valeur:integer"),
+                        READINGS, "None")
+        project.addMapLayer(counts)
+        joins(districts, "id", counts, "zone")
+        right, asked = Link(districts.id(), "id", counts.id(), "zone"), [districts, counts]
+        check("several rows each: the join says the other way round, and nothing is followed",
+              links.stated(asked, project) == {links.reverse(right): links.JOIN} and links.between(asked, project) == [])
+        check("several rows each: the link offered is the one the values tell",
+              ready_duos.guesses(project, [districts.id(), counts.id()]) == [right],
+              ready_duos.guesses(project, [districts.id(), counts.id()]))
+        below = modules.create("Relevés", place="bottom", widget=dict(
+            kind="stat", layer=counts.id(), aggregate="count", title="Compte"))
+        modules.create("Quartiers", place="top", mate=below, widget=dict(
+            kind="pick", layer=districts.id(), field="nom", key="id", title="Quartier"))
+        settle(1200)
+        require("the panels open in their window", bool(dock._fm_panels.all_to_window()) and until(
+            lambda: dock._fm_panels._panels_window is not None and dock._fm_panels._panels_window.isVisible(), 15))
+        holder = dock._fm_panels._panels_window
+        QTest.mouseClick(holder.tab_buttons["relations"], Qt.MouseButton.LeftButton)
+        chart = holder.relations.map
+        require("the map of the relations draws it, to add", until(lambda: chart.drawn.guessed == (right,), 20)
+                and chart.drawn.links == (), (chart.drawn.guessed, chart.drawn.links))
+        settle(600)
+        holder.grab().save(str(SHOTS / "readings_1_map.png"))
+        QTest.mouseClick(next(pill for pill, bond in zip(chart.pills, chart.plan.bonds) if bond.link == right),
+                         Qt.MouseButton.LeftButton)
+        check("a click adds it", until(lambda: chart.drawn.links == (right,), 10) and links.origins(asked, project) == {
+            right: links.RELATION}, (chart.drawn.links, links.origins(asked, project)))
+        QTest.mouseClick(holder.tab_buttons["dashboard"], Qt.MouseButton.LeftButton)
+        settle(900)
+        choose("Gare")
+        chosen = {feature["id"] for feature in counts.selectedFeatures()}
+        check("a district chosen selects its three readings", chosen == {3, 11, 19}, chosen)
+        holder.close()
+        settle(900)
+
+    def unproven():
+        """A code of two lists, numbers written as texts: said by a form, by a join, and offered nowhere."""
+        another("unproven")
+        codes = stored("codes", "Codes", ("id:integer", "code:integer", "liste:string(10)", "nom:string(20)"), [
+            dict(id=10 * rank + code, code=1000 + code, liste=kind, nom=f"{kind} {code}")
+            for rank, kind in enumerate(("état", "matériau")) for code in range(7)], "None")
+        padded = stored("insee", "Communes", ("cle:string(5)", "nom:string(20)"), [
+            dict(cle=f"{row['id']:05}", nom=f"Commune {row['nom']}") for row in DISTRICTS], "None")
+        project.addMapLayers([codes, padded])
+        every = [districts, places, codes, padded]
+        modules.create("Lieux", place="bottom", widget=dict(kind="stat", layer=places.id(), aggregate="count", title="N"))
+        for layer in (codes, padded):
+            modules.create(layer.name(), place="bottom", widget=dict(
+                kind="stat", layer=layer.id(), aggregate="count", title=layer.name()))
+        settle(900)
+
+        def offered(label, says):
+            page = plus()
+            check(f"{label}: said, neither followed nor offered", list(links.stated(every, project).values()) == says
+                  and links.between(every, project) == [] and ready_duos.guesses(project) == []
+                  and page.cards and not linked_cards(page) and drawn().guessed == drawn().links == (),
+                  (links.stated(every, project), ready_duos.guesses(project), drawn().guessed, len(page.cards)))
+            page.close_page()
+            settle(300)
+        shows(places, "ref", codes, "code", "nom", FilterExpression="\"liste\" = 'état'")
+        offered("a code of two lists, by the filter of a form", ["form"])
+        places.setEditorWidgetSetup(places.fields().lookupField("ref"), QgsEditorWidgetSetup("TextEdit", {}))
+        joins(places, "ref", codes, "code")
+        offered("a code of two lists, by a join", ["join"])
+        places.removeJoin(codes.id())
+        shows(places, "zone", padded, "cle", "nom")
+        offered("« 00001 » and 1, by a form", ["form"])
+        places.setEditorWidgetSetup(places.fields().lookupField("zone"), QgsEditorWidgetSetup("TextEdit", {}))
+        joins(places, "zone", padded, "cle")
+        offered("« 00001 » and 1, by a join", ["join"])
+
+    def of_before(says):
+        """What the two panels of a project keep and say, at each step: they are no duo. ``says``: what makes the link."""
+        nonlocal districts, places
+        another("before")
+        says()
+        iface.setActiveLayer(places)
+        below = modules.create("Lieux", place="bottom", widget=dict(
+            kind="values", layer=places.id(), field="type", title="Type"))
+        modules.save_widget(below, dict(kind="stat", layer=places.id(), aggregate="count", title="Compte"))
+        above = modules.create("Quartiers", place="top", widget=dict(
+            kind="pick", layer=districts.id(), field="nom", key="id", title="Quartier"))
+        settle(1200)
+        require("two panels, no duo", len(store.read_modules(project)) == 2
+                and not model.duos(store.read_modules(project)), store.read_modules(project))
+        steps = []
+
+        def filters(panel):
+            modules.act(panel, "filter")
+            settle(200)
+            until(lambda: idle() and not modules._duos.running, 30)
+            settle(900)
+
+        def seen(step):
+            values, order = values_of("Type").values, lambda layer: sorted(item["id"] for item in layer.getFeatures())
+            steps.append((step, dict(
+                filters=(districts.subsetString(), places.subsetString()), kept=(order(districts), order(places)),
+                selected=[sorted(item["id"] for item in layer.selectedFeatures()) for layer in (districts, places)],
+                figure=values_of("Compte").value.text(), types=[values.item(index).text()
+                                                                for index in range(values.count())])))
+        seen("open")
+        choose("Centre")
+        seen("a district chosen")
+        filters(above)
+        seen("Filter of the districts")
+        tick("Type", "Bar", "Café")
+        seen("two types ticked")
+        filters(above)
+        seen("Filter of the districts again")
+        filters(below)
+        seen("Filter of the places")
+        path = str(WORK / "before.qgz")
+        require("the project is saved", project.write(path))
+        iface.newProject(False)
+        settle(1200)
+        require("and opens again", iface.addProject(path))
+        settle(2500)
+        until(idle, 20)
+        districts, places = (project.mapLayersByName(name)[0] for name in ("Quartiers", "Lieux"))
+        for panel in (above, below):  # a panel reads its layers once it is in view
+            view.choose(model.section_key(panel))
+            settle(900)
+        seen("opened again")
+        choose("Gare")
+        filters(above)
+        seen("another district, its Filter")
+        return steps
+
     # --- a form alone
-    check("nothing said, nothing linked", links.between([districts, places], project) == [])
+    check("nothing said, nothing linked", links.between([districts, places], project) == []
+          and links.stated([districts, places], project) == {} == links.told([districts, places], project))
     chat = dock._agent_chat
     state = chat._project_context(full=True)
     check("and nothing told to the agent", project_summary.LAYERS_HEADER in state and "←" not in state
@@ -513,21 +737,60 @@ def main():
     iface.setActiveLayer(places)
     settle(900)
     scene("join", links.JOIN)
+    readings()
+    unproven()
 
     # --- a relation, and the same link said by a form; another one a form says between the same two layers
     another("relation")
     shows(places, "zone", districts, "id", "nom")
     shows(places, "ref", districts, "id", "nom")
-    check("two forms, two links", len(links.between([districts, places], project)) == 2)
+    check("two forms, two links said", len(links.stated([districts, places], project)) == 2)
     related(districts, "id", places, "zone")
     iface.setActiveLayer(places)
     settle(900)
-    scene("relation", links.RELATION)
+    link = Link(districts.id(), "id", places.id(), "zone")
+    check("relation: one link, that of the project", links.origins([districts, places], project) == links.told(
+        [districts, places], project) == {link: links.RELATION}, links.told([districts, places], project))
+    told_to_the_agent("relation", links.RELATION)
+    offers = ready_duos.offers(project, places.id(), modules=[])
+    check("relation: its duo comes first, with nothing to confirm", offers[0].kind == KEYS
+          and not any(offer.links for offer in offers), [(offer.kind, offer.why) for offer in offers])
+    page = plus()
+    require("relation: « + » shows it", page.cards and not linked_cards(page))
+    QTest.mouseClick(page.cards[0], Qt.MouseButton.LeftButton)
+    QTest.mouseClick(page.add, Qt.MouseButton.LeftButton)
+    until(lambda: not page.isVisible(), 10)
+    settle(1500)
+    check("relation: Add writes no other", len(project.relationManager().relations()) == 1)
+    follows("relation")
+
+    # --- a project of before
+    plain = of_before(lambda: None)
+    for label, says in (("a form", lambda: shows(places, "zone", districts, "id", "nom")),
+                        ("a join", lambda: joins(places, "zone", districts, "id"))):
+        steps = of_before(says)
+        check(f"a project of before, with {label}: as the same one without it, once open again too",
+              steps == plain, [pair for pair in zip(plain, steps) if pair[0] != pair[1]])
+        check(f"with {label}: it is still only said", links.between([districts, places], project) == []
+              and len(links.stated([districts, places], project)) == 1)
+    typed = [row["id"] for row in PLACES if row["type"] in ("Bar", "Café")]
+    kept = {name: step["kept"] for name, step in plain}
+    note(f"a project of before: {[(name, step['filters'], step['figure']) for name, step in plain]}")
+    check("once open again, its panels say the same, and filter", plain[-2][1] == plain[-3][1]
+          and kept[plain[-1][0]][0] == [3], [plain[index][1]["figure"] for index in (-3, -2, -1)] + [kept[plain[-1][0]][0]])
+    check("its places are filtered by their type alone, never by the district", [
+        [len(kept[name][0]), len(kept[name][1])] for name in ("Filter of the districts", "Filter of the districts again")]
+        == [[1, len(PLACES)]] * 2 and kept["Filter of the places"][1] == kept["opened again"][1] == plain[-1][1][
+            "kept"][1] == typed and all("zone" not in step["filters"][1] for _name, step in plain),
+          [(name, step["filters"]) for name, step in plain])
+    steps = of_before(lambda: related(districts, "id", places, "zone"))
+    check("(the same with a relation keeps other places: the comparison tells a difference)",
+          steps[-1][1]["kept"] != plain[-1][1]["kept"])
 
     iface.newProject(False)
     settle(900)
-    no_proof()
-    of_the_database()
+    says_none()
+    of_the_database(chat)
     named()
     speed()
     check("no unexpected exception", not ERRORS, ERRORS[-1][-700:] if ERRORS else "")
@@ -544,9 +807,9 @@ def run():
 
 
 def watchdog():
-    check("watchdog", False, "The recipe exceeded seven minutes")
+    check("watchdog", False, "The recipe exceeded nine minutes")
     os._exit(2)
 
 
-QTimer.singleShot(7 * 60 * 1000, watchdog)
+QTimer.singleShot(9 * 60 * 1000, watchdog)
 QTimer.singleShot(0, run)
