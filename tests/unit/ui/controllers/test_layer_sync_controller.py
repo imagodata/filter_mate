@@ -23,6 +23,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from ...module_sandbox import ModuleSandbox
+
 
 # ---------------------------------------------------------------------------
 # Mock setup
@@ -149,6 +151,9 @@ def _ensure_sync_mocks():
         sb_mod.SignalBlocker = _FakeSignalBlocker
 
 
+# The stand-ins below are this file's only: see tests/unit/module_sandbox.py.
+_SANDBOX = ModuleSandbox()
+_SANDBOX.open()
 _ensure_sync_mocks()
 
 # Load layer_sync_controller
@@ -164,6 +169,8 @@ sys.modules[_lsc_mod_name] = _lsc_mod
 _lsc_spec.loader.exec_module(_lsc_mod)
 
 LayerSyncController = _lsc_mod.LayerSyncController
+_SANDBOX.close()
+_stand_ins_during_tests = _SANDBOX.fixture()
 POST_FILTER_PROTECTION_WINDOW = _lsc_mod.POST_FILTER_PROTECTION_WINDOW
 
 
