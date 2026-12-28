@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **The agent stops asking the same thing again**: when it has made the same calls three turns in a row and got the same
+  answers, all of them successes, it has to answer with what it has. Only the calls that failed ended the steps; a
+  call that worked, asked again and again, went on to the limit of the turns, each one paid for. A state read again
+  after a change gives another answer, a map looked at again another image, and another call in between is progress:
+  none of them counts.
 - **QGIS answers while a panel reads a large layer**: past 50 000 features, the figures, the charts and the ranges of a
   custom panel are read in a task. The panel says « Loading values… » and shows the figures of before until the new ones
   are there; they held QGIS for up to a second when a panel opened, and again when a filter changed under it. A layer

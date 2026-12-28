@@ -13,7 +13,7 @@ from core.agent.messages import (
 from core.agent.permissions import CONNECTOR_DECLINED
 from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
-from core.agent.session import FORGOTTEN_NOTE, SIMILAR_FAILURES, AgentLimits, AgentSession
+from core.agent.session import FORGOTTEN_NOTE, SAME_ANSWERS, SIMILAR_FAILURES, AgentLimits, AgentSession
 from core.agent.session_io import dump
 from core.agent.tool_executor import DECLINED
 
@@ -193,6 +193,73 @@ def test_a_new_request_or_a_word_of_the_user_starts_the_count_again():
             _fail(session, number)
         again(session, "again")
         _fail(session, 9)
+        assert not session._summary_only, again.__name__
+
+
+def _again(session, number, content="the same answer", name="read"):
+    """The same call each time (its arguments do not follow ``number``), as a model that goes round in circles."""
+    _step(session, number, name, content, arguments={"layer": "roads"})
+
+
+def test_the_same_call_with_the_same_answer_ends_the_steps():
+    """2026-12-28: only calls that failed ended the steps; one that worked, asked again and again, went on to the
+    limit of the turns, each one paid for."""
+    session = _session()
+    for number in range(SAME_ANSWERS - 1):
+        _again(session, number)
+    assert not session._summary_only
+    _again(session, 50)
+    assert session._summary_only
+
+
+def test_an_answer_that_changed_or_another_call_in_between_is_progress():
+    session = _session()
+    for number in range(3 * SAME_ANSWERS):  # a state read again after each change: another answer each time
+        _again(session, number, content=f"{number} features")
+    assert not session._summary_only
+    session = _session()
+    for number in range(3 * SAME_ANSWERS):
+        _again(session, number)
+        _step(session, 100 + number, "write", "done", arguments={"layer": "roads"})
+    assert not session._summary_only
+
+
+def test_a_turn_in_which_a_call_fails_is_left_to_the_rules_of_the_failures():
+    """Those rules leave room for a correction: a success next to a failure is progress for them."""
+    session = _session()
+    for number in range(2):
+        _step(session, number, "read", "no such layer", True, arguments={"layer": "roads"})
+    assert not session._summary_only and session._same == (None, 0)
+    session = _session()
+    for number in range(2 * SAME_ANSWERS):
+        calls = [ToolCallPart(f"a{number}", "read", {"layer": "missing"}),
+                 ToolCallPart(f"b{number}", "read", {"layer": "roads"})]
+        session.accept_turn(turn(STOP_TOOL_USE, *calls))
+        session.add_tool_results([ToolResultPart(f"a{number}", f"no such layer ({number})", True),
+                                  ToolResultPart(f"b{number}", "the same answer")])
+    assert not session._summary_only and session._same == (None, 0)
+
+
+def test_the_same_words_with_another_image_are_another_answer():
+    session = _session()
+    for number in range(2 * SAME_ANSWERS):  # the map looked at after each change
+        session.accept_turn(turn(STOP_TOOL_USE, ToolCallPart(f"c{number}", "view_map", {})))
+        session.add_tool_results([ToolResultPart(f"c{number}", "width 1024", images=(("image/jpeg", str(number)),))])
+    assert not session._summary_only
+    session = _session()
+    for number in range(SAME_ANSWERS):
+        session.accept_turn(turn(STOP_TOOL_USE, ToolCallPart(f"c{number}", "view_map", {})))
+        session.add_tool_results([ToolResultPart(f"c{number}", "width 1024", images=(("image/jpeg", "same"),))])
+    assert session._summary_only
+
+
+def test_a_new_request_or_a_word_of_the_user_starts_the_same_answers_again():
+    for again in (AgentSession.add_user_text, AgentSession.add_followup_text):
+        session = _session()
+        for number in range(SAME_ANSWERS - 1):
+            _again(session, number)
+        again(session, "again")
+        _again(session, 9)
         assert not session._summary_only, again.__name__
 
 
