@@ -2782,10 +2782,9 @@ def bottom_header(page):
 
 
 def saved_bottom_order():
-    from filter_mate.adapters.modules import layout_store
-
-    layout, _version = layout_store.read()
-    return layout['rails']['bottom']
+    """The order the profile keeps: a project without a layout of its own is not written for a chip dragged."""
+    value = str(QSettings().value('FilterMate/sections/bottom_order') or '')
+    return [key for key in value.split(',') if key]
 
 
 def s_section_rail():
@@ -2812,7 +2811,7 @@ def s_section_rail():
           and [toolbox.indexOf(page) for page in (d.FILTERING, d.EXPORTING, d.CONFIGURATION)] == [0, 1, 2]
           and d.tabTools_current_index == 0, str(d.tabTools_current_index))
     saved = saved_bottom_order()
-    check('rail: the order is saved in the project', saved == ['configuration', 'filtering', 'exporting'], str(saved))
+    check('rail: the order is saved in the profile', saved == ['configuration', 'filtering', 'exporting'], str(saved))
     check('rail: a chip of the other stack is refused', not bottom.takes('agent', top) and not top.takes('filtering', bottom)
           and not bottom.drop('exploring', 5, top) and bottom.sections() == ['configuration', 'filtering', 'exporting'])
     bottom.drop('configuration', bottom.width() - 2, bottom)
@@ -7951,7 +7950,9 @@ def s_tools_menu():
         right_click()
         pump(300)
         # Reset is among what More tools holds: off the rail until a project pins it, whatever the list says.
-        saved = (editor.exploring_hidden('vector') - {'reset'} == {'zoom', 'follow'} if editor is not None else
+        # A project that has a layout of its own keeps the choice; without one, the configuration does, for every project
+        saved = (editor.exploring_hidden('vector') - {'reset'} == {'zoom', 'follow'}
+                 if editor is not None and editor._version == 1 else
                  config_value(TOOLS_PATH.format('vector')) == 'zoom, follow')
         check('tools: changing a visibility choice in the menu updates the rail at once',
               saved and tools_rail_is('vector', 'zoom, follow'),
@@ -7961,7 +7962,7 @@ def s_tools_menu():
         TOOLS['trigger'] = None
         if editor is not None and editor.editing:
             editor.abandon()
-        if editor is not None and layout_before is not None:
+        if editor is not None and layout_before is not None and editor._version == 1:
             # The menu changes the layout of the project without a session: put it back, or the choice of the
             # project would hide the setting of the workstation from the steps that follow.
             editor._state = layout_before

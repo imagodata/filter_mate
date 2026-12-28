@@ -15219,6 +15219,11 @@ Drop anyway?</source>
         <translation>تعذّرت قراءة الخدمة. يرجى إعادة المحاولة.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>لم يُعثر على {0} من أصل {1} من المعالم المختارة: تم استبعادها.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>جارٍ تحميل النطاق المصفّى…</translation>

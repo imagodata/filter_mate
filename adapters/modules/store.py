@@ -58,8 +58,17 @@ def write_modules(modules: Sequence[Dict[str, Any]], project=None) -> bool:
     current, version = _read(project)
     if version > model.VERSION or list(modules) == current:
         return False
+    stored, _found = project.readEntry(SCOPE, KEY, "")
+    panels, rows = model.unread(stored)  # what this version cannot read stays as it was written
     retire(current, modules)
     with own_write():
+        if panels or any(module["id"] in rows for module in modules):
+            kept = [dict(module, rows=module["rows"] + rows.get(module["id"], []))
+                    for module in model.stored_modules(modules)] + panels
+            least = model.VERSION if len(kept) > model.FIRST_MAX else model.FIRST_VERSION
+            return bool(project.writeEntry(SCOPE, KEY, json.dumps(
+                {"version": max(version, least), "modules": kept}, ensure_ascii=False, sort_keys=True,
+                allow_nan=False)))
         if modules:
             return bool(project.writeEntry(SCOPE, KEY, model.dumps(modules)))
         return bool(project.removeEntry(SCOPE, KEY))

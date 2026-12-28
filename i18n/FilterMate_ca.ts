@@ -15219,6 +15219,11 @@ Eliminar igualment?</translation>
         <translation>No s'ha pogut llegir el servei. Torneu-ho a provar.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>No s'han trobat {0} de les {1} entitats triades: s'han deixat fora.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Carregant l'extensió filtrada…</translation>

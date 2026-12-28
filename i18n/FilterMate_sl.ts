@@ -15219,6 +15219,11 @@ Vseeno izbrisati?</translation>
         <translation>Storitve ni bilo mogoče prebrati. Poskusite znova.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>{0} od {1} izbranih objektov ni bilo mogoče najti: izpuščeni so.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Nalaganje filtriranega obsega…</translation>

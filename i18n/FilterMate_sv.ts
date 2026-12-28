@@ -15219,6 +15219,11 @@ Ta bort anda?</translation>
         <translation>Tjänsten kunde inte läsas. Försök igen.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>{0} av de {1} valda objekten hittades inte: de utelämnas.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Läser in filtrerad utsträckning…</translation>

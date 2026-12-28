@@ -15219,6 +15219,11 @@ Usunąć mimo to?</translation>
         <translation>Nie udało się odczytać usługi. Spróbuj ponownie.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>Nie znaleziono {0} z {1} wybranych obiektów: zostają pominięte.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Ładowanie przefiltrowanego zasięgu…</translation>

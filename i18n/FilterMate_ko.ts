@@ -15219,6 +15219,11 @@ Drop anyway?</source>
         <translation>서비스를 읽을 수 없습니다. 다시 시도하세요.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>선택한 피처 {1}개 중 {0}개를 찾을 수 없어 제외합니다.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>필터링된 범위를 불러오는 중…</translation>

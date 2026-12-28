@@ -15219,6 +15219,11 @@ Baribir o'chirilsinmi?</translation>
         <translation>Xizmatni o'qib bo'lmadi. Iltimos, qayta urinib ko'ring.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>Tanlangan {1} ta obyektdan {0} tasi topilmadi: ular tashlab ketildi.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Filtrlangan qamrov yuklanmoqda…</translation>

@@ -16,6 +16,10 @@ What it holds:
 - a custom panel goes with its project, out of the panel it shared with a section, which stays;
 - the order the chips of the sections were dragged into is that of the projects without a layout too, AGENT included at
   the start; the one a project keeps for itself comes first there;
+- a section moved, a chip dragged, a tool ticked by the right-click of the rail in a project without a layout writes
+  nothing in it and does not mark it modified; the tools ticked so are kept in the configuration, for every project
+  without a choice of its own (as 5.1.4 kept them), and a project with its own keeps it;
+- a floating panel is where it was again after a project that had its section in the dock;
 - in a project that has a layout, the profile changes with the sections of FilterMate the user moves only: not with its
   custom panels, nor a section turned off and on, nor its other sections. What Undo and Discard take back, they take back
   in the profile too. « Everything in FilterMate » is for every project;
@@ -355,11 +359,9 @@ def main():
     # --- the user moves a section: that project keeps it, and the profile -------------------------------------------------
     panels.attach("agent")
     settle(400)
-    check("moved by the user, it is kept in the project and in the profile",
-          layout_store.read(project)[0]["panels"] == [["filtering", "exporting"]] and project.isDirty()
-          and QSettings().value(DETACHED) == "filtering+exporting",
-          (layout_store.read(project), QSettings().value(DETACHED)))
-    project.setDirty(False)
+    check("moved by the user, it is kept in the profile", QSettings().value(DETACHED) == "filtering+exporting",
+          QSettings().value(DETACHED))
+    untouched("after a section moved there")
     opened(second)
     check("the next project without a layout follows", panels.groups() == (("filtering", "exporting"),) and visible(),
           panels.groups())
@@ -383,11 +385,9 @@ def main():
     sections.bottom_rail.move("configuration", 0)  # what a chip dragged there ends with
     settle(400)
     dragged = ["configuration", "filtering", "exporting"]
-    check("a chip dragged: the order is kept in the project and in the profile",
-          layout_store.read(project)[0]["rails"]["bottom"] == dragged
-          and QSettings().value(BOTTOM_ORDER) == ",".join(dragged),
-          (layout_store.read(project), QSettings().value(BOTTOM_ORDER)))
-    project.setDirty(False)
+    check("a chip dragged: the order is kept in the profile", QSettings().value(BOTTOM_ORDER) == ",".join(dragged)
+          and sections.bottom_rail.sections() == dragged, QSettings().value(BOTTOM_ORDER))
+    untouched("after a chip dragged there")
     opened(second)
     check("the next project without a layout has that order", sections.bottom_rail.sections() == dragged,
           sections.bottom_rail.sections())
@@ -402,6 +402,72 @@ def main():
     settle(1500)
     check("a new project has the order of the profile", sections.bottom_rail.sections() == dragged,
           sections.bottom_rail.sections())
+
+    # --- the tools of the rail ticked by the right-click ----------------------------------------------------------------
+    coverage = dock._controller_integration.coverage_controller
+
+    def rail():
+        require("the rail of a vector layer is shown", until(lambda: coverage.rail().rail_kind() == "vector", 20))
+        return coverage.rail()
+
+    def configured():
+        node = json.loads(profile_config.read_text(encoding="utf-8"))
+        return node["APP"]["DOCKWIDGET"]["EXPLORING_TOOLS"]["vector_hidden"]["value"]
+
+    def button():
+        return dock.pushButton_exploring_identify
+
+    opened(second)
+    before = configured()
+    project.setDirty(False)
+    check("a tool unticked on the rail leaves it", rail().set_tool_shown("vector", "identify", False)
+          and button().isHidden(), before)
+    settle(400)
+    check("it is kept in the configuration", "identify" in configured(), configured())
+    untouched("after a tool unticked")
+    opened(first)
+    check("so it is in the next project without a layout", button().isHidden() and "identify" in configured(),
+          configured())
+    opened(own)
+    check("and in one whose layout chose none", button().isHidden())
+    project.setDirty(False)
+    check("ticked there, the project keeps it too", rail().set_tool_shown("vector", "identify", True)
+          and not button().isHidden() and "identify" not in configured() and project.isDirty()
+          and "identify" not in layout_store.read(project)[0]["exploring"]["vector"]["hidden"],
+          (configured(), layout_store.read(project)))
+    rail().set_tool_shown("vector", "identify", False)
+    project.write(own)
+    opened(first)
+    rail().set_tool_shown("vector", "identify", True)
+    settle(400)
+    opened(own)
+    check("its own choice wins over the one made elsewhere afterwards", button().isHidden()
+          and "identify" not in configured(), configured())
+    iface.newProject(False)
+    settle(1500)
+    project.addMapLayer(QgsVectorLayer("Point?crs=EPSG:2154&field=id:integer", "new", "memory"))
+    until(idle, 30)
+    settle(1200)
+    check("a new project follows the configuration", not button().isHidden(), configured())
+
+    # --- a floating panel after a project that had its section in the dock -----------------------------------------------
+    opened(first)
+    panels.detach("agent")
+    floating = panels.panel("agent")
+    floating.setFloating(True)
+    floating.setGeometry(160, 180, 420, 520)
+    settle(600)
+    place = floating.geometry()
+    opened(together)
+    check("its section is in the dock in this one", panels.groups() == (), panels.groups())
+    opened(second)
+    again = panels.panel("agent")
+    check("back in a project without a layout, it floats where it was",
+          again is not None and again.isFloating() and again.geometry() == place,
+          (place, again and (again.isFloating(), again.geometry())))
+    panels.attach_all()
+    settle(400)
+    project.setDirty(False)
 
     # --- the dock is never left empty -----------------------------------------------------------------------------------
     opened(second)

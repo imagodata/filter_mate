@@ -3375,6 +3375,7 @@ class ModulesController(QObject):
         # Open: the queue of the panels window waits for the answer (ui/layout/panels_banner.py, _running).
         self._confirming = module_id
         menu.aboutToHide.connect(closed)
+        menu.aboutToHide.connect(lambda: self._drop_menu(menu))
         confirm.clicked.connect(accepted)
         cancel.clicked.connect(menu.close)
         self._menus.append(menu)
@@ -3487,17 +3488,18 @@ class ModulesController(QObject):
             field.returnPressed.connect(accepted)
             field.textChanged.connect(lambda text: confirm.setEnabled(bool(text.strip())))
         self._menus.append(menu)
-
-        def closed():
-            if menu in self._menus:
-                self._menus.remove(menu)
-            menu.deleteLater()
-        menu.aboutToHide.connect(closed)
+        menu.aboutToHide.connect(lambda: self._drop_menu(menu))
         from ..widgets.bubble_menu import CURSOR, bubble
         bubble(menu, CURSOR)
         menu.popup(QCursor.pos())
         if field is not None:
             field.setFocus()
+
+    def _drop_menu(self, menu):
+        """A question closed: the menu that held it goes."""
+        if menu in self._menus:
+            self._menus.remove(menu)
+        menu.deleteLater()
 
     def teardown(self):
         if self._closed:
@@ -3517,20 +3519,29 @@ class ModulesController(QObject):
             self._criteria.forget_files()
         self._margin.teardown()
         self._follower.forget()
-        self._driver.worked.disconnect(self._follower.chosen)
+        try:  # none of what follows may be skipped for a signal already cut
+            self._driver.worked.disconnect(self._follower.chosen)
+        except (RuntimeError, TypeError):
+            pass
         room = getattr(self._dock._fm_sections, "room", None)
         if room is not None:
             try:
                 room.project_changed()  # a handle just dragged is written
             except RuntimeError:  # the dock went first: the rest is undone all the same
                 logger.debug("The splitter was gone before the panels", exc_info=True)
-        self._application.focusChanged.disconnect(self._focus_changed)
+        try:
+            self._application.focusChanged.disconnect(self._focus_changed)
+        except (RuntimeError, TypeError):
+            pass
         self._end_pass(restore=True)
         self.cancel()
         self._stages.clear()
         self._status_timer.stop()
         self._generation += 1
-        self._driver.layer_changed.disconnect(self._layer_changed)
+        try:
+            self._driver.layer_changed.disconnect(self._layer_changed)
+        except (RuntimeError, TypeError):
+            pass
         self._close_menus()
         for module_id in list(self._tabs):
             self._remove(module_id)

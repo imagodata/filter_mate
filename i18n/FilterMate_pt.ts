@@ -15219,6 +15219,11 @@ Eliminar mesmo assim?</translation>
         <translation>Não foi possível ler o serviço. Tente novamente.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>{0} das {1} feições escolhidas não foram encontradas: ficam de fora.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>A carregar a extensão filtrada…</translation>

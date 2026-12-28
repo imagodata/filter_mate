@@ -15219,6 +15219,11 @@ Tetap hapus?</translation>
         <translation>Layanan tidak dapat dibaca. Silakan coba lagi.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>{0} dari {1} fitur yang dipilih tidak ditemukan: fitur tersebut dilewati.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Memuat cakupan terfilter…</translation>

@@ -15219,6 +15219,11 @@ Drop anyway?</source>
         <translation>አገልግሎቱ ሊነበብ አልቻለም። እባክዎ እንደገና ይሞክሩ።</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>ከተመረጡት {1} ባህሪያት ውስጥ {0} አልተገኙም፦ ተትተዋል።</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>የተጣራውን ክልል በመጫን ላይ…</translation>

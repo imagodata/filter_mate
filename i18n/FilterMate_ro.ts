@@ -15219,6 +15219,11 @@ Eliminați oricum?</translation>
         <translation>Serviciul nu a putut fi citit. Vă rugăm să reîncercați.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>{0} din cele {1} entități alese nu au fost găsite: sunt lăsate deoparte.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Se încarcă extinderea filtrată…</translation>

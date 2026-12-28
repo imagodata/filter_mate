@@ -113,9 +113,10 @@ class ExportBand(QFrame):
             self._watched[layer.id()] = True
             signal.connect(self.read)
 
-    def forget_layers(self) -> None:
-        """A layer opened again with the same id is another object."""
+    def forget_layers(self, layer_ids: Any = None) -> None:
+        """A layer opened again with the same id is another object. ``layer_ids``: those that leave the project,
+        still in it when QGIS says so."""
         from qgis.core import QgsProject
         self._watched = {layer_id: True for layer_id in self._watched
-                         if QgsProject.instance().mapLayer(layer_id) is not None}
+                         if layer_id not in (layer_ids or ()) and QgsProject.instance().mapLayer(layer_id) is not None}
         self.read()

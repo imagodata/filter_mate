@@ -15219,6 +15219,11 @@ I-drop pa rin?</translation>
         <translation>Hindi nabasa ang serbisyo. Pakisubukan muli.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>{0} sa {1} napiling feature ang hindi nakita: iniwan ang mga ito.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Nilo-load ang na-filter na extent…</translation>

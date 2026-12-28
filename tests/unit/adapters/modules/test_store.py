@@ -310,3 +310,26 @@ def test_a_zone_is_found_again_for_a_layer_of_the_sort_it_was_drawn_for(store, m
     assert store.layer_of(dict(of_cloud, layer_id="R"), project) is cloud  # its name finds the cloud again
     assert store.layer_of({"kind": "range", "layer_id": "C"}, project) is cloud
     assert store.layer_of({"kind": "cloud_cut", "layer_id": "R"}, project) is None
+
+
+def _stored(project):
+    return json.loads(project.readEntry("FilterMate", "modules", "")[0])["modules"]
+
+
+def test_a_panel_or_a_row_that_cannot_be_read_stays_as_written_when_another_panel_changes(store):
+    project = FakeProject()
+    good = model.make_module([], "Zones")
+    rows = [{"id": "m1.w%d" % number, "kind": "stat", "layer_id": "L", "layer_name": "Layer", "title": "s", "field": ""}
+            for number in range(1, 15)]
+    broken_row = {"id": "nope", "kind": "stat", "note": "kept"}
+    unreadable = {"id": "m2", "title": "", "rows": [], "note": "kept too"}
+    project.writeEntry("FilterMate", "modules", json.dumps(
+        {"version": 1, "modules": [dict(good, rows=rows + [broken_row]), unreadable]}))
+    read = store.read_modules(project)
+    assert len(read) == 1 and len(read[0]["rows"]) == model.MAX_ROWS
+    assert store.write_modules([dict(read[0], title="Renamed")], project)
+    stored = _stored(project)
+    assert stored[0]["title"] == "Renamed" and stored[1] == unreadable
+    assert [row["id"] for row in stored[0]["rows"]] == [row["id"] for row in rows] + ["nope"]
+    assert store.write_modules([], project)  # the panel deleted: the one that cannot be read stays
+    assert _stored(project) == [unreadable]

@@ -15219,6 +15219,11 @@ Drop anyway?</source>
         <translation>ไม่สามารถอ่านบริการได้ โปรดลองอีกครั้ง</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>ไม่พบ {0} จาก {1} ฟีเจอร์ที่เลือก จึงถูกข้ามไป</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>กำลังโหลดขอบเขตที่กรอง…</translation>

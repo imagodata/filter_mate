@@ -15219,6 +15219,11 @@ Yine de silinsin mi?</translation>
         <translation>Hizmet okunamadı. Lütfen yeniden deneyin.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>Seçilen {1} öğeden {0} tanesi bulunamadı: bunlar dışarıda bırakıldı.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>Filtrelenmiş kapsam yükleniyor…</translation>

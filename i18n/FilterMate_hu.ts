@@ -15219,6 +15219,11 @@ Mégis törli?</translation>
         <translation>A szolgáltatás nem olvasható. Kérjük, próbálja újra.</translation>
     </message>
     <message>
+        <location filename="../../filter_mate_dockwidget.py" line="4444"/>
+        <source>{0} of the {1} chosen features were not found: they are left out.</source>
+        <translation>A kiválasztott {1} elem közül {0} nem található: kimaradnak.</translation>
+    </message>
+    <message>
         <location filename="../filter_mate_dockwidget.py" line="4630"/>
         <source>Loading filtered extent…</source>
         <translation>A szűrt kiterjedés betöltése…</translation>
