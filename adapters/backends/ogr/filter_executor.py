@@ -632,12 +632,12 @@ def recover_features_from_fids(
         if remote:
             copied = copy_remote_source(layer, task_parameters, feedback, selected_fids=feature_fids)
             return list(copied.getFeatures())
-        from ..source_refusal import ids_may_change
+        from ..source_refusal import ids_may_change, own_reading
         if ids_may_change(layer):
             return []
         from qgis.core import QgsFeatureRequest
         request = QgsFeatureRequest().setFilterFids(feature_fids)
-        recovered_features = list(layer.getFeatures(request))
+        recovered_features = list(own_reading(layer).getFeatures(request))
         if recovered_features:
             logger.debug(f"[OGR]   ✓ Recovered {len(recovered_features)} features using FIDs")
         return recovered_features
@@ -729,12 +729,12 @@ def determine_source_mode(
         return "DIRECT", None
 
 
-def _own_reading(layer: Any) -> Any:
-    """source_refusal.own_reading of a memory layer; any other is read as it is."""
-    if provider_key_of(layer) != 'memory':
-        return layer
-    from ..source_refusal import own_reading
-    return own_reading(layer)
+def _distance_of(buffer_distance: Any, context: Any) -> Any:
+    """The value of a QgsProperty; on the main thread when its expression looks into a memory layer of the project."""
+    from ...qgis.main_thread_reads import needs_main_thread, on_main_thread
+    if needs_main_thread(buffer_distance.expressionString()):
+        return on_main_thread(buffer_distance.value, context, 0)
+    return buffer_distance.value(context, 0)
 
 
 def _in_metres(authid: str) -> bool:
@@ -846,6 +846,8 @@ def prepare_ogr_source_geom(
     except ImportError:
         QgsProperty = None
 
+    from ..source_refusal import own_layer, own_reading
+
     layer = context.source_layer
 
     if not layer:
@@ -909,17 +911,17 @@ def prepare_ogr_source_geom(
     elif mode == "SELECTION":
         logger.info("[OGR]   Copying selected features to memory")  # nosec B608
         if context.copy_selected_features_to_memory:
-            layer = context.copy_selected_features_to_memory(layer, "source_selection")
+            layer = context.copy_selected_features_to_memory(own_reading(layer), "source_selection")
 
     elif mode == "SUBSET":
         logger.info("[OGR]   Copying filtered layer to memory")
         if context.copy_filtered_layer_to_memory:
-            layer = context.copy_filtered_layer_to_memory(_own_reading(layer), "source_filtered")
+            layer = context.copy_filtered_layer_to_memory(own_reading(layer), "source_filtered")
 
     elif mode == "FIELD_BASED":
         logger.info("[OGR]   Field-based mode: using all filtered features")
         if context.copy_filtered_layer_to_memory:
-            layer = context.copy_filtered_layer_to_memory(_own_reading(layer), "source_field_based")
+            layer = context.copy_filtered_layer_to_memory(own_reading(layer), "source_field_based")
 
     elif mode == "EXPRESSION_FALLBACK":
         filter_to_use = mode_data
@@ -929,7 +931,7 @@ def prepare_ogr_source_geom(
         # refused; the layer used to stay whole (every source feature filtered
         # the targets while the source showed none).
         from qgis.core import QgsExpression
-        from ..source_refusal import SOURCE_CONTEXT_KEY, selection_request, source_selection_refusal
+        from ..source_refusal import SOURCE_CONTEXT_KEY, read_features, selection_request, source_selection_refusal
         expr = QgsExpression(filter_to_use)
         if expr.hasParserError():
             logger.error(f"[OGR]   Expression parse error: {expr.parserErrorString()}")
@@ -938,8 +940,7 @@ def prepare_ogr_source_geom(
             # the layer's variables: the QGIS text of a native subset may read @variables
             # (``layer`` is the source layer itself here, read on the main thread when the task was created)
             request = selection_request(expr, layer, (context.task_parameters or {}).get(SOURCE_CONTEXT_KEY))
-            read = _own_reading(layer)
-            filtered_features = list(read.getFeatures(request))
+            filtered_features = list(read_features(layer, request))
         except Exception as e:
             logger.error(f"[OGR]   Expression filtering failed: {e}")
             raise source_selection_refusal(name_of(layer), unreadable=True) from e
@@ -957,11 +958,13 @@ def prepare_ogr_source_geom(
 
     elif mode == "DIRECT":
         logger.info("[OGR]   Direct mode: using source layer as-is")
-        layer = _own_reading(layer)
         QgsMessageLog.logMessage(
             f"OGR DIRECT MODE: Using {layer.featureCount()} features",
             "FilterMate", Qgis.MessageLevel.Warning
         )
+
+    if layer:
+        layer = own_layer(layer)  # what follows is done by QGIS: not in a memory layer of the project
 
     # Step 1: Handle buffer CRS check
     buffer_distance = context.buffer_distance
@@ -986,7 +989,7 @@ def prepare_ogr_source_geom(
             if first_feature is not None:
                 ctx = QgsExpressionContext()
                 ctx.setFeature(first_feature)
-                eval_distance = buffer_distance.value(ctx, 0)
+                eval_distance = _distance_of(buffer_distance, ctx)
 
         # 2026-12-18: the metric CRS the task chose (``configure_metric_crs``, the UTM zone of the source) is kept: the
         # GeoPackage and SpatiaLite filters draw the distance in it, and the numbers said before Filter too. EPSG:3857

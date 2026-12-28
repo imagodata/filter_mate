@@ -10,63 +10,145 @@ when a task is created (:func:`capture_layer_facts`) and the code that runs in
 the worker asks ``filtermate_core.domain.layer_facts`` (``provider_key_of``,
 ``source_of``, ``id_of``, ``name_of``), which answers from that reading there
 and from the layer itself everywhere else.
+
+2026-12-28: a memory layer is not read in a worker at all, whatever is asked of
+it: :func:`worker_layer` gives what stands for it there, where a layer of the
+project comes in.
 """
 
 import logging
-from typing import Any, Iterable, Optional
+from functools import partial
+from typing import Any, Callable, FrozenSet, Iterable, Optional, Set
 
 try:
     from ...filtermate_core.domain import layer_facts
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain import layer_facts
 
+from .layer_reading import FeatureReading
 from .validation_utils import is_sip_deleted
 
 logger = logging.getLogger('FilterMate.Infrastructure.LayerFacts')
 
 
-def _unfiltered(layer: Any) -> Any:
-    """A second memory layer with the features of ``layer``, those its subset hides too; None for a layer that a worker
-    opens again by itself (a file, a database). The features are shared, not copied, until the layer is edited.
+MAIN_THREAD_SECONDS = 60  # the most a worker waits for the main thread
 
-    None too for a layer with a spatial index in QGIS 4: its copy makes one of its own there, 1.3 s for 300,000 points
-    (4.4.0) that the user would wait for. The worker reads that layer itself, as before (2026-12-28).
-    """
-    if layer.providerType() != 'memory':
+
+def memory_layer_names(layers: Iterable[Any]) -> FrozenSet[str]:
+    """Main thread: the ids and the names of the layers of the project whose features a worker may not read: the memory
+    layers, and those QGIS reads one for (a join, a calculated field, the query of a virtual layer)."""
+    vectors = [layer for layer in layers if hasattr(layer, 'vectorJoins') and not is_sip_deleted(layer)]
+    if not any(layer.providerType() == 'memory' for layer in vectors):
+        return frozenset()
+    from ...adapters.qgis.main_thread_reads import read_on_main
+    names: Set[str] = set()
+    found = [layer for layer in vectors if layer.providerType() in ('memory', 'virtual')]
+    others = [layer for layer in vectors if layer not in found]
+    while found:  # what looks into the layers found last is found next
+        for layer in found:
+            names.update((layer.id(), layer.name()))
+        found = [layer for layer in others if any(join.joinLayerId() in names for join in layer.vectorJoins())
+                 or any(read_on_main(layer, names))]
+        others = [layer for layer in others if layer not in found]
+    return frozenset(names)
+
+
+def _reading(wanted: FrozenSet[str], names: FrozenSet[str], layer: Any) -> Any:
+    """Main thread: what the worker of a task reads the features of ``layer`` from; None for a layer not ``wanted``."""
+    if layer.id() not in wanted:
         return None
-    from qgis.core import Qgis, QgsFeatureSource
-    if Qgis.versionInt() >= 40000 and layer.hasSpatialIndex() == QgsFeatureSource.SpatialIndexPresence.SpatialIndexPresent:
+    try:
+        return FeatureReading(layer, names)
+    except Exception as exc:  # this one is asked for again by the worker, the others have theirs
+        logger.warning(f"The features of {layer.name()} were not taken: {exc}")
         return None
-    from ...adapters.backends.source_refusal import memory_copy
-    copy = memory_copy(layer)
-    if copy is not None:
-        copy.lacks_edits = layer.isEditable()  # those not saved yet are in the layer only (source_refusal.own_reading)
-    return copy
 
 
 def capture_layer_facts(layers: Iterable[Any] = (),
-                        unfiltered: Iterable[str] = ()) -> Optional[layer_facts.LayerFactsSnapshot]:
+                        read: Iterable[str] = ()) -> Optional[layer_facts.LayerFactsSnapshot]:
     """Main thread: read the layers of the project, and ``layers``, for the worker of a task being created.
 
     Args:
         layers: Layers the task is given that may not be in the project (yet, or any more).
-        unfiltered: The ids of the layers whose features the worker reads: the memory layers of them hand theirs over
-            here (source_refusal.memory_copy, own_reading).
+        read: The ids of the layers whose features the worker reads: those it may not read in the project (a memory
+            layer) are taken here, in a time that does not grow with them (layer_reading.FeatureReading).
 
     Returns:
         The snapshot the task keeps and releases in finished(), None when the project cannot be read
-        (the worker then reads the layers themselves, as before).
+        (the worker then reads the layers themselves, and asks the main thread for the memory layers).
     """
     try:
         from qgis.core import QgsProject
         found = list(QgsProject.instance().mapLayers().values())
         found.extend(layer for layer in layers if not isinstance(layer, str))
-        read = set(unfiltered)
-        return layer_facts.capture(
-            found, is_sip_deleted, (lambda layer: _unfiltered(layer) if layer.id() in read else None) if read else None)
+        names = memory_layer_names(found)
+        wanted = names.intersection(read)
+        return layer_facts.capture(found, is_sip_deleted, partial(_reading, wanted, names) if wanted else None, names)
     except Exception as exc:  # catch-all safety net: a task must start without them
         logger.debug(f"Layer facts not captured: {exc}")
         return None
+
+
+def on_main_thread(function: Callable, *args: Any) -> Any:
+    """``function(*args)`` on the main thread, for the worker of a task, which waits for it.
+
+    Raises:
+        TimeoutError: The main thread did not take it (it may be waiting for this very task to end), or the task is
+            canceled. Nothing was called.
+    """
+    try:
+        from ...filtermate_api.accessors.main_thread import QGISBusy, run_on_main_thread
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_api.accessors.main_thread import QGISBusy, run_on_main_thread
+    for _ in range(MAIN_THREAD_SECONDS):
+        if layer_facts.task_is_canceled():
+            break
+        try:
+            return run_on_main_thread(function, *args, timeout=1.0)
+        except QGISBusy:
+            continue
+    raise TimeoutError("The main thread did not answer the worker of a task")
+
+
+def worker_layer(layer: Any) -> Any:
+    """``layer``; for a memory layer of the project, in a worker, what stands for it there (layer_reading.FeatureReading).
+
+    Taken when the task was created, or now by the main thread when it was not (2026-12-28): the worker never reads
+    the features of a memory layer in the project, where the main thread changes them.
+
+    Raises:
+        SourceSelectionError: The main thread did not answer: refused, in a text for the user.
+    """
+    if layer is None or isinstance(layer, layer_facts.Reading) or not layer_facts.in_a_worker():
+        return layer
+    facts = layer_facts.facts_of(layer)
+    if facts is not None and facts.provider_key != 'memory':
+        return layer
+    reading = layer_facts.reading_of(layer)
+    if reading is not None:
+        return reading
+    from qgis.PyQt.QtCore import QThread
+    if layer.thread() == QThread.currentThread():  # the worker made it
+        return layer
+    try:
+        return on_main_thread(_read_now, layer)
+    except TimeoutError as exc:
+        from ...adapters.backends.source_refusal import source_selection_refusal
+        raise source_selection_refusal(layer_facts.name_of(layer), unreadable=True) from exc
+
+
+def _read_now(layer: Any) -> Any:
+    if layer.providerType() != 'memory':
+        return layer
+    from qgis.core import QgsProject
+    return FeatureReading(layer, memory_layer_names([layer, *QgsProject.instance().mapLayers().values()]))
+
+
+def layer_to_export(layer: Any) -> Any:
+    """``layer``, or in a worker a memory layer of its own with the same features, style and metadata when it may not
+    read those of ``layer`` in the project (2026-12-28): QGIS writes a layer, not a reading."""
+    read = layer_facts.reading_of(layer) or worker_layer(layer)
+    return read.to_layer(styled=True) if isinstance(read, layer_facts.Reading) else read
 
 
 def release_layer_facts(snapshot: Optional[layer_facts.LayerFactsSnapshot]) -> None:

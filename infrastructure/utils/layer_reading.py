@@ -15,12 +15,21 @@ field has values, a key is unique) still does it in the worker, through the feat
 ``layer_facts`` stays what the other code of the workers asks (provider, source, id, name).
 """
 
+import copy
 import logging
-from typing import Any, Dict, Iterable, Set
+from functools import partial
+from typing import Any, Callable, Dict, Iterable, Set
+
+try:
+    from ...filtermate_core.domain.layer_facts import Reading
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import Reading
 
 from .validation_utils import is_sip_deleted
 
 logger = logging.getLogger('FilterMate.Infrastructure.LayerReading')
+
+CALCULATED_READINGS = 8  # sources taken when a task is created for as many readings of calculated fields (_Sources)
 
 
 class _ProviderReading:
@@ -69,8 +78,9 @@ class LayerReading:
 
     def _open_features(self, layer: Any, provider: Any) -> None:
         """The source the worker reads features from, and the fields it must not ask it for."""
-        if self._provider_key == 'virtual':
-            return  # its query reads the layers of the project themselves, in the thread that asks
+        from ...adapters.qgis.main_thread_reads import looks_into
+        if self._provider_key == 'virtual' or self._provider_key == 'memory' and looks_into(self._subset, None):
+            return  # its query, or its subset, reads the layers of the project themselves, in the thread that asks
         if layer.vectorJoins():
             # QgsVectorLayerFeatureSource would read every joined table here to fill their caches: the features of the
             # provider alone, without the joined and the virtual fields
@@ -157,8 +167,9 @@ class LayerReading:
         """The features, from the independent source of QGIS (any thread).
 
         Raises:
-            RuntimeError: The layer has no features a worker may read (no provider, a virtual layer), or ``request``
-                asks for a field it cannot give (a virtual field whose expression reads the project, a joined one).
+            RuntimeError: The layer has no features a worker may read (no provider, a virtual layer, a memory layer
+                whose subset looks into another), or ``request`` asks for a field it cannot give (a virtual field whose
+                expression reads the project, a joined one).
                 The callers then do without the values.
         """
         if self._features is None:
@@ -167,6 +178,213 @@ class LayerReading:
         if request_reads_fields(request, self._unsafe_fields, self._fields):
             raise RuntimeError(f"A field of {self._name} is not for a worker to read")
         return self._features.getFeatures(request)
+
+
+class _MemoryProviderReading(_ProviderReading):
+    def __init__(self, provider: Any):
+        super().__init__(provider)
+        self._spatial_index = provider.hasSpatialIndex()
+
+    def hasSpatialIndex(self) -> Any:
+        return self._spatial_index
+
+
+class _Sources:
+    """Sources of the same features of a layer, all made on the main thread.
+
+    One is enough, but for the readings that evaluate its calculated fields: QGIS 4.3 and 4.4 give the variables of the
+    project these are evaluated with to the first of them, and the next one from the same source crashes QGIS
+    (QgsVectorLayerFeatureIterator::createExpressionContext). Each of these has its own.
+    """
+
+    def __init__(self, make: Callable, calculated: bool):
+        """Make the sources (main thread).
+
+        Args:
+            make: Makes one.
+            calculated: Whether the layer has calculated fields.
+        """
+        self._make = make
+        self._made = [make() for _ in range(1 + (CALCULATED_READINGS if calculated else 0))]  # QGIS does not keep them
+        self._unread = self._made[1:]
+
+    def one(self, calculated: bool) -> Any:
+        """A source to read, that evaluates the calculated fields or not."""
+        if not calculated:
+            return self._made[0]
+        try:
+            return self._unread.pop()
+        except IndexError:
+            from .layer_facts import on_main_thread
+            self._made.append(on_main_thread(self._make))
+            return self._made[-1]
+
+
+class FeatureReading(LayerReading, Reading):
+    """A layer of a filter whose features its worker may not read in the project, with its features (2026-12-28).
+
+    A memory layer: the worker reads its features where the main thread changes them, when its edits are saved
+    meanwhile. This is what the worker is given in its place (layer_facts.worker_layer). Or a layer that QGIS reads a
+    memory layer for, one joined to it for instance: it stands for the features only (source_refusal.own_reading).
+
+    The sources of features taken here show what the layer shows: its edits not saved yet, its joined and calculated
+    fields, and the features selected in it. They share the features of the layer, and its spatial index, until one side
+    changes: nothing is copied, 300,000 points or 3 take the same time. What an expression reads in another memory layer
+    is left to the main thread (adapters/qgis/main_thread_reads.py).
+    """
+
+    def __init__(self, layer: Any, not_for_workers: Any = frozenset()):
+        """Read ``layer`` (main thread).
+
+        Args:
+            layer: The layer.
+            not_for_workers: The ids and names of the layers a worker may not read (layer_facts.not_for_workers).
+        """
+        self.layer = layer  # for finished(): nothing here calls it any more
+        self._not_for_workers = not_for_workers
+        self._selected, self._selected_count, self._count, self._extent = None, 0, None, None
+        super().__init__(layer)
+
+    def _open_features(self, layer: Any, provider: Any) -> None:
+        from qgis.core import QgsVectorLayerFeatureSource, QgsVectorLayerSelectedFeatureSource
+        from ...adapters.qgis.main_thread_reads import read_on_main
+        self._wkb_type, self._editable = layer.wkbType(), layer.isEditable()
+        self._on_main, self._unsafe_fields = read_on_main(layer, self._not_for_workers)
+        self._calculated = {self._fields.at(index).name() for index in range(self._fields.count())
+                            if layer.expressionField(index)}
+        self._selected_count = layer.selectedFeatureCount()
+        if self._selected_count:
+            self._selected = _Sources(partial(QgsVectorLayerSelectedFeatureSource, layer), bool(self._calculated))
+        self._features = self._whole = _Sources(partial(QgsVectorLayerFeatureSource, layer), bool(self._calculated))
+        if self._provider_key != 'memory':
+            return
+        self._provider = _MemoryProviderReading(provider)
+        if not self._subset:
+            self._count = layer.featureCount()  # else QGIS evaluates the subset on every feature
+            return
+        self._whole = _Sources(partial(_whole_source, layer), bool(self._calculated))
+
+    def unfiltered(self) -> 'FeatureReading':
+        """This memory layer without its subset, and without its selection."""
+        whole = copy.copy(self)
+        whole._features, whole._subset, whole._on_main = self._whole, '', False
+        whole._selected, whole._selected_count, whole._count, whole._extent = None, 0, None, None
+        return whole
+
+    def to_layer(self, styled: bool = False) -> Any:
+        """A memory layer with these features, that lives in the calling thread: for what QGIS itself reads a layer in
+        (a reprojection, a buffer). The features have other ids.
+
+        Args:
+            styled: With the style and the metadata of the layer, read on the main thread now: to export it.
+        """
+        from qgis.core import QgsField, QgsVectorLayer, QgsWkbTypes
+        from qgis.PyQt.QtCore import QVariant
+        features = list(self.getFeatures())
+        options = QgsVectorLayer.LayerOptions()
+        options.skipCrsValidation = True  # no question about an unknown one from a worker
+        # Not made by QgsMemoryProviderUtils.createMemoryLayer(), nor its provider kept here: PyQt hears on the main
+        # thread, later, that what QGIS made was deleted, and takes the next object at that address for it ("wrapped
+        # C/C++ object of type QgsVectorLayer has been deleted", for the second layer of an export).
+        layer = QgsVectorLayer(QgsWkbTypes.displayString(self._wkb_type), self._name, 'memory', options)
+        layer.setCrs(self._crs)
+        for number, field in enumerate(self._fields, start=1):
+            layer.dataProvider().addAttributes([field])
+            if layer.dataProvider().fields().count() < number:  # a type memory layers do not have: as text
+                layer.dataProvider().addAttributes([QgsField(field.name(), QVariant.String, 'string')])
+        layer.updateFields()
+        layer.dataProvider().addFeatures(features)
+        layer.updateExtents()
+        if styled:
+            from .layer_facts import on_main_thread
+            style, metadata = on_main_thread(self._look)
+            layer.importNamedStyle(style)
+            layer.setMetadata(metadata)
+        return layer
+
+    def _look(self) -> Any:
+        from qgis.PyQt.QtXml import QDomDocument
+        style = QDomDocument('qgis')
+        self.layer.exportNamedStyle(style)
+        return style, self.layer.metadata()
+
+    def id(self) -> str:
+        if is_sip_deleted(self.layer):  # as the layer itself: a target removed meanwhile is left out
+            raise RuntimeError(f"Layer {self._name} was removed")
+        return self._id
+
+    def wkbType(self) -> Any:
+        return self._wkb_type
+
+    def isEditable(self) -> bool:
+        return self._editable
+
+    def hasSpatialIndex(self) -> Any:
+        return self._provider.hasSpatialIndex()
+
+    def getFeatures(self, request: Any = None) -> Any:
+        """The features ``request`` asks for (a QgsFeatureRequest), all of them without one."""
+        return self._read(self._features, request)
+
+    def selectedFeatureCount(self) -> int:
+        return self._selected_count
+
+    def selectedFeatures(self) -> list:
+        return list(self._read(self._selected)) if self._selected_count else []
+
+    def selectedFeatureIds(self) -> list:
+        """The ids of the features selected that the layer shows."""
+        return [feature.id() for feature in self._read(self._selected, _bare_request())] if self._selected_count else []
+
+    def featureCount(self) -> int:
+        if self._count is None:
+            self._count = sum(1 for _ in self.getFeatures(_bare_request()))
+        return self._count
+
+    def extent(self) -> Any:
+        from qgis.core import QgsFeatureRequest, QgsRectangle
+        if self._extent is None:
+            extent = QgsRectangle()
+            for feature in self.getFeatures(QgsFeatureRequest().setNoAttributes()):
+                if feature.hasGeometry() and not feature.geometry().isEmpty():
+                    extent.combineExtentWith(feature.geometry().boundingBox())
+            self._extent = extent
+        return QgsRectangle(self._extent)
+
+    def _read(self, sources: Any, request: Any = None) -> Any:
+        from qgis.core import QgsFeatureRequest
+        from ...adapters.qgis.async_query import request_reads_fields
+        from ...adapters.qgis.main_thread_reads import features_of, looks_into
+        if sources is None:
+            raise RuntimeError(f"Layer {self._name} has no feature source")
+        if request is None:
+            request = QgsFeatureRequest()
+        expression = request.filterExpression()
+        if expression is not None and looks_into(expression.expression(), self._not_for_workers, self._id):
+            # Every field is read then
+            return features_of(sources.one(bool(self._calculated)), request,
+                               self._on_main or bool(self._unsafe_fields), expression_on_main=True)
+        return features_of(sources.one(request_reads_fields(request, self._calculated, self._fields)), request,
+                           self._on_main or request_reads_fields(request, self._unsafe_fields, self._fields))
+
+
+def _whole_source(layer: Any) -> Any:
+    """Main thread: a source of the features of a memory layer, without its subset."""
+    from qgis.core import QgsVectorLayerFeatureSource
+    provider, subset = layer.dataProvider(), layer.subsetString()
+    silent = provider.blockSignals(True)  # nothing changes for the map
+    try:
+        provider.setSubsetString('')
+        return QgsVectorLayerFeatureSource(layer)
+    finally:
+        provider.setSubsetString(subset)
+        provider.blockSignals(silent)
+
+
+def _bare_request() -> Any:
+    """A request for the ids alone."""
+    from qgis.core import QgsFeatureRequest
+    return QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes()
 
 
 def capture_layer_readings(layers: Iterable[Any], known: Iterable[str] = ()) -> Dict[str, LayerReading]:

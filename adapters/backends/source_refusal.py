@@ -18,16 +18,17 @@ every feature.
 
 The requests that read the features an expression keeps, in the variables of
 a layer, are built here too (with_layer_context): by these preparations, the
-PostgreSQL source selection, EXPLORING and the public API; and the copy of a
-layer without its subset these readings use (unfiltered_copy).
+PostgreSQL source selection, EXPLORING and the public API; the copy of a layer
+without its subset these readings use (unfiltered_copy); and what a worker reads
+in place of a memory layer of the project (own_reading, own_layer, read_features).
 """
 import logging
 import re
 
 try:
-    from ...filtermate_core.domain.layer_facts import name_of, provider_key_of, source_of, unfiltered_of
+    from ...filtermate_core.domain.layer_facts import Reading, in_a_worker, name_of, provider_key_of, reading_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import name_of, provider_key_of, source_of, unfiltered_of
+    from filtermate_core.domain.layer_facts import Reading, in_a_worker, name_of, provider_key_of, reading_of, source_of
 
 logger = logging.getLogger('FilterMate.Adapters.Backends.SourceRefusal')
 
@@ -107,9 +108,13 @@ def layer_context(layer):
 
     The project scope reads the project: call it on the main thread when it
     can be (FilterEngineTask.__init__ keeps the source layer's under
-    SOURCE_CONTEXT_KEY).
+    SOURCE_CONTEXT_KEY). What stands for a memory layer in a worker has it
+    read there.
     """
     from qgis.core import QgsExpressionContext, QgsExpressionContextUtils
+    if isinstance(layer, Reading):
+        from ..qgis.main_thread_reads import on_main_thread
+        return on_main_thread(layer_context, layer.layer)
     return QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
 
 
@@ -193,19 +198,24 @@ def memory_copy(layer):
     QgsVectorLayer.clone() makes it do (same feature ids, shared until one side changes), without the style and the
     joins of the layer, which are not read in a worker.
 
-    2026-12-27: in a worker, from the copy its task made on the main thread (layer_facts.capture_layer_facts). The
-    features are a map of Qt that both layers share until one of them changes: the main thread, saving the edits of the
-    layer, writes in it while it is alone to hold it, and the worker took it meanwhile. No one edits the copy of the task.
+    2026-12-28: in a worker, what was taken of the layer on the main thread (layer_reading.FeatureReading.unfiltered),
+    when the task was created or now: no layer, but all that reads features takes it for one. The provider of the
+    project was asked there, and its features are a map of Qt that both layers share until one of them changes: the
+    main thread, saving the edits of the layer, writes in it while it is alone to hold it, and the worker took it
+    meanwhile.
 
     Without its spatial index: « index=yes » in the source makes an empty one, which QGIS fills with the features handed
     over from a version after 3.44 only. Before, the copy found nothing in a rectangle (so does a clone()); after, it
     took 1.5 s for 300,000 points.
     """
+    read = own_reading(layer)
+    if isinstance(read, Reading):
+        return read.unfiltered()
     try:
         from qgis.core import QgsVectorLayer
         source = re.sub(r'(?<=[?&])index=yes(?:&|$)', '', source_of(layer))
         copy = QgsVectorLayer(source, f"{name_of(layer)} (unfiltered)", 'memory')
-        copy.dataProvider().handlePostCloneOperations((unfiltered_of(layer) or layer).dataProvider())
+        copy.dataProvider().handlePostCloneOperations(layer.dataProvider())
         if copy.crs() != layer.crs():  # the one the user gave the layer, its source keeps the first
             copy.setCrs(layer.crs())
         if copy.subsetString():
@@ -219,23 +229,38 @@ def memory_copy(layer):
 
 
 def own_reading(layer):
-    """``layer``, or for a memory layer in a worker a second one that shows the same features (2026-12-28).
+    """What the features of ``layer`` are read from: ``layer``, but in a worker what was taken of it on the main thread
+    when only that thread may read them (layer_reading.FeatureReading, 2026-12-28).
 
-    The features of a memory layer are read where the main thread changes them, when the edits of the layer are saved
-    meanwhile: some were missing, or read half written. The layers the OGR engine filters are read this way, and the
-    source layer the OGR and SpatiaLite engines read whole, or through its subset or an expression.
-
-    Still read in the layer itself: a source layer with joined or calculated fields, or that was being edited when the
-    task was created, which only it has; the features selected in it, when the task was given none; another memory layer
-    an expression looks into; and in QGIS 4 a layer with a spatial index (infrastructure/utils/layer_facts.py).
+    A memory layer is one: its features were read where the main thread changes them, when the edits of the layer are
+    saved meanwhile: some were missing, or read half written. A layer QGIS reads a memory layer for is another: one it
+    is joined to, or that a calculated field looks into. The reading answers what a layer answers in Python; own_layer
+    makes a layer of it for what QGIS reads itself.
     """
-    held = unfiltered_of(layer) if provider_key_of(layer) == 'memory' else None
-    if held is None or getattr(held, 'lacks_edits', False) or held.fields().names() != layer.fields().names():
+    if not in_a_worker():
         return layer
-    copy, subset = memory_copy(layer), layer.subsetString()
-    if copy is None or (subset and not copy.setSubsetString(subset)):
-        return layer
-    return copy
+    try:
+        from ...infrastructure.utils.layer_facts import worker_layer
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from infrastructure.utils.layer_facts import worker_layer
+    return reading_of(layer) or worker_layer(layer)
+
+
+def own_layer(layer):
+    """``layer``, or a memory layer of this thread with the same features when own_reading gives no layer."""
+    read = own_reading(layer)
+    return read.to_layer() if isinstance(read, Reading) else read
+
+
+def read_features(layer, request):
+    """``layer.getFeatures(request)``, also in a worker: from own_reading, and with the filter expression evaluated on
+    the main thread when it looks into a memory layer of the project (adapters/qgis/main_thread_reads.py)."""
+    read = own_reading(layer)
+    if not in_a_worker() or isinstance(read, Reading) or request.filterExpression() is None:
+        return read.getFeatures(request)
+    from ..qgis.main_thread_reads import features_of, needs_main_thread
+    return features_of(read, request, expression_on_main=needs_main_thread(
+        request.filterExpression().expression(), request.expressionContext().variable('layer_id')))
 
 
 def _with_key_check_of(source, uri):

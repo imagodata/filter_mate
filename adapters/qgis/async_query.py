@@ -4,6 +4,11 @@ import time
 
 from qgis.core import QgsFeedback, QgsTask, QgsVectorLayerFeatureSource
 
+try:
+    from ...filtermate_core.domain.layer_facts import canceled_with
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import canceled_with
+
 logger = logging.getLogger(__name__)
 
 
@@ -30,6 +35,12 @@ def _task_flags():
     return flags
 
 
+def _worker_source(source, layer):
+    """main_thread_reads.worker_source, that reads this module."""
+    from .main_thread_reads import worker_source
+    return worker_source(source, layer)
+
+
 class SnapshotQueryTask(QgsTask):
     """Run a read against an independent snapshot, never against the live layer."""
 
@@ -42,7 +53,7 @@ class SnapshotQueryTask(QgsTask):
         self._fields = layer.fields()
         # Only a request that evaluates one of them is refused (see features()).
         self._unsafe_virtual_fields = unsafe_virtual_fields(layer)
-        self.source = QgsVectorLayerFeatureSource(layer)
+        self.source = _worker_source(QgsVectorLayerFeatureSource(layer), layer)
         self.feedback = QgsFeedback()
         self.compute = compute
         self.deliver = deliver
@@ -111,7 +122,8 @@ class SnapshotQueryTask(QgsTask):
         try:
             if self.isCanceled():
                 return False
-            self.result = self.compute(self)
+            with canceled_with(self.isCanceled):
+                self.result = self.compute(self)
             return not self.isCanceled()
         except Exception as exc:
             self.error = exc
@@ -377,7 +389,7 @@ def queue_union_zoom(layers, canvas, expected_token=None, grow_by=0):
                 fixed.append(QgsCoordinateTransform(layer.crs(), target_crs, context).transformBoundingBox(extent))
     snapshots = []
     for layer in vectors:
-        snapshots.append((QgsVectorLayerFeatureSource(layer),
+        snapshots.append((_worker_source(QgsVectorLayerFeatureSource(layer), layer),
                           QgsCoordinateTransform(layer.crs(), target_crs, context),
                           (layer.id(), layer.source(), layer.subsetString())))
     request = QgsFeatureRequest().setNoAttributes()

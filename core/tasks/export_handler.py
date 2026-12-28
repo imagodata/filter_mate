@@ -23,6 +23,10 @@ import logging
 import os
 from typing import Any, Callable, Dict, List, Optional
 
+try:
+    from ...filtermate_core.domain.layer_facts import in_a_worker
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import in_a_worker
 from ...infrastructure.logging import setup_logger
 from ...infrastructure.streaming import StreamingExporter, StreamingConfig
 from ...config.config import ENV_VARS
@@ -33,6 +37,23 @@ logger = setup_logger(
     os.path.join(ENV_VARS.get("PATH_ABSOLUTE_PROJECT", "."), 'logs', 'filtermate_tasks.log'),
     level=logging.INFO
 )
+
+
+def _on_main_thread(function, *args):
+    """infrastructure.utils.layer_facts.on_main_thread, for what asks every layer of the project."""
+    if not in_a_worker():
+        return function(*args)
+    from ...infrastructure.utils.layer_facts import on_main_thread
+    return on_main_thread(function, *args)
+
+
+def _worker_layer(layer, to_write=False):
+    """In the worker of an export, what stands for a layer it may not read in the project (infrastructure.utils.layer_facts):
+    worker_layer to ask it something, layer_to_export for QGIS to write it."""
+    if not in_a_worker():
+        return layer
+    from ...infrastructure.utils.layer_facts import layer_to_export, worker_layer
+    return layer_to_export(layer) if to_write else worker_layer(layer)
 
 
 class ExportHandler:
@@ -124,14 +145,15 @@ class ExportHandler:
         Returns:
             QgsVectorLayer or None if not found
         """
-        layers_found = project.mapLayersByName(layer_name)
+        layers_found = _on_main_thread(project.mapLayersByName, layer_name)
         if layers_found:
             return layers_found[0]
         logger.warning(f"Layer '{layer_name}' not found in project")
         return None
 
     def get_export_layer(self, project: Any, layer_item: Any) -> Optional[Any]:
-        """The project layer of a layer to export (layer info dict or name), by its id first.
+        """The project layer of a layer to export (layer info dict or name), by its id first; in a worker what stands
+        for a memory layer (layer_facts.worker_layer).
 
         2026-11-12: two layers may share a name, and the first of them was
         exported whichever was ticked. The name is used only when the item has
@@ -143,9 +165,10 @@ class ExportHandler:
             layer = project.mapLayer(layer_item['layer_id'])
             if layer is None:
                 logger.warning(f"Layer '{layer_item.get('layer_name')}' ({layer_item['layer_id']}) not found in project")
-            return layer
-        layer_name = layer_item['layer_name'] if isinstance(layer_item, dict) else layer_item
-        return self.get_layer_by_name(project, layer_name)
+        else:
+            layer = self.get_layer_by_name(
+                project, layer_item['layer_name'] if isinstance(layer_item, dict) else layer_item)
+        return _worker_layer(layer)
 
     def save_layer_style(
         self,
@@ -683,6 +706,7 @@ class ExportHandler:
                 # - Other formats: write a sidecar file (QML/SLD/LYRX) — the
                 #   format itself can't carry embedded styles.
                 if save_styles:
+                    layer = _worker_layer(layer, to_write=True)
                     if datatype.upper() == 'GPKG':
                         try:
                             from ..export.gpkg_layer_tree_writer import (

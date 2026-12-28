@@ -51,6 +51,11 @@ except ImportError:
     QgsCoordinateTransformContext = Any
     QgsProject = Any
 
+try:
+    from ...filtermate_core.domain.layer_facts import in_a_worker
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import in_a_worker
+
 logger = logging.getLogger('FilterMate.Export')
 
 
@@ -178,8 +183,25 @@ def export_layer_identity(layer_item) -> Tuple[str, Optional[str]]:
     return layer_item, None
 
 
+def _on_main_thread(function, *args):
+    """infrastructure.utils.layer_facts.on_main_thread, for what asks every layer of the project."""
+    if not in_a_worker():
+        return function(*args)
+    from ...infrastructure.utils.layer_facts import on_main_thread
+    return on_main_thread(function, *args)
+
+
+def _worker_layer(layer, to_write=False):
+    """In the worker of an export, what stands for a layer it may not read in the project (infrastructure.utils.layer_facts):
+    worker_layer to ask it something, layer_to_export for QGIS to write it."""
+    if not in_a_worker():
+        return layer
+    from ...infrastructure.utils.layer_facts import layer_to_export, worker_layer
+    return layer_to_export(layer) if to_write else worker_layer(layer)
+
+
 def find_export_layer(project, layer_item, by_name: Callable[[str], Any]):
-    """The project layer of a layer to export.
+    """The project layer of a layer to export; in a worker what stands for a memory layer (layer_to_export writes it).
 
     2026-11-12: by its ``layer_id``: two layers may share a name, and
     ``mapLayersByName(name)[0]`` exported the first of them whichever was
@@ -193,7 +215,7 @@ def find_export_layer(project, layer_item, by_name: Callable[[str], Any]):
     layer = project.mapLayer(layer_id) if project is not None else None
     if layer is None:
         logger.warning(f"Layer '{layer_name}' ({layer_id}) not found in project")
-    return layer
+    return _worker_layer(layer)
 
 
 # Sidecar file extensions per format. Used by cleanup_partial_export() to
@@ -527,7 +549,8 @@ class LayerExporter:
             history = sys.modules.get(__package__.rsplit('.', 1)[0] + '.services.cross_filter_service')
             held = history.protected_sources() if history is not None else ()
             self._project_sources = ProjectSources(
-                self.project, additional_sources=(('FilterMate state', source) for source in held))
+                self.project, additional_sources=(('FilterMate state', source) for source in held),
+                on_their_thread=_on_main_thread)
         return self._project_sources.layer_using(output_path)
 
     def _refuse_project_source(self, output_path: str) -> Optional[ExportResult]:
@@ -592,6 +615,7 @@ class LayerExporter:
         refusal = self._refuse_project_source(output_path)
         if refusal is not None:
             return refusal
+        layer = _worker_layer(layer, to_write=True)
 
         # Determine CRS
         current_projection = projection if projection else layer.sourceCrs()
@@ -727,6 +751,7 @@ class LayerExporter:
         refusal = self._refuse_project_source(output_path)
         if refusal is not None:
             return refusal
+        layer_objects = [_worker_layer(layer, to_write=True) for layer in layer_objects]
 
         # If user picked a target CRS that differs from any layer's source
         # CRS, ``qgis:package`` would silently keep the source CRS. Fall back
@@ -1035,9 +1060,9 @@ class LayerExporter:
         if not self.project:
             return None
 
-        layers_found = self.project.mapLayersByName(layer_name)
+        layers_found = _on_main_thread(self.project.mapLayersByName, layer_name)
         if layers_found:
-            return layers_found[0]
+            return _worker_layer(layers_found[0])
 
         logger.warning(f"Layer '{layer_name}' not found in project")
         return None
