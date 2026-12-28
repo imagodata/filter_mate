@@ -918,6 +918,10 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   Processing on a layer) is not in its effects.
 - **The action bar.** While AGENT is open, Undo and Redo of the action bar, and Ctrl+Z / Ctrl+Y, walk this history; their
   tooltip names the request. Folded, they are the dock ones again.
+- **The history of the project** (right-click on Undo or Redo, or « History… » in the menu of Compare) lists the turns
+  of the agent among the filters of the user, each under its request with its steps. Once the agent did something, the
+  box « Agent only » lists those alone; Undo and Redo are not changed by it. Nothing tells a turn apart but the history
+  that holds it, and none of it is written in the project.
 - **In the conversation.** `undo_agent_step`, a tool of the chat alone, takes back the
   last request when the user asks for it, before any other change of the request; it can be redone.
 - New conversation forgets what was kept for the project; only the 20 latest projects are kept.
@@ -1133,7 +1137,8 @@ features of OpenStreetMap that carry given tags in an area, from an Overpass ser
   (a 200 that ends with a remark) is refused, never read as whole.
 - A busy server (429, 502, 503, 504) is the tool's to wait for, not the model's (2026-12-14: a model that read
   "busy" asked again at once, eight times in one request, reading its whole conversation again each time). The
-  request goes to the other Overpass servers the user ticked, in the chat only and never to one that is not ticked;
+  request goes to the other Overpass servers the user ticked, in the chat only and never to one that is not ticked
+  (the card of the call names them);
   once all are busy the tool waits (5, 15 then 30 s, or what `Retry-After` says) and asks again, as long as
   `osm.RETRY_WINDOW_S` (75 s) allows. Stop ends the wait. Two requests to one server are `osm.SPACING_S` (2 s)
   apart. A server that fails otherwise (silent, too slow, an error, an answer that is none) is left for the next

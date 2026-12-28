@@ -39,7 +39,10 @@ def test_a_draft_page_is_kept_from_search_engines_and_from_the_sitemap():
         assert "/" + name + "<" not in sitemap, name
         # A reader who lands on it is told, in the page itself.
         assert re.search(r'class="draft-banner" data-draft>', source), name
-    # A blank to fill only ever sits in a draft.
+    # The other way round: a page that shows the banner of a draft is one the check counts.
+    assert {path.name for path in WEBSITE.glob("*.html") if 'class="draft-banner"' in _page(path.name)} <= drafts
+    # A blank to fill only ever sits in a draft. None of the above asks for a draft to exist: once the last one is
+    # validated, what remains is that no blank and no banner stays behind.
     assert {page for page, mark, _ in check.pending() if mark == "data-todo"} <= drafts
 
 
