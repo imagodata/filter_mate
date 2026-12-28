@@ -1836,6 +1836,36 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
         <translation>Naubos na ang mga unit ng yugtong ito ng iyong subscription.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>Mas kaunti ang hinihingi ng bagong pag-uusap.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>Mas kaunti ang hinihingi ng bagong pag-uusap o ng Claude Haiku.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>Mas magaan na ang pag-uusap: subukan muli. Mas kaunti pa ang hinihingi ng bagong pag-uusap.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>Mas magaan na ang pag-uusap: subukan muli. Mas kaunti pa ang hinihingi ng bagong pag-uusap o ng Claude Haiku.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>Mas maraming unit ang kailangan ng request na ito kaysa sa natitira sa iyong trial (kailangan: {0}, natitira: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>Mas maraming unit ang kailangan ng request na ito kaysa sa natitira sa yugtong ito (kailangan: {0}, natitira: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>Babalik ang mga ito sa susunod na yugto ng iyong subscription.</translation>

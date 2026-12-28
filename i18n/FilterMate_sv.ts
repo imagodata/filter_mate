@@ -1836,6 +1836,36 @@ Dess verktyg ser bara den del av ditt projekt som agenten skickar till dem, och 
         <translation>Enheterna för den här perioden av ditt abonnemang är slut.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>Ett nytt samtal kräver mindre.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>Ett nytt samtal eller Claude Haiku kräver mindre.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>Samtalet är nu lättare: försök igen. Ett nytt samtal kräver ännu mindre.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>Samtalet är nu lättare: försök igen. Ett nytt samtal eller Claude Haiku kräver ännu mindre.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>Den här begäran kräver fler enheter än vad din provperiod har kvar (krävs: {0}, kvar: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>Den här begäran kräver fler enheter än vad som återstår för den här perioden (krävs: {0}, kvar: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>De kommer tillbaka med nästa period av ditt abonnemang.</translation>
