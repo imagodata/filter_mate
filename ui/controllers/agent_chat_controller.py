@@ -503,6 +503,8 @@ class AgentChatController(QObject):
         self.panel.thread.layer_names = self._linked_layer_names
         self.panel.thread.layer_references = self._linked_layers
         self.panel.mention_source = self._layers_in_tree_order
+        self.panel.panel_source = self._panels_of_the_project
+        self.panel.input.panel_written = self._panel_written
         self.panel.input.skill_rows = self._skill_command_rows
         self.panel.input.skill_family = agent_skill_names.family
         self.panel.input.skill_titled = lambda chosen: not isinstance(chosen, str) or bool(agent_skill_names.title(chosen))
@@ -597,6 +599,19 @@ class AgentChatController(QObject):
         except (ImportError, AttributeError, RuntimeError):
             canvas = None
         return read_facts(active=self._active_layer(), canvas=canvas)
+
+    @staticmethod
+    def _panel_written(title, panel_id):
+        """A panel chosen after "@", named as the menu of the panel names it (ModulesController.ask_agent): the tools of
+        a panel come with the request by that name (core/agent/preoffer.py, ``panel_named``)."""
+        from ...core.modules import agent_ask
+        return agent_ask.written(QCoreApplication.translate("Modules", "Panel “{title}” ({id}): "), title, panel_id)
+
+    @staticmethod
+    def _panels_of_the_project():
+        """The custom panels of the project, which "@" names after the layers."""
+        from ...adapters.modules.store import read_modules
+        return read_modules()
 
     @staticmethod
     def _layers_in_tree_order():
@@ -6691,9 +6706,11 @@ class AgentChatController(QObject):
         undone = kept - 1 if skill_saved else kept
         if outcome.status == OUTCOME_FAILED and outcome.error is not None:
             self._leave_memory_cards(self._memory_request)
-            words = self._error_words(outcome.error)
+            self._log_failure(outcome.error)
+            short = getattr(outcome.error, "short_of_units", False) is True  # units left, fewer than asked for
+            words = self._error_words(outcome.error, **({"lighter": outcome.lightened} if short else {}))
             message = words.title
-            fix = words.action == SETTINGS or outcome.error.kind in FIXED_IN_SETTINGS
+            fix = words.action == SETTINGS or outcome.error.kind in FIXED_IN_SETTINGS and not short
             self._say("")
             # Fixing the settings starts another conversation, and a request the server refused for what it holds
             # was forgotten whole (ChatEngine._interrupt): either way the agent will not know what was done.
@@ -6728,6 +6745,8 @@ class AgentChatController(QObject):
                     detail = _tr("The {} steps before stay, and can be undone.").format(undone) + " " + detail
                 if skill_saved:  # the request is given back or forgotten, the skill stays: sent again, a second one
                     detail = _tr("Stopped. The skill you saved stays.") + " " + detail
+            if short and known:  # what to do about the units stays said beside the steps
+                detail = words.advice + " " + detail
             # The card sends the returned request again (S5): one click, no copy back and forth with the line.
             retry = _tr("Go on with what is left of the request.") if known else self._last_request
             can_retry = words.action == RETRY and not fix and (not kept or known)
@@ -7161,13 +7180,26 @@ class AgentChatController(QObject):
             return True
         return self.panel.input.text().strip() == self._last_request.strip()
 
-    def _error_words(self, error: ProviderError):
+    def _log_failure(self, error: ProviderError) -> None:
+        """A failed request in filtermate.log: its kind, status, code, reason and model, and the first words of the
+        refusal. The panel says it on the screen alone, and the history keeps « failed »: without this line, a refusal
+        of the service leaves nothing to read afterwards (28/12/2026). Never the words of the request."""
+        try:
+            model = error.model or load_settings().model
+        except Exception:  # noqa: BLE001 - the line is written without the model rather than not at all
+            model = error.model
+        logger.warning("Agent: request failed: %s, status %s, code %s, reason %s, model %s: %s", error.kind,
+                       error.status if error.status is not None else "none", error.code or "none",
+                       error.reason or "none", model or "unknown", str(error.message or "")[:200])
+
+    def _error_words(self, error: ProviderError, lighter: Optional[bool] = None):
         """What the panel says of a failure of the service, with the model and the address the settings hold now."""
         try:
             values = load_settings()
             return error_words(error, model=error.model or values.model, address=values.target,
                                sales_closed=sales_are_closed(values.target), subscription=account_state(values),
-                               offers_full=offers_are_full(values.target), first_payment=account_first_payment(values))
+                               offers_full=offers_are_full(values.target), first_payment=account_first_payment(values),
+                               lighter=lighter)
         except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
             logger.exception("Agent: settings not read for the words of a failure")
             return error_words(error)

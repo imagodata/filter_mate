@@ -1836,6 +1836,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>ご契約のサブスクリプションの今期分のユニットを使い切りました。</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>新しい会話なら、少なくて済みます。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>新しい会話や Claude Haiku なら、少なくて済みます。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>会話を軽くしました。もう一度お試しください。新しい会話なら、さらに少なくて済みます。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>会話を軽くしました。もう一度お試しください。新しい会話や Claude Haiku なら、さらに少なくて済みます。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>このリクエストに必要なユニットは、トライアルの残りを超えています（必要: {0}、残り: {1}）。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>このリクエストに必要なユニットは、今期の残りを超えています（必要: {0}、残り: {1}）。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>ユニットはサブスクリプションの次の期間に戻ります。</translation>
@@ -6215,6 +6245,16 @@ Auto を使用しますか?</translation>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Legal notice</source>
         <translation>法的表示</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>このサービスは法的ページを示していません。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>このサービスの利用規約を読む</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
@@ -14259,6 +14299,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1782"/>
         <source>Open the user guide</source>
         <translation>ユーザーガイドを開く</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>{0} での変更点を見る</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>

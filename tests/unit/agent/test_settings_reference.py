@@ -318,3 +318,13 @@ def test_the_buttons_of_the_margin_are_settings_the_panel_applies_at_once(defaul
     assert checked_value(row, " " + row.names[-1].upper() + "; " + row.names[0] + ",") == f"{row.names[0]}, {row.names[-1]}"
     with pytest.raises(ValueError, match="takes"):
         checked_value(row, "nothing")
+
+
+def test_the_agent_never_turns_on_what_deletes_in_a_database(default):
+    """The cleanup of PostgreSQL at the end of a session drops views and tables: a change of the user's own hand."""
+    rows = read_settings(None, default)
+    path = "APP.OPTIONS.POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE"
+    assert next(row for row in rows if row.path == path).value is False  # off for everybody
+    for value in (True, False):
+        with pytest.raises(ValueError, match="only the user"):
+            plan(rows, [{"path": path, "value": value}])

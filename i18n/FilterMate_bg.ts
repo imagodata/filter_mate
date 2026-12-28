@@ -1836,6 +1836,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Единиците за този период от абонамента ви са изчерпани.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>Нов разговор изисква по-малко.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>Нов разговор или Claude Haiku изискват по-малко.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>Разговорът вече е по-лек: опитайте отново. Нов разговор изисква още по-малко.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>Разговорът вече е по-лек: опитайте отново. Нов разговор или Claude Haiku изискват още по-малко.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>Тази заявка изисква повече единици, отколкото остават в пробния ви период (нужни: {0}, остават: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>Тази заявка изисква повече единици, отколкото остават за този период (нужни: {0}, остават: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>Те се връщат със следващия период от абонамента ви.</translation>
@@ -6215,6 +6245,16 @@ Use Auto?</source>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Legal notice</source>
         <translation>Правна информация</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>Тази услуга не посочва правна страница.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>Прочетете условията на тази услуга</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
@@ -14259,6 +14299,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1782"/>
         <source>Open the user guide</source>
         <translation>Отваряне на ръководството за потребителя</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>Вижте какво се промени в {0}</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>

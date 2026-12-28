@@ -34,6 +34,18 @@ def parts(row_id: Any) -> Tuple[str, str]:
     return (name.split(".", 1)[0], name) if "." in name else (name, "")
 
 
+def written(words: str, title: str, row_id: str) -> str:
+    """A panel named inside a request (« @ » of the line to ask): ``words`` (the sentence the menu of a panel starts a
+    request with, in the language of the dock) without the colon that ends it. The word for a panel before the title
+    is what tells « Panel “Sites” (m1) » from a unit, « “surface” (m2) » (core/agent/preoffer.py, ``panel_named``).
+    The title and the id alone when the translation lost the id."""
+    try:
+        text = str(words).format(title=title, id=row_id).rstrip().rstrip(":：").rstrip()
+    except (IndexError, KeyError, ValueError):  # a translation whose mark is broken
+        text = ""
+    return text if "(" + row_id + ")" in text or "（" + row_id + "）" in text else "“{}” ({})".format(title, row_id)
+
+
 def named(modules: Sequence[Dict[str, Any]], module_id: str, row_id: str = "") -> Optional[Tuple[str, str]]:
     """``(name, id)`` of the panel ``module_id``, or of its widget ``row_id``: the name its menu shows, the id the agent
     knows it by. None when it is gone, or when it is a choice no widget shows (what was chosen on the map)."""

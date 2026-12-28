@@ -131,6 +131,14 @@ For PostgreSQL layers with fewer features than threshold, use OGR memory backend
 | `method` | ogr_memory | ogr_memory, qgis_processing | Backend to use: 'ogr_memory' (fastest) or 'qgis_processing' (compatible) |
 | `prefer_native_for_postgresql_project` | true | true, false | When all project layers are PostgreSQL, always use PostgreSQL backend even for small datasets (ensures consistent behavior and leverages server-side processing) |
 
+## Settings > Performance
+
+`APP.OPTIONS`
+
+| Setting | Default | Allowed | Description |
+|---|---|---|---|
+| `POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE` | false | true, false | PostgreSQL: when QGIS quits or FilterMate is turned off, drop from the server the views and buffer tables this session made, unless a layer of the open project, a project saved during the session or a favorite reads them. It can break a reader FilterMate does not see: a filtered layer saved as a .qlr file or pasted into another QGIS, a favorite exported to a file then deleted, or another QGIS on the same profile applying its favorite. Off: nothing is dropped at closing |
+
 ## Settings > Performance > AUTO_OPTIMIZATION
 
 `APP.OPTIONS.AUTO_OPTIMIZATION`

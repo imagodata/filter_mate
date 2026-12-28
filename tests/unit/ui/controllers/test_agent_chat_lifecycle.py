@@ -1109,6 +1109,44 @@ def test_a_skill_saved_is_said_to_stay_when_its_request_is_forgotten(ctrl_module
     assert "steps before stay" not in detail  # the skill is no step Undo takes back
 
 
+def _short_refusal(ctrl_module):
+    return _failure(ctrl_module, "quota", "quota_exhausted", status=402, code="quota_exhausted", left_micro_usd=42_000,
+                    needed_micro_usd=188_000)
+
+
+@pytest.fixture
+def numbers(monkeypatch):
+    gauge = types.ModuleType(f"{_PKG}.ui.widgets.agent_units_gauge")
+    gauge.number_left = gauge.number_needed = lambda units: "%g" % units
+    monkeypatch.setitem(sys.modules, gauge.__name__, gauge)
+
+
+def test_units_that_do_not_cover_a_request_offer_to_send_it_again_once_lighter(ctrl_module, controller, numbers):
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {"rows": "r" * 5000})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("list the parks")
+    transport.starts[0](_tool_turn(ctrl_module))
+    transport.starts[1](_end_turn(ctrl_module))
+    controller._on_send("add the parks")
+    transport.starts[2](_short_refusal(ctrl_module))
+    title, detail, settings, action = controller.panel.show_error.call_args[0][:4]
+    assert "(needed: 18.8, left: 4.2)" in title and "now lighter" in detail and "fix the settings" not in detail
+    assert settings is False and action == "Send it again"
+    controller.panel.input.setText.assert_called_with("add the parks")
+
+
+def test_units_that_do_not_cover_a_request_after_steps_go_on_from_them(ctrl_module, controller, numbers):
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    transport.starts[0](_tool_turn(ctrl_module))
+    transport.starts[1](_short_refusal(ctrl_module))
+    _title, detail, settings, action = controller.panel.show_error.call_args[0][:4]
+    assert detail.startswith("A new conversation or Claude Haiku ask for less.") and "stopped midway" in detail
+    assert settings is False and action == "Start a new conversation"  # nothing was long enough to leave
+    controller.panel.input.setText.assert_not_called()
+
+
 @pytest.mark.parametrize("status, code, title", [
     (409, "request_already_submitted", "The answer was lost on the way."),
     (413, "agent_request_too_large", "This request is too large for FilterMate Cloud.")])
@@ -1175,6 +1213,21 @@ def test_a_text_the_service_does_not_know_offers_a_new_conversation(ctrl_module,
     _title, detail, settings, action, callback, second, _on_second = controller.panel.show_error.call_args[0]
     assert (settings, action, second) == (False, "Start a new conversation", "")
     assert callback == controller.new_conversation and "The request is back in the line below." in detail
+
+
+def test_a_refusal_of_the_service_is_written_in_the_log(ctrl_module, controller, caplog):
+    """What the panel says was only on the screen: a refusal left « failed » in the history and nothing in
+    filtermate.log (28/12/2026). The log gets its kind, status, code and model, never the words of the request."""
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    with caplog.at_level("WARNING", logger="FilterMate.agent"):
+        transport.starts[0](_failure(ctrl_module, "bad_request", "x", status=422, code="agent_text_unknown"))
+    said = [record.getMessage() for record in caplog.records if record.name == "FilterMate.agent"
+            and record.levelname == "WARNING"]
+    assert len(said) == 1
+    assert all(part in said[0] for part in ("bad_request", "422", "agent_text_unknown", "model m"))
+    assert "add the parks" not in said[0]
 
 
 def _cut_turn(ctrl_module, *parts, written=0):

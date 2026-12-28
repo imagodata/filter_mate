@@ -163,6 +163,12 @@ Rules worth keeping:
 - **A request too large for the service** (2,000,000 bytes) does not leave: its oldest images of the map are taken out of
   the conversation, one after the other, until it fits, and the thread says so (`AgentSession._build`). The reasoning
   written after an image taken out goes with it: the service takes it back only behind the very messages it followed.
+- **The last units of a period**: FilterMate Cloud reserves the whole of what a request reads before it answers, so
+  a long conversation may ask for more than is left. Its refusal (402) then says both numbers (`left_micro_usd`,
+  `needed_micro_usd`). The conversation loses its images and long results, as after a 413, whether the request is kept
+  for what it changed or forgotten; the thread gives the two numbers in units and offers to send the request again,
+  never by itself. With nothing to leave out, it offers a new conversation. Without the two numbers, the units are said
+  to be used up, as before.
 - **A request that breaks off keeps what it changed** (`AgentSession.interrupt_request`): after a failure, Stop or a
   refusal, when a tool that changes something ran, the conversation is cut after the last tool results, so every
   call kept has its result (a call that Stop left unrun in its turn is answered "not run"), and a note in that
@@ -689,6 +695,14 @@ user typed after it. The tools that change the named one (`set_widget`, `remove_
 `create_widget`, `set_widget`, `remove_module`) are added after those the words ask for, as many as there is room
 for, and the skill `modules` is joined only when the words call for no other (`panel-studio`, `panel-design`,
 `cartography` keep their place). A test reads the two sentences in each `.ts` (`test_preoffer.py`).
+
+In the request, `@` offers the layers of the project, then its custom panels, then their widgets (28/12/2026), found by
+their titles whatever the case and the accents (`core/agent/mentions.py`: `panel_rows`, `called_for`), and read from
+the project once when the list opens. A panel is listed as « Sites (m1) », a widget as « Usages — Sites (m1.w3) ». A
+widget chosen writes `“Usages” (m1.w3)`, with no word before it: its id names it for the pre-offer (`widget_named`).
+A panel chosen writes what its menu writes, without the colon (`Panel “Sites” (m1)`, in the language of the dock:
+`agent_ask.written`, `AgentChatController._panel_written`), so that `panel_named` reads it and the tools of a panel
+come with the request.
 
 What the user chooses to filter other layers is a `pick` above FILTERING, by default (26/12/2026): the card Choose of
 EXPLORING (One · Several · Expression), with FILTERING and its list of the layers to filter under it. The agent says
@@ -1324,7 +1338,8 @@ features of OpenStreetMap that carry given tags in an area, from an Overpass ser
 - A model gives tags (`amenity=hospital`, `building`) and an area, never a query: the Overpass query is written by
   `core/agent/osm.py` from tags checked one by one (a key in letters, digits and `: _ . -`; a value without a
   quote nor a backslash), so nothing of a model is a piece of a query language. Ten tags, 10 000 km2 and 64 MB at
-  most.
+  most. Tags written as a text (`highway`, `building=school OR amenity=school`) are made the list of the schema before
+  anything reads the call, when nothing has to be guessed (`tool_catalog.osm_tags_written`).
 - The answer (OpenStreetMap XML) is written in the project's store through `bounded_http` (bounded, ended by Stop),
   then read by the OSM driver of GDAL in a worker thread, with a configuration written per request: the keys asked
   become columns, and a feature is kept when it carries one of the tags (the nodes of a way come with tags of

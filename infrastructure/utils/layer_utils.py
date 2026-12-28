@@ -214,12 +214,37 @@ def get_datasource_connexion_from_layer(layer) -> Tuple[Optional[Any], Optional[
     except (RuntimeError, AttributeError):
         return None, None
 
-    connexion = None
     source_uri, authcfg_id = get_data_source_uri(layer)
 
     if source_uri is None:
         return None, None
 
+    try:
+        layer_name = name_of(layer)
+    except (RuntimeError, AttributeError):  # Layer may have been deleted
+        layer_name = ''
+    return get_connexion_from_uri(source_uri, authcfg_id, layer_name), source_uri
+
+
+def get_connexion_from_uri(source_uri, authcfg_id=None, layer_name='', connect_timeout=None,
+                           max_attempts=None) -> Optional[Any]:
+    """
+    Get a PostgreSQL connection from what :func:`get_data_source_uri` gave of a layer, which may be gone since.
+
+    Args:
+        source_uri: QgsDataSourceUri of the layer
+        authcfg_id: Its authentication configuration, if any
+        layer_name: Name of the layer, for the log
+        connect_timeout: Seconds given to each attempt (default: those of pg_connect_with_fallback)
+        max_attempts: The most attempts made (default: the fast one, then the plain one)
+
+    Returns:
+        connection, or None
+    """
+    if not PSYCOPG2_AVAILABLE or psycopg2 is None:
+        return None
+
+    connexion = None
     try:
         # The URI's credentials, unless an authentication configuration gives others
         username = password = None
@@ -237,15 +262,14 @@ def get_datasource_connexion_from_layer(layer) -> Tuple[Optional[Any], Optional[
         # 2026-11-12: with the service of a layer read through pg_service.conf
         from ..database.pg_connect import connect_kwargs_from_uri, pg_connect_with_fallback
         connect_kwargs = connect_kwargs_from_uri(source_uri, username, password)
+        if connect_timeout:
+            connect_kwargs['connect_timeout'] = connect_timeout
 
         # PERF 2026-09-12: fast attempt (IPv4 hostaddr, no GSSAPI negotiation,
         # short timeout) then plain parameters — a 15-21 s stall per filter was
         # measured inside psycopg2.connect() for a server answering in ms.
-        try:
-            layer_label = f"layer '{name_of(layer)}'"
-        except (RuntimeError, AttributeError):
-            layer_label = ''
-        connexion = pg_connect_with_fallback(connect_kwargs, layer_label)
+        connexion = pg_connect_with_fallback(connect_kwargs, f"layer '{layer_name}'" if layer_name else '',
+                                             **({'max_attempts': max_attempts} if max_attempts else {}))
 
         # Set statement timeout to prevent blocking queries
         try:
@@ -256,15 +280,10 @@ def get_datasource_connexion_from_layer(layer) -> Tuple[Optional[Any], Optional[
             logger.warning(f"Could not set statement_timeout: {timeout_err}")
 
     except Exception as e:
-        layer_name = 'unknown'
-        try:
-            layer_name = name_of(layer)
-        except (RuntimeError, AttributeError):
-            pass  # Layer may have been deleted
-        logger.error(f"PostgreSQL connection failed for layer '{layer_name}': {e}")
+        logger.error(f"PostgreSQL connection failed for layer '{layer_name or 'unknown'}': {e}")
         connexion = None
 
-    return connexion, source_uri
+    return connexion
 
 
 # =============================================================================
@@ -1345,6 +1364,7 @@ __all__ = [
 
     # PostgreSQL connection
     'get_datasource_connexion_from_layer',
+    'get_connexion_from_uri',
     'get_data_source_uri',
     'get_spatialite_datasource_from_layer',
     'POSTGRESQL_AVAILABLE',

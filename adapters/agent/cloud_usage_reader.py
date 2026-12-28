@@ -12,7 +12,7 @@ import logging
 import time
 from typing import Any, Callable, Optional
 
-from ...core.agent.cloud_session import Session
+from ...core.agent.cloud_session import Session, service_url
 from ...core.agent.cloud_usage import USAGE_ROUTE, output_limits
 from .bounded_http import HttpFailure, fetch_later
 from .settings import KeyStoreError, cloud_ref, read_key, remember_service
@@ -62,6 +62,23 @@ def read_document(origin: str, then: Callable[[], None] = _nothing) -> None:
         remember_service(origin, _usage(outcome))
         then()
     fetch_later(read, origin + DOCUMENT_ROUTE, max_bytes=MAX_BYTES, timeout_ms=TIMEOUT_MS)
+
+
+def read_legal(origin: str, done: Callable[[bool], Any]) -> None:
+    """The public document of the service at ``origin``, asked by the click of the link under the agreement: no account,
+    nothing of the project. ``done`` gets whether it was read and kept, once, later."""
+    try:
+        address = service_url(origin) + DOCUMENT_ROUTE
+    except ValueError:
+        done(False)
+        return
+
+    def read(outcome) -> None:
+        document = _usage(outcome)
+        if document is not None:
+            remember_service(origin, document)
+        done(document is not None)
+    fetch_later(read, address, max_bytes=MAX_BYTES, timeout_ms=TIMEOUT_MS)
 
 
 def _later(done) -> Callable[[], None]:

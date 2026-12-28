@@ -13,6 +13,28 @@ All notable changes to FilterMate will be documented in this file.
   why it is not proven (more than 2,000 values, a filtered layer, a count PostgreSQL only estimates).
 - **The agent sees which fields are virtual or joined**: the description of a layer only said they could not be
   filtered, not why.
+- **"@" names a panel or a widget too**: after the layers, the list offers the custom panels of the project and their
+  widgets, found by their titles, and writes the title and the id the agent knows them by; the tools that change a
+  panel or a widget named this way come with the request. Only the menu of a panel or of a widget could name one.
+- **The terms can be read before agreeing**: on a profile that never signed in, the box « I agree » had no link to the
+  terms it names. A link under it now asks the service where they are, when you click it and not before, and says when
+  the service names none or could not be reached.
+- **OpenStreetMap tags written as a text run at once**: the agent sometimes wrote `highway`, or
+  `building=school OR amenity=school`, where a list is expected, and lost a turn. A text that reads in one way only is
+  read as that list.
+- **The last units of a period can be used**: when what is left does not cover a request, the panel no longer says that
+  the units are used up. It says how many this request needs and how many are left, takes the images and the long
+  results out of the conversation, and offers to send the request again: a lighter one asks for fewer. A new
+  conversation or Claude Haiku ask for less too. The units reserved for a request do not change.
+- **The skills name algorithms the agent can find**: searched in a French QGIS, « overlap analysis », « k-means » and
+  « join attributes by location with a summary » found nothing, and the agent cannot run « aggregate » nor the nearest
+  neighbour analysis in any language. The skills now give words that find them, the sums per larger area come from the
+  statistics by categories, and the nearest neighbour index is left to the user in the Processing toolbox.
+- **One field, one widget that filters it**: the skills of the custom panels say what the panel takes: in a panel, one
+  widget filters a field of a layer, and a chart, a figure or the results may show it too. The chart of a field of many
+  values beside the list that chooses it is no longer advised to be removed.
+- « What's new in FilterMate »: for who comes from before 5.2, the button that opens the page of what changed says
+  « See what changed in 5.2 »; it said « Open the user guide ».
 - **The agent stops asking the same thing again**: when it has made the same calls three turns in a row and got the same
   answers, all of them successes, it has to answer with what it has. Only the calls that failed ended the steps; a
   call that worked, asked again and again, went on to the limit of the turns, each one paid for. A state read again
@@ -549,6 +571,17 @@ All notable changes to FilterMate will be documented in this file.
 - QGIS is held less by panels on GeoPackage layers: a file written all the time by another program is no longer read twice
   a second, and on a slow disk or a network drive the file of several filtered layers is looked at once instead of three
   times for each of them.
+- **PostgreSQL: FilterMate can clean up behind itself, off by default**: the views and the tables of buffers that a
+  filter makes in a database stay there, session after session. With
+  `APP.OPTIONS.POSTGRESQL_DROP_SESSION_VIEWS_ON_CLOSE` turned on in the Configuration (AGENT tells you where and never
+  turns it on itself), those of the session are dropped when you quit QGIS or turn FilterMate off. What a layer of the
+  open project, a project saved during the session with its filter or a favorite reads is kept; nothing more is
+  dropped while you work, so Undo after Unfilter still gives the filter back. It can break what FilterMate does not
+  see: a filtered layer saved as a `.qlr` file or pasted into another QGIS, a favorite exported to a file then
+  deleted, or another QGIS on the same profile applying its favorite. A server that no longer answers holds QGIS a few
+  seconds at most. Turned off, nothing is dropped and no connection is opened, as before.
+- QGIS closed, or FilterMate turned off, within a second and a half of a filter no longer writes « Error reconnecting
+  combobox » in the log of FilterMate.
 - A filtered PostgreSQL layer with estimated metadata that is long to read has its exact number back once its filter is
   undone then redone, or its edits are saved. The guess of the planner was said until another filter.
 - EXPLORING, the two lists linked: « One » offers the features ticked in « Several » as they are now. Features unticked

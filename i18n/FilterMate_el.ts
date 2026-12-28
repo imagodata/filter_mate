@@ -1836,6 +1836,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Οι μονάδες αυτής της περιόδου της συνδρομής σας έχουν εξαντληθεί.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>Μια νέα συνομιλία ζητά λιγότερα.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>Μια νέα συνομιλία ή το Claude Haiku ζητούν λιγότερα.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>Η συνομιλία είναι τώρα ελαφρύτερη: δοκιμάστε ξανά. Μια νέα συνομιλία ζητά ακόμη λιγότερα.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>Η συνομιλία είναι τώρα ελαφρύτερη: δοκιμάστε ξανά. Μια νέα συνομιλία ή το Claude Haiku ζητούν ακόμη λιγότερα.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>Αυτό το αίτημα χρειάζεται περισσότερες μονάδες από όσες απομένουν στη δοκιμή σας (απαιτούνται: {0}, απομένουν: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>Αυτό το αίτημα χρειάζεται περισσότερες μονάδες από όσες απομένουν σε αυτή την περίοδο (απαιτούνται: {0}, απομένουν: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>Επανέρχονται με την επόμενη περίοδο της συνδρομής σας.</translation>
@@ -6215,6 +6245,16 @@ Use Auto?</source>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Legal notice</source>
         <translation>Νομική σημείωση</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>Αυτή η υπηρεσία δεν αναφέρει καμία νομική σελίδα.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>Διαβάστε τους όρους αυτής της υπηρεσίας</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
@@ -14259,6 +14299,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1782"/>
         <source>Open the user guide</source>
         <translation>Άνοιγμα του οδηγού χρήσης</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>Δείτε τι άλλαξε στην {0}</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>
