@@ -349,3 +349,67 @@ class TestCrossIsSpatial:
         assert refused.is_error and "$.kind" in refused.content and len(seen) == 1
         from core.agent.recipes import NOT_KEPT
         assert "create_widget" in NOT_KEPT
+
+
+class TestOsmTagsWrittenAsText:
+    """A model that had not read the schema of add_osm_features wrote its tags as a text and was answered
+    "$.tags: expected array": a turn lost (measured in the conversations, 2026-12-28)."""
+
+    @staticmethod
+    def handed(text):
+        return documented_arguments("add_osm_features", {"tags": text, "area": "communes"})
+
+    @pytest.mark.parametrize("text, tags", [
+        ("highway", [{"key": "highway"}]),
+        ("building=school", [{"key": "building", "value": "school"}]),
+        ("building=school OR amenity=school", [{"key": "building", "value": "school"},
+                                               {"key": "amenity", "value": "school"}]),
+        ("shop, craft", [{"key": "shop"}, {"key": "craft"}]),
+        ("highway|railway", [{"key": "highway"}, {"key": "railway"}]),
+        (" amenity = school ; addr:street ", None),  # a key alone after a value: a second value, or a key
+        ("addr:street ; amenity = school ", [{"key": "addr:street"}, {"key": "amenity", "value": "school"}]),
+        ('"amenity"="hospital"', [{"key": "amenity", "value": "hospital"}]),
+    ])
+    def test_a_text_that_writes_its_tags_is_their_list(self, text, tags):
+        given = {"tags": text, "area": "communes"}
+        handed = documented_arguments("add_osm_features", given)
+        if tags is None:
+            assert handed is given
+            return
+        assert handed == {"tags": tags, "area": "communes"} and given["tags"] == text
+        assert validate(handed, chat_tool("add_osm_features").input_schema) == []
+
+    @pytest.mark.parametrize("text", [
+        "", "  ", "highway,", "highway=primary|secondary", "highway=primary,secondary", "highway=primary;secondary",
+        "building=school AND amenity=school", "building AND amenity", "not building", "(amenity=school)",
+        '[{"key": "amenity"}]', "amenity!=school", "amenity~school", "building=*", "amenity=", "=school", "a=b=c",
+        'amenity="school', "amenity=school'", "schools in Paris", "amenity=place of worship",
+        ",".join(f"k{rank}" for rank in range(11)),
+    ])
+    def test_a_text_that_would_be_guessed_is_refused_as_before(self, text):
+        given = {"tags": text}
+        assert documented_arguments("add_osm_features", given) is given
+        assert "$.tags: expected array" in validate(given, chat_tool("add_osm_features").input_schema)
+
+    def test_ten_tags_are_read(self):
+        assert len(self.handed(",".join(f"k{rank}" for rank in range(10)))["tags"]) == 10
+
+    def test_a_list_and_the_other_tools_are_as_they_were(self):
+        given = {"tags": [{"key": "building"}]}
+        assert documented_arguments("add_osm_features", given) is given
+        other = {"tags": "highway"}
+        assert documented_arguments("save_favorite", other) is other
+
+    def test_the_turn_hands_the_list_that_the_card_the_question_and_the_tool_read(self):
+        seen = []
+        tool = chat_tool("add_osm_features")
+        runner = ToolExecutor([tool], {"add_osm_features": lambda arguments: seen.append(arguments) or {"layers": []}})
+        chat = AgentSession(AnthropicProvider(ProviderConfig("m")), [tool], "S")
+        chat.add_user_text("go")
+        written = ToolCallPart("c1", "add_osm_features", {"tags": "highway"})
+        handed = chat.accept_turn(turn(STOP_TOOL_USE, written)).calls[0]
+        assert handed.arguments == {"tags": [{"key": "highway"}]}
+        assert chat.messages[-1].tool_calls == (written,) and written.arguments == {"tags": "highway"}
+        listed = ToolCallPart("c1", "add_osm_features", {"tags": [{"key": "highway"}]})
+        assert runner.verdict(handed, PermissionPolicy()) == runner.verdict(listed, PermissionPolicy()) != RUN
+        assert not runner.execute(handed).is_error and seen[0]["tags"] == [{"key": "highway"}]

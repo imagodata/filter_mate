@@ -503,6 +503,7 @@ class AgentChatController(QObject):
         self.panel.thread.layer_names = self._linked_layer_names
         self.panel.thread.layer_references = self._linked_layers
         self.panel.mention_source = self._layers_in_tree_order
+        self.panel.panel_source = self._panels_of_the_project
         self.panel.input.skill_rows = self._skill_command_rows
         self.panel.input.skill_family = agent_skill_names.family
         self.panel.input.skill_titled = lambda chosen: not isinstance(chosen, str) or bool(agent_skill_names.title(chosen))
@@ -597,6 +598,12 @@ class AgentChatController(QObject):
         except (ImportError, AttributeError, RuntimeError):
             canvas = None
         return read_facts(active=self._active_layer(), canvas=canvas)
+
+    @staticmethod
+    def _panels_of_the_project():
+        """The custom panels of the project, which "@" names after the layers."""
+        from ...adapters.modules.store import read_modules
+        return read_modules()
 
     @staticmethod
     def _layers_in_tree_order():

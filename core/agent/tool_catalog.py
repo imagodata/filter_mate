@@ -7,6 +7,7 @@ hand, and checked by tests/api/test_agent_tools.py. The tools of the chat alone 
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -52,6 +53,36 @@ ARGUMENT_ALIASES = {"apply_filter": {"layer": "layer_name"}, "preview_filter": {
 # judged is what runs. No recipe replays create_widget nor set_widget (recipes.NOT_KEPT), so the executor reads no
 # former value.
 FORMER_VALUES = {"create_widget": {"kind": {"cross": "spatial"}}, "set_widget": {"kind": {"cross": "spatial"}}}
+
+# The tags of add_osm_features written as a text, mostly before its schema was read ("highway",
+# "building=school OR amenity=school"): each cost a turn ("$.tags: expected array"). Read as the list of the schema
+# (``documented_arguments``) when nothing has to be guessed; any other text stays, and is refused as it was.
+_OSM_BETWEEN = re.compile(r"\s+(?:OR|or)\s+|[|,;]")
+_OSM_KEY = re.compile(r"[A-Za-z][A-Za-z0-9_:.-]{0,59}")  # the pattern and the length the schema says for a key
+_OSM_VALUE = re.compile(r"[\w:./+-]{1,80}")  # one word: no space, no quote, no bracket, no operator
+_OSM_QUOTED = re.compile(r"""(["'])([^"']*)\1""")
+
+
+def osm_tags_written(text: str) -> Optional[List[Dict[str, str]]]:
+    """The tags of ``text`` (``key`` or ``key=value``, several between « OR », |, comma or semicolon), ten at most as the
+    schema says; None when it does not read so without a guess. A key alone after a ``key=value`` is one:
+    « highway=primary|secondary » may mean two values of ``highway``."""
+    tags: List[Dict[str, str]] = []
+    valued = False
+    for part in _OSM_BETWEEN.split(text.strip()):
+        sides = [side.strip() for side in part.split("=")]
+        sides = [quoted.group(2) if quoted else side
+                 for side, quoted in ((side, _OSM_QUOTED.fullmatch(side)) for side in sides)]
+        if len(sides) > 2 or not _OSM_KEY.fullmatch(sides[0]) or sides[0].lower() in ("and", "or", "not"):
+            return None
+        if len(sides) == 2:
+            if not _OSM_VALUE.fullmatch(sides[1]):
+                return None
+            valued = True
+        elif valued:
+            return None
+        tags.append({"key": sides[0], **({"value": sides[1]} if len(sides) == 2 else {})})
+    return tags if len(tags) <= 10 else None
 
 
 @dataclass(frozen=True)
@@ -144,12 +175,17 @@ def current_values(name: str, arguments: Any) -> Any:
 
 def documented_arguments(name: str, arguments: Any) -> Any:
     """``arguments`` of a call of ``name`` under the names its schema documents (``ARGUMENT_ALIASES``), in the order
-    given, their values under the names of today (``current_values``).
+    given, their values under the names of today (``current_values``), the tags of add_osm_features written as a text
+    as their list (``osm_tags_written``).
 
     Unchanged when no alias is given, and when the two names disagree: that call is answered its mistake
     (``alias_conflicts``, checked by the executor), never run on one of the two layers.
     """
     arguments = current_values(name, arguments)
+    if name == "add_osm_features" and isinstance(arguments, dict) and isinstance(arguments.get("tags"), str):
+        tags = osm_tags_written(arguments["tags"])
+        if tags:
+            arguments = {**arguments, "tags": tags}
     aliases = ARGUMENT_ALIASES.get(name)
     if not aliases or not isinstance(arguments, dict) or not any(alias in arguments for alias in aliases):
         return arguments

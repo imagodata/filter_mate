@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **"@" names a panel or a widget too**: after the layers, the list offers the custom panels of the project and their
+  widgets, found by their titles, and writes the title and the id the agent knows them by. Only the menu of a panel or
+  of a widget could name one.
+- **The terms can be read before agreeing**: on a profile that never signed in, the box « I agree » had no link to the
+  terms it names. A link under it now asks the service where they are, when you click it and not before, and says when
+  the service names none or could not be reached.
+- **OpenStreetMap tags written as a text run at once**: the agent sometimes wrote `highway`, or
+  `building=school OR amenity=school`, where a list is expected, and lost a turn. A text that reads in one way only is
+  read as that list.
 - **The agent stops asking the same thing again**: when it has made the same calls three turns in a row and got the same
   answers, all of them successes, it has to answer with what it has. Only the calls that failed ended the steps; a
   call that worked, asked again and again, went on to the limit of the turns, each one paid for. A state read again

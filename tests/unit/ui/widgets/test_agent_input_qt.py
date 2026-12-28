@@ -343,3 +343,96 @@ def test_stop_keeps_the_request_waiting_without_sending_it():
     panel.input.setText("longue question")  # the stopped request came back in the line
     panel.cancel_queued()
     assert panel.input.text() == "longue question\nla suivante" and panel.queued == ""
+
+
+def _custom_panels():
+    bati = [{"id": "m1.w1", "kind": "number", "title": "Batiments"}, {"id": "m1.w2", "kind": "number", "title": "Étages"},
+            {"id": "m1.w3", "kind": "map_choice", "title": "Choix sur la carte"}]
+    return [{"id": "m1", "title": "Bâti", "rows": bati},
+            {"id": "m2", "title": "Réseau d'eau", "rows": [{"id": "m2.w1", "kind": "number", "title": "Étages"}]}]
+
+
+def _shown(panel):
+    model = panel.input.completer.completionModel()
+    return [model.index(row, 0).data() for row in range(model.rowCount())]
+
+
+def _at(panel, words):
+    panel.input.clear()
+    panel.input.setFocus()
+    QtTest.QTest.keyClicks(panel.input, words)
+    _run()
+    return _shown(panel) if panel.input.completer.popup().isVisible() else []
+
+
+def _choose(panel, label):
+    popup = panel.input.completer.popup()
+    row = _shown(panel).index(label)
+    panel.input.completer.activated[QtCore.QModelIndex].emit(popup.model().index(row, 0))
+
+
+def test_at_offers_the_layers_then_the_panels_then_their_widgets():
+    panel = _panel()
+    panel.input.layer_rows = lambda: [("batiment_1", "batiment", ""), ("routes_2", "routes", "")]
+    panel.panel_source = _custom_panels
+    assert _at(panel, "vois @") == ["batiment", "routes", "Bâti (m1)", "Réseau d'eau (m2)", "Batiments — Bâti (m1.w1)",
+                                    "Étages — Bâti (m1.w2)", "Étages — Réseau d'eau (m2.w1)"]
+    panel.close()
+
+
+def test_at_finds_a_panel_by_its_title_whatever_its_accents_and_leaves_the_layers_as_they_were():
+    panel = _panel()
+    panel.input.layer_rows = lambda: [("batiment_1", "batiment", ""), ("routes_2", "routes", "")]
+    panel.panel_source = _custom_panels
+    assert _at(panel, "@bat") == ["batiment", "Bâti (m1)", "Batiments — Bâti (m1.w1)"]
+    assert _at(panel, "@ETAG") == ["Étages — Bâti (m1.w2)", "Étages — Réseau d'eau (m2.w1)"]
+    assert _at(panel, "@eau") == ["Réseau d'eau (m2)"]  # a word of the title, not the panel a widget belongs to
+    assert _at(panel, "@rout") == ["routes"]
+    assert _at(panel, "@m1") == []  # the title is searched, not the id
+    panel.close()
+
+
+def test_at_writes_the_title_and_the_id_of_a_panel_or_of_a_widget():
+    panel = _panel()
+    panel.panel_source = _custom_panels  # a project with no layer
+    _at(panel, "coupe @bat")
+    _choose(panel, "Bâti (m1)")
+    assert panel.input.text() == "coupe “Bâti” (m1) "
+    _at(panel, "@eta")
+    _choose(panel, "Étages — Réseau d'eau (m2.w1)")
+    assert panel.input.text() == "“Étages” (m2.w1) "
+    panel.input.setText("garde  et le reste")
+    cursor = panel.input.textCursor()
+    cursor.setPosition(6)
+    panel.input.setTextCursor(cursor)
+    QtTest.QTest.keyClicks(panel.input, "@bati")  # QtTest types ASCII only
+    _run()
+    _choose(panel, "Bâti (m1)")
+    assert panel.input.text() == "garde “Bâti” (m1) et le reste"  # one space, the one that was there
+    panel.close()
+
+
+def test_the_panels_are_read_when_the_list_opens_not_at_each_letter():
+    panel = _panel()
+    read = []
+    panel.panel_source = lambda: read.append(1) or _custom_panels()
+    _at(panel, "@batim")
+    assert len(read) == 1
+    QtTest.QTest.keyClicks(panel.input, "zzz @")  # another "@": read again
+    _run()
+    assert len(read) == 2
+    panel.close()
+
+
+def test_a_project_without_panels_offers_the_layers_alone():
+    panel = _panel()
+    panel.input.layer_rows = lambda: [("batiment_1", "batiment", "")]
+    panel.panel_source = lambda: []
+    assert _at(panel, "@") == ["batiment"]
+
+    def closing():
+        raise RuntimeError("a project closing")
+
+    panel.panel_source = closing
+    assert _at(panel, "@bat") == ["batiment"]
+    panel.close()

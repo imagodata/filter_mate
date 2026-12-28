@@ -32,7 +32,7 @@ from qgis.core import (  # noqa: E402
     QgsVectorFileWriter,
     QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSettings, Qt, QTimer  # noqa: E402
+from qgis.PyQt.QtCore import QCoreApplication, QModelIndex, QPoint, QSettings, Qt, QTimer  # noqa: E402
 from qgis.PyQt.QtTest import QTest  # noqa: E402
 from qgis.PyQt.QtWidgets import (  # noqa: E402
     QFileDialog, QFrame, QLabel, QPushButton, QToolBox, QToolButton, QWidget,
@@ -2638,6 +2638,21 @@ def check_modules(chat, provider, settings, ask, layer):
         check("modules agent: rename and placement", changed[0]["title"] == "Population" and changed[0]["place"] == "top")
         chat._on_undo()
         check("modules agent: rename undone", store.read_modules() == tabs)
+        # "@" names a panel after the layers (2026-12-28): its title and the id the agent knows it by
+        line = chat.panel.input
+        line.clear()
+        line.setFocus()
+        QTest.keyClicks(line, "@zon")
+        wait(lambda: False, 0.05)
+        listed = line.completer.completionModel()
+        labels = [listed.index(row, 0).data() for row in range(listed.rowCount())]
+        check("@: the panel of the project is offered by its title", line.completer.popup().isVisible()
+              and "Zones (m1)" in labels, labels)
+        if "Zones (m1)" in labels:
+            line.completer.activated[QModelIndex].emit(line.completer.popup().model().index(labels.index("Zones (m1)"), 0))
+        check("@: the panel chosen writes its title and its id", line.text() == "“Zones” (m1) ", line.text())
+        line.completer.popup().hide()
+        line.clear()
         # « Filter directly » is one option of the dock, an entry beside the panels: undone with the turn that set it
         host._fm_modules.set_direct = lambda on, quiet=False, hold=False: store.set_direct(on)
         host._fm_modules.direct = lambda: ([tab["id"] for tab in store.read_modules()], store.direct())
