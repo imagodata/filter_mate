@@ -1836,6 +1836,36 @@ Bağlayıcının araçları projenizden yalnızca aracının kendilerine gönder
         <translation>Aboneliğinizin bu dönemine ait birimler tükendi.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>Yeni bir konuşma daha azını gerektirir.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>Yeni bir konuşma veya Claude Haiku daha azını gerektirir.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>Konuşma artık daha hafif: yeniden deneyin. Yeni bir konuşma daha da azını gerektirir.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>Konuşma artık daha hafif: yeniden deneyin. Yeni bir konuşma veya Claude Haiku daha da azını gerektirir.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>Bu istek, denemenizde kalandan daha fazla birim gerektiriyor (gereken: {0}, kalan: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>Bu istek, bu dönemde kalandan daha fazla birim gerektiriyor (gereken: {0}, kalan: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>Aboneliğinizin bir sonraki döneminde geri gelir.</translation>
@@ -6215,6 +6245,16 @@ Auto kullanılsın mı?</translation>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Legal notice</source>
         <translation>Yasal uyarı</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>Bu hizmet hiçbir yasal sayfa belirtmiyor.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>Bu hizmetin koşullarını oku</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
@@ -14259,6 +14299,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1782"/>
         <source>Open the user guide</source>
         <translation>Kullanıcı kılavuzunu aç</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>{0} sürümünde nelerin değiştiğini görün</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>

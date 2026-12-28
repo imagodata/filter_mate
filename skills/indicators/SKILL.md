@@ -45,10 +45,11 @@ category) need a rule first: one year, or a sum.
 - A figure withheld by the producer (statistical secrecy, a small count) is missing, not zero: keep it missing
   and count those areas apart.
 - To move up a level (communes to a district), add the numerators and the denominators, then divide. Never
-  average the rates of the parts: a small commune would weigh as much as a city. find_algorithms (aggregate)
-  makes the larger areas with the sums; a dissolve keeps the figures of one part only.
-- Counts from another layer (shops per district): find_algorithms (count points in polygon, join attributes by
-  location with a summary), read describe_algorithm, then run_algorithm; then the division.
+  average the rates of the parts: a small commune would weigh as much as a city. find_algorithms (statistics by
+  categories) gives the sums per larger area in a table, to join_layers to its shape; a dissolve alone keeps the
+  figures of one part only.
+- Counts from another layer (shops per district): find_algorithms (count points in polygon, join by
+  location summary), read describe_algorithm, then run_algorithm; then the division.
 - A rate on a small denominator jumps from one year to the next. Under a threshold the user accepts (often a
   few tens), mark the value as fragile instead of mapping it like the others.
 - layer_statistics gives the total and the mean to quote; the value of the whole territory is the sum of the

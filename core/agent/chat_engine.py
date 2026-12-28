@@ -80,6 +80,9 @@ class ChatOutcome:
     kept_steps: int = 0
     # Accepted while working, but not yet included in a request to the model. Return them if the request stops.
     pending_messages: Tuple[str, ...] = ()
+    # Refused for want of units while some are left: the conversation lost its images or long results, so that the
+    # next request asks for fewer.
+    lightened: bool = False
 
 
 class StreamHandle(Protocol):
@@ -623,9 +626,12 @@ class ChatEngine:
         """End a request before its end: what it ran stays in the conversation (``interrupt_request``)."""
         # A request the server refuses for what it holds would be refused again with every later one: forgotten.
         kept = self._session.interrupt_request(cause, ran, forget=error is not None and error.about_content)
-        if kept and error is not None and error.status == 413:
+        lightened = False
+        if error is not None and error.short_of_units:  # kept or forgotten, the next request carries what came before
+            lightened = self._session.shorten() is True
+        elif kept and error is not None and error.status == 413:
             self._session.shorten()
-        self._finish(ChatOutcome(status, error=error, kept_steps=kept))
+        self._finish(ChatOutcome(status, error=error, kept_steps=kept, lightened=lightened))
 
     def _finish(self, outcome: ChatOutcome) -> None:
         """End the request. With a checkpoint that settles (``Checkpoint.settle``), what its turn owes runs first and

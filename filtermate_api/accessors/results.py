@@ -140,7 +140,8 @@ class LayerDetails:
     subset: str = ""
     # Vector: the language its filter is written in: postgresql, sqlite, ogr_sql or qgis_expression.
     sql_dialect: str = ""
-    # Vector: {"name", "type", "alias", "filterable"}; virtual and joined fields are not filterable.
+    # Vector: {"name", "type", "alias", "filterable"}; virtual and joined fields are not filterable, and say so
+    # under "origin" ("virtual", "joined").
     # The agent omits an empty alias and a true filterable (core/agent/field_rows.py).
     fields: List[Dict[str, Any]] = field(default_factory=list)
     # Vector: the fields each widget of a custom panel is made for, best first, as the dashboards of « + » choose
@@ -148,6 +149,8 @@ class LayerDetails:
     # "dates": lists of fields, "read": said when they are those of the filtered features}; a kind without a field is
     # left out, {} when the values of the layer were not all read or none is worth a widget.
     widget_fields: Dict[str, Any] = field(default_factory=dict)
+    # Vector: for a layer of many fields, those whose values were not read, and those not listed; "" for none.
+    fields_unread: str = ""
     # Raster: {"band", "name", "classes": [{"value", "label"}]}, classes only on a paletted band.
     bands: List[Dict[str, Any]] = field(default_factory=list)
     # Raster: size of a pixel, in the units of the layer CRS.

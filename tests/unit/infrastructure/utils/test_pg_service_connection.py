@@ -96,6 +96,25 @@ def test_the_service_of_the_layer_reaches_psycopg2(layer_utils, monkeypatch):
     assert seen == [{'service': 'fibre'}]
 
 
+def test_a_connection_from_what_a_layer_gave_once_it_is_gone(layer_utils, monkeypatch):
+    """2026-12-27: the cleanup of the end of the session runs once QGIS closed the project."""
+    module, pg_connect = layer_utils
+    seen = []
+    monkeypatch.setattr(pg_connect, "pg_connect_with_fallback",
+                        lambda kwargs, label='': seen.append((kwargs, label)) or MagicMock())
+
+    assert module.get_connexion_from_uri(FakeUri(host='db', database='gis'), connect_timeout=3) is not None
+    assert seen == [({'host': 'db', 'dbname': 'gis', 'connect_timeout': 3}, '')]
+
+    limited = MagicMock()
+    monkeypatch.setattr(pg_connect, "pg_connect_with_fallback", limited)
+    module.get_connexion_from_uri(FakeUri(host='db', database='gis'), connect_timeout=3, max_attempts=1)
+    assert limited.call_args.kwargs == {'max_attempts': 1}  # QGIS quitting: no second attempt
+
+    monkeypatch.setattr(pg_connect, "pg_connect_with_fallback", MagicMock(side_effect=OSError("no route")))
+    assert module.get_connexion_from_uri(FakeUri(host='db', database='gis')) is None
+
+
 def test_a_layer_without_service_connects_as_before(layer_utils, monkeypatch):
     module, pg_connect = layer_utils
     seen = []

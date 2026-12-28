@@ -41,7 +41,7 @@ filtering on them.
   drawn area or along a road, cross_filter from that layer.
 - Parcel sheet: reference, recorded and drawn area, the zone and constraints it lies in when those layers are in
   the project, the buildings it holds. One answer per parcel, the unknown said as unknown.
-- Built share: find_algorithms (overlap analysis: for each parcel, the area and the percentage that a second
+- Built share: find_algorithms (vector overlaps: for each parcel, the area and the percentage that a second
   layer covers), read describe_algorithm, then run_algorithm on the parcels with the buildings as the overlay.
   A parcel without a building keeps a share of zero: an intersection would drop it, and it is the one a search
   for reserves looks for. A building across two parcels counts in each for its part. The output is a new

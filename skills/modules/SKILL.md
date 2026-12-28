@@ -16,23 +16,23 @@ drawn by FilterMate from a description, never code. It works with AGENT turned o
 or a panel, and never set EXPLORING in its place: a choice "like EXPLORING" is a pick.
 
 This skill does not set EXPLORING, FILTERING or EXPORTING (see panels), nor lay out or split a panel that is there
-(see panel-design). The widgets of a raster, a point cloud or a photo, and the table of statistics of one field
+(see panel-design). The widgets of a raster, a point cloud or a photo, and the statistics table of one field
 (summary), are in panel-widgets.
 
-When the user asks for a dashboard or panels for their project without saying what they must show ("make me a
+When the user asks for a dashboard or panels for their project without saying what to show ("make me a
 dashboard", "set up my project"), build nothing yet: call propose_panels (never unasked, nor for a panel the project
-already has). The user sees a card of the dashboards this project can have, those of the + button, ticks the ones they
+already has). The user sees a card of the dashboards this project can have, those of the + button, ticks those they
 want, chooses their form (a duo, a panel above and one below, a single panel, or Dashboard when the card has it:
-single panels on the page of the panels window) and creates them with its Create button. After it, one sentence that
+single panels on the page of the panels window) and creates them with its Create button. After it, one sentence
 asks which one they want. Build with the tools below only what the user describes (a layer, a field, a question), or
 to adjust what the card made.
 
 ## Method
 
 1. Read the layers with describe_layer (widget_fields, best first: name, categories with their count of values,
-   numbers, dates; none: read them), field_values for the values of a field, layer_statistics for the range of a
-   number. Never guess a field or a target layer. A field marked avoid gets no widget unless the user names it
-   (technical: never); a url goes only in the options.fields of a record.
+   numbers, dates; none: read them; name_doubt: say so or use the key), field_values for the values of a field,
+   layer_statistics for the range of a number. Never guess a field or a target layer. A field marked avoid gets no
+   widget unless the user names it (technical: never); a url goes only in the options.fields of a record.
 2. One widget per create_widget call. Without module it goes to the custom panel open, else to a new panel named after
    its layer, above FILTERING: the answer says which (module.id, module.title). For a panel of several layers or a
    title of the user, create_module first (a short title), then give its id (m1) as module. When the user did not say
@@ -47,7 +47,7 @@ to adjust what the card made.
    and no duo, for two subjects (other layers above and below). A panel on its own: give place; six widgets at most.
    A choice selects the features on the map and Filter filters by them (module.auto false, the default: leave it);
    auto true only when the user says each choice must filter at once. The answer names the widget (widget.id, m1.w1).
-3. Start from the question, then the field: one widget for each thing the user wants, three or four in all.
+3. Start from the question, then the field: one widget per thing the user wants, three or four in all.
    Order: what chooses, its figures, then the charts and what narrows; with nothing to choose from, the count first.
    By the need, then by the field and how many values it has:
    - choose a feature or a zone: pick, on name. pick: the Choose of EXPLORING, a list where the user switches One,
@@ -68,7 +68,7 @@ to adjust what the card made.
      of a number; aggregate share, the part of some values of field (options.among), per, the count for each feature of
      another layer (options.per). options.look compare sets the choice against the whole layer. Figures of one
      options.card stand side by side under its text, a title the user reads ("Key figures"), never a letter;
-   - follow in time: period, two dates on a field of dates, with shortcuts;
+   - follow in time: period, two dates on a date field, with shortcuts;
    - spatial: a choice with its targets (the vector layers to filter) ticked under it. It filters them by
      itself, and its panel leaves FILTERING: only when asked, or when the user says what each list filters.
      display: a field or expression for its labels. predicates (default Intersect) and buffer (metres around
@@ -85,8 +85,8 @@ to adjust what the card made.
    then Filter filters (auto false), or the panel filters at each choice (auto true); creating filters nothing. The
    widgets of one layer narrow it together, with the filter it has; a stat filters nothing. Charts and lists take the
    colours of the layer's symbology (restyle the layer to change them) on the field it is drawn by (describe_layer:
-   style.field, else the first of style.fields), grey on another: with no field named, start with that one. For a
-   chart in the thread, a file or a page, use the skill charts.
+   style.field, else the first of style.fields), grey on another: with no field named, start with that one. A chart in
+   the thread, a file or a page: skill charts.
 6. How a widget shows goes in its options too: folded, show_title false (no name), height (pixels beyond its own, 320
    at most, 0 for none; a histogram, columns, a pie or a range), card ("" takes it out). set_widget with these alone,
    or with position (0 is the top), restyles or moves it: its settings stay; a value clicked and not filtered yet is
@@ -96,12 +96,12 @@ to adjust what the card made.
 
 ## Limits
 
-At most 12 widgets per panel; one widget that filters a field of a layer per panel. Make at most three panels unless
-asked for more. Counts, charts, lists and cards need a vector layer: a raster and a point cloud take the widgets
-of panel-widgets only. related, per and the cascade need a link: a relation of the project, or a field with the same
-values in both layers. set_module changes a panel, set_widget a widget, in place: never remove one and make it again
-to change it. remove_module also takes back the filters the panel still holds. A panel of more than about six widgets
-becomes several with split_module, when the user asks. All of it is undone with the turn.
+At most 12 widgets per panel. In a panel, one widget filters a field of a layer; a chart, a figure or the results may
+show it too. At most three panels unless asked for more. Counts, charts, lists and cards need a vector layer: a raster
+and a point cloud take the widgets of panel-widgets only. related, per and the cascade need a link: a relation of the
+project, or a field with the same values in both layers. set_module changes a panel, set_widget a widget, in place:
+never remove and remake one. remove_module also takes back the filters the panel still holds. A panel of more than
+about six widgets is split (split_module) when the user asks. All is undone with the turn.
 
 ## What never to do
 

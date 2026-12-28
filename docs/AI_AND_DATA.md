@@ -12,7 +12,9 @@ segmentation run locally in QGIS; connections to your remote data sources still 
 - **The model is one of your plan.** FilterMate Cloud forwards the requests of the agent to Anthropic (Claude). The
   plugin holds no provider key: the key of the provider stays on the server.
 - **Nothing leaves before you agree.** The chat asks for consent the first time you use the service, and asks again
-  when its address changes.
+  when its address changes. Under the agreement, when no legal page of the service is known yet, the link « Read the
+  terms of this service » asks that address for its public document when you click it: no account and nothing of your
+  project is sent, and nothing else happens.
 - **You read what leaves before you agree.** The screen of the consent says it in five sentences, quoted below; this
   page gives the detail.
 - **Dictation needs no cloud.** The dictation of your system or Whisper installed on this computer keep the audio on
@@ -183,6 +185,6 @@ The model is one of those of your FilterMate Cloud plan, picked in the AGENT set
 own. When the service can choose the model for your plan, « Automatic » is listed with them: FilterMate Cloud then
 picks one for each request, and the model that answered is said beside it. When the service names its terms, privacy
 policy or legal notice, links to them are shown under the agreement and on the account page, signed in or not.
-FilterMate reads where they are when a sign-in starts, and asks nothing of the service before: until the first sign-in
-at an address, no link is shown. For the levels of autonomy and the undo of a turn, see
-[docs/AGENT_MODE.md](AGENT_MODE.md).
+FilterMate reads where they are when a sign-in starts, and asks nothing of the service before. Until the first sign-in
+at an address, a link under the agreement asks for them when you click it; the account page shows none until then. For
+the levels of autonomy and the undo of a turn, see [docs/AGENT_MODE.md](AGENT_MODE.md).

@@ -14,13 +14,14 @@ import logging
 import math
 import time
 
-from qgis.core import QgsCoordinateTransform, QgsFeatureRequest, QgsGeometry, QgsProject, QgsVectorLayer
+from qgis.core import (QgsCoordinateTransform, QgsDataSourceUri, QgsFeatureRequest, QgsGeometry, QgsProject,
+                       QgsVectorLayer)
 from qgis.PyQt.QtCore import QMetaType
 
 from ...core.modules import profile, widget_fit as fitting
 from ..agent.agent_widgets import _plain
 from ..agent.protected_layers import read_ids
-from ..public_api.introspection import MAX_STAT_FEATURES, _rectangle
+from ..public_api.introspection import MAX_READ_FIELDS, MAX_STAT_FEATURES, _rectangle
 from ..qgis.native_filter_translation import _geometry_kind
 from ..qgis.source_capability_probe import capability_for_layer, feature_count_or_none, stable_key_for_layer
 from .store import read_modules
@@ -32,7 +33,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 
 logger = logging.getLogger("FilterMate.Modules")
 
-MAX_LAYERS, MAX_FIELDS = 40, 40
+MAX_LAYERS, MAX_FIELDS = 40, MAX_READ_FIELDS
 BUDGET = 1.5  # seconds of the main thread
 # What the fields of one layer are worth, for the agent (``layer_flaws``): the seconds of the main thread, and the most
 # features of a layer whose values are read for it; beyond, its fields are told by their names only
@@ -123,6 +124,14 @@ def layer_span(layer, project=None):
     return size if all(math.isfinite(value) and value >= 0 for value in size) else None
 
 
+def _count_guessed(layer):
+    """Whether featureCount() of ``layer`` is what PostgreSQL only guesses (estimatedmetadata)."""
+    try:
+        return layer.providerType() == "postgres" and QgsDataSourceUri(layer.source()).useEstimatedMetadata()
+    except (AttributeError, RuntimeError):  # a stand-in, a layer deleted meanwhile
+        return False
+
+
 def _facts(layer, project, protected, late):
     """What a layer says without reading its features (their extent, the key of a small polygon layer)."""
     capability = capability_for_layer(layer)
@@ -145,7 +154,8 @@ def _facts(layer, project, protected, late):
     subset = layer.subsetString()
     return dict(layer_id=layer.id(), name=layer.name(), geometry=geometry, feature_count=count, extent=extent,
                 span=span, filtered=isinstance(subset, str) and bool(subset.strip()), remote=remote,
-                protected=layer.id() in protected, key=key.name if key.is_field else "",
+                count_guessed=_count_guessed(layer), protected=layer.id() in protected,
+                key=key.name if key.is_field else "",
                 key_numeric=bool(definition is not None and definition.isNumeric()), declared=declared,
                 fields=[dict(name=field.name(), kind=_kind(field), alias=field.alias() or "")
                         for field in list(fields)[:MAX_FIELDS]])

@@ -150,6 +150,19 @@ def put_back(panels: Sequence[Panel], names: Iterable[str]) -> List[Panel]:
             for panel in panels]
 
 
+def _in_order_of(now: Optional[Panel], left: Optional[Panel], wanted: Optional[Panel]) -> Optional[Panel]:
+    """``wanted`` with its widgets in the order ``now`` has them, when ``now`` is ``left`` with its widgets in another
+    order and nothing else; None otherwise."""
+    if now is None or left is None or wanted is None:
+        return None
+    by_id = {row["id"]: row for row in left["rows"]}
+    order = [row["id"] for row in now["rows"]]
+    if set(order) != set(by_id) or order == list(by_id) or not same(now, {**left, "rows": [by_id[n] for n in order]}):
+        return None
+    rows = {row["id"]: row for row in wanted["rows"]}
+    return {**wanted, "rows": [rows[n] for n in panel_layout.among([n for n in order if n in rows], list(rows))]}
+
+
 def same(one: Optional[Panel], other: Optional[Panel]) -> bool:
     """Whether two panels are one as the user made and set it: ``auto`` is what « Filter directly » of the dock writes
     on each of them."""
@@ -179,6 +192,11 @@ def taken_back(panels: Sequence[Panel], left: Sequence[Panel], wanted: Sequence[
             continue
         if same(now, after) or same(now, linked(after, coming)):  # already as wanted, by the hand of the user
             held += gone_elsewhere(before, after, left, panels)
+        # The widgets only moved by the user since (a layout session): what these calls did otherwise is taken back,
+        # their order stays
+        elif (name not in stayed and (ordered := _in_order_of(now, linked(before, panels), after)) is not None
+              and not same(ordered, now)):
+            changes[name] = before, ordered
         # Theirs since a later call, it is before these too, whatever it holds now
         elif now is not None and name in stayed or not same(now, linked(before, panels)):
             held += moved(before, after)

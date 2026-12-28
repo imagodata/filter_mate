@@ -110,7 +110,8 @@ class LayerProfile:
     ``remote``: a web service, never the source of a filter. ``protected``: protected from the agent, never filtered by
     a proposal. ``key``: the unique key field a spatial filter lists the features by ("" for none). ``span``: the width
     and the height of its extent in metres, whatever its CRS; None when unknown. ``filtered``: it had a filter when it
-    was read, its values are those the filter left.
+    was read, its values are those the filter left. ``count_guessed``: ``feature_count`` is an estimate of its
+    database.
     """
 
     layer_id: str
@@ -125,6 +126,7 @@ class LayerProfile:
     fields: Tuple[FieldProfile, ...] = ()
     span: Optional[Tuple[float, float]] = None
     filtered: bool = False
+    count_guessed: bool = False
 
 
 @dataclass(frozen=True)

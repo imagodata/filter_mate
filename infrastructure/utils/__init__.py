@@ -44,6 +44,7 @@ from .layer_reading import LayerReading  # noqa: F401
 from .layer_utils import (  # noqa: F401
     detect_layer_provider_type,
     get_datasource_connexion_from_layer,
+    get_connexion_from_uri,
     get_data_source_uri,
     get_spatialite_datasource_from_layer,
     get_primary_key_name,
@@ -335,6 +336,7 @@ __all__ = [
     # Layer utils (EPIC-1 migration)
     'detect_layer_provider_type',
     'get_datasource_connexion_from_layer',
+    'get_connexion_from_uri',
     'get_data_source_uri',
     'get_spatialite_datasource_from_layer',
     'get_primary_key_name',

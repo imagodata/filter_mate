@@ -1,5 +1,6 @@
 """Filtrer runs the widgets of a panel in their order, spatial filters on FILTERING's native engine, in one pass."""
 import importlib
+import re
 from pathlib import Path
 import sys
 import types
@@ -1355,3 +1356,97 @@ def test_a_widget_given_next_to_a_spatial_dash_ends_right_with_the_panel_it_left
         tabs[name] = dict(tabs[name], applied=released.applied)  # as the controller saves it
         project.entries["FilterMate", "modules"] = env.model.dumps([tabs["S"], tabs["T"]])
     assert [layer.subset for layer in (sources, zones, other)] == ["", "", ""]
+
+
+@pytest.mark.parametrize("order", ["ST", "TS"])
+def test_two_panels_that_filter_one_field_add_their_conditions(env, order):
+    """What the skill panel-design says of it: both hold on the layer, so two different choices leave nothing."""
+    zones = Layer("L")
+    project = Project(zones)
+    s_tab, t_tab = _two(env, project, [_values(env, ["a"])], [])
+    _passes(env, project, order, s_tab, t_tab, [_values(env, ["a"])], [_values(env, ["b"])])
+    assert "\"t\" IN ('a')" in zones.subset and "\"t\" IN ('b')" in zones.subset and " AND " in zones.subset
+
+
+# --- joined and virtual fields -----------------------------------------------------------------------------------
+
+class _Columns(list):
+    """Fields of a source (``code``) and, after them, a joined one and a virtual one."""
+
+    ORIGINS = {"owner": 2, "upper": 4}  # QgsFields.OriginJoin, OriginExpression; else OriginProvider
+
+    def __init__(self):
+        super().__init__(types.SimpleNamespace(name=lambda name=name: name, isNumeric=lambda: False,
+                                               typeName=lambda: "String") for name in ("code", "owner", "upper"))
+
+    def at(self, index):
+        return self[index]
+
+    def indexOf(self, name):  # noqa: N802 - QGIS name
+        return next((index for index, field in enumerate(self) if field.name() == name), -1)
+
+    lookupField = indexOf
+
+    def fieldOrigin(self, index):  # noqa: N802 - QGIS name
+        return self.ORIGINS.get(self[index].name(), 1)
+
+
+class JoinedLayer(Layer):
+    def fields(self):
+        return _Columns()
+
+    def providerType(self):  # noqa: N802 - QGIS name
+        return "memory"
+
+
+def _joined(env, monkeypatch, kept=(2, 4)):
+    """The layer, its project and what QGIS was asked: ``kept``, the ids of the features it keeps."""
+    pick_expression = env.panel_pass.pick_expression
+    asked = []
+
+    def matching(_layer, expression):
+        asked.append(expression)
+        return [Feature(fid) for fid in kept]
+
+    monkeypatch.setattr(pick_expression, "features_matching", matching)
+    monkeypatch.setattr(pick_expression, "QgsExpression", lambda text: types.SimpleNamespace(
+        referencedColumns=lambda: set(re.findall(r'"([^"]+)"', text))))
+    layer = JoinedLayer("J", subset=USER)
+    return layer, Project(layer), asked
+
+
+def _listed(env, field, chosen):
+    row = env.kinds.get("values").make(dict(id="w", kind="values", layer_id="J", layer_name="J", field=field,
+                                            title=""), values=[*chosen, "zz"])
+    return dict(row, chosen=list(chosen))
+
+
+@pytest.mark.parametrize("field", ["owner", "upper"])
+def test_a_condition_on_a_joined_or_virtual_field_lists_the_features_it_keeps(env, monkeypatch, field):
+    """2026-12-28: ``"owner" IN ('Ann')`` in the filter of a GeoPackage left no feature, without a word."""
+    layer, project, asked = _joined(env, monkeypatch)
+
+    tab, report = _again(env, _panel(env), project, _listed(env, field, ["Ann"]))
+
+    assert field not in layer.subset and "$id IN (2, 4)" in layer.subset and layer.subset.startswith("(" + USER)
+    assert asked == [f'"{field}" IN (\'Ann\')']
+    assert field not in "".join(report.applied["J"]["conditions"])
+    _again(env, tab, project, _listed(env, field, ["Bob"]))
+    assert layer.subset.count("$id IN") == 1  # the list of the choice before is taken out
+
+
+def test_a_condition_on_a_field_of_the_source_is_written_as_it_is(env, monkeypatch):
+    layer, project, asked = _joined(env, monkeypatch)
+
+    _again(env, _panel(env), project, _listed(env, "code", ["a"]))
+
+    assert '"code" IN (\'a\')' in layer.subset and asked == []
+
+
+def test_a_condition_on_a_joined_field_that_keeps_nothing_is_said_and_filters_nothing(env, monkeypatch):
+    layer, project, _asked = _joined(env, monkeypatch, kept=())
+
+    done = _run(env, _panel(env, _listed(env, "owner", ["Ann"])), project)
+
+    assert done.reports[0].error == "The selection of 'J' keeps no feature: nothing was filtered."
+    assert layer.subset == USER

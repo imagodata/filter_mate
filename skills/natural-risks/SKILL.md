@@ -45,8 +45,8 @@ scenario, and often the document it comes from. field_values gives the levels ac
   be counted to its end. find_algorithms (clip; or intersection, which carries the level of the hazard onto
   each part), read describe_algorithm, run_algorithm, then layer_statistics with measure length or area on the
   output, grouped by the level when the intersection carried it. The level is a field of the hazard layer,
-  never of the buildings. For a table per commune, find_algorithms (join attributes by location with a
-  summary; count points in polygon when the assets are points).
+  never of the buildings. For a table per commune, find_algorithms (join by location summary; count
+  points in polygon when the assets are points).
 - People: a count of residents needs a population source. Buildings give a proxy only: say which one (homes,
   floor area) and call the result an estimate.
 - Facilities to watch: schools, care homes, hospitals, fire stations and plants inside the area, listed by name,

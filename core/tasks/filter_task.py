@@ -86,6 +86,7 @@ from ...infrastructure.constants import (
 from ...infrastructure.utils import (
     safe_set_subset_string,
     get_datasource_connexion_from_layer,
+    get_data_source_uri,
     detect_layer_provider_type,
 )
 
@@ -3322,6 +3323,21 @@ class FilterEngineTask(QgsTask):
         for name in names:
             _DEFERRED_VIEW_DROPS.setdefault(name, set()).update(layer_ids)
 
+    def _note_session_objects(self) -> None:
+        """finished(), main thread: the database where this task made views or buffer tables, for the cleanup of the end
+        of the session (LayerLifecycleService.cleanup_postgresql_session_views), when no layer is left to tell it."""
+        names = getattr(self, '_created_mv_names', None) or ()
+        if not names and not (self.task_parameters.get("task") or {}).get('_fm_buffer_table_task_token'):
+            return
+        source = getattr(self, 'source_layer', None)
+        if source is None or provider_key_of(source) != QGIS_PROVIDER_POSTGRES:
+            return
+        from ...infrastructure.database.pg_connect import connection_identity
+        from ...infrastructure.database.temp_objects import pg_note_session_objects
+        source_uri, authcfg_id = get_data_source_uri(source)
+        if source_uri is not None:
+            pg_note_session_objects(connection_identity(source_uri, authcfg_id), (source_uri, authcfg_id), names)
+
     def _drop_deferred_views(self) -> None:
         """finished(), main thread: drop the views of canceled tasks that nothing reads.
 
@@ -3454,6 +3470,10 @@ class FilterEngineTask(QgsTask):
             note_results_fn=self._write_result_notes,
             follow_filters_fn=self._follow_written_filters,
         )
+        try:
+            self._note_session_objects()
+        except Exception as e:  # catch-all safety net (a source layer deleted since): finished() goes on
+            logger.debug(f"Views of the task not noted for the end of the session: {e}")
         # 2026-10-17: the views of canceled tasks nothing reads, then the connection a view
         # cleanup opened on the main thread: closed now
         try:

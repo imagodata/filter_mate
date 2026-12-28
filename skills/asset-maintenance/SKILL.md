@@ -43,7 +43,7 @@ Use field_values or sample_features only when needed and offered. Keep unknown a
   states and graph rules; use load_skill for telecom-fiber, electric-networks or water-networks when the relevant
   skill is offered and that domain trace is needed. Loading instructions does not execute the study.
 - Group works: use cross_filter for a spatial shortlist around a specified work area. For a new corridor layer,
-  discover an appropriate buffer/overlay algorithm and its parameters. The user supplies the distance or reviews
+  discover an appropriate buffer/intersection algorithm and its parameters. The user supplies the distance or reviews
   the proposed tolerance in a metric CRS. Crossing a work corridor identifies an asset to investigate, not a
   proven outage or a physical connection between different utilities.
 - Access: compare network routes using a known routable access layer, allowed travel modes, directions and cost
