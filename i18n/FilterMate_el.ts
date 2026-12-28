@@ -10326,9 +10326,24 @@ Use Auto?</source>
         <translation>{0}: αυτό το επίπεδο δεν έχει μοναδικό πεδίο κλειδιού και τα αναγνωριστικά των οντοτήτων του δεν μπορούν να απαριθμηθούν στο φίλτρο του (ένα εικονικό επίπεδο χρειάζεται στήλη μοναδικού id, το uid του).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: οι οντότητες αυτού του επιπέδου δεν μπορούν να απαριθμηθούν στο φίλτρο του. Το πεδίο του «FID» κρύβει τον αριθμό της καθεμιάς. Μετονομάστε αυτό το πεδίο και φιλτράρετε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: οι οντότητες αυτού του επιπέδου δεν μπορούν να απαριθμηθούν στο φίλτρο του. Κανένα πεδίο δεν τις ξεχωρίζει. Προσθέστε ένα πεδίο με διαφορετική τιμή για καθεμιά (για παράδειγμα, έναν αριθμό με όνομα «id») και φιλτράρετε ξανά.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} επιλεγμένες οντότητες, περισσότερες από τις {2} που στέλνονται σε διαδικτυακή υπηρεσία. Περιορίστε την επιλογή ή χρησιμοποιήστε φίλτρο χαρακτηριστικών.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} επιλεγμένες οντότητες, περισσότερες από τις {2} που μπορεί να απαριθμήσει το φίλτρο αυτής της μορφής αρχείου. Μετατρέψτε το επίπεδο σε GeoPackage και φιλτράρετε ξανά.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}: οι τιμές κλειδιών των επιλεγμένων οντοτήτων δεν ήταν δυνατό να διαβαστούν από τη διαδικτυακή υπηρεσία.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: το κλειδί ορισμένων οντοτήτων προς απαρίθμηση δεν ήταν δυνατό να διαβαστεί. Το επίπεδο έμεινε όπως ήταν.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>διατηρεί το προηγούμενο φίλτρο του</translation>
@@ -25710,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Η επιλογή του «{0}» δεν κρατά κανένα στοιχείο: δεν φιλτραρίστηκε τίποτα.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: δεν ήταν δυνατή η ανάγνωση {1} επιλεγμένων στοιχείων. Το φίλτρο έγινε χωρίς αυτά.</translation>
     </message>
 </context>
 <context>

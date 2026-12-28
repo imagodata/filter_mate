@@ -10326,9 +10326,24 @@ Use Auto?</source>
         <translation>{0}: цей шар не має унікального ключового поля, і ідентифікатори його об'єктів не можна перелічити в його фільтрі (віртуальному шару потрібен стовпець з унікальним id, його uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: об’єкти цього шару не можна перелічити в його фільтрі. Його поле «FID» приховує номер кожного з них. Перейменуйте це поле й відфільтруйте знову.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: об’єкти цього шару не можна перелічити в його фільтрі. Жодне поле не відрізняє їх один від одного. Додайте поле з різним значенням для кожного об’єкта (наприклад, число з назвою «id») і відфільтруйте знову.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: вибрано об'єктів: {1}, що більше за {2}, які надсилаються до вебслужби. Звузьте вибір або скористайтеся фільтром за атрибутами.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: вибрано об’єктів: {1}, що більше за {2}, які може перелічити фільтр файлу цього формату. Перетворіть шар на GeoPackage і відфільтруйте знову.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}: не вдалося прочитати значення ключів вибраних об'єктів із вебслужби.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: не вдалося прочитати ключ деяких об’єктів, які треба перелічити. Шар залишено без змін.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>зберігає попередній фільтр</translation>
@@ -25710,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Вибірка шару «{0}» не залишає жодного об’єкта: нічого не відфільтровано.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: не вдалося прочитати вибраних об’єктів: {1}. Фільтр створено без них.</translation>
     </message>
 </context>
 <context>

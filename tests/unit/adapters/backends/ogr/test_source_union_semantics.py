@@ -124,9 +124,13 @@ class _Geom:
 
 
 class _Feature:
-    def __init__(self, fid=0, geometry=None):
+    def __init__(self, fid=0, geometry=None, attributes=None):
         self._fid = fid
         self._geometry = geometry
+        self._attributes = attributes or {}
+
+    def __getitem__(self, name):
+        return self._attributes[name]
 
     def id(self):
         return self._fid
@@ -139,10 +143,23 @@ class _Feature:
 
 
 class _Request:
+    Flag = types.SimpleNamespace(NoGeometry=1)
+
     def __init__(self):
         self.rect = None
         self.crs = None
         self.expression = None
+        self.fids = None
+
+    def setFilterFids(self, fids):
+        self.fids = fids
+        return self
+
+    def setFlags(self, flags):
+        return self
+
+    def setSubsetOfAttributes(self, names, fields):
+        return self
 
     def setNoAttributes(self):
         return self
@@ -433,6 +450,80 @@ def test_targets_are_tested_against_the_union_of_the_source(qgis, predicate, exp
     assert request.rect == ("bbox", "union")
 
 
+class _View(_Layer):
+    """A view of a GeoPackage without key: a feature id is the row of the answer, and changes with the request.
+
+    With its geometry the view is read in the order of its table, without it in that of the index that holds the key;
+    asked by its id, a feature is counted in the whole view, whatever the filter.
+    """
+
+    def __init__(self, visible=None, subset=""):
+        roads = _roads(visible, subset)
+        super().__init__("vue", roads.features, subset=subset, all_features=roads.all_features, storage="GPKG")
+        self.primaryKeyAttributes = lambda: []
+
+    def getFeatures(self, request=None):
+        self.requests.append(request)
+        asked = getattr(request, "fids", None)
+        rows = self.features if asked is None else sorted(self.all_features, key=lambda road: -road.id())
+        rows = [_Feature(row, road.geometry(), {"code": f"r{road.id()}"}) for row, road in enumerate(rows)]
+        return iter(rows if asked is None else [rows[number] for number in asked])
+
+
+@pytest.mark.parametrize("visible, operator, expected", [
+    (None, None, "\"code\" IN ('r1', 'r2')"),
+    ({2, 3, 5}, "AND", "(\"n\" > 1) AND (\"code\" IN ('r2'))"),
+    ({2, 3, 5}, "AND NOT", "(\"n\" > 1) AND NOT (\"code\" IN ('r2'))"),
+])
+def test_a_view_without_key_lists_the_keys_of_its_features(qgis, visible, operator, expected):
+    """2026-12-28: the ids read with the geometries, asked again for the key, gave the keys of other features."""
+    subset = '"n" > 1' if visible else ""
+    builder, queue = _builder(qgis)
+    builder._get_primary_key = lambda layer: "code"
+    view = _View(visible, subset)
+    assert builder.apply_filter(view, '{"predicates": ["ST_Crosses"]}', subset or None, operator), builder.last_error
+    assert queue.call_args.args[1] == expected
+    (request,) = view.requests  # the key and the geometry in one reading, on the window of the source
+    assert request.rect is not None
+
+
+def test_a_view_without_key_is_read_so_against_each_source_feature_too(qgis, monkeypatch):
+    """The source that cannot be merged into one geometry."""
+    qgis.union_result = None
+    monkeypatch.setattr(_Index, "addFeature", lambda self, feature: None)
+    monkeypatch.setattr(_Index, "intersects", lambda self, box: [0])
+    builder, queue = _builder(qgis, rivers=_rivers(1))
+    builder._get_primary_key = lambda layer: "code"
+    view = _View()
+    assert builder.apply_filter(view, '{"predicates": ["ST_Crosses"]}'), builder.last_error
+    assert queue.call_args.args[1] == "\"code\" IN ('r1', 'r2')" and len(view.requests) == 1
+
+
+def test_a_key_that_cannot_be_read_leaves_the_layer_as_it_was(qgis):
+    """2026-12-28: without any value of the key, the ids of QGIS were listed as if they were values; with some missing,
+    their features were left out without a word."""
+    for read in ([], ["r1"]):
+        builder, queue = _builder(qgis)
+        builder._get_primary_key = lambda layer: "code"
+        builder._fetch_pk_values = lambda *asked, read=read: read
+        assert builder.apply_filter(_roads(), '{"predicates": ["ST_Crosses"]}') is False
+        assert not queue.called and "could not be read" in builder.last_error
+        assert builder.user_warnings == [builder.last_error]
+
+
+@pytest.mark.parametrize("subset, own", [
+    ('"fid" IN (1, 2)', False),   # a filter of the user on the field "fid", which is not the key
+    ('FID IN (1, 2)', True),      # the feature id, as it is written since 2026-12-27
+    ('$id IN (1, 2)', True),
+    ("\"code\" IN ('r1')", True),
+])
+def test_a_filter_on_a_field_fid_is_no_key_list_where_the_key_is_another(subset, own):
+    builder = ogr_builder.OGRExpressionBuilder(task_params={})
+    builder._get_primary_key = lambda asked: "code"
+    layer = _ServiceLayer("communes", provider="ogr", source="/data/communes.shp", field_names=["fid", "code"])
+    assert builder._is_own_key_list(layer, subset) is own
+
+
 def test_disjoint_is_the_complement_of_the_intersecting_window(qgis):
     # 2026-10-17: NOT (keys of the intersecting features): the key list stays
     # the size of the source window instead of the whole table.
@@ -534,6 +625,27 @@ def test_and_through_old_keys_counts_the_new_keys_only(qgis, monkeypatch):
     assert subset == 'fid IN (1)'
 
 
+def test_and_not_lists_the_features_the_filter_shows(qgis, monkeypatch):
+    """2026-12-27: the keys of the whole layer were counted: refused for the features the filter already hides."""
+    monkeypatch.setattr(ogr_builder, "PLAIN_KEY_LIST_WARNING", 1)
+    monkeypatch.setattr(ogr_builder, "PLAIN_KEY_LIST_MAX", 1)
+    old_subset = '"nature" = \'x\''
+    roads = _roads(visible={1, 3}, subset=old_subset)  # road 2 crosses too, hidden
+    subset, _ = _apply(qgis, "ST_Crosses", roads=roads, old_subset=old_subset, operator="AND NOT")
+    assert subset == '("nature" = \'x\') AND NOT (fid IN (1))'
+    assert roads.requests, "AND NOT: read through the attribute filter"
+    roads = _roads(visible={3}, subset=subset)  # the same selection taken out again adds no operand
+    assert _apply(qgis, "ST_Crosses", roads=roads, old_subset=subset, operator="AND NOT")[0] == subset
+
+
+def test_and_not_disjoint_keeps_the_features_that_meet(qgis):
+    """The complement is taken of what the filter shows: (old) AND NOT (NOT (keys)) is old and the keys."""
+    old_subset = '"nature" = \'x\''
+    roads = _roads(visible={1, 4}, subset=old_subset)
+    subset, _ = _apply(qgis, "ST_Disjoint", roads=roads, old_subset=old_subset, operator="AND NOT")
+    assert subset == '("nature" = \'x\') AND NOT (NOT (fid IN (1)))'
+
+
 def test_the_same_selection_again_adds_no_duplicate(qgis):
     """2026-11-12 (review): (E) OR (E), then ((E) OR (E)) OR (E)."""
     roads = _roads(subset='fid IN (1, 2)')
@@ -608,7 +720,7 @@ def test_and_with_an_attribute_filter_reads_through_it(qgis):
 @pytest.mark.parametrize("operator, expected", [
     ("OR", '("nature" = \'x\') OR (1 = 0)'),
     ("AND", '("nature" = \'x\') AND (1 = 0)'),
-    ("AND NOT", '("nature" = \'x\') AND NOT (1 = 0)'),
+    ("AND NOT", '"nature" = \'x\''),  # 2026-12-27: nothing to take out, the filter stays as it is
     (None, "1 = 0"),
 ])
 def test_empty_selection_follows_the_combination_rules(qgis, operator, expected):
@@ -1128,6 +1240,43 @@ def test_primary_key_never_falls_back_to_the_first_integer_field(provider, sourc
     layer = _ServiceLayer("communes", provider=provider, source=source, field_names=field_names)
     builder = ogr_builder.OGRExpressionBuilder(task_params={})
     assert builder._get_primary_key(layer) == expected
+
+
+@pytest.mark.parametrize("storage, provider, pk_field, expected", [
+    # 2026-12-27: fid IN (1, 2) read a field "fid" of the file; in capitals, OGR SQL reads the feature id
+    ("ESRI Shapefile", "ogr", "$id", "FID IN (1, 2)"),
+    ("GeoJSON", "ogr", "$id", "FID IN (1, 2)"),
+    ("CSV", "ogr", "$id", "FID IN (1, 2)"),
+    ("GPKG", "ogr", "fid", '"fid" IN (1, 2)'),
+    ("Memory storage", "memory", "$id", "$id IN (1, 2)"),
+])
+def test_the_feature_ids_are_written_as_the_format_reads_them(storage, provider, pk_field, expected):
+    layer = _ServiceLayer("communes", provider=provider, source="/data/communes", field_names=["fid", "nom"])
+    layer.dataProvider = lambda: types.SimpleNamespace(storageType=lambda: storage, pkAttributeIndexes=lambda: [])
+    builder = ogr_builder.OGRExpressionBuilder(task_params={})
+    builder._get_primary_key = lambda asked: pk_field
+    assert builder._build_fid_filter(layer, [1, 2]) == expected
+
+
+@pytest.mark.parametrize("storage", ["GPKG", "ESRI Shapefile"])
+def test_a_quote_in_the_name_of_the_key_is_doubled(storage):
+    """2026-12-27: "a"b" IN (1) kept nothing on a GeoPackage, without an error."""
+    builder = ogr_builder.OGRExpressionBuilder(task_params={})
+    assert builder._build_fid_filter_with_values(_gpkg_layer(storage), [1], 'a"b') == '"a""b" IN (1)'
+    many = builder._build_fid_filter_with_values(_gpkg_layer("GPKG"), list(range(1001)), 'a"b')
+    assert many.startswith('"a""b" IN (SELECT value FROM json_each(')
+
+
+@pytest.mark.parametrize("pk_field, key_count, refused", [
+    ("$id", None, True), ("$id", 12, False),  # asked once, before the features are read
+    ("nom", None, False),                     # a key field: its values are listed
+])
+def test_a_file_where_nothing_reads_the_feature_id_is_refused(monkeypatch, pk_field, key_count, refused):
+    monkeypatch.setattr(ogr_builder, "feature_ids_refusal", lambda layer: "communes: rename the field")
+    layer = _ServiceLayer("communes", provider="ogr", source="/data/communes.shp", field_names=["FID", "nom"])
+    builder = ogr_builder.OGRExpressionBuilder(task_params={})
+    builder._get_primary_key = lambda asked: pk_field
+    assert (builder._key_list_refusal(layer, key_count) is not None) is refused
 
 
 def test_primary_key_is_the_stable_key_of_the_probe(monkeypatch):

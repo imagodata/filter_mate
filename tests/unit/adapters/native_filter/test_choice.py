@@ -68,6 +68,8 @@ def test_key_expression_strings(choice):
     assert key(None, [4, 5], True) == '$id IN (4, 5)'
     assert key(None, [4], True, single=True) == '$id = 4'
     assert key("code", [], True) is None
+    assert key('a"b', [1], True) == '"a""b" IN (1)'  # 2026-12-27: the quote ended the name
+    assert key('a"b', [1], True, single=True) == '"a""b" = 1'
 
 
 def test_how_many_keys_a_layer_lets_through_is_read_lightly(choice, monkeypatch):

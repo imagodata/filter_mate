@@ -123,6 +123,7 @@ class SpatialiteSourceContext:
     geom_cache: Any = None
 
     # Helper method callbacks (dependency injection)
+    store_warning: Optional[Callable] = None  # _store_warning_message
     geometry_to_wkt: Optional[Callable] = None  # _geometry_to_wkt
     get_optimization_thresholds: Optional[Callable] = None  # _get_optimization_thresholds
 
@@ -371,6 +372,9 @@ def recover_spatialite_features_from_fids(
         return []
 
     try:
+        from ..source_refusal import ids_may_change
+        if ids_may_change(layer):
+            return []
         from qgis.core import QgsFeatureRequest
         request = QgsFeatureRequest().setFilterFids(feature_fids)
         recovered = list(layer.getFeatures(request))
@@ -416,7 +420,12 @@ def resolve_spatialite_features(
 
         total_failures = validation_errors + skipped_no_geometry
         features = valid_features
+        unread_count = validation_errors
         logger.info(f"[Spatialite]   Valid features after filtering: {len(features)}")
+
+        feature_fids = metadata.get("feature_fids", [])
+        if not feature_fids:
+            feature_fids = context.task_parameters.get("feature_fids", [])
 
         if skipped_no_geometry > 0:
             logger.warning(f"[Spatialite]   Skipped {skipped_no_geometry} features with no/empty geometry")
@@ -427,26 +436,26 @@ def resolve_spatialite_features(
             logger.error(f"[Spatialite]   ❌ ALL {len(task_features)} task_features failed validation")
 
             # Try FID recovery
-            feature_fids = metadata.get("feature_fids", [])
-            if not feature_fids:
-                feature_fids = context.task_parameters.get("feature_fids", [])
-
             if feature_fids:
                 logger.info(f"[Spatialite]   → Attempting recovery using {len(feature_fids)} feature_fids")
                 features = recover_spatialite_features_from_fids(source_layer, feature_fids)
+                unread_count = validation_errors and max(0, len(feature_fids) - len(features))
 
             # Try selection recovery
             if len(features) == 0 and source_layer.selectedFeatureCount() > 0:
                 logger.info("[Spatialite]   → Attempting recovery from source layer selection")
-                try:
-                    from qgis.core import QgsFeatureRequest
-                    selected_fids = list(source_layer.selectedFeatureIds())
-                    if selected_fids:
-                        request = QgsFeatureRequest().setFilterFids(selected_fids)
-                        features = list(source_layer.getFeatures(request))
-                        logger.debug(f"[Spatialite]   ✓ Recovered {len(features)} from selection")
-                except Exception as e:
-                    logger.error(f"[Spatialite]   ❌ Selection recovery failed: {e}")
+                features = recover_spatialite_features_from_fids(source_layer, list(source_layer.selectedFeatureIds()))
+
+        elif validation_errors:
+            # 2026-12-28: some of them only: read again too, as for a target of OGR
+            from ..source_refusal import unread_feature_ids
+            again = recover_spatialite_features_from_fids(source_layer, unread_feature_ids(task_features, feature_fids))
+            features = features + again
+            unread_count = max(0, validation_errors - len(again))
+
+        if unread_count and features and context.store_warning:
+            from ..source_refusal import unread_features_warning
+            context.store_warning(unread_features_warning(name_of(source_layer), unread_count))
 
     elif mode == SourceMode.SUBSET:
         logger.info("[Spatialite] === resolve_spatialite_features (FILTERED MODE) ===")
@@ -952,8 +961,10 @@ except ImportError:  # imported from the repository root (tests)
     from filtermate_core.sql.spatialite.qgis_expression import qgis_expression_to_spatialite  # noqa: F401
 
 try:
+    from ....filtermate_core.domain.cross_filter import quote_identifier
     from ....filtermate_core.domain.layer_facts import id_of, name_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.cross_filter import quote_identifier
     from filtermate_core.domain.layer_facts import id_of, name_of, source_of
 
 
@@ -1072,9 +1083,10 @@ def apply_spatialite_subset(
 
     # Apply subset string to layer (reference temp table)
     # v4.4.4: Use fm_temp_ prefix for new tables
+    key = quote_identifier(primary_key_name)
     layer_subsetString = (
-        f'"{primary_key_name}" IN '
-        f'(SELECT "{primary_key_name}" FROM fm_temp_{session_name})'  # nosec B608
+        f'{key} IN '
+        f'(SELECT {key} FROM fm_temp_{session_name})'  # nosec B608
     )
     logger.debug(f"[Spatialite] Applying Spatialite subset string: {layer_subsetString}")
 

@@ -67,6 +67,39 @@ def source_selection_refusal(layer_name: str, unreadable: bool = False) -> Sourc
     return SourceSelectionError(text.format(layer_name))
 
 
+def unread_feature_ids(features, feature_ids) -> list:
+    """The ids, among ``feature_ids`` (those of ``features``, sent beside them), of the features that answer no more."""
+    read = set()
+    for feature in features:
+        try:
+            read.add(feature.id())
+        except (RuntimeError, AttributeError):  # deleted by QGIS meanwhile, or no feature
+            pass
+    return [feature_id for feature_id in feature_ids if feature_id not in read]
+
+
+def ids_may_change(layer) -> bool:
+    """adapters.qgis.source_capability_probe.renumbers_ids: the features of these ids are not read again."""
+    try:
+        from ..qgis.source_capability_probe import renumbers_ids
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        return False
+    return renumbers_ids(layer)
+
+
+def unread_features_warning(layer_name: str, count: int) -> str:
+    """What is said of a filter made without ``count`` source features that could not be read.
+
+    2026-12-27: they were left out with a line in the log, and the smaller
+    result looked complete. A feature without geometry is not one of them.
+    """
+    from qgis.PyQt.QtCore import QCoreApplication
+    return QCoreApplication.translate(
+        'SourceSelection',
+        "{0}: {1} selected feature(s) could not be read. The filter was made without them.").format(
+            layer_name, f"{count:,}")
+
+
 def layer_context(layer):
     """The global, project and layer variables of ``layer`` (QgsExpressionContext), read where it is called.
 

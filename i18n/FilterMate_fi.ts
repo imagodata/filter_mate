@@ -10326,9 +10326,24 @@ Käytetäänkö Autoa?</translation>
         <translation>{0}: tällä tasolla ei ole yksilöivää avainkenttää, eikä sen kohdetunnisteita voi luetella sen suodattimessa (virtuaalitaso tarvitsee yksilöivän tunnistesarakkeen, uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: tämän tason kohteita ei voi luetella sen suodattimessa. Tason kenttä ”FID” peittää kunkin kohteen numeron. Nimeä tämä kenttä uudelleen ja suodata sitten uudestaan.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: tämän tason kohteita ei voi luetella sen suodattimessa. Mikään kenttä ei erota niitä toisistaan. Lisää kenttä, jossa on eri arvo jokaiselle kohteelle (esimerkiksi numero nimeltä ”id”), ja suodata sitten uudestaan.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} valittua kohdetta, enemmän kuin verkkopalveluun voidaan lähettää ({2}). Rajaa valintaa tai käytä attribuuttisuodatinta.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} valittua kohdetta, enemmän kuin tämän tiedostomuodon suodatin voi luetella ({2}). Muunna taso GeoPackage-muotoon ja suodata sitten uudestaan.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <translation>{0}: valittujen kohteiden avainarvoja ei voitu lukea verkkopalvelusta.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: joidenkin lueteltavien kohteiden avainta ei voitu lukea. Taso jätettiin ennalleen.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>säilyttää aiemman suodattimensa</translation>
@@ -25710,6 +25730,11 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Kohteen '{0}' valinta ei säilytä yhtään kohdetta: mitään ei suodatettu.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} valittua kohdetta ei voitu lukea. Suodatin tehtiin ilman niitä.</translation>
     </message>
 </context>
 <context>

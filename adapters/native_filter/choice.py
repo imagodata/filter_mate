@@ -29,12 +29,14 @@ REFUSED_KEEPS_NOTHING = "keeps_nothing"  # the choice keeps no feature of its la
 
 
 def _key_formatter():
-    """(QGIS_EXPRESSION, format_key_literal) of the key formatter."""
+    """(QGIS_EXPRESSION, format_key_literal, quote_identifier): what writes a key and its field."""
     try:
+        from ...filtermate_core.domain.cross_filter import quote_identifier
         from ...filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
     except (ImportError, ValueError):  # loaded on its own, with the plugin root on the path (unit tests)
+        from filtermate_core.domain.cross_filter import quote_identifier
         from filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
-    return QGIS_EXPRESSION, format_key_literal
+    return QGIS_EXPRESSION, format_key_literal, quote_identifier
 
 
 def _with_layer_context(request, layer):
@@ -89,12 +91,13 @@ def key_expression(pk_name: Optional[str], keys: Sequence, pk_is_numeric: Any, *
     if pk_name is None:
         ids = [str(key) for key in keys]
         return f'$id = {ids[0]}' if single else f'$id IN ({", ".join(ids)})'
-    dialect, format_key_literal = _key_formatter()
+    dialect, format_key_literal, quote_identifier = _key_formatter()
     literals = [format_key_literal(key, bool(pk_is_numeric), dialect) for key in keys]
+    field_ref = quote_identifier(pk_name)
     if single:
-        return f'"{pk_name}" = {literals[0]}'
+        return f'{field_ref} = {literals[0]}'
     chunk = in_list_max or len(literals)
-    lists = [f'"{pk_name}" IN ({", ".join(literals[i:i + chunk])})' for i in range(0, len(literals), chunk)]
+    lists = [f'{field_ref} IN ({", ".join(literals[i:i + chunk])})' for i in range(0, len(literals), chunk)]
     return lists[0] if len(lists) == 1 else "(" + " OR ".join(lists) + ")"
 
 

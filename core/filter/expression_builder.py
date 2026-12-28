@@ -28,8 +28,10 @@ from qgis.core import (
 )
 
 try:
+    from ...filtermate_core.domain.cross_filter import quote_identifier
     from ...filtermate_core.domain.layer_facts import id_of, name_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.cross_filter import quote_identifier
     from filtermate_core.domain.layer_facts import id_of, name_of, source_of
 
 logger = logging.getLogger('filter_mate')
@@ -1260,12 +1262,17 @@ class ExpressionBuilder:
         same lookups as _prepare_source_filter, ATTEMPT 1 to 3) or when no
         selection was recorded (all features / field-based modes, a key list).
 
+        2026-12-28: features sent that cannot be read are refused here too, when there is no other: their list was
+        empty, and the targets were filtered by the whole source.
+
         Raises:
             SourceSelectionError: The selection keeps no feature or cannot be read.
         """
+        task = self.task_parameters.get('task', {})
+        if task.get('features') and all(self._is_unreadable(feature) for feature in task['features']):
+            raise _source_selection_refusal(name_of(self.source_layer), unreadable=True)
         if not self._selection_qgis_expression():
             return
-        task = self.task_parameters.get('task', {})
         if task.get('features') or task.get('feature_fids') or self.source_layer.selectedFeatureCount() > 0:
             return
         if not self._features_of_the_selection(limit=1):
@@ -1305,6 +1312,8 @@ class ExpressionBuilder:
 
         # Extract feature IDs
         fids = self._extract_feature_ids(task_features, pk_field)
+        if len(fids) < len(task_features):
+            self._warn_of_unread_features(len(task_features) - len(fids))
         if not fids:
             logger.warning("No FIDs extracted from task_features")
             return None
@@ -1380,6 +1389,26 @@ class ExpressionBuilder:
                 return common_pk
 
         return None
+
+    @staticmethod
+    def _is_unreadable(feature: Any) -> bool:
+        """Whether the feature sent was deleted by QGIS meanwhile (a value of a field, sent in its place, is not)."""
+        try:
+            if hasattr(feature, 'id'):
+                feature.id()
+        except RuntimeError:
+            return True
+        return False
+
+    def _warn_of_unread_features(self, count: int) -> None:
+        """Say that ``count`` features sent are not in the list: the smaller result looked complete (2026-12-28)."""
+        try:
+            from ...adapters.backends.source_refusal import unread_features_warning
+        except ImportError:  # imported from the repository root (tests)
+            from adapters.backends.source_refusal import unread_features_warning
+        store_warning = getattr(self.task_parameters.get('_parent_task'), '_store_warning_message', None)
+        if store_warning is not None:
+            store_warning(unread_features_warning(name_of(self.source_layer), count))
 
     def _extract_feature_ids(
         self,
@@ -1536,9 +1565,9 @@ class ExpressionBuilder:
         if mv_ref:
             # Use MV reference in filter
             if source_table_name:
-                source_filter = f'"{source_table_name}"."{pk_field}" IN (SELECT pk FROM {mv_ref})'  # nosec B608
+                source_filter = f'"{source_table_name}".{quote_identifier(pk_field)} IN (SELECT pk FROM {mv_ref})'  # nosec B608
             else:
-                source_filter = f'"{pk_field}" IN (SELECT pk FROM {mv_ref})'  # nosec B608
+                source_filter = f'{quote_identifier(pk_field)} IN (SELECT pk FROM {mv_ref})'  # nosec B608
 
             # Store MV reference for cleanup
             self._source_selection_mvs.append(mv_ref)
@@ -1600,9 +1629,9 @@ class ExpressionBuilder:
 
         # Build table-qualified field reference
         if source_table_name:
-            field_ref = f'"{source_table_name}"."{pk_field}"'
+            field_ref = f'"{source_table_name}".{quote_identifier(pk_field)}'
         else:
-            field_ref = f'"{pk_field}"'
+            field_ref = quote_identifier(pk_field)
 
         # Chunk FIDs if needed
         if len(fids) <= MAX_FIDS_PER_CLAUSE:
@@ -1690,7 +1719,7 @@ def build_feature_id_expression(
 
     Args:
         features_ids: List of feature ID values (as strings)
-        primary_key_name: Primary key field name
+        primary_key_name: Primary key field name; FID, in capitals, is the feature id of an OGR file
         table_name: Table name (optional, used for PostgreSQL qualified syntax)
         provider_type: Provider type ('postgresql', 'spatialite', 'ogr')
         is_numeric: Whether PK is numeric (affects quoting)
@@ -1715,11 +1744,11 @@ def build_feature_id_expression(
     # CRITICAL FIX v2.8.10: Use unquoted 'fid' for OGR/GeoPackage compatibility
     # OGR driver does NOT support quoted "fid" in setSubsetString()
     if provider_type in ('ogr', 'spatialite'):
-        field_ref = 'fid' if primary_key_name == 'fid' else f'"{primary_key_name}"'
+        field_ref = primary_key_name if primary_key_name in ('fid', 'FID') else quote_identifier(primary_key_name)
     elif table_name:  # PostgreSQL
-        field_ref = f'"{table_name}"."{primary_key_name}"'
+        field_ref = f'{quote_identifier(table_name)}.{quote_identifier(primary_key_name)}'
     else:
-        field_ref = f'"{primary_key_name}"'
+        field_ref = quote_identifier(primary_key_name)
     if in_list_max and len(literals) > in_list_max:
         lists = [f'{field_ref} IN ({", ".join(literals[i:i + in_list_max])})'
                  for i in range(0, len(literals), in_list_max)]

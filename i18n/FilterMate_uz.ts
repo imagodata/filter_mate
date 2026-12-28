@@ -10326,9 +10326,24 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>{0}: bu qatlamda noyob kalit maydoni yo'q va uning obyekt identifikatorlarini filtrida sanab bo'lmaydi (virtual qatlamga noyob id ustuni, uid kerak).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: bu qatlam obyektlarini uning filtrida sanab bo'lmaydi. Uning “FID” maydoni har bir obyekt raqamini yashiradi. Bu maydon nomini o'zgartiring, keyin qayta filtrlang.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: bu qatlam obyektlarini uning filtrida sanab bo'lmaydi. Hech bir maydon ularni bir-biridan ajratmaydi. Har bir obyekt uchun turli qiymatli maydon qo'shing (masalan, “id” nomli son), keyin qayta filtrlang.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} ta tanlangan obyekt, veb-xizmatga yuboriladigan {2} tadan ko'p. Tanlovni toraytiring yoki atribut filtrini ishlating.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} ta tanlangan obyekt, bu fayl formatining filtri sanab bera oladigan {2} tadan ko'p. Qatlamni GeoPackage formatiga o'tkazing, keyin qayta filtrlang.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>{0}: tanlangan obyektlarning kalit qiymatlarini veb-xizmatdan o'qib bo'lmadi.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: sanab o'tiladigan ayrim obyektlarning kalitini o'qib bo'lmadi. Qatlam avvalgidek qoldirildi.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>oldingi filtrini saqlab qoladi</translation>
@@ -25710,6 +25730,11 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>'{0}' tanlovida birorta ham obyekt qolmaydi: hech narsa filtrlanmadi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: tanlangan {1} ta obyektni o'qib bo'lmadi. Filtr ularsiz tuzildi.</translation>
     </message>
 </context>
 <context>

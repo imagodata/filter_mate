@@ -10326,9 +10326,24 @@ Gunakan Auto?</translation>
         <translation>{0}: lapisan ini tidak mempunyai medan kunci unik dan id fiturnya tidak dapat disenaraikan dalam tapisannya (lapisan maya memerlukan lajur id unik, iaitu uid-nya).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: fitur lapisan ini tidak dapat disenaraikan dalam tapisannya. Medan “FID” lapisan ini menyembunyikan nombor setiap fitur. Namakan semula medan ini, kemudian tapis sekali lagi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: fitur lapisan ini tidak dapat disenaraikan dalam tapisannya. Tiada medan yang membezakannya. Tambah medan dengan nilai berlainan bagi setiap fitur (contohnya nombor bernama “id”), kemudian tapis sekali lagi.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} fitur dipilih, lebih daripada {2} yang dihantar ke perkhidmatan web. Sempitkan pemilihan atau gunakan tapisan atribut.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} fitur dipilih, lebih daripada {2} yang dapat disenaraikan oleh tapisan format fail ini. Tukar lapisan kepada GeoPackage, kemudian tapis sekali lagi.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <translation>{0}: nilai kunci fitur yang dipilih tidak dapat dibaca daripada perkhidmatan web.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: kunci bagi sesetengah fitur yang perlu disenaraikan tidak dapat dibaca. Lapisan dibiarkan seperti sedia ada.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>mengekalkan tapisan sebelumnya</translation>
@@ -25710,6 +25730,11 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Pilihan '{0}' tidak mengekalkan sebarang fitur: tiada apa-apa yang ditapis.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} fitur terpilih tidak dapat dibaca. Tapisan dibuat tanpanya.</translation>
     </message>
 </context>
 <context>

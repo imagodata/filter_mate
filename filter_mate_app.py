@@ -405,6 +405,9 @@ class FilterMateApp:
         if getattr(self, '_legend_counts', None) is not None:
             self._legend_counts.teardown()
             self._legend_counts = None
+        if getattr(self, '_key_verdicts', None) is not None:
+            self._key_verdicts.teardown()
+            self._key_verdicts = None
         self._stop_pending_layer_additions()
         self._safe_cancel_all_tasks()
         # A filter task just canceled ends later (its run() returns at the next check): its
@@ -583,6 +586,14 @@ class FilterMateApp:
             self._legend_counts = LegendCounts(lambda: self.iface.layerTreeView() if self.iface is not None else None)
         except Exception as e:  # the legend keeps the counts QGIS made
             logger.debug(f"FilterMate: legend counts not followed: {e}")
+
+        # A key proven unique is proven again once the data of its layer changed (adapters/qgis/key_verdicts.py)
+        self._key_verdicts = None
+        try:
+            from .adapters.qgis.key_verdicts import KeyVerdicts
+            self._key_verdicts = KeyVerdicts()
+        except Exception as e:  # the keys stay as they were proven
+            logger.warning(f"FilterMate: changes of the layers not followed for their keys: {e}")
 
         # v4.0.7: FavoritesMigrationService for orphan favorites handling
         self._favorites_migration_service = FavoritesMigrationService()
