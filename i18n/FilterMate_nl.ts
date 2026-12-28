@@ -350,6 +350,17 @@ Do you agree?</source>
 Gaat u akkoord?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>De agent wil dit uitschakelen:
+{}
+
+Gaat u akkoord?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>stuurt wat de agent vraagt naar {}</translation>
@@ -581,6 +592,16 @@ Gaat u akkoord?</translation>
         <translation>Het geheugen kon niet worden opgeslagen: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>een andere QGIS schrijft het geheugen: probeer het opnieuw</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>een oude vergrendeling kan niet worden verwijderd. Verwijder dit bestand en probeer het opnieuw: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Niets om ongedaan te maken.</translation>
@@ -626,6 +647,11 @@ Gaat u akkoord?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Ga akkoord met het verzenden van uw gegevens naar FilterMate Cloud om de agent te gebruiken.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Kies een model in de agentinstellingen om de agent te gebruiken.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
@@ -1009,6 +1035,11 @@ Installeren in de Processing-toolbox?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Ongedaan maken verwijdert de lagen die het heeft gemaakt, niet wat de code van het script deed.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Ongedaan maken zet dit niet terug. Vink de bronnen opnieuw aan in de instellingen van de agent (tabblad Bronnen).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -1527,6 +1558,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 Een externe bron wordt door QGIS van haar server gelezen en de inhoud van de laag kan naar FilterMate Cloud worden verstuurd. Gaat u akkoord?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>Als die niet kan antwoorden, gaat hetzelfde verzoek naar: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1640,7 +1676,12 @@ De hulpmiddelen ervan zien van uw project alleen wat de agent hun stuurt, en wat
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>Nieuwe abonnementen zijn voorlopig gesloten. Het tabblad Cloud account van de agentinstellingen toont de abonnementen zodra ze opengaan.</translation>
+        <translation>Nieuwe abonnementen zijn voorlopig gesloten. Het tabblad Cloud-account van de agentinstellingen toont de abonnementen zodra ze opengaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>De aanbiedingen zijn op dit moment vol. Het tabblad Cloud account van de agentinstellingen biedt ze weer aan zodra er plaats is.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1666,6 +1707,26 @@ De hulpmiddelen ervan zien van uw project alleen wat de agent hun stuurt, en wat
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>Een ander verzoek van dit account loopt nog.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Uw abonnement is intussen misschien gewijzigd. Controleer het in het tabblad Cloud account van de agentinstellingen en verstuur het verzoek dan opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud heeft dit verzoek opgegeven voordat het model antwoordde.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Als u niet om de sluiting hebt gevraagd, neem dan contact op met de ondersteuning.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>Dit account bij FilterMate Cloud is geschorst of wordt gesloten.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -1705,17 +1766,17 @@ De hulpmiddelen ervan zien van uw project alleen wat de agent hun stuurt, en wat
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>Kies een abonnement op het tabblad Cloud account van de agentinstellingen.</translation>
+        <translation>Kies een abonnement op het tabblad Cloud-account van de agentinstellingen.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>Het tabblad Cloud account van de agentinstellingen toont uw account en wat het biedt.</translation>
+        <translation>Het tabblad Cloud-account van de agentinstellingen toont uw account en wat het biedt.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>Controleer uw betaling in het factureringsportaal, via het tabblad Cloud account van de agentinstellingen.</translation>
+        <translation>Controleer uw betaling in het factureringsportaal, via het tabblad Cloud-account van de agentinstellingen.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -1991,6 +2052,61 @@ De hulpmiddelen ervan zien van uw project alleen wat de agent hun stuurt, en wat
         <translation>Niet verwijderd, ze hebben niet-opgeslagen bewerkingen: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>In bewerking: {}. Sla de bewerkingen op of verwerp ze en probeer het daarna opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Ongemoeid gelaten, er zijn sindsdien bewerkingen in opgeslagen: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Hun bewerkingen kunnen niet opnieuw worden toegepast: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Kon niet worden hersteld, het bestand van de lokale kopie is er niet meer: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Kon niet worden hersteld, een nieuwere lokale kopie heeft de gelezen kopie vervangen: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Getoond zonder filter, de bron weigerde het: {}. Filter opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Kon niet worden hersteld, de bron weigerde het filter: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Kon niet worden hersteld, de bron ging niet open: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Kon niet worden hersteld: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>Opnieuw en daarna Ongedaan maken probeert het nog eens.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>Ongedaan maken en daarna Opnieuw probeert het nog eens.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2110,6 +2226,11 @@ Gaat u akkoord?</translation>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>Deze bestanden worden vervangen: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Het vervangen van een bestand dat de agent niet heeft geschreven, wordt elke keer gevraagd.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2418,6 +2539,16 @@ Gaat u akkoord?</translation>
         <translation>Werk FilterMate bij in het pluginbeheer van QGIS en verstuur het verzoek dan opnieuw.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>Een nieuw gesprek kan intussen wel lukken.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>Installeer de update van FilterMate als het pluginbeheer van QGIS er een aanbiedt. Anders is de dienst misschien nog niet klaar voor deze versie: probeer het later opnieuw.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>Controleer het adres in de instellingen en de datum en tijd van deze computer.</translation>
@@ -2576,6 +2707,51 @@ Gaat u akkoord?</translation>
         <translation>Plan van de panelen tonen</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Gestopt. De opgeslagen skill blijft.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Het verzoek is halverwege gestopt. De opgeslagen skill blijft. Vraag de agent verder te gaan wanneer u wilt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>U hebt {limit} skills, meer worden niet gelezen: verwijder er eerst een.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>De agent heeft nog niet geantwoord: verstuur uw verzoek eerst opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>De agent herinnert zich het gesprek hierboven niet meer: vraag eerst iets.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Hiervoor is een hulpmiddel nodig dat uit staat op het tabblad Hulpmiddelen van de agentinstellingen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Skill schrijven op basis van het gesprek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Sla dit gesprek op als skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Vraag eerst iets aan de agent: dit gesprek is leeg.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Paneel {} lezen</translation>
@@ -2679,6 +2855,11 @@ Gaat u akkoord?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>De {} stappen ervoor blijven, en kunnen ongedaan worden gemaakt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>De agent is dit verzoek vergeten: vraag alleen wat er nog te doen is.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3162,7 +3343,7 @@ Gaat u akkoord met alle? Nee voert er geen uit.</translation>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3830"/>
         <source>QGIS interface: {}</source>
-        <translation>QGIS interface: {}</translation>
+        <translation>QGIS-interface: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4931"/>
@@ -3174,6 +3355,46 @@ Gaat u akkoord met alle? Nee voert er geen uit.</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3372"/>
         <source>The conversation could not be archived. It has been kept open.</source>
         <translation>Het gesprek kon niet worden opgeslagen. Het is open gehouden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Verwijderd uit de Geschiedenis. Wat er is gezegd, kan in het bestand blijven staan totdat FilterMate opnieuw start: een andere QGIS gebruikt het, of de schijf is vol.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>‘Opslaan als’ heeft er een kopie van gemaakt, die blijft staan in: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Dit gesprek is vanuit een andere QGIS verwijderd. Er begint een nieuw gesprek.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Wat er is gezegd, kon nog niet in de Geschiedenis worden opgeslagen: misschien gebruikt een andere QGIS die, of is de schijf vol. Het wordt apart bewaard en gaat erheen zodra het kan. Is de schijf vol, maak dan ruimte voordat u QGIS sluit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>De geschiedenis van de gesprekken is niet bereikbaar. Misschien gebruikt een andere QGIS die. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Dit kan niet ongedaan worden gemaakt. Wat de agent in uw projecten heeft gewijzigd, blijft. De verzoeken blijven onder ‘Dit project’ staan totdat het project wordt gesloten, en onder ‘Alle projecten’ totdat u die lijst leegmaakt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Het gesprek ‘{}’ van deze computer verwijderen?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Alle op deze computer bewaarde gesprekken verwijderen, van alle projecten?</translation>
     </message>
     <message>
         <source>Custom skill; review and permissions still apply</source>
@@ -3193,7 +3414,7 @@ Gaat u akkoord met alle? Nee voert er geen uit.</translation>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>Controleer uw FilterMate-sessie, abonnement en gekozen model in de instellingen van de agent.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3201,7 +3422,7 @@ Gaat u akkoord met alle? Nee voert er geen uit.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>Opnieuw inloggen bij FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -3707,7 +3928,7 @@ Bij Nee blijven deze gegevens in de tijdelijke map van QGIS en gaan ze verloren 
     <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
-        <translation>Extent</translation>
+        <translation>Bereik</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_library.py" line="382"/>
@@ -4430,7 +4651,7 @@ Auto gebruiken?</translation>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="961"/>
         <source>community</source>
-        <translation>community</translation>
+        <translation>van de community</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="940"/>
@@ -5008,6 +5229,11 @@ Auto gebruiken?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="738"/>
         <source>The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation>Het gesprek wordt per project op deze computer bewaard, totdat u een nieuw begint.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>De laatste 200 gesprekken worden op deze computer bewaard, in uw QGIS-profiel. U kunt ze verwijderen in de Geschiedenis.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
@@ -5797,12 +6023,12 @@ Auto gebruiken?</translation>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>De microfooninstellingen...</translation>
+        <translation>Microfooninstellingen…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>Afzegging van het dictuur</translation>
+        <translation>Dicteren annuleren</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
@@ -5887,6 +6113,16 @@ Auto gebruiken?</translation>
         <translation>Open gesprek</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Alle gesprekken verwijderen…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Dit gesprek verwijderen…</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
         <source>Project path unavailable</source>
         <translation>Projectpad niet beschikbaar</translation>
@@ -5917,11 +6153,16 @@ Auto gebruiken?</translation>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>Accountondersteuning…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Mijn account op de site</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>Opzegging gepland op {}.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5930,11 +6171,11 @@ Auto gebruiken?</translation>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>Ander account kiezen</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>Controleer uw betaling in het factureringsportaal.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5942,21 +6183,31 @@ Auto gebruiken?</translation>
         <translation>{} · €{}/maand excl. btw</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · nu vol</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>De eenheden komen met de betaling vrij, meestal binnen een uur. Vernieuw dan uw account.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>U hebt dit abonnement herroepen: de agent antwoordt er niet meer voor.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>Kies een versie</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>Kies een item</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>Kies de vectorlaag voor deze favoriet</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5964,79 +6215,79 @@ Auto gebruiken?</translation>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>Cloud-account</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>Cloud-account…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>Cloud-item verwijderd.</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>Cloud-bibliotheek…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>Cloud-sessie opgeslagen. Vernieuw uw account.</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>Voltooi de bewerking in Stripe en vernieuw daarna uw account.</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>Bevestigd</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>FilterMate verbinden</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>Maak verbinding met uw account en vernieuw het daarna.</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>Verbonden. Kies een aanbod om de gehoste agent te activeren.</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>Verbonden. Sla de instellingen op om deze sessie te gebruiken.</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>Gekopieerd naar dit project.</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>Een versie naar dit project kopiëren…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>Ondersteuningsreferentie kopiëren</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>‘{}’ naar het huidige project kopiëren?</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>Account aanmaken</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>De huidige periode eindigt op {} (lokale tijd).</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>Uit Cloud verwijderen…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>‘{}’ en alle Cloud-versies ervan verwijderen?</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6044,11 +6295,11 @@ Auto gebruiken?</translation>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>Alle zichtbare deselecteren</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · € 9/maand excl. btw</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6056,15 +6307,15 @@ Auto gebruiken?</translation>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>Favoriet</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>Favorieten: {} / {} · Recepten: {} / {}. Importeren en verwijderen blijven mogelijk na afloop.</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>Verbruik van FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6073,7 +6324,7 @@ Auto gebruiken?</translation>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>Rond het inloggen af in uw browser en ga dan terug naar QGIS.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6137,27 +6388,62 @@ Auto gebruiken?</translation>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>Haiku geoptimaliseerd voor FilterMate</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>Facturering beheren</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>Mijn profiel beheren</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>Abonnement beheren</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>Modelaanroepen (lokale tijd)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>Nieuwe abonnementen zijn momenteel gesloten.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Als u al een account hebt, logt u in zoals gewoonlijk.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud neemt voorlopig geen nieuwe abonnementen aan.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>De aanbiedingen zijn op dit moment vol. Probeer het later opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>Er is op dit moment geen plaats meer in dit aanbod. Probeer het later opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Doorgaan naar de inlogpagina?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>Een account dat nu wordt aangemaakt, geeft toegang tot de recepten en de Processing-algoritmen van FilterMate, maar niet tot de agent.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>Uw account geeft al toegang tot de recepten en de Processing-algoritmen van FilterMate.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6175,61 +6461,101 @@ Auto gebruiken?</translation>
         <translation>Zodra ze op zijn, stopt de agent totdat nieuwe abonnementen opengaan.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>Zodra ze op zijn, stopt de agent totdat er in een aanbod weer plaats is.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>Kies een abonnement om met de agent verder te gaan.</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>Geen kosten</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>De betaling wordt bevestigd. Vernieuw uw account na Checkout.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>Dit stopt een abonnement niet: zeg het op in uw account op de site van FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>Dit account heeft geen factureringspagina meer: er valt daar niets te beheren. Een nieuw abonnement opent een andere.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>De eerste betaling van uw abonnement is niet afgerond. Ga ermee verder of zie ervan af in uw account op de site van FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>De facturering van dit account verandert op dit moment. Wacht even, vernieuw uw account en probeer het dan opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>Dit account heeft nog geen factureringspagina.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>Dit account heeft al een abonnement. Vernieuw uw account en open dan “{}”.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>De betaling van een ander aanbod staat nog open. Rond die af of zie ervan af in uw account op de site van FilterMate Cloud en probeer het dan opnieuw.</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>In behandeling</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>Persoonlijke Cloud-bibliotheek</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · € 29/maand excl. btw</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>Recept</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>Opnieuw verbinden</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>Account vernieuwen</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>Bibliotheek vernieuwen</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>Sessie verwijderen</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>Bekijk de exacte inhoud onder Details tonen.</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>Sla de instellingen op om dit account los te koppelen.</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>Opgeslagen in uw Cloud-bibliotheek.</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6237,51 +6563,56 @@ Auto gebruiken?</translation>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>Alle zichtbare selecteren</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>Een favoriet verzenden…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>Een recept verzenden…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>‘{}’ naar uw privébibliotheek op {} verzenden?</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>‘{}’ naar {} verzenden als nieuwe versie van het bestaande item?</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>Log in via uw browser. De sessie wordt bewaard in de authenticatiedatabase van QGIS.</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>Uitloggen</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>Het inloggen kon niet worden voltooid. Controleer uw verbinding en probeer het opnieuw.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>Ingelogd als {}</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>Uitgelogd bij FilterMate Cloud.</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>Uitgelogd in QGIS. Controleer zo nodig de actieve sessies in de browser.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Alleen in QGIS uitloggen? De sessie blijft bij FilterMate Cloud open totdat u die in uw account op de site sluit.</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>Gespecialiseerde GIS-instructies, kortere geschiedenis en antwoorden, en standaard een lage redeneerinspanning. Uw rechten en hulpmiddelen blijven hetzelfde. Beschikbaar met Claude Haiku 5.5.</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6289,59 +6620,69 @@ Auto gebruiken?</translation>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>Abonnement: {} · nog {} eenheden</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>Ondersteuningsreferentie gekopieerd.</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>Testfacturering. Er wordt geen echte betaling geïnd.</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>Het Cloud-account kon niet worden vernieuwd. Probeer het opnieuw.</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>De pagina van het Cloud-account is gesloten.</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>Het accountprofiel kon niet worden geopend.</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>De factureringspagina kon niet worden geopend. Maak verbinding en controleer uw abonnement.</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>De browser kon niet worden geopend.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>Als QGIS in een container of op een andere computer draait, kan het inloggen niet in uw browser worden voltooid.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Open dit adres in een browser op deze computer om in te loggen en ga dan terug naar QGIS.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>Het huidige gesprek kon niet worden gesloten. Probeer het opnieuw.</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>De identiteitsdienst gaf geen antwoord.</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>De identiteitsdienst gaf een ongeldig antwoord.</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>De identiteitsdienst gaf te veel gegevens terug.</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>De bibliotheekbewerking kon niet worden voltooid. Vernieuw en probeer het opnieuw.</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>De lokale callback voor het inloggen kon niet worden gestart.</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6349,47 +6690,57 @@ Auto gebruiken?</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>De dienst kon dit verzoek niet voltooien. Controleer uw account en probeer het opnieuw.</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>De dienst gaf een onleesbaar antwoord.</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>Het verbruiksrapport kon niet worden geopend. Controleer uw verbinding en account.</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>Er is geen betaald quotum voor de huidige periode.</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>Dit Cloud-account is geschorst. Neem contact op met de ondersteuning.</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>Dit item is op een ander apparaat gewijzigd. Vernieuw de bibliotheek voordat u het bijwerkt.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Dit item staat niet meer in uw Cloud-bibliotheek. Vernieuw de bibliotheek.</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>Dit item overschrijdt de limieten van de bibliotheek of bevat niet-ondersteunde inhoud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>De Cloud-bibliotheek accepteert deze naam niet. Geef het item een kortere naam, op één regel en zonder onzichtbare tekens (sommige emoji's bevatten die), en verstuur het dan opnieuw.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>Dit project heeft geen compatibele items om te verzenden.</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>Dit recept vereist compatibele stappen en lagen met unieke namen in het project.</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>Eenheden</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>Verbruik bekijken…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6401,15 +6752,15 @@ Auto gebruiken?</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>Uw Cloud-sessie is gewijzigd. Log opnieuw in.</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>Uw Cloud-sessie is verlopen. Log opnieuw in.</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>Uw huidige abonnement heeft geen ruimte voor dit item.</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8491,6 +8842,16 @@ Auto gebruiken?</translation>
         <translation>Formulieren en relaties voor gegevensinvoer</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>Adressen geocoderen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>Land- en bosbouw</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>Satellietbeelden en NDVI voorbereiden</translation>
@@ -8509,6 +8870,16 @@ Auto gebruiken?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Afdruklay-outs en atlassen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>Mobiliteit en vervoer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>Diensten van lokale overheden</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -8744,6 +9115,51 @@ Auto gebruiken?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Een skill importeren…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Eenmaal opgeslagen roept u hem aan met /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>Toch opslaan voor deze versie, zonder die eis</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Hij vraagt FilterMate {version} of nieuwer en dit is {running}: zo kan hij niet worden opgeslagen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Na het schrijven kon hij niet worden teruggelezen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Er staan geen instructies in.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Skill opgeslagen: {title} (/{name}). Ongedaan maken verwijdert hem niet. Ongedaan maken draait het laatste verzoek terug dat het project heeft gewijzigd.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>De agent heeft dit uit uw gesprek geschreven. Lees alles en wijzig wat u wilt: er wordt niets opgeslagen tot u op Opslaan klikt. Eenmaal opgeslagen is het uw skill en wordt die zonder opnieuw te vragen gebruikt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>De agent schrijft de werkwijze van dit gesprek uit en opent het formulier: u leest ze en slaat ze dan op. Hiermee wordt een verzoek naar de agent gestuurd. Het telt mee in uw eenheden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Dit gesprek als skill opslaan…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
@@ -9251,157 +9667,157 @@ Auto gebruiken?</translation>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>Filter een numeriek veld tussen twee grenzen.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>Filter een veld door de te behouden waarden aan te vinken.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>Een aantal of een numerieke samenvatting tonen.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>De verdeling van een veld of expressie verkennen.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>Voorbeeld</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>Het dashboard is vol. Verwijder een widget om een andere toe te voegen.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>Voeg een vectorlaag aan het project toe om een widget te maken.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>Kies een lokale laag of maak een lokale kopie van deze service.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>Dit veld heeft al een filterwidget. Kies een ander veld, of een grafiek of statistiek.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>Kies een numeriek veld voor het bereik.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>Controleer het grafiekveld en eventuele expressies in Widgetopties.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>Kies een veld of een geldige expressie.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>Kies een veld.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>De voorbeeldgegevens zijn niet beschikbaar.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>Het dashboard kon niet in het project worden opgeslagen.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>Wis het filter van deze widget voordat u het veld wijzigt.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>Het veld van de widget is niet meer beschikbaar.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>Het dashboard kon niet worden opgeslagen of het filter ervan kon niet worden hersteld.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>Direct filteren is beschikbaar voor veldgrafieken waarvan het bereik niet het kaartbereik is.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>Het grafiekveld is niet meer beschikbaar.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>Deze grafiekkeuze kan niet als filter worden opgeslagen.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>Deze widget is gewijzigd. Open de instellingen opnieuw.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>De grafiekgegevens zijn niet beschikbaar.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>Geen gegevens binnen dit bereik.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>Deze widget en het filter ervan verwijderen</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>Bereikgrenzen vernieuwen</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>Beschikbare waarden vernieuwen</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>Filter van deze widget wissen</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>Deze keuze filteren</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>Filter toegepast</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>{} waarden</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
@@ -9411,17 +9827,17 @@ Auto gebruiken?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>Dashboardwijziging ongedaan maken</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>Dashboard uitklappen</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>Dashboard inklappen</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9431,7 +9847,7 @@ Auto gebruiken?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>Zoomen naar geselecteerde objecten</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9441,17 +9857,17 @@ Auto gebruiken?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>Kaartselectie wissen</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>Kaartselectie · {} op {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>Een waarde zoeken</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -9910,9 +10326,24 @@ Auto gebruiken?</translation>
         <translation>{0}: deze laag heeft geen uniek sleutelveld en de objectidentificaties kunnen niet in het filter worden opgenomen (een virtuele laag heeft een unieke id-kolom nodig, de uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: de objecten van deze laag kunnen niet in het filter worden opgenomen. Het veld ‘FID’ verbergt het nummer van elk object. Hernoem dit veld en filter daarna opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: de objecten van deze laag kunnen niet in het filter worden opgenomen. Geen enkel veld onderscheidt ze van elkaar. Voeg een veld toe met een andere waarde voor elk object (bijvoorbeeld een getal met de naam ‘id’) en filter daarna opnieuw.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} geselecteerde objecten, meer dan de {2} die naar een webdienst worden gestuurd. Beperk de selectie of gebruik een attribuutfilter.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} geselecteerde objecten, meer dan de {2} die het filter van dit bestandsformaat kan opnemen. Zet de laag om naar GeoPackage en filter daarna opnieuw.</translation>
     </message>
 </context>
 <context>
@@ -13600,18 +14031,18 @@ Do you want to disable this setting now?
 
 • Yes: Disable filtering (recommended for FilterMate)
 • No: Keep current setting</source>
-        <translation>The QGIS setting 'Invalid features filtering' is currently set to '{mode}'.
+        <translation>De QGIS-instelling 'Filteren van ongeldige objecten' staat momenteel op '{mode}'.
 
-FilterMate recommends disabling this setting (value 'Off') for the following reasons:
+FilterMate raadt aan deze instelling uit te schakelen (waarde 'Off') om de volgende redenen:
 
-• Features with invalid geometries could be silently excluded from exports and filters
-• FilterMate handles geometry validation internally with automatic repair options
-• Some legitimate data may have geometries considered as 'invalid' according to strict OGC rules
+• Objecten met ongeldige geometrieën kunnen ongemerkt worden uitgesloten van exports en filters
+• FilterMate voert de geometrievalidatie zelf uit, met opties voor automatisch herstel
+• Sommige correcte gegevens kunnen geometrieën hebben die volgens de strikte OGC-regels als 'ongeldig' gelden
 
-Do you want to disable this setting now?
+Wilt u deze instelling nu uitschakelen?
 
-• Yes: Disable filtering (recommended for FilterMate)
-• No: Keep current setting</translation>
+• Ja: filteren uitschakelen (aanbevolen voor FilterMate)
+• Nee: huidige instelling behouden</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1573"/>
@@ -13874,17 +14305,17 @@ Eerste attribuut: {1}</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>filteren</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>filter verwijderen</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – Bewerkmodus gedetecteerd</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13893,21 +14324,21 @@ Eerste attribuut: {1}</translation>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>De volgende laag of lagen staan in de bewerkmodus:
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+QGIS kan geen filters toepassen terwijl een laag wordt bewerkt.
+Wat wilt u doen?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>Wijzigingen opslaan en {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>Wijzigingen verwerpen en {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
@@ -13917,7 +14348,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>Kan de wijzigingen voor laag &quot;{0}&quot; niet opslaan. Bewerking geannuleerd.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14246,6 +14677,16 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>Geschiedenis van het project</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>Alleen de agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>Alleen tonen wat de agent heeft gedaan, onder het verzoek dat erom vroeg.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
@@ -16397,6 +16838,16 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <source>Exception: {0}</source>
         <translation>Uitzondering: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Lagen die buiten FilterMate zijn gebleven: {0}. Gebruik F5 om het opnieuw te proberen. Oorzaak: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}' kon niet worden gelezen: {1}. FilterMate leest het opnieuw wanneer de lagen ervan worden gefilterd.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17525,6 +17976,11 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <translation>Niet gefilterd met de andere omdat ze worden bewerkt: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Niet gefilterd met de andere omdat ze tegen de agent zijn beschermd: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Ruimtelijke lijst</translation>
@@ -17635,6 +18091,11 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <translation>Vervangen door een later filter van dit paneel.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Niet gelezen als selectie: het filter wordt overgeslagen. Schrijf een vergelijking, zoals regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Niet gelezen als selectie: het filter wordt overgeslagen. Schrijf een vergelijking, zoals starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17658,6 +18119,16 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate heeft de laag {} nog niet gelezen: filter zo meteen opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>De lagen die tegen de agent zijn beschermd, konden niet worden gelezen. Klik op Filteren om het zelf te doen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>De agent kan de lagen die u ertegen hebt beschermd niet filteren: {}. Klik op Filteren om het zelf te doen.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18316,6 +18787,11 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="702"/>
         <source>{0}: the key values of the selected features could not be read from the web service.</source>
         <translation>{0}: de sleutelwaarden van de geselecteerde objecten konden niet van de webdienst worden gelezen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: de sleutel van sommige op te nemen objecten kon niet worden gelezen. De laag blijft zoals ze was.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
@@ -19625,7 +20101,7 @@ Doorgaan?</translation>
     <message>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="293"/>
         <source>Extent</source>
-        <translation>Extent</translation>
+        <translation>Bereik</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="294"/>
@@ -20857,12 +21333,12 @@ PDAL leest het bestand buiten QGIS: 10 tot 30 s per km², en zonder klassen tot 
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>QFieldCloud-instellingen...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>Gefilterde lagen exporteren naar QFieldCloud</translation>
     </message>
 </context>
 <context>
@@ -20870,17 +21346,17 @@ PDAL leest het bestand buiten QGIS: 10 tot 30 s per km², en zonder klassen tot 
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>Exporteren naar QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>Actief filter</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>Geen actief filter</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
@@ -20890,22 +21366,22 @@ PDAL leest het bestand buiten QGIS: 10 tot 30 s per km², en zonder klassen tot 
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 lagen</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>Lagen:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>QFieldCloud-project</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>Projectnaam:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20915,22 +21391,22 @@ PDAL leest het bestand buiten QGIS: 10 tot 30 s per km², en zonder klassen tot 
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>Nieuw maken</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>Bestaand project bijwerken:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>Modus:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>Laagmodi</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20950,67 +21426,67 @@ PDAL leest het bestand buiten QGIS: 10 tot 30 s per km², en zonder klassen tot 
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>{0} lagen ({1} objecten)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>{0} lagen (geen filter actief)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>Naam ontbreekt</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>Voer een projectnaam in.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>Niet verbonden</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>QFieldCloud is niet verbonden. Stel eerst de inloggegevens in.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>Geen lagen</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>Geen geldige lagen om te exporteren.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>Exportfout</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>Exporteren van laag &apos;{0}&apos; mislukt: {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>GPKG-export mislukt: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>Verzenden voltooid!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>Project is naar QFieldCloud verzonden!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21020,12 +21496,12 @@ PDAL leest het bestand buiten QGIS: 10 tot 30 s per km², en zonder klassen tot 
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>Bestanden: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>Duur: {0:.1f}s</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21035,12 +21511,12 @@ PDAL leest het bestand buiten QGIS: 10 tot 30 s per km², en zonder klassen tot 
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>Waarschuwingen:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>Verzenden voltooid</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
@@ -21050,14 +21526,14 @@ PDAL leest het bestand buiten QGIS: 10 tot 30 s per km², en zonder klassen tot 
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>Verzenden mislukt</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>Verzenden mislukt:
 
 {0}</translation>
     </message>
@@ -21067,7 +21543,7 @@ PDAL leest het bestand buiten QGIS: 10 tot 30 s per km², en zonder klassen tot 
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>QFieldCloud-configuratie</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
@@ -21082,42 +21558,42 @@ PDAL leest het bestand buiten QGIS: 10 tot 30 s per km², en zonder klassen tot 
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>Inloggegevens</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>gebruikersnaam</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>Gebruikersnaam:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>wachtwoord (voor de eerste keer inloggen)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>Wachtwoord:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>JWT-token (automatisch ingevuld na het inloggen)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>Inloggen</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>Log in met gebruikersnaam en wachtwoord om een token te krijgen</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
@@ -21132,87 +21608,87 @@ PDAL leest het bestand buiten QGIS: 10 tot 30 s per km², en zonder klassen tot 
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>Verbinding testen</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>Voorkeuren</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>Standaardproject:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>Verpakken starten na uploaden</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>Token opgeslagen</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>Velden ontbreken</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>Vul de URL, gebruikersnaam en het wachtwoord in.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>Bezig met inloggen...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>Ingelogd als {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>Inloggen mislukt: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>Configuratie ontbreekt</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>Stel eerst de URL in en log in.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>Verbinding wordt getest...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>Verbonden! ({0} projecten toegankelijk)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>Verbinding mislukt: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>URL ontbreekt</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>De URL van de server is vereist.</translation>
     </message>
 </context>
 <context>
@@ -25255,6 +25731,11 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>De selectie van '{0}' behoudt geen enkel object: er is niets gefilterd.</translation>
     </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} geselecteerd(e) object(en) kon(den) niet worden gelezen. Het filter is zonder deze objecten gemaakt.</translation>
+    </message>
 </context>
 <context>
     <name>SqlUtils</name>
@@ -26176,6 +26657,11 @@ Map: {6}</translation>
         <translation>AGENT filtert, geeft stijl en haalt gegevens op vanuit een zin, met een FilterMate Cloud-account. De Processing-algoritmen van FilterMate hebben het ook nodig. Filteren, verkennen, exporteren en uw panelen werken zonder account.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>Een eigen API-sleutel en Ollama werken niet meer met AGENT: het account komt in de plaats.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
         <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
         <translation>FilterMate in enkele stappen: de knop onder elke stap opent waar die over gaat. AGENT, waar u dit leest, voert ze ook uit op basis van een zin.</translation>
@@ -26221,7 +26707,7 @@ Map: {6}</translation>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">Taal gewijzigd naar &apos;{0}&apos;.</translation>
     </message>
 </context>
 <context>
@@ -26260,7 +26746,7 @@ Map: {6}</translation>
     </message>
     <message>
         <source>Choose a transcription service.</source>
-        <translation>Kies een transcriptie dienst.</translation>
+        <translation>Kies een transcriptiedienst.</translation>
     </message>
     <message>
         <source>Choose whether to send recorded audio to this transcription service.</source>
@@ -26273,7 +26759,7 @@ Map: {6}</translation>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>Dictatie toegevoegd aan het ontwerp. Bekijk het, druk dan op Stuur.</translation>
+        <translation>Gedicteerde tekst toegevoegd aan het concept. Controleer deze en klik dan op Verzenden.</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26286,7 +26772,7 @@ Map: {6}</translation>
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>De toegang tot de microfoon werd geweigerd. In staat stellen in de privacy-instellingen van het systeem.</translation>
+        <translation>De toegang tot de microfoon is geweigerd. Sta deze toe in de privacy-instellingen van het systeem.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
@@ -26301,7 +26787,7 @@ Map: {6}</translation>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
-        <translation>Microphone: {}</translation>
+        <translation>Microfoon: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="222"/>
@@ -26318,7 +26804,7 @@ Map: {6}</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>Er werd geen sprake herkend. Probeer het weer op te nemen.</translation>
+        <translation>Er is geen spraak herkend. Probeer opnieuw op te nemen.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
@@ -26337,13 +26823,13 @@ Map: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>Verwijder de opgeslagen transcriptie sleutel</translation>
+        <translation>Opgeslagen transcriptiesleutel verwijderen</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>Ik vraag toegang tot de microfoon...</translation>
+        <translation>Toegang tot de microfoon vragen…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26363,7 +26849,7 @@ Map: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>Begin met je lokale OpenAI-compatible Transcriptieserver eerst. Geen geluid verlaat deze computer.</translation>
+        <translation>Start eerst uw lokale OpenAI-compatibele transcriptieserver. Er verlaat geen audio deze computer.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26373,7 +26859,7 @@ Map: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="43"/>
         <source>System default microphone</source>
-        <translation>Stelsel standaard microfoon</translation>
+        <translation>Standaardmicrofoon van het systeem</translation>
     </message>
     <message>
         <source>The API key contains an invalid character.</source>
@@ -26401,12 +26887,12 @@ Map: {6}</translation>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>Het opgenomen geluid is leeg of overschrijdt de dictabele limiet.</translation>
+        <translation>De opgenomen audio is leeg of overschrijdt de dicteerlimiet.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>De geselecteerde dienst ontvangt het opgenomen geluid en kan de transcriptie kosten. De sleutels worden opgeslagen in de QGIS-authenticatiedatabase.</translation>
+        <translation>De geselecteerde dienst ontvangt de opgenomen audio en kan kosten in rekening brengen voor de transcriptie. De sleutels worden opgeslagen in de QGIS-authenticatiedatabase.</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
@@ -26414,11 +26900,11 @@ Map: {6}</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>Het transcript is te lang voor een dictatie.</translation>
+        <translation>Het transcript is te lang om te dicteren.</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
-        <translation>De transcriptie is te groot.</translation>
+        <translation>Het antwoord van de transcriptiedienst is te groot.</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
@@ -26430,11 +26916,11 @@ Map: {6}</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>De transcriptiedienst heeft het verzoek omgestuurd. Controleer het adres in de microfooninstellingen.</translation>
+        <translation>De transcriptiedienst heeft het verzoek omgeleid. Controleer het adres in de microfooninstellingen.</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
-        <translation>De transcriptiedienst heeft te lang gewerkt.</translation>
+        <translation>De transcriptiedienst deed er te lang over om te antwoorden.</translation>
     </message>
     <message>
         <source>This transcription service needs an API key.</source>
@@ -26444,7 +26930,7 @@ Map: {6}</translation>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>Transcriberen...</translation>
+        <translation>Transcriberen…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26477,7 +26963,7 @@ Map: {6}</translation>
     </message>
     <message>
         <source>Microphone</source>
-        <translation>Mikrofoon</translation>
+        <translation>Microfoon</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>
@@ -26493,17 +26979,17 @@ Map: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="76"/>
         <source>Microphone level: %p%</source>
-        <translation>Mikrofoonniveau: %p%</translation>
+        <translation>Microfoonniveau: %p%</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
         <source>Record up to 10 seconds, then test transcription with the settings above.</source>
-        <translation>Graaf tot 10 seconden en test de transcriptie met de instellingen hierboven.</translation>
+        <translation>Neem maximaal 10 seconden op en test daarna de transcriptie met de instellingen hierboven.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>De instellingen zijn veranderd. Test weer transcriptie.</translation>
+        <translation>De instellingen zijn gewijzigd. Test de transcriptie opnieuw.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26513,17 +26999,17 @@ Map: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>Stopmicrofoontest</translation>
+        <translation>Microfoontest stoppen</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
         <source>Speak into the microphone… {} / 10 s</source>
-        <translation>Praat in de microfoon... {} - 10 seconden</translation>
+        <translation>Spreek in de microfoon… {} / 10 s</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>Opname klaar. Klik op Test transcriptie om de dienst te controleren.</translation>
+        <translation>Opname klaar. Klik op Transcriptie testen om de dienst te controleren.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
@@ -26533,7 +27019,7 @@ Map: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
         <source>Transcription test succeeded.</source>
-        <translation>Transcriptieproef slaagde.</translation>
+        <translation>Transcriptietest geslaagd.</translation>
     </message>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
@@ -26541,75 +27027,75 @@ Map: {6}</translation>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>Installatie annuleren</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>Kies hoe u wilt dicteren. De herkende tekst blijft in uw concept totdat u het verzendt.</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>Klik in het concept en druk op Windows + H om te dicteren. Spraakgestuurd typen van Windows gebruikt een online dienst; de microfoon- en privacy-instellingen worden door Windows beheerd.</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>Python voor Whisper kon niet worden gestart. Gebruik dicteren via het systeem of stel een lokale server in.</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>Whisper voor FilterMate downloaden en installeren?
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+De engine wordt gedownload van PyPI en het meertalige basismodel van Hugging Face (ongeveer 150 MB voor het model, plus enginepakketten). De bestanden worden in uw QGIS-profiel bewaard, gescheiden van de Python-pakketten van QGIS. Na de installatie gebeurt de herkenning lokaal op de CPU en wordt er geen audio geüpload. U kunt de installatie annuleren.</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>Whisper-model downloaden en controleren…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>Schakel Dictee in via Systeeminstellingen &gt; Toetsenbord, klik dan in het concept en gebruik uw sneltoets voor dicteren of de microfoontoets. macOS geeft aan of de herkenning op deze Mac gebeurt of een server gebruikt.</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>Bestaande lokale server (geavanceerd)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>Whisper installeren</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>Installeer Whisper voordat u deze dicteermodus kiest.</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>Installeer Whisper voordat u de transcriptie test.</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>Whisper installeren…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>Whisper installeren of herstellen…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>Installatie geannuleerd.</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>De Whisper-engine wordt geïnstalleerd…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>De engine wordt geïnstalleerd en het model gedownload…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>Dicteren via het systeem (zonder installatie)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26624,7 +27110,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="333"/>
         <source>FilterMate Cloud receives the recording, has it transcribed and counts it in the units of your account, as it counts the requests of the agent.</source>
-        <translation>FilterMate Cloud ontvangt de opname, laat deze transcriberen en telt deze mee in de eenheden van je account, zoals het ook de verzoeken van de agent meetelt.</translation>
+        <translation>FilterMate Cloud ontvangt de opname, laat deze transcriberen en telt deze mee in de eenheden van uw account, zoals het ook de verzoeken van de agent meetelt.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="336"/>
@@ -26639,12 +27125,12 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     <message>
         <location filename="../adapters/agent/speech_settings.py" line="75"/>
         <source>Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.</source>
-        <translation>Meld je aan bij FilterMate Cloud in de instellingen van de agent om je dictaat te laten transcriberen.</translation>
+        <translation>Meld u aan bij FilterMate Cloud in de instellingen van de agent om uw dicteeropname te laten transcriberen.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="212"/>
         <source>FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper on this computer (Microphone settings).</source>
-        <translation>FilterMate Cloud transcribeert nog geen dictaat. Gebruik de dicteerfunctie van je systeem of Whisper op deze computer (Microfooninstellingen).</translation>
+        <translation>FilterMate Cloud transcribeert nog geen dicteeropnamen. Gebruik de dicteerfunctie van uw systeem of Whisper op deze computer (Microfooninstellingen).</translation>
     </message>
     <message>
         <location filename="../core/agent/speech.py" line="108"/>
@@ -26653,39 +27139,39 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>Gebruik het dicteerprogramma van uw bureaublad in het concept, als dat is geïnstalleerd. Linux heeft geen gemeenschappelijke sneltoets voor dicteren via het systeem. Voor dicteren dat door FilterMate wordt beheerd, kiest u Whisper op deze computer.</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>Wacht tot de installatie is voltooid, of annuleer deze eerst.</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Whisper kon de bewerking niet voltooien. Controleer de verbinding en de beschikbare schijfruimte, of gebruik dicteren via het systeem.</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Whisper kon niet transcriberen. Open de microfooninstellingen om de installatie te herstellen.</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Whisper is gereed. Test de microfoon en sla daarna op.</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>Whisper op deze computer</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>Whisper op deze computer (offline na installatie)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Whisper herkent spraak op deze computer, zonder API-sleutel of server. Bij de installatie worden de engine en een meertalig model gedownload (ongeveer 150 MB voor het model, plus enginepakketten). Er wordt geen opgenomen audio naar een dienst gestuurd.</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Whisper deed er te lang over. Probeer het opnieuw of gebruik dicteren via het systeem.</translation>
     </message>
 </context>
 <context>
@@ -26814,7 +27300,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>Voltooid  ⁇  klaar voor een bericht</translation>
+        <translation>Voltooid — klaar voor een bericht</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26890,11 +27376,11 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Recording your voice</source>
-        <translation>Je stem opnemen .</translation>
+        <translation>Uw stem opnemen</translation>
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>Je opname transcriberen</translation>
+        <translation>Uw opname transcriberen</translation>
     </message>
 </context>
 </TS>

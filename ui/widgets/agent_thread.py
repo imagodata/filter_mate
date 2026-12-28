@@ -14,7 +14,7 @@ import time
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QFont, QFontMetrics, QKeyEvent
+from qgis.PyQt.QtGui import QFont, QFontMetrics, QKeyEvent, QTextOption
 from qgis.PyQt.QtWidgets import (
     QAbstractSpinBox, QApplication, QButtonGroup, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit,
     QPlainTextEdit, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QStyle, QStyleOptionButton, QTextEdit,
@@ -122,6 +122,36 @@ def _plain_label(text: str, parent: QWidget, wrap: bool = True) -> QLabel:
     label.setWordWrap(wrap)
     label.setText(breakable(text) if wrap else text)
     return label
+
+
+# A question shows whole what it asks about: past this many characters, in a zone of so many lines that scrolls.
+LONG_TEXT, LONG_LINES = 1200, 12
+
+
+class LongText(QPlainTextEdit):
+    """A text of a question too long for a label (an expression holds up to 500 000 characters): whole, read only, in a
+    zone that scrolls. The buttons of its card stay in view."""
+
+    def __init__(self, text: str, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setReadOnly(True)
+        self.setTabChangesFocus(True)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)  # read with the keyboard too
+        self.setWordWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+        self.setPlainText(text)
+        self.setFixedHeight(LONG_LINES * self.fontMetrics().lineSpacing() + 2 * self.frameWidth())
+
+
+def _question_text(text: str, parent: QWidget) -> QWidget:
+    """``text`` of a question: a label, or ``LongText`` when it is long."""
+    return LongText(text, parent) if len(text) > LONG_TEXT else _plain_label(text, parent)
+
+
+def _style_question_text(part: QWidget, sheet: str, palette: dict) -> None:
+    if isinstance(part, LongText):
+        sheet = (f"QPlainTextEdit {{ {sheet} background: {palette['fm_field']};"
+                 f" border: 1px solid {palette['fm_field_border']}; border-radius: 4px; }}")
+    _sheet(part, sheet)
 
 
 class ElidedButton(QPushButton):
@@ -524,7 +554,7 @@ class ConfirmCard(QFrame):
                 chips_row.addWidget(layer_chip, 0, Qt.AlignmentFlag.AlignTop)
             chips_row.addStretch(1)
             column.addLayout(chips_row)
-        self.body = _plain_label(text, self)
+        self.body = _question_text(text, self)
         self.body.setObjectName("label_agent_confirm_text")
         self.body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         column.addWidget(self.body)
@@ -612,9 +642,10 @@ class ConfirmCard(QFrame):
         focus = QApplication.focusWidget()
         if focus is None:
             return
-        if isinstance(focus, QLabel) and focus.hasSelectedText():
+        question = isinstance(focus, LongText)  # the text of a card, that nobody writes in
+        if focus.textCursor().hasSelection() if question else isinstance(focus, QLabel) and focus.hasSelectedText():
             return  # an answer being read, part of it selected: the next Ctrl+C is for it, not for the No button
-        if isinstance(focus, (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox, QComboBox)):
+        if not question and isinstance(focus, (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox, QComboBox)):
             draft = focus.toPlainText() if hasattr(focus, "toPlainText") else (
                 focus.text() if hasattr(focus, "text") and callable(focus.text) else "x")
             if draft or focus.objectName() != "lineEdit_agent_input":
@@ -687,7 +718,7 @@ class ConfirmCard(QFrame):
         self._done = True
         self.answer = answer
         widgets = [widget for widget in self._answer_widgets() if widget is not None]
-        had_focus = any(widget.hasFocus() for widget in widgets)
+        had_focus = any(widget.hasFocus() for widget in (self.body, *widgets))
         for widget in widgets:
             widget.setEnabled(False)
             widget.setVisible(False)
@@ -712,7 +743,7 @@ class ConfirmCard(QFrame):
         _sheet(self.chip, f"background: {palette['fm_active']}; color: {palette['fm_text']}; border-radius: 4px;"
                           " padding: 1px 6px; font-size: 11px; font-weight: 600;")
         _sheet(self.heading, f"font-size: 12px; font-weight: 600; color: {palette['fm_text']};")
-        _sheet(self.body, f"font-size: 12px; color: {palette['fm_text']};")
+        _style_question_text(self.body, f"font-size: 12px; color: {palette['fm_text']};", palette)
         for layer_chip in getattr(self, "_layer_chips", ()):
             _sheet(layer_chip, f"background: {palette['fm_group']}; color: {palette['fm_text']};"
                                f" border: 1px solid {palette['fm_group_border']}; border-radius: 4px;"
@@ -855,7 +886,7 @@ class QuestionCard(QFrame):
         self._groups = []  # per question: ([(button, label)], other button, other field)
         self._chips: List[QLabel] = []
         self._headings: List[QLabel] = []
-        self._muted: List[QLabel] = []
+        self._muted: List[QWidget] = []
         self._choices = []  # every radio / check box, for the theme
         self._drawn = []  # those with a drawing beside their label (the layouts of the setup): (button, its key)
         self._fields: List[QLineEdit] = []
@@ -894,10 +925,12 @@ class QuestionCard(QFrame):
                 button.setChecked(bool(getattr(option, "selected", False)))
                 column.addWidget(button)
                 if option.description:
-                    note = _plain_label(option.description, self)
-                    note.setContentsMargins(22, 0, 0, 0)  # under the text of its choice, not under its radio
+                    note = _question_text(option.description, self)
                     self._muted.append(note)
-                    column.addWidget(note)
+                    under = QHBoxLayout()
+                    under.setContentsMargins(22, 0, 0, 0)  # under the text of its choice, not under its radio
+                    under.addWidget(note)
+                    column.addLayout(under)
             if not free_other:
                 for button, _label in buttons:
                     button.toggled.connect(lambda _checked: self._refresh())
@@ -993,8 +1026,8 @@ class QuestionCard(QFrame):
             _sheet(chip, look_of.chip(palette))
         for heading in self._headings:
             _sheet(heading, look_of.text("title", palette, dark))
-        for label in self._muted:
-            _sheet(label, look_of.text("consequence", palette, dark))
+        for note in self._muted:
+            _style_question_text(note, look_of.text("consequence", palette, dark), palette)
         _sheet(self.result, look_of.text("consequence", palette, dark))
         for choice in self._choices:
             _sheet(choice, f"font-size: {look_of.FONT_BODY}px; color: {palette['fm_text']}; spacing: {look_of.GAP}px;")

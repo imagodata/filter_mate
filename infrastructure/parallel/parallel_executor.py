@@ -282,7 +282,9 @@ class ParallelFilterExecutor:
                 if cancel_check and cancel_check():
                     self._canceled = True
                     logger.warning("⚠️ Parallel filtering canceled")
-                    executor.shutdown(wait=False, cancel_futures=True)
+                    for waiting in future_to_layer:  # shutdown(cancel_futures=True) is of Python 3.9
+                        waiting.cancel()
+                    executor.shutdown(wait=False)
                     break
 
                 layer, layer_props, provider_type = future_to_layer[future]

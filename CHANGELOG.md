@@ -4,6 +4,157 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **Delete the conversations of AGENT**: « Delete this conversation… » and « Delete all conversations… », in History →
+  Conversations, take them off this computer for good, from their file and from the settings of QGIS. The consent and
+  docs/AI_AND_DATA.md now say what is kept: the last 200 conversations, in your QGIS profile. They said « until you
+  start a new one ».
+- A conversation of AGENT whose last request read a lot (more than 250,000 characters) is kept, without its longest
+  results. Nothing of it was, and that nothing replaced what was kept before.
+- « Save as » leaves its conversation with AGENT to the first project and gives the new one a copy. Both had the same
+  one: what you said in the copy showed in the first project.
+- The history of the conversations of AGENT, held by another QGIS or on a full disk, stops nothing any more, and nothing
+  said meanwhile is lost: AGENT says that it could not be saved, keeps it aside, and puts it in the History as soon as it
+  can. You were kept in the conversation you had, and the last words were gone, without a line, when the project opened
+  again.
+- A conversation of AGENT deleted in one QGIS no longer comes back from another QGIS that had it open.
+- A project made from a template has its own conversation with AGENT. It went on with that of the template, and every
+  project made from it did too.
+- A project saved over a file that has its conversation with AGENT finds it again when nothing was said in that project,
+  and can open it from the History otherwise. An empty one took its place, or it was « of another project », to read only.
+- The password of a project kept in a PostgreSQL database is no longer written with the conversations and the requests of
+  AGENT, nor shown in its History.
+- A project closed while a tool of AGENT works: its conversation goes on when you open it again. It was kept with a call
+  left without its result, which makes every later request invalid.
+- In the History of AGENT, a conversation of another project says which file it was with. It said « Project path
+  unavailable »: the path was lost as the project closed.
+- An old lock on the memory of AGENT that cannot be removed no longer freezes QGIS: after two seconds AGENT names the
+  file to delete.
+- Expert mode of AGENT: a code that calls `sys.exit()` ends its step, no longer leaves the request without an end, and
+  says that what follows did not run. A code that ran is no longer said to have failed because its result cannot be
+  shown, or because it closed its output.
+- FilterMate turned off or updated while a tool of AGENT waits: the conversation is kept as it was, and what ends later
+  no longer writes in a panel that is gone.
+- **A conversation kept as a skill**: « Save this conversation as a skill… », in « Your skills » or asked in words, has
+  AGENT write the method of the discussion, without the data of your project, and opens the form filled: you read it,
+  correct it, then save or cancel. Enter saves nothing there, Stop closes it, and Undo leaves a skill you saved.
+- « Your skills » says which version of FilterMate an imported skill asks for, and offers to drop it when it is later
+  than yours; a skill whose instructions are only invisible characters is refused in your language; the search of the
+  library is kept when you open a skill to change it and cancel.
+
+- The keys of more sources are masked before they reach AGENT or a log: headers of WMS and WFS sources, virtual layers,
+  XML, JSON. The signature favorites keep for a layer no longer holds a connection string; a favorite saved before
+  still finds its layer.
+- The install of onnxruntime takes it from PyPI alone: a mirror set in `pip.conf` or `PIP_INDEX_URL` is no longer used
+  for it.
+- The Python package (wheel and source archive) is no longer built nor published from a tree where the texts of the
+  agent are in words or that opens without an account of FilterMate Cloud. `build_wheel.sh --local` still makes a wheel
+  for this machine, with a version PyPI refuses.
+- A message of Processing, of GDAL or of an error no longer takes to AGENT the key or the token of an address
+  (`?token=`, `apikey=`, `sig=`), a header such as `Authorization`, the settings of a cloud library
+  (`AWS_SECRET_ACCESS_KEY=`) or the end of a password that holds an `@`. The log masks them too.
+- The error of a filter that failed no longer shows the password or the key of its source in the message bar nor in
+  the log panel of QGIS.
+- **A layer protected from AGENT is protected through the panels too**: AGENT could filter it by making, changing,
+  splitting or removing a widget of a panel that filters directly, « Keep nearby » among them. Such a call is now refused
+  in every mode, and the panel never filters a protected layer for AGENT at the end of its turn: AGENT is told, and no
+  longer announces a filter that is not there. What you do yourself on the panel filters as before.
+- The data of a layer protected from AGENT are protected too: AGENT could edit them through another layer opened on the
+  same file or table. It can still filter that other layer.
+- AGENT asks each time before an export of layers replaces a file it did not write itself in the conversation, in Auto
+  and whatever you allowed for the exports. It replaced any file of the same name without a word. The card names every
+  file replaced, style files included.
+- AGENT asks before it turns one of its sources off, except in Auto, and the card says that Undo does not take it back:
+  you tick the source again in the agent settings (Sources tab). It said « Undoable », and Undo left the source off.
+- When AGENT asks for several things at once, each one is written to its end: a long expression was cut at 300 characters
+  and approved without being seen whole. A very long one scrolls in the card. The question also says when an edit is for
+  the selected features only, and every setting of a style, of labels or of a layout.
+- A request the service refuses for what it holds no longer comes back in the line when some of its steps are already
+  done: sent again, it did them twice. AGENT says which steps stay, and to ask only for what is left.
+- « Build » on the card of a plan can no longer make the panels a second time after AGENT made them with their first
+  widget. A widget added to a panel you already had leaves the plan on its card.
+- Typing « / » after a web service was added no longer keeps AGENT from offering a local copy of it for the rest of the
+  conversation.
+- When FilterMate Cloud says that no subscription is for sale and gives no trial, it is said before you create an account,
+  not after: what the account opens all the same (the recipes and the Processing algorithms of FilterMate) and that the
+  agent does not come with it, then whether to go on. « Connect FilterMate » says first that an account you have signs in
+  as usual. « New subscriptions are currently closed. » says what the account opens too.
+- Connected to FilterMate Cloud without having agreed to send your data, or without a model, AGENT read « Connect to
+  FilterMate Cloud to start ». It now says which of the two is missing, with a button to the settings where it is given,
+  whatever the project holds; so do the tour and the end of the setup.
+- A FilterMate Cloud session the service refuses while QGIS believes it good (the clock of the computer was put back) is
+  renewed once, and the request goes on; so does a dictation, which was lost. It asked to sign in again. Two QGIS of one
+  profile that renew it at the same moment no longer read « Your Cloud session expired. ».
+- The master password of QGIS refused is said as it is in a conversation, on the account page and in the Cloud library, no
+  longer « The request could not be sent. » or « Connect to your account, then refresh it. ». Refused while signing out,
+  you choose between staying signed in and signing out of QGIS only: the session was left open at the service, and in
+  QGIS under no name, without a word.
+- An offer of FilterMate Cloud with no place left reads « full for now » in the place of its button, instead of a button
+  the service then refused; when all are full, the account and AGENT say that they are full, no longer that the
+  subscriptions are closed.
+- The account page says that you withdrew from a subscription, and that a first payment is not finished, where it read that
+  a payment was about to be confirmed or sent you to the billing portal. « My account on the site » opens the page where
+  such a payment is ended; a suspended account gets it too, with the support.
+- Where QGIS has no browser to open, the address of the sign-in page is shown, with « Copy », and the sign-in waits for it.
+  It says that the sign-in cannot end from another computer.
+- « FilterMate Cloud and this version of FilterMate do not match. » no longer sends a FilterMate up to date to the plugin
+  manager: it says to update if the manager offers it, and to try later otherwise. When a text of the conversation is the
+  cause, it offers a new one.
+- The refusals of FilterMate Cloud about the billing, the library and a request given up have their own words: a payment
+  still open, a subscription there already, an offer with no place left, an item gone or too large, a name it does not
+  take, too many requests. An account being closed is no longer said only « suspended ».
+- The page of a proxy no longer shows as the title of an error of AGENT, which gives the number of the refusal instead.
+- The window of what is new says that an API key of your own and Ollama no longer work with AGENT.
+- AGENT knows three trades more and how to geocode a table. Local authority services (facilities and who they serve,
+  roads, public buildings, addresses, figures by district), mobility (what a place can reach, public transport stops and
+  their frequency, road accidents) and farming and forestry (crops, stands, slopes, spreading areas). Geocoding turns a
+  table of addresses into points by joining it with an open address base inside QGIS, gives the rate found and the rows
+  not found, and finds the nearest address of points; the addresses of your data are not sent to an online geocoder.
+  Type `/` in AGENT to find them under « Territory » and « Data », or ask in the words of the trade.
+- **AGENT brings two skills when your request asks for two things**: the study of a trade or data brought in, then a
+  new panel (« zones humides sous l'emprise, puis un panneau pour les suivre »), or data brought in, then its colours.
+  Never more than two, nor two too heavy together. It also brings at once the instructions on basemaps, on the settings
+  of FilterMate, on coordinating a whole map, on finding a skill, on PyQGIS in expert mode and on the QGIS window, when
+  your words ask for them: before, it took one more turn of the model.
+- After an update from a version before 5.2, the dialog of what is new opens the page that tells what changed, in
+  English or French, rather than the user guide.
+- **What AGENT did, alone in the history**: once the agent did something, the history of the project has a box
+  « Agent only ». It lists its turns, each under the request that asked it, with their steps.
+- The question asked before AGENT reads OpenStreetMap names the other servers you ticked, which get the same request
+  when the one named cannot answer.
+- The texts added since 5.1.4 that 32 languages still showed in English are translated: the Cloud account, dictation,
+  the cards and menus of AGENT, the dialogs of QField Cloud (235 texts first, then 1 451 corrections around dictation
+  and 243 more found by a check). `scripts/i18n_check_same.py` and its test fail when a message that French translates
+  is left as its English source in 20 languages or more. These translations were written by the assistant and were
+  not reviewed by native speakers.
+- The listing of the plugin, the README, the notes of 5.2.0 and `docs/AI_AND_DATA.md` promise only what FilterMate Cloud
+  gives on the day: trial credit and dictation by the service are said « when the service offers it ». The notes list what
+  changes for those who used 5.1.4 (Unfilter, AND NOT, the row of tabs, the dashboard of the agent, a project kept in a
+  database, the keys of earlier versions). The listing no longer says that psycopg2 and PDAL are installed on consent:
+  onnxruntime and Whisper are. The README no longer shows the card « Set up FilterMate? », gone since December.
+- **A Shapefile or a GeoJSON file with a field `fid`** whose values repeat, or are missing, is filtered right: the filter
+  read this field as the number of the features, and kept others without a word. Where the field is named `FID`, in
+  capitals, and no other field tells the features apart, the filter is refused, and the message says to rename it.
+- A view of a GeoPackage without a key, or whose column `fid` repeats (a join), is filtered by a field proven unique, also
+  when it has a filter already, or refused with the reason: it came out empty, or kept other features.
+- « Several » in EXPLORING, and the choice of a panel, filter a Shapefile or a GeoJSON file that has no unique field: the
+  file refused their filter. So do the expressions that QGIS alone reads (`$id`, `$area`, a virtual field), up to 5,000
+  features.
+- The key of a layer is looked for again once its features are edited and saved: an `id` repeated by a copy kept both
+  features, and one put right stayed refused until QGIS was started again.
+- A file first read through a filter is no longer taken for a file without a unique key once the filter is gone, in the
+  projects already saved too.
+- A virtual field is no longer the key of a file, which does not know it, in the projects already saved too. Nor is a
+  date, which each format writes its own way: the filter kept nothing.
+- Codes of a Shapefile or a GeoJSON file that differ only by their capitals (« ab », « AB ») are no longer taken for a
+  unique key: the filter kept both features for one.
+- A key field with a double quote in its name no longer empties a GeoPackage or SpatiaLite layer.
+- AND NOT on a Shapefile already filtered counts the features its filter shows, no longer those of the whole file: it was
+  refused beyond 5,000 features to list, even when most of them were hidden already.
+- A filter made without some of the chosen features, because QGIS could no longer read them, says how many are missing:
+  they were left out with a line in the log, or the filter stopped on a technical error. When none can be read, nothing is
+  filtered: every feature of the layer could be taken in their place.
+- A layer is left as it was, with the reason, when the key of some features to list cannot be read: their numbers in QGIS
+  were written in place of their keys.
 - A layer removed from the project while FilterMate reads the layers just added costs only itself. QGIS stopped the whole
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,
@@ -15,9 +166,9 @@ All notable changes to FilterMate will be documented in this file.
   chooses follows the same distance.
 - **A result that is not exactly what was asked is said**: the numbers of the layers it filtered are written « ≈ », with
   the reason under the mouse. A distance more than 2 % away from the one asked, as one drawn in Web Mercator far from the
-  equator (« 100 m measured in EPSG:3857 are 71 m on the ground here »), before Filter and after; selected features of a
-  file or of a temporary layer left out, for want of a geometry; a layer that cannot be read without the filter it has.
-  FILTERING, EXPORTING and the panels say it, AGENT is given the reason beside the number, and the project keeps it.
+  equator (« 100 m measured in EPSG:3857 are 71 m on the ground here »), before Filter and after; chosen features that
+  QGIS could no longer read; a layer that cannot be read without the filter it has. FILTERING, EXPORTING and the panels
+  say it, AGENT is given the reason beside the number, and the project keeps it.
 - A temporary layer whose edits are saved while a filter runs: the filter could read it half written, with features missing.
   It now reads what the layer held as Filter was clicked. Not yet for a source layer that was being edited then, or that
   has joined or calculated fields, for a temporary layer that only an expression reads, nor in QGIS 4 for one that was
@@ -25,6 +176,54 @@ All notable changes to FilterMate will be documented in this file.
 - The projection chosen in EXPORTING is kept when QGIS is started with the project: that of the project took its place.
 - When another project is saved over a file, and QGIS keeps no backup of the one it held (a `.qgz`), what FilterMate kept
   of that one goes with it, its settings and its favorites. That is as before; FilterMate now says it, once.
+- **Undo of AGENT no longer stays stuck on a local copy**: once a web layer cut to an area was copied, each click on
+  « Undo » said « Changed since, left as is » and the requests before it were out of reach. The layer now reads its
+  service again, with its area and its filter, and Redo reads the copy again. The copy of a layer without an area,
+  which Undo passed over, is undone too. Whatever a request cannot give back is named once, and the next click takes
+  the request before it.
+- Undo and Redo of AGENT say why something stays as it is. « Changed since » is said only of what was changed; a filter
+  its source refused, a source that did not open, a local copy whose file is gone or replaced have their own words, and
+  FilterMate says when Redo then Undo is worth a try. The model of AGENT is given the same reasons.
+- Edits you saved in a local copy AGENT had made no longer leave the map with it: Undo leaves the layer on that copy, and
+  says so.
+- Undo of AGENT no longer sets a filter that was there neither before nor after the request (a filter set, the layer
+  copied, the filter taken off in one request).
+- Undo of AGENT no longer removes a layer it had added when you have edits in it that are not saved: the layer stays,
+  FilterMate says so, and the rest of the request is undone.
+- When a layer being edited keeps AGENT from undoing a request, the message says so: save or discard the edits, then
+  try again. Nothing has moved until then, and the model of AGENT is no longer told that the request was undone.
+- Redo of a local copy no longer replaces the source you chose since for the layer on the same server.
+- A graduated style AGENT gave a layer of a web service or of a database is undone again after a Redo: it was said
+  « Changed since ».
+- A local copy saved with the project is no longer deleted by « Back to the service » after an Undo its service refused.
+- A « copy again » that failed no longer takes one click of Undo for nothing.
+- An unexpected error on one thing AGENT had done no longer stops its Undo half way: that thing is named, the others are
+  undone.
+- A layer you load while AGENT downloads or computes is yours: Undo no longer takes it away with the layers of AGENT.
+  Those a script or the algorithm of another plugin adds by itself still leave with the request.
+- A layer that cannot be read when a project opens costs itself only: the layers after it are known to FilterMate, and the
+  message bar names the one left out, which F5 tries again. A GeoPackage another program holds keeps its layers: FilterMate
+  says so, and reads the file again when they are filtered. While the database of FilterMate itself is held, the layers
+  are known for the session, without a minute of waiting for each. A project already known no longer asks that database
+  three times for each of its layers when it opens.
+- FilterMate starts under Python 3.8 (QGIS 3.22 on some systems), where it stopped with « takes at most 1 argument »
+  on a keyword of Python 3.9; the panels of a project open there too.
+- A filter that ends with a comment (`"type" = 2 -- main roads`) can be combined with another: the comment hid the
+  parenthesis that closes it, and the source refused the filter.
+- A field alone named `importance`, `origine`, `color` or `code_insee` is no longer taken for a filter because its name
+  holds IN, OR or AND, nor is a function because its own does (`min`, `to_int`, `format_date`), in EXPLORING as in the
+  panels. `regexp_match("name", '^A')`, `touches(…)`, `is_empty(…)` and `"id" IN(1,2)` without a space are filters, as
+  `intersects(…)` was. When such a function keeps no feature of the source, FilterMate says that nothing is selected.
+- The example a panel gives of an expression that selects is one QGIS reads, `regexp_match("name", '^A')`: it proposed
+  `starts_with`, a function QGIS does not have.
+- A value that ends with a backslash (`'C:\'`) no longer changes the value after it in the filter: the two spaces of
+  `'Saint  Jean'` became one, and the filter kept nothing.
+- A setting of a project that holds two quotes in a row (`coalesce("name", '')`) comes back as it was saved.
+- The help button of a profile made with 5.1.4 or earlier opens www.filtermate.cloud, no longer the former site. An address
+  of your own is kept, also when it does not end with `index.html`.
+- Unfilter or Reset started by a script, with no layer to filter ticked, clears the active layer only, and the log says
+  so. It cleared every filtered layer of the project, your own filters included. The message names the layer whose filter
+  is removed, no longer « All filters cleared » while other layers keep theirs.
 - **AGENT chooses the widgets of a panel from what a field holds**: a pie for a few values, bars for more, a histogram for
   a number, a list to search for names; what you choose with comes first, its figures right under it. When a widget it
   just made is not the one that shows its field best, FilterMate tells it, and it corrects it unless you named that
@@ -536,6 +735,11 @@ All notable changes to FilterMate will be documented in this file.
   screen of 1 000 pixels): AGENT is then a tab of the panel of FILTERING, EXPORTING and CONFIGURATION, and has its own
   panel where the height allows, or where QGIS keeps it on another side of the map. « Take every section out of
   FilterMate » does the same.
+- The sections in a panel of their own stay there from one project to the next, as in 5.1.4: since a project keeps the
+  layout of its panels, they went back into FilterMate with every project that had none (a new one, one saved before).
+  The order the tabs of the sections were dragged into is kept from one project to the next again too. A project that
+  has its own layout still shows that one. The other projects follow a section moved there, not its custom panels, and
+  Undo and Discard take that back too.
 - The guided setup asks three cards, the sections, the data and the layout, then shows the changes; « More settings »,
   on the third, asks the others (colours, language, buttons of EXPLORING, filtering, exporting). They were six in a row.
 - The tabs of panels made around one layer no longer show the same icon (three pins for « Lieux », « Note » and
@@ -1655,8 +1859,8 @@ All notable changes to FilterMate will be documented in this file.
 - A busy OpenStreetMap server no longer ends a request of the Agent. The tool waits and asks again, and goes to the
   other OpenStreetMap servers enabled in the Sources tab; Stop ends the wait. When every server stays busy, the Agent
   says so once. An area or an extent written without commas between its points is read when its ring closes.
-- Ollama tool turns keep the context needed to continue within the same request. After a response with reasoning
-  alone, the Agent can continue with reduced reasoning if the request has attempted only reads.
+- After a response with reasoning alone, the Agent can continue with reduced reasoning if the request has attempted only
+  reads.
 - New Processing algorithm `filtermate:terrain_buildings_trees`: the terrain and the heights as rasters of 0.5 m, one polygon per
   building and per tree, from a LiDAR file. The classes of the file are used when it has them; without classes the
   ground, the roofs and the crowns are found by their shape. No model and nothing to install: the PDAL shipped with QGIS reads the
@@ -1771,7 +1975,7 @@ All notable changes to FilterMate will be documented in this file.
 - Code cards: scripts and models the agent writes are shown in a card with **Install in the toolbox**, **Save as…** and **Copy**; every run of a script the agent wrote is asked, in every mode.
 - Agent: contextual suggestions with *Other ideas* and *Guide me step by step*; every change of settings, enabling a source included, is asked with its values; the map zooms on the place of the first layer added; data tools take `area`; a service filter is validated over the work area.
 - Dictation: system dictation, or a local Whisper downloaded only on consent and run in a separate process.
-- FilterMate Cloud (optional): an account tab with browser sign-in (cancellable), plan, usage and private library; an expired session says so, and a request the service may have charged is not sent twice. A compact profile for Claude Haiku.
+- FilterMate Cloud: an account tab with browser sign-in (cancellable), plan, usage and private library; an expired session says so, and a request the service may have charged is not sent twice. A compact profile for Claude Haiku.
 - Fixes: a layer removed while it is saved no longer stops the other layers of the batch; agent tools called before being offered run at once.
 
 Detailed entries:

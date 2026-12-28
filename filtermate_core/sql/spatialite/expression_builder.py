@@ -188,6 +188,31 @@ def gpkg_has_rtree(path: Optional[str], table: Optional[str], geom_column: Optio
     return found
 
 
+def gpkg_geometry_column(source: Optional[str], table: str = '') -> str:
+    """The geometry column a GeoPackage registers for the layer of ``source`` (``path|layername=table``).
+
+    The first table of the file when neither ``source`` nor ``table`` names one: it is the one a file opened without
+    ``|layername=`` shows (2026-12-17). '' when ``source`` is no GeoPackage on disk, or registers no column for it.
+
+    Raises:
+        sqlite3.Error: The file cannot be read (another program holds it, it has no ``gpkg_geometry_columns``).
+    """
+    path, *options = (source or '').split('|')
+    if not path.lower().endswith('.gpkg') or not os.path.isfile(path):
+        return ''
+    table = table or next((option.split('=', 1)[1] for option in options if option.startswith('layername=')), '')
+    connection = sqlite3.connect(f"file:{pathname2url(os.path.abspath(path))}?mode=ro", uri=True, timeout=1.0)
+    try:
+        if table:
+            row = connection.execute(
+                "SELECT column_name FROM gpkg_geometry_columns WHERE table_name = ?", (table,)).fetchone()
+        else:
+            row = connection.execute("SELECT column_name FROM gpkg_geometry_columns ORDER BY rowid LIMIT 1").fetchone()
+    finally:
+        connection.close()
+    return row[0] if row and row[0] else ''
+
+
 def gpkg_rtree_count(
     path: Optional[str], table: Optional[str], geom_column: Optional[str],
     bbox: Optional[Tuple[float, float, float, float]] = None,

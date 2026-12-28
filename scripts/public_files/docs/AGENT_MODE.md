@@ -78,3 +78,6 @@ before you import it.
 A team can give the agent its own instructions: a folder with a `SKILL.md`, in `FilterMate/skills` of the QGIS profile or
 in `filtermate_skills` beside the project. You read a skill and allow it before the agent can use it. The format is in
 [skills/README.md](../skills/README.md), with [an example](examples/skills/local-network-access/SKILL.md).
+
+**Agent library** → **Your skills** writes a skill in a form. **Save this conversation as a skill…** has the agent fill
+it with the method of the discussion; you read it, and nothing is saved until you click **Save**.

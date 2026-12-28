@@ -44,6 +44,7 @@ from qgis.PyQt.QtCore import pyqtSignal
 
 # Import logging configuration (migrated to infrastructure.logging)
 from ...infrastructure.logging import setup_logger
+from ...infrastructure.logging.redaction import mask_sensitive_text
 from ...infrastructure.utils.thread_utils import main_thread_only
 from ...config.config import ENV_VARS
 
@@ -1374,10 +1375,6 @@ class FilterEngineTask(QgsTask):
     # V3 TaskBridge Delegation Methods (Strangler Fig Pattern)
     # ========================================================================
 
-    def _try_v3_attribute_filter(self, task_expression, task_features):
-        """Try v3 attribute filter. Delegates to V3BridgeHandler."""
-        return self._v3_bridge.try_v3_attribute_filter(task_expression, task_features)
-
     def _try_v3_spatial_filter(self, layer, layer_props, predicates):
         """Try v3 spatial filter. Delegates to V3BridgeHandler."""
         return self._v3_bridge.try_v3_spatial_filter(layer, layer_props, predicates)
@@ -1745,7 +1742,7 @@ class FilterEngineTask(QgsTask):
 
     def _note_result(self, why, layer_ids=None, warn=False):
         """What is kept in layers to filter is not exactly what was asked (any thread, 2026-12-27): the one entry of the
-        engines for it. A selected feature left out, a layer read through its filter, a key that is a row number...
+        engines for it. A selected feature that cannot be read, a layer read through its filter...
 
         Once their filters are set, their counts are said « ≈ » with this reason under the mouse, as long as they hold
         those filters (adapters/qgis/result_notes.py).
@@ -2143,7 +2140,8 @@ class FilterEngineTask(QgsTask):
             # Afficher AUSSI dans la console QGIS
             from qgis.core import QgsMessageLog, Qgis as QgisLevel
             QgsMessageLog.logMessage(
-                f"FilterMate ERROR: {type(e).__name__}: {str(e)}",
+                # 2026-12-28: the error of a provider quotes its connection (password, key of an address)
+                f"FilterMate ERROR: {type(e).__name__}: {mask_sensitive_text(str(e))}",
                 "FilterMate", QgisLevel.Critical
             )
             raise  # Re-raise pour que finished() puisse le capturer

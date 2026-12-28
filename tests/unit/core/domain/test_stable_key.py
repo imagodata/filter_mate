@@ -20,12 +20,17 @@ Module tested: filtermate_core.domain.stable_key, adapters.qgis.source_capabilit
 import ast
 import importlib.util
 import logging
+import sqlite3
+import sys
+import threading
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from filtermate_core.domain.stable_key import (
     DECLARED, FEATURE_ID, FEATURE_ID_KEY, NAMED, NONE, choose_key, is_feature_id_key, looks_like_key_name,
+    names_feature_id,
 )
 from filtermate_core.domain import layer_facts
 
@@ -69,6 +74,16 @@ class TestChooseKey:
     ])
     def test_key_names(self, name, expected):
         assert looks_like_key_name(name) is expected
+
+    @pytest.mark.parametrize("name, quoted, fields, expected", [
+        ('$id', False, ['fid'], True), ('fid', False, ['nom'], True), ('FID', True, ['nom'], True),
+        ('FID', False, ['fid', 'nom'], True),     # what FilterMate writes next to a field "fid"
+        ('fid', True, ['fid', 'nom'], False), ('fid', False, ['Fid'], False), ('FID', True, ['fid'], False),
+        ('nom', True, ['nom'], False),
+    ])
+    def test_the_feature_id_in_a_list_of_keys(self, name, quoted, fields, expected):
+        """2026-12-28: a filter of the user on a field "fid" was read as a list of FilterMate."""
+        assert names_feature_id(name, quoted, fields) is expected
 
     def test_never_the_first_integer_field(self):
         assert choose_key(['nom', 'population'], is_unique=_unique('population', 'nom')).origin == FEATURE_ID
@@ -118,6 +133,9 @@ class _Fields:
 
     indexOf = indexFromName
 
+    def lookupField(self, name):
+        return next((i for i, field in enumerate(self._fields) if field.name().lower() == name.lower()), -1)
+
 
 class _Null:
     """A null QVariant (QGIS 3 / PyQt5 NULL attribute)."""
@@ -165,6 +183,20 @@ class _Layer:
 
     def featureCount(self):
         raise AssertionError("featureCount() during key detection")
+
+
+class _File(_Layer):
+    """A file read by OGR: its storage type, and the fields that are not of the file (``computed``)."""
+
+    def __init__(self, storage, fields, rows=(), declared=(), subset='', computed=()):
+        super().__init__('ogr', '/data/communes', fields, rows, declared, subset)
+        self._storage = storage
+        names = [name for name, _ in fields]
+        # QgsFields.FieldOrigin: OriginProvider 1, OriginExpression 4
+        self._fields.fieldOrigin = lambda index: 4 if names[index] in computed else 1
+
+    def dataProvider(self):
+        return SimpleNamespace(storageType=lambda: self._storage)
 
 
 def _probe():
@@ -220,6 +252,266 @@ class TestUniqueness:
         assert (choice.name, choice.origin) == expected
 
 
+class TestVerdictThroughASubset:
+    """2026-12-27: the verdict of a file first read through a filter stayed "unknown" for the layer, once unfiltered."""
+
+    def test_an_unknown_verdict_is_kept_for_its_subset_alone(self):
+        layer = _Layer('ogr', '/data/z.shp', COMMUNE_COLUMNS, COMMUNES, subset='"nom" = \'Auch\'')
+        assert PROBE.key_field_is_unique(layer, 'id') is None
+        assert PROBE.key_field_is_unique(layer, 'id') is None and layer.scans == 1, "cached for this subset"
+        layer._subset = ''
+        assert PROBE.key_field_is_unique(layer, 'id') is True
+        layer._subset = '"nom" = \'Auch\''
+        assert PROBE.key_field_is_unique(layer, 'id', scan=False) is True, "proven on the whole layer: true through it"
+
+    def test_an_unknown_verdict_is_kept_whatever_the_filter(self):
+        """One verdict for all its filters: kept by the text of each one, the layer was read again for every new one."""
+        layer = _Layer('spatialite', 'dbname=/data/z.sqlite table="z"', COMMUNE_COLUMNS, COMMUNES, subset='"id" = 1')
+        assert PROBE.key_field_is_unique(layer, 'id') is None
+        layer._subset = '"id" = 2'
+        assert PROBE.key_field_is_unique(layer, 'id') is None and layer.scans == 1
+
+    def test_a_file_is_read_without_its_subset(self, monkeypatch):
+        """The copy holds a duplicate the filter hides, or proves the key."""
+        layer = _Layer('ogr', '/data/z.shp', COMMUNE_COLUMNS, COMMUNES[:1], subset='"nom" = \'Auch\'')
+        whole = _Layer('ogr', '/data/z.shp', COMMUNE_COLUMNS, COMMUNES)
+        monkeypatch.setattr(PROBE, '_without_subset', lambda asked: whole if asked is layer else None)
+        assert PROBE.key_field_is_unique(layer, 'id') is True
+        assert PROBE.key_field_is_unique(layer, 'population') is False
+        assert (layer.scans, whole.scans) == (0, 2)
+
+
+class TestWhenAKeyIsProvenAgain:
+    """2026-12-28: a verdict was kept for the whole session."""
+
+    def test_data_changed(self):
+        layer = _File('ESRI Shapefile', COMMUNE_COLUMNS, COMMUNES)
+        assert PROBE.stable_key_for_layer(layer).name == 'id'
+        layer._rows.append(dict(layer._rows[0], nom='copy'))  # a feature copied, saved with the same id
+        assert PROBE.stable_key_for_layer(layer).name == 'id', "kept until the layer is forgotten"
+        PROBE.forget_keys(layer.id())
+        assert PROBE.stable_key_for_layer(layer).name == FEATURE_ID_KEY
+
+    def test_the_other_layers_keep_theirs(self):
+        first, second = (_File('ESRI Shapefile', COMMUNE_COLUMNS, COMMUNES) for _ in range(2))
+        for layer in (first, second):
+            assert PROBE.key_field_is_unique(layer, 'id') is True
+        PROBE.forget_keys(first.id())
+        assert PROBE.key_field_is_unique(second, 'id', scan=False) is True
+        assert PROBE.key_field_is_unique(first, 'id', scan=False) is None
+
+    def test_data_changed_while_it_was_read(self):
+        """The verdict of a reading started before the change is not kept."""
+        layer = _File('ESRI Shapefile', COMMUNE_COLUMNS, COMMUNES)
+        rows = list(layer._rows)
+
+        def read(request=None):
+            yield from rows
+            PROBE.forget_keys(layer.id())
+
+        layer.getFeatures = read
+        PROBE.key_field_is_unique(layer, 'id')
+        assert PROBE.key_field_is_unique(layer, 'id', scan=False) is None
+
+    def test_a_copy_opened_for_a_filter_keeps_the_verdict_of_its_layer(self):
+        layer, copy = (_File('GPKG', [('my_id', True)], [(1,), (2,)]) for _ in range(2))
+        assert PROBE.stable_key_for_layer(copy, layer_id=layer.id()).name == 'my_id'
+        assert PROBE.stable_key_for_layer(layer, scan=False).name == 'my_id' and layer.scans == 0
+
+
+class TestTheMainThreadIsNotHeld:
+    """2026-12-28: a filtered file is read whole to prove its key: on the main thread, for MAIN_THREAD_SECONDS."""
+
+    @pytest.fixture
+    def layer(self, monkeypatch):
+        clock = iter(range(10 ** 6))  # one second at each look
+        monkeypatch.setattr(PROBE, 'time', SimpleNamespace(monotonic=lambda: float(next(clock))))
+        monkeypatch.setattr(PROBE, '_CLOCK_EVERY', 2)
+        return _File('ESRI Shapefile', [('id', True), ('uuid', True)], [(number, number) for number in range(50)])
+
+    def test_the_proof_is_left_to_a_task(self, layer):
+        assert PROBE.stable_key_for_layer(layer).name == FEATURE_ID_KEY
+        assert layer.scans == 2 and PROBE.key_field_is_unique(layer, 'id', scan=False) is None, "nothing is concluded"
+        found = []
+        task = threading.Thread(target=lambda: found.append(PROBE.stable_key_for_layer(layer).name))
+        task.start()
+        task.join()
+        assert found == ['id'] and PROBE.stable_key_for_layer(layer, scan=False).name == 'id'
+
+
+FID_COLUMNS = [('fid', True), ('nom', False)]
+
+
+class TestFeatureIdsOfAFile:
+    """2026-12-27: what a subset of OGR reads as the feature id (measured with GDAL 3.4, 3.10 and 3.12)."""
+
+    @pytest.fixture(autouse=True)
+    def texts(self, monkeypatch):
+        monkeypatch.setattr(sys.modules["qgis.PyQt.QtCore"], "QCoreApplication",
+                            SimpleNamespace(translate=lambda context, text: text))
+
+    @pytest.mark.parametrize("storage, columns, computed, refused", [
+        ('ESRI Shapefile', [('nom', False)], (), False),
+        ('ESRI Shapefile', FID_COLUMNS, (), False),            # FID, in capitals, still reads the feature id
+        ('GeoJSON', [('Fid', True)], (), False),
+        ('GeoJSON', [('FID', True), ('nom', False)], (), True),  # each spelling reads the field
+        ('ESRI Shapefile', [('nom', False), ('FID', True)], ('FID',), False),  # a virtual field: not in the file
+    ])
+    def test_a_field_of_exactly_that_name_hides_them(self, storage, columns, computed, refused):
+        text = PROBE.feature_ids_refusal(_File(storage, columns, computed=computed))
+        assert bool(text) is refused
+        assert not refused or 'layer' in text and 'FID' in text and 'Rename' in text
+
+    @pytest.mark.parametrize("storage", ['GPKG', 'SQLite'])
+    def test_a_view_that_declares_no_key_has_no_column_for_them(self, storage):
+        assert 'No field tells them apart' in PROBE.feature_ids_refusal(_File(storage, [('nom', False)]))
+        assert PROBE.feature_ids_refusal(_File(storage, FID_COLUMNS, declared=[0])) == ''
+
+    @pytest.mark.parametrize("layer, refused", [
+        (_Layer('spatialite', 'dbname=/data/z.sqlite table="v"', FID_COLUMNS), True),  # its column fid is not the id
+        (_Layer('spatialite', 'dbname=/data/z.sqlite table="v"', FID_COLUMNS, declared=[0]), False),
+        (_File('MySQL', FID_COLUMNS), True),       # SQL of the database: FID is a column like another
+        (_File('MySQL', FID_COLUMNS, declared=[0]), False),
+    ])
+    def test_a_database_without_key_is_refused(self, layer, refused):
+        """2026-12-28: FID IN (...) read a column of that name, or none."""
+        assert bool(PROBE.feature_ids_refusal(layer)) is refused
+
+    def test_other_providers_are_not_concerned(self):
+        assert PROBE.feature_ids_refusal(_Layer('memory', 'Point?crs=EPSG:2154', [('FID', True)])) == ''
+
+    @pytest.mark.parametrize("rows, expected", [
+        ([(1, 'a'), (1, 'b')], (None, NONE)),              # duplicates: no key, and no feature id either
+        ([(1, 'a'), (_Null(), 'b')], (None, NONE)),        # a gap
+        ([(1, 'a'), (2, 'b')], ('FID', NAMED)),            # unique: the field is the key
+    ])
+    def test_a_file_with_a_field_FID(self, rows, expected):
+        choice = PROBE.stable_key_for_layer(_File('ESRI Shapefile', [('FID', True), ('nom', False)], rows))
+        assert (choice.name, choice.origin) == expected
+
+    def test_a_field_fid_with_duplicates_leaves_the_feature_id(self):
+        choice = PROBE.stable_key_for_layer(_File('ESRI Shapefile', FID_COLUMNS, [(1, 'a'), (1, 'b')]))
+        assert (choice.name, choice.origin) == (FEATURE_ID_KEY, FEATURE_ID)
+
+    def test_a_view_without_key_takes_a_field_proven_unique(self):
+        columns = [('my_id', True), ('nom', False)]
+        assert PROBE.stable_key_for_layer(_File('GPKG', columns, [(1, 'a'), (2, 'b')])).name == 'my_id'
+        assert PROBE.stable_key_for_layer(_File('GPKG', columns, [(1, 'a'), (1, 'b')])).origin == NONE
+
+    @pytest.mark.parametrize("name", ['fid', 'id'])
+    def test_a_virtual_field_is_no_key_of_a_file(self, name):
+        """"fid" IN (10, 20) of a virtual field "fid" kept the features 10 and 20: OGR does not see the field."""
+        layer = _File('ESRI Shapefile', [('nom', False), (name, True)], [('a', 10), ('b', 20)], computed=(name,))
+        assert PROBE.stable_key_for_layer(layer).name == FEATURE_ID_KEY
+
+    @pytest.mark.parametrize("name", ['my"_id', 'my\\_id'])
+    def test_a_name_ogr_sql_cannot_quote_is_left_for_the_feature_id(self, name):
+        rows = [(1, 'a'), (2, 'b')]
+        columns = [(name, True), ('nom', False)]
+        assert PROBE.stable_key_for_layer(_File('ESRI Shapefile', columns, rows)).name == FEATURE_ID_KEY
+        assert PROBE.stable_key_for_layer(_File('SQLite', columns, rows)).name == name  # SQLite: quotes doubled
+
+    def test_a_date_is_no_key(self):
+        """2026-12-28: unique, it was written "QDate(...)" in the list: nothing was kept, without a word."""
+        layer = _File('ESRI Shapefile', [('date_id', False), ('nom', False)], [('2026-01-01', 'a'), ('2026-01-02', 'b')])
+        assert PROBE.stable_key_for_layer(layer).name == 'date_id'  # a text
+        for number in (14, 15, 16):  # QMetaType.QDate, QTime, QDateTime
+            layer.fields()[0].type = lambda number=number: number
+            assert PROBE.stable_key_for_layer(layer).name == FEATURE_ID_KEY
+
+    def test_a_text_that_was_not_read_in_its_encoding_is_no_key(self):
+        """2026-12-28: "\ufffd" stands for the bytes QGIS could not read: written in the list, it finds nothing."""
+        columns, rows = [('id', False), ('nom', False)], [('caf\ufffd', 'a'), ('thé', 'b')]
+        assert PROBE.stable_key_for_layer(_File('ESRI Shapefile', columns, rows)).name == FEATURE_ID_KEY
+        assert PROBE.stable_key_for_layer(_File('ESRI Shapefile', columns, rows[1:])).name == 'id'
+
+    @pytest.mark.parametrize("names, beyond", [(['nom'], False), (['nom', 'NOTE'], True), (['gone'], False)])
+    def test_a_virtual_field_is_not_read_by_the_source(self, names, beyond):
+        layer = _File('GPKG', [('nom', False), ('note', True)], computed=('note',))
+        assert PROBE.reads_beyond_source(layer, names) is beyond
+
+
+class TestTheKeyOfAView:
+    """2026-12-28: GDAL takes the column "fid" of a view for its key, which a join repeats (a real file is asked)."""
+
+    @pytest.fixture
+    def file(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(sys.modules["qgis.PyQt.QtCore"], "QCoreApplication",
+                            SimpleNamespace(translate=lambda context, text: text))
+        path = tmp_path / 'données & co.gpkg'
+        with sqlite3.connect(path) as database:
+            database.executescript("""
+                CREATE TABLE gpkg_contents (table_name TEXT);
+                CREATE TABLE points (fid INTEGER PRIMARY KEY, my_id INTEGER);
+                CREATE VIEW vue AS SELECT * FROM points;
+            """)
+        database.close()
+
+        def layer(table, rows, columns=FID_COLUMNS):
+            found = _File('GPKG', columns, rows, declared=[0])
+            found._source = f'{path}|layername={table}'
+            return found
+
+        return layer
+
+    def test_its_key_is_proven(self, file):
+        assert PROBE.stable_key_for_layer(file('vue', [(1, 'a'), (3, 'b')])).name == 'fid'
+        repeated = file('vue', [(3, 'a'), (3, 'b')])
+        assert PROBE.stable_key_for_layer(repeated).origin == NONE
+        assert 'No field tells them apart' in PROBE.feature_ids_refusal(repeated)
+        assert PROBE.renumbers_ids(repeated)
+
+    def test_another_field_tells_its_features_apart(self, file):
+        rows, columns = [(3, 11), (3, 12)], [('fid', True), ('my_id', True)]
+        assert PROBE.stable_key_for_layer(file('VUE', rows, columns)).name == 'my_id'  # SQLite: names without case
+
+    def test_the_key_of_a_table_is_not_read(self, file):
+        table = file('points', [(1, 'a')])
+        assert PROBE.stable_key_for_layer(table).name == 'fid' and table.scans == 0
+        assert not PROBE.renumbers_ids(table) and PROBE.feature_ids_refusal(table) == ''
+
+    def test_a_file_that_cannot_be_asked_keeps_its_key(self):
+        layer = _File('GPKG', FID_COLUMNS, [(1, 'a')], declared=[0])
+        layer._source = '/nowhere/x.gpkg|layername=vue'
+        assert PROBE.stable_key_for_layer(layer).name == 'fid'
+
+
+class TestTheKeyKeptForALayer:
+    """keeps_key: the key of PROJECT_LAYERS, looked at again when a filter lists features by it (2026-12-28)."""
+
+    @pytest.fixture(autouse=True)
+    def texts(self, monkeypatch):
+        monkeypatch.setattr(sys.modules["qgis.PyQt.QtCore"], "QCoreApplication",
+                            SimpleNamespace(translate=lambda context, text: text))
+
+    @pytest.mark.parametrize("storage, name, rows, computed, declared, kept", [
+        ('ESRI Shapefile', 'id', [(1, 'a'), (2, 'b')], (), (), True),
+        ('ESRI Shapefile', 'id', [(1, 'a'), (1, 'b')], (), (), False),       # repeated since
+        ('ESRI Shapefile', 'id', [(1, 'a'), (2, 'b')], ('id',), (), False),  # a virtual field
+        ('ESRI Shapefile', '$id', [], (), (), True),
+        ('GPKG', '$id', [], (), (), False),                                  # a view: nothing reads the feature id
+        ('GPKG', 'id', [(1, 'a'), (1, 'b')], (), (0,), True),                # declared by a table: not read
+    ])
+    def test_it_still_tells_the_features_apart(self, storage, name, rows, computed, declared, kept):
+        layer = _File(storage, [('id', True), ('nom', False)], rows, declared=declared, computed=computed)
+        assert PROBE.keeps_key(layer, name) is kept
+
+
+class TestTextsOgrSqlFindsEqual:
+    """2026-12-27: OGR SQL compares a-z without the case: "id" IN ('ab') keeps 'ab' and 'AB'."""
+
+    ROWS = [('ab', 'x'), ('AB', 'y')]
+    COLUMNS = [('id', False), ('nom', False)]
+
+    @pytest.mark.parametrize("storage, unique", [('ESRI Shapefile', False), ('GeoJSON', False), ('GPKG', True)])
+    def test_two_keys_that_differ_by_their_case(self, storage, unique):
+        assert PROBE.key_field_is_unique(_File(storage, self.COLUMNS, self.ROWS), 'id') is unique
+
+    def test_the_other_providers_keep_the_case(self):
+        layer = _Layer('memory', 'Point?crs=EPSG:2154', self.COLUMNS, self.ROWS)
+        assert PROBE.key_field_is_unique(layer, 'id') is True
+
+
 # ---------------------------------------------------------------------------
 # layer_management_task: search_primary_key_from_layer and the stored-key migration
 # ---------------------------------------------------------------------------
@@ -243,6 +535,8 @@ def _task_class():
     task.isCanceled = lambda self: False
     task._stable_key_choice = staticmethod(PROBE.stable_key_for_layer)
     task._key_field_is_unique = staticmethod(PROBE.key_field_is_unique)
+    task._key_fields = staticmethod(PROBE.key_fields)
+    task._declares_unproven_key = staticmethod(PROBE.declares_unproven_key)
     return task
 
 
@@ -305,6 +599,43 @@ def test_local_stored_key_replaced_only_when_proven_no_key(stored, columns, rows
     variables = {"infos": {"primary_key_name": stored}}
     TASK._migrate_unreliable_primary_key(variables, layer)
     assert variables["infos"]["primary_key_name"] == expected
+
+
+@pytest.mark.parametrize("stored, columns, computed, rows, expected", [
+    # 2026-12-28: the key of a project saved by a version that took a virtual field: OGR SQL read the feature id
+    ("fid", [("fid", True), ("nom", False)], ("fid",), [(10, "a"), (20, "b")], FEATURE_ID_KEY),
+    ("fid", [("fid", True), ("id", True)], ("fid",), [(10, 1), (20, 2)], "id"),
+    # ... or registered through a filter, before its key could be proven
+    (FEATURE_ID_KEY, [("FID", True), ("nom", False)], (), [(10, "a"), (20, "b")], "FID"),
+    (FEATURE_ID_KEY, [("nom", False)], (), [("a",), ("b",)], FEATURE_ID_KEY),
+])
+def test_stored_key_of_a_file_is_chosen_again(stored, columns, computed, rows, expected):
+    layer = _File('ESRI Shapefile', columns, rows, computed=computed)
+    variables = {"infos": {"primary_key_name": stored, "primary_key_idx": layer.fields().indexOf(stored)}}
+    TASK._migrate_unreliable_primary_key(variables, layer)
+    assert variables["infos"]["primary_key_name"] == expected
+    assert variables["infos"]["primary_key_idx"] == layer.fields().indexOf(expected)
+
+
+@pytest.mark.parametrize("stored", [None, "fid"])
+def test_the_key_of_a_view_is_proven_when_it_is_registered(monkeypatch, stored):
+    """2026-12-28: "always trusted", where a join repeats it: a feature chosen kept those of the same number."""
+    monkeypatch.setitem(PROBE._VIEWS, '/data/communes', True)
+    layer = _File('GPKG', [('fid', True), ('my_id', True)], [(3, 11), (3, 12)], declared=[0])
+    if stored is None:
+        assert TASK.search_primary_key_from_layer(layer)[0] == 'my_id'
+    else:
+        variables = {"infos": {"primary_key_name": stored}}
+        TASK._migrate_unreliable_primary_key(variables, layer)
+        assert variables["infos"]["primary_key_name"] == 'my_id'
+
+
+def test_the_log_does_not_promise_spatial_filters(caplog):
+    """2026-12-28: "spatial filters still work", where they are refused."""
+    with caplog.at_level(logging.WARNING, "fm.test.search_pk"):
+        TASK.search_primary_key_from_layer(_File('GPKG', [('nom', False)], [('a',)]))
+    (record,) = caplog.records
+    assert "the spatial ones among them, will be refused" in record.getMessage()
 
 
 @pytest.mark.parametrize("stored, expected", [

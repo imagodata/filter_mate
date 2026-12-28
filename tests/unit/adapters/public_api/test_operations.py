@@ -639,6 +639,82 @@ class TestExportPackages:
         assert report.ok and not report.styles
         assert report.details["notes"] == {"parcelle": "its QML style could not be written"}
 
+    @pytest.mark.parametrize("options", [
+        {}, {"styles": "qml"}, {"styles": "sld"}, {"vector_format": "CSV", "styles": "qml"}, {"single_file": True},
+        {"vector_format": "ESRI Shapefile", "styles": "sld"}, {"single_file": True, "styles": "sld", "package_name": "lot.gpkg"},
+        {"point_cloud_format": "COPC"}])
+    def test_the_files_replaced_are_told_as_the_export_names_them(self, vector_world, tmp_path, monkeypatch, options):
+        """27/12/2026: Auto asks before an export replaces a file: the same export again replaces every file of the first."""
+        card_facts = importlib.import_module(f"{_PKG}.adapters.agent.card_facts")
+        exporters = importlib.import_module(f"{_PKG}.adapters.qgis.coverage_layers.exporters")
+        capability = importlib.import_module(f"{_PKG}.adapters.qgis.point_cloud_capability")
+        writer_module = importlib.import_module(f"{_PKG}.core.export.gpkg_layer_tree_writer")
+        kinds = {"R": operations.LayerKind.RASTER, "W": operations.LayerKind.RASTER, "P": operations.LayerKind.POINT_CLOUD}
+        layers = [_Layer("A", "parcelle"), _Layer("R", "parcelle"), _Layer("B", "PARCELLE"), _Layer("P", "lidar: 2024"),
+                  _Layer("W", "osm")]
+        project, folder = _Project(*layers), tmp_path / "out"
+
+        def written(layer, path, *args, **kwargs):
+            self._writer([])(layer, path, "", None, None)
+            return types.SimpleNamespace(success=True, path=path, message="")
+        monkeypatch.setattr(operations, "layer_kind", lambda layer: kinds.get(layer.id(), operations.LayerKind.VECTOR))
+        monkeypatch.setattr(operations, "_project", lambda given=None: given or project)
+        monkeypatch.setattr(operations, "_export_vector", self._writer([]))
+        monkeypatch.setattr(exporters, "export_raster", written)
+        monkeypatch.setattr(exporters, "export_point_cloud", written)
+        monkeypatch.setattr(capability, "is_non_analysis_raster", lambda layer: layer.id() == "W")  # a web basemap
+        monkeypatch.setattr(writer_module, "write_layer_styles_to_gpkg", lambda path, pairs: True)
+        monkeypatch.setattr(card_facts, "export_folder", lambda root, subfolder: str(folder) if root else None)
+        monkeypatch.setattr(sys.modules["qgis.core"], "QgsProject", types.SimpleNamespace(instance=lambda: project))
+        self._styles(monkeypatch)
+        call = dict(options, layers=["A", "R", "B", "P", "W", "gone"])
+        assert card_facts.replaced_files(call, None, tmp_path) == []  # an empty folder
+        report = operations.export_layers(layers, str(folder), project=project, **options)
+        assert report.ok, report.to_dict()
+        (folder / "of the user.gpkg").write_text("kept")
+        found = card_facts.replaced_files(call, None, tmp_path)
+        assert sorted(os.path.basename(path) for path in found) == sorted(set(os.listdir(folder)) - {"of the user.gpkg"})
+        facts = card_facts.export_layers_facts(call, None, tmp_path)  # what the card says: each file, by its name
+        assert facts["predicted"] and facts["existing"] == [os.path.basename(path) for path in found]
+        assert card_facts.replaced_files(dict(call, zip=True), None, tmp_path) == []
+        assert card_facts.replaced_files(call, None, None) is None  # no export folder chosen yet
+        assert not card_facts.export_layers_facts(call, None, None)["predicted"]
+
+    @pytest.mark.parametrize("options, layers, replaced", [
+        ({}, ["A", "R"], ["roads.tif"]),  # roads.gpkg is the data of a layer of the project: the export refuses it
+        ({"package_name": "roads", "single_file": True}, ["A"], []),
+        ({"package_name": "roads", "single_file": True}, ["A", "R"], []),  # and the raster with it
+        ({"single_file": True}, ["R"], ["roads.tif"]),  # no vector layer: export.gpkg is not written
+        ({"single_file": True}, ["A", "R"], ["export.gpkg", "roads.tif"]),
+        ({"single_file": True, "vector_format": "CSV"}, ["A", "R"], [])])  # refused whole
+    def test_a_file_the_export_does_not_write_is_not_told_replaced(self, vector_world, tmp_path, monkeypatch, options,
+                                                                   layers, replaced):
+        """28/12/2026: the question of an export named a file it then refused to write, or did not write at all."""
+        card_facts = importlib.import_module(f"{_PKG}.adapters.agent.card_facts")
+        exporters = importlib.import_module(f"{_PKG}.adapters.qgis.coverage_layers.exporters")
+        capability = importlib.import_module(f"{_PKG}.adapters.qgis.point_cloud_capability")
+        for name in ("roads.gpkg", "roads.csv", "roads.tif", "export.gpkg"):
+            (tmp_path / name).write_text("kept")
+        project = _Project(_Layer("A", "roads"), _Layer("R", "roads"))
+        sources = types.SimpleNamespace(layer_using=lambda path: "x" if os.path.basename(path) == "roads.gpkg" else None)
+
+        def written(layer, path, *args, **kwargs):
+            self._writer([])(layer, path, "", None, None)
+            return types.SimpleNamespace(success=True, path=path, message="")
+        monkeypatch.setattr(operations, "layer_kind", lambda layer: (
+            operations.LayerKind.RASTER if layer.id() == "R" else operations.LayerKind.VECTOR))
+        monkeypatch.setattr(operations, "_project", lambda given=None: given or project)
+        monkeypatch.setattr(operations, "_export_vector", self._writer([]))
+        monkeypatch.setattr(exporters, "export_raster", written)
+        monkeypatch.setattr(exporters, "export_sources", lambda layers=(), project=None: sources)
+        monkeypatch.setattr(capability, "is_non_analysis_raster", lambda layer: False)
+        monkeypatch.setattr(card_facts, "export_folder", lambda root, subfolder: str(tmp_path))
+        found = card_facts.replaced_files(dict(options, layers=layers), None, tmp_path)
+        assert [os.path.basename(path) for path in found] == replaced
+        operations.export_layers([project.layers[layer_id] for layer_id in layers], str(tmp_path), project=project,
+                                 **options)
+        assert sorted(name for name in os.listdir(tmp_path) if (tmp_path / name).read_text() != "kept") == replaced
+
     @pytest.mark.parametrize("options, words", [
         ({"single_file": True, "vector_format": "GeoJSON"}, "vector_format must be GPKG"),
         ({"styles": "lyrx"}, "unknown style format"),

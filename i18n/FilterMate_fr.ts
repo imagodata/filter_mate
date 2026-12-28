@@ -583,6 +583,17 @@ Do you agree?</source>
 Êtes-vous d'accord ?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>L'agent veut désactiver ceci :
+{}
+
+Êtes-vous d'accord ?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>envoie ce que l'agent lui demande à {}</translation>
@@ -814,6 +825,16 @@ Pourquoi : {}
         <translation>La mémoire n'a pas pu être enregistrée : {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>un autre QGIS écrit dans la mémoire : réessayez</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>un ancien verrou ne peut pas être retiré. Supprimez ce fichier, puis réessayez : {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Rien à annuler.</translation>
@@ -1038,6 +1059,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 {}
 
 Une source distante est lue sur son serveur par QGIS, et le contenu de la couche peut être envoyé à FilterMate Cloud. Acceptez-vous ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>S'il ne peut pas répondre, la même demande va à : {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="719"/>
@@ -1514,6 +1540,11 @@ L'installer dans la boîte à outils de traitements ?</translation>
         <translation>⚠ Annuler retire les couches qu'il a créées, pas ce que le code du script a fait.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ « Annuler » ne le rétablit pas. Cochez de nouveau les sources dans les paramètres de l'agent (onglet Sources).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
         <source>The agent wants to run this Python code in QGIS, with your rights: it can read and change anything QGIS and your account can, and undoing the turn does not take it back.
 
@@ -1966,6 +1997,11 @@ Elles restent dans le tampon d'édition tant que vous n'enregistrez pas les modi
         <translation>Acceptez l'envoi de vos données à FilterMate Cloud pour utiliser l'agent.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Choisissez un modèle dans les réglages de l’agent pour utiliser l’agent.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="546"/>
         <source>Restored: {}.</source>
         <translation>Rétabli : {}.</translation>
@@ -2075,6 +2111,11 @@ Acceptez-vous ?</translation>
         <translation>Les nouveaux abonnements sont fermés pour le moment. L’onglet Compte Cloud des réglages de l’agent montrera les offres dès leur ouverture.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>Les offres sont complètes pour le moment. L’onglet Compte Cloud des réglages de l’agent les proposera de nouveau dès qu’une place sera libre.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
         <source>The agent of FilterMate Cloud is out of service for now.</source>
         <translation>L’agent de FilterMate Cloud est hors service pour le moment.</translation>
@@ -2098,6 +2139,26 @@ Acceptez-vous ?</translation>
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>Une autre demande de ce compte est encore en cours.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Votre abonnement a peut-être changé entre-temps. Vérifiez-le dans l’onglet Compte Cloud des réglages de l’agent, puis renvoyez la demande.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud a abandonné cette demande avant la réponse du modèle.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Si vous n’avez pas demandé sa fermeture, contactez l’assistance.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>Ce compte FilterMate Cloud est suspendu ou en cours de fermeture.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -2311,6 +2372,61 @@ Acceptez-vous ?</translation>
         <translation>Non retirées, elles ont des modifications non enregistrées : {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>En cours d'édition : {}. Enregistrez ou annulez les modifications, puis réessayez.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Laissé tel quel, des modifications y ont été enregistrées depuis : {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Leurs modifications ne peuvent pas être appliquées à nouveau : {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>N'a pas pu être remis, le fichier de la copie locale n'existe plus : {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>N'a pas pu être remis, une copie locale plus récente a remplacé celle qui était lue : {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Affiché sans son filtre, sa source l'a refusé : {}. Filtrez de nouveau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>N'a pas pu être remis, la source a refusé le filtre : {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>N'a pas pu être remis, la source ne s'est pas ouverte : {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>N'a pas pu être remis : {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>Rétablir, puis Annuler réessaie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>Annuler, puis Rétablir réessaie.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2430,6 +2546,11 @@ Acceptez-vous ?</translation>
         <location filename="../ui/controllers/agent_card_texts.py" line="278"/>
         <source>These files are replaced: {}</source>
         <translation>Ces fichiers sont remplacés : {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Remplacer un fichier que l'agent n'a pas écrit est demandé à chaque fois.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
@@ -2738,6 +2859,16 @@ Acceptez-vous ?</translation>
         <translation>Mettez FilterMate à jour dans le gestionnaire d'extensions de QGIS, puis renvoyez la demande.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>D’ici là, une nouvelle conversation peut passer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>Installez la mise à jour de FilterMate si le gestionnaire d’extensions de QGIS en propose une. Sinon, le service n’est peut-être pas encore prêt pour cette version : réessayez plus tard.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>Vérifiez l'adresse dans les réglages, ainsi que la date et l'heure de cet ordinateur.</translation>
@@ -2896,6 +3027,51 @@ Do you agree?</source>
         <translation>Affichage du plan des panneaux</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Arrêté. Le skill que vous avez enregistré reste.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>La demande s'est arrêtée en route. Le skill que vous avez enregistré reste. Demandez à l'agent de continuer quand vous voulez.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Vous avez {limit} skills, le maximum lu : retirez-en un d'abord.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>L'agent n'a pas encore répondu : renvoyez d'abord votre demande.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>L'agent ne se souvient plus de la discussion ci-dessus : demandez-lui d'abord quelque chose.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Il faut pour cela un outil désactivé dans l'onglet Outils des réglages de l'agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Rédaction d'un skill à partir de la discussion</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>Enregistre cette discussion comme skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Demandez d'abord quelque chose à l'agent : cette discussion est vide.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Lecture du panneau {}</translation>
@@ -2999,6 +3175,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Les {} étapes d'avant restent, et s'annulent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>L'agent a oublié cette demande : demandez seulement ce qui reste à faire.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -3241,6 +3422,46 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Impossible d’archiver la conversation. Elle reste ouverte.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Supprimé de l'Historique. Ce qui a été dit peut rester dans son fichier jusqu'au prochain démarrage de FilterMate : un autre QGIS l'utilise, ou le disque est plein.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>« Enregistrer sous » en a fait une copie, qui reste dans : {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Cette conversation a été supprimée depuis un autre QGIS. Une nouvelle commence.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Ce qui a été dit n'a pas encore pu être enregistré dans l'Historique : un autre QGIS l'utilise peut-être, ou le disque est plein. C'est gardé de côté et y sera mis dès que possible. Si le disque est plein, faites de la place avant de fermer QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>L'historique des conversations n'a pas pu être lu. Un autre QGIS l'utilise peut-être. Réessayez.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>C'est définitif. Ce que l'agent a changé dans vos projets reste. Les demandes restent listées dans « Ce projet » jusqu'à la fermeture du projet, et dans « Tous les projets » jusqu'à ce que vous vidiez cette liste.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Supprimer la conversation « {} » de cet ordinateur ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Supprimer toutes les conversations gardées sur cet ordinateur, pour tous les projets ?</translation>
+    </message>
+    <message>
         <source>Custom skill; review and permissions still apply</source>
         <translation>Skill personnalisé ; validation et autorisations conservées</translation>
     </message>
@@ -3300,6 +3521,11 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Assistance compte…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Mon compte sur le site</translation>
+    </message>
+    <message>
         <source>Reconnect</source>
         <translation>Se reconnecter</translation>
     </message>
@@ -3328,6 +3554,41 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Les nouvelles souscriptions sont actuellement fermées.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Si vous avez déjà un compte, connectez-vous comme d’habitude.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud ne prend pas de nouvel abonnement pour le moment.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>Les offres sont complètes pour le moment. Réessayez plus tard.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>Cette offre n’a plus de place libre pour le moment. Réessayez plus tard.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Continuer vers la page de connexion ?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>Un compte créé maintenant ouvre les recettes et les algorithmes Processing de FilterMate, mais pas l’agent.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>Votre compte ouvre déjà les recettes et les algorithmes Processing de FilterMate.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
         <source>Trial: {} units left of {}.</source>
         <translation>Essai : il reste {} unités sur {}.</translation>
@@ -3341,6 +3602,11 @@ Do you agree to all of them? No runs none of them.</source>
         <location filename="../adapters/agent/cloud_account.py" line="976"/>
         <source>Once they are used, the agent stops until new subscriptions open.</source>
         <translation>Une fois ces unités épuisées, l’agent s’arrête jusqu’à l’ouverture des nouveaux abonnements.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>Une fois ces unités épuisées, l’agent s’arrête jusqu’à ce qu’une offre ait de nouveau une place libre.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
@@ -3358,6 +3624,11 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
         <translation>Vous êtes déconnecté dans QGIS. Vous pouvez vérifier les sessions actives dans le navigateur.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Se déconnecter de QGIS seulement ? La session reste ouverte chez FilterMate Cloud jusqu’à ce que vous la fermiez dans votre compte sur le site.</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
@@ -3378,13 +3649,58 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>{} · {} €/mois HT</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · complet pour le moment</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>Ses unités s’ouvrent avec le paiement, en général dans l’heure. Actualisez alors votre compte.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>Vous vous êtes rétracté de cet abonnement : l’agent ne répond plus à ce titre.</translation>
+    </message>
+    <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
         <translation>Paiement en cours de confirmation. Actualisez le compte après le paiement.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>Cela n’arrête pas un abonnement : résiliez-le dans votre compte sur le site de FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>Ce compte n’a plus de page de facturation : il n’y a rien à y gérer. Un nouvel abonnement en ouvre une autre.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>Le premier paiement de votre abonnement n’est pas terminé. Reprenez-le ou abandonnez-le dans votre compte sur le site de FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>La facturation de ce compte est en train de changer. Attendez un instant, actualisez votre compte, puis réessayez.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>Ce compte n’a pas encore de page de facturation.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>Ce compte a déjà un abonnement. Actualisez votre compte, puis ouvrez « {} ».</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>Le paiement d’une autre offre est encore ouvert. Terminez-le ou abandonnez-le dans votre compte sur le site de FilterMate Cloud, puis réessayez.</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
@@ -3411,12 +3727,22 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Cet élément a changé sur un autre poste. Actualisez la bibliothèque avant de le modifier.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Cet élément n’est plus dans votre bibliothèque Cloud. Actualisez la bibliothèque.</translation>
+    </message>
+    <message>
         <source>Your current plan has no space for this item.</source>
         <translation>Votre formule actuelle ne permet pas de stocker cet élément.</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
         <translation>Cet élément dépasse les limites de la bibliothèque ou contient des données incompatibles.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>La bibliothèque Cloud n’accepte pas ce nom. Donnez à l’élément un nom plus court, sur une seule ligne et sans caractère invisible (certains émojis en contiennent), puis renvoyez-le.</translation>
     </message>
     <message>
         <source>View usage…</source>
@@ -3614,6 +3940,16 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <source>The browser could not be opened.</source>
         <translation>Le navigateur n’a pas pu s’ouvrir.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>Si QGIS tourne dans un conteneur ou sur un autre ordinateur, la connexion ne peut pas aboutir dans votre navigateur.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Ouvrez cette adresse dans un navigateur de cet ordinateur pour vous connecter, puis revenez dans QGIS.</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
@@ -5379,6 +5715,11 @@ Utiliser Auto ?</translation>
         <translation>La conversation est gardée sur cet ordinateur pour chaque projet, jusqu'à ce que vous en commenciez une nouvelle.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Les 200 dernières conversations sont gardées sur cet ordinateur, dans votre profil QGIS. Vous pouvez les supprimer dans l'Historique.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Quand elle est cochée, une image de la carte ou d'un graphique peut aussi être envoyée.</translation>
@@ -5973,6 +6314,16 @@ Utiliser Auto ?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Ouvrir la conversation</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Supprimer toutes les conversations…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Supprimer cette conversation…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
@@ -8288,6 +8639,16 @@ Utiliser Auto ?</translation>
         <translation>Formulaires et relations pour la saisie</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>Géocoder des adresses</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>Agriculture et forêt</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>Préparer l'imagerie satellite et le NDVI</translation>
@@ -8306,6 +8667,16 @@ Utiliser Auto ?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Mises en page et atlas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>Mobilité et transports</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>Services des collectivités</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -8541,6 +8912,51 @@ Utiliser Auto ?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Importer un skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Une fois enregistré, vous l'appelez avec /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>L'enregistrer quand même pour cette version, sans cette exigence</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Il demande FilterMate {version} ou plus, et ceci est la {running} : il ne peut pas être enregistré tel quel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Il n'a pas pu être relu une fois écrit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Il n'a aucune instruction.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Skill enregistré : {title} (/{name}). Annuler ne le supprime pas. Annuler revient sur la dernière demande qui a modifié le projet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>L'agent a rédigé ceci à partir de votre discussion. Relisez tout et changez ce que vous voulez : rien n'est enregistré tant que vous n'avez pas cliqué sur Enregistrer. Une fois enregistré, c'est votre skill, utilisé sans vous redemander.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>L'agent rédige la méthode de cette discussion et ouvre le formulaire : vous la relisez, puis l'enregistrez. Une demande est envoyée à l'agent. Elle est décomptée de vos unités.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>Enregistrer cette discussion comme skill…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
@@ -9707,9 +10123,24 @@ Utiliser Auto ?</translation>
         <translation>{0} : cette couche n'a pas de champ clé unique et les identifiants de ses entités ne peuvent pas figurer dans son filtre (une couche virtuelle a besoin d'une colonne d'identifiant unique, son uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0} : les entités de cette couche ne peuvent pas être listées dans son filtre. Son champ « FID » cache le numéro de chacune. Renommez ce champ, puis filtrez à nouveau.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0} : les entités de cette couche ne peuvent pas être listées dans son filtre. Aucun champ ne les distingue. Ajoutez un champ avec une valeur différente pour chacune (un nombre nommé « id », par exemple), puis filtrez à nouveau.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0} : {1} entités sélectionnées, soit plus que les {2} envoyées à un service web. Réduisez la sélection ou utilisez un filtre attributaire.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0} : {1} entités sélectionnées, soit plus que les {2} que le filtre de ce format de fichier peut lister. Convertissez la couche en GeoPackage, puis filtrez à nouveau.</translation>
     </message>
 </context>
 <context>
@@ -14050,6 +14481,16 @@ Que voulez-vous faire ?</translation>
         <translation>Historique du projet</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>Agent seulement</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>N'afficher que ce que l'agent a fait, sous la demande qui l'a causé.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
         <source>{} to undo · {} to redo</source>
         <translation>{} à annuler · {} à rétablir</translation>
@@ -16194,6 +16635,16 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <source>Exception: {0}</source>
         <translation>Exception : {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Couches laissées hors de FilterMate : {0}. Utilisez F5 pour réessayer. Cause : {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}' n'a pas pu être lu : {1}. FilterMate le relit quand ses couches sont filtrées.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17322,6 +17773,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <translation>Non filtrées avec les autres, car en cours d'édition : {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Non filtrées avec les autres, car protégées de l'agent : {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Liste spatiale</translation>
@@ -17432,6 +17888,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <translation>Remplacé par un filtre suivant de ce panneau.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Pas lu comme une sélection : le filtre est ignoré. Écrivez une comparaison, comme regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Pas lu comme une sélection : le filtre est ignoré. Écrivez une comparaison, comme starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17455,6 +17916,16 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate n'a pas encore lu la couche {} : filtrez à nouveau dans un instant.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Les couches protégées de l'agent n'ont pas pu être lues. Cliquez sur Filtrer pour le faire vous-même.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>L'agent ne peut pas filtrer les couches que vous avez protégées de lui : {}. Cliquez sur Filtrer pour le faire vous-même.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>
@@ -18113,6 +18584,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="702"/>
         <source>{0}: the key values of the selected features could not be read from the web service.</source>
         <translation>{0} : les valeurs de clé des entités sélectionnées n'ont pas pu être lues depuis le service web.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0} : la clé de certaines entités à lister n'a pas pu être lue. La couche reste comme elle était.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
@@ -25166,6 +25642,11 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>La sélection de « {0} » ne garde aucune entité : rien n'a été filtré.</translation>
     </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0} : {1} entité(s) sélectionnée(s) n'ont pas pu être lues. Le filtre a été fait sans elles.</translation>
+    </message>
 </context>
 <context>
     <name>SqlUtils</name>
@@ -26082,6 +26563,11 @@ Dossier : {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
         <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
         <translation>AGENT filtre, met en forme et ajoute des données à partir d'une phrase, avec un compte FilterMate Cloud. Les algorithmes Processing de FilterMate le demandent aussi. Filtrer, explorer, exporter et vos panneaux fonctionnent sans compte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>Votre propre clé d’API et Ollama ne servent plus dans AGENT : le compte les remplace.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

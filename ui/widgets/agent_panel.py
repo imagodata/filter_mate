@@ -33,10 +33,11 @@ from qgis.PyQt.QtWidgets import (
     QTabBar, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from .agent_thread import DONE_COLOR, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
+from .agent_thread import DONE_COLOR, LONG_TEXT, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
 from .agent_units_gauge import UnitsGauge, cost_words
 from .agent_activity import AgentActivityIcon, phase_label
 from .agent_area_menu import AreaMenu
+from .address_row import AddressRow
 from .bubble_menu import CURSOR, BubbleMenu, bubble
 from .wheel_guard import guard_input_wheel
 from ...core.agent.example_prompts import (
@@ -741,17 +742,21 @@ def leaving_texts() -> Tuple[str, ...]:
             "layouts."),
         _tr("Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send "
             "more: what a Python code you accepted prints or returns is sent, whatever it holds."),
-        _tr("The conversation is kept on this computer for each project, until you start a new one."))
+        _tr("The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the "
+            "History."))
 
 
-def ask_plain(parent, title: str, text: str) -> bool:
-    """A yes / no question whose text is never read as rich text: it quotes what a model wrote."""
+def ask_plain(parent, title: str, text: str, yes: bool = False) -> bool:
+    """A yes / no question whose text is never read as rich text: it quotes what a model wrote. ``yes``: Yes is the
+    default, for what changes nothing."""
+    if len(text) > LONG_TEXT:  # a box does not scroll: its buttons would go off the screen
+        return ask_code(parent, title, "", text)
     box = QMessageBox(parent)
     box.setWindowTitle(title)
     box.setTextFormat(Qt.TextFormat.PlainText)
     box.setText(text)
     box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-    box.setDefaultButton(QMessageBox.StandardButton.No)
+    box.setDefaultButton(QMessageBox.StandardButton.Yes if yes else QMessageBox.StandardButton.No)
     box.show()
     box.raise_()
     box.activateWindow()
@@ -774,6 +779,7 @@ def ask_code(parent, title: str, text: str, code: str) -> bool:
     label.setTextFormat(Qt.TextFormat.PlainText)
     label.setWordWrap(True)
     label.setText(text)
+    label.setVisible(bool(text))
     view = QPlainTextEdit(dialog)
     view.setReadOnly(True)
     view.setPlainText(code)
@@ -803,7 +809,10 @@ ANSWER_NO, ANSWER_ONCE, ANSWER_CONVERSATION = "no", "once", "conversation"
 
 def ask_with_conversation(parent, title: str, text: str, scope: str = "") -> str:
     """Like ``ask_plain``, with a third answer: yes, and do not ask again in this conversation. ``scope``: what that
-    answer covers, in a sentence (the card of the thread writes it under its buttons too)."""
+    answer covers, in a sentence (the card of the thread writes it under its buttons too). A long text has the first
+    two alone."""
+    if len(text) > LONG_TEXT:
+        return ANSWER_ONCE if ask_plain(parent, title, text) else ANSWER_NO
     box = QMessageBox(parent)
     box.setWindowTitle(title)
     box.setTextFormat(Qt.TextFormat.PlainText)
@@ -877,6 +886,8 @@ class AgentPanel(QFrame):
     resend_requested = pyqtSignal(str)
     history_clear_requested = pyqtSignal()  # the list of the tab "All projects" emptied
     conversation_open_requested = pyqtSignal(str)
+    conversation_delete_requested = pyqtSignal(str)
+    conversations_clear_requested = pyqtSignal()
     step_undo_requested = pyqtSignal(int)
     compare_requested = pyqtSignal(int, int)  # the rank of a turn applied, its step (-1: the whole turn)
     card_compare_requested = pyqtSignal(object)  # the compare_key of a card of the thread (the controller set it)
@@ -900,6 +911,7 @@ class AgentPanel(QFrame):
         self._can_compare = False  # the dock has Compare and the history of the project
         self._in_answer = False
         self._ready = False
+        self._missing = ""  # what the agent lacks once the account is connected (``set_ready``)
         self._by_hand = False  # the dock builds panels: the welcome says so while no model is set up
         # What the welcome without a model says of FilterMate Cloud: the trial the service offers (never promised before
         # it says so), and the words of the account after « Try it on this project » with the way out they lead to.
@@ -1455,6 +1467,14 @@ class AgentPanel(QFrame):
         self.open_conversation_button = footer_button("pushButton_agent_open_conversation", _tr('Open conversation'))
         self.open_conversation_button.setEnabled(False)
         self.open_conversation_button.clicked.connect(self._open_selected_conversation)
+        self.delete_conversation_button = footer_button("pushButton_agent_delete_conversation",
+                                                        _tr("Delete this conversation…"))
+        self.delete_conversation_button.setEnabled(False)
+        self.delete_conversation_button.clicked.connect(self._delete_selected_conversation)
+        self.clear_conversations_button = footer_button("pushButton_agent_clear_conversations",
+                                                        _tr("Delete all conversations…"))
+        self.clear_conversations_button.setEnabled(False)
+        self.clear_conversations_button.clicked.connect(self.conversations_clear_requested)
         self.clear_global_button = footer_button(
             "pushButton_agent_history_clear", _tr("Empty the list"),
             _tr("Forget the requests of every project kept on this computer; the turns of the open project stay"))
@@ -1472,8 +1492,9 @@ class AgentPanel(QFrame):
         # The buttons wanted by the tab and the selection, in this order, two or three to a row (``_arrange_footer``).
         self._footer_order = (self.history_undo_button, self.history_redo_button, self.resend_button,
                               self.save_recipe_button, self.compare_button, self.step_button,
-                              self.clear_global_button, self.open_conversation_button, self.recipe_run_button,
-                              self.recipe_live_button, self.recipe_remove_button)
+                              self.clear_global_button, self.open_conversation_button,
+                              self.delete_conversation_button, self.clear_conversations_button,
+                              self.recipe_run_button, self.recipe_live_button, self.recipe_remove_button)
         self._footer_wanted = set()
         footer = QWidget(page)
         footer.setObjectName("widget_agent_history_footer")
@@ -1564,7 +1585,7 @@ class AgentPanel(QFrame):
 
     def _on_history_tab(self, index: int) -> None:
         """What the tab offers: this project its undo and redo, the line selected its actions; all projects Send again
-        and Empty the list; the conversations Open; the recipes Run, Run live and Remove."""
+        and Empty the list; the conversations Open and Delete; the recipes Run, Run live and Remove."""
         self.history_pages.setCurrentIndex(index)
         self.history_count.set_full_text((self._project_count_text, self._global_count_text,
                                           self._conversation_count_text, self._recipe_count_text)[index])
@@ -1597,6 +1618,11 @@ class AgentPanel(QFrame):
         items = self.conversation_list.selectedItems()
         if items and not self._working:
             self.conversation_open_requested.emit(str(items[0].data(_CONVERSATION_ROLE)))
+
+    def _delete_selected_conversation(self) -> None:
+        items = self.conversation_list.selectedItems()
+        if items and not self._working:
+            self.conversation_delete_requested.emit(str(items[0].data(_CONVERSATION_ROLE)))
 
     def set_global_history(self, entries, project_path: str = "") -> None:
         """``entries``: the requests of every project (core/agent/request_log.py), oldest first; those of the open
@@ -1730,6 +1756,8 @@ class AgentPanel(QFrame):
         self.open_conversation_button.set_full_text(_tr('Open conversation') if not items or
                                                     items[0].data(_CONVERSATION_ROLE + 1) else _tr('Read conversation'))
         self.open_conversation_button.setAccessibleName(self.open_conversation_button._full)
+        self.delete_conversation_button.setEnabled(conversation and bool(items) and not self._working)
+        self.clear_conversations_button.setEnabled(self.conversation_list.count() > 0 and not self._working)
         step = items[0].data(_STEP_ROLE) if items else None
         typed_here = bool(items) and step is None and bool(items[0].data(_TURN_ROLE))
         self.resend_button.setEnabled(typed_here and not self._working)
@@ -1753,7 +1781,8 @@ class AgentPanel(QFrame):
             | ({self.compare_button} if self._can_compare else set())
             | ({self.step_button} if step is not None else set()),
             HISTORY_ALL: {self.resend_button, self.clear_global_button},
-            HISTORY_CONVERSATIONS: {self.open_conversation_button},
+            HISTORY_CONVERSATIONS: {self.open_conversation_button, self.delete_conversation_button,
+                                    self.clear_conversations_button},
             HISTORY_RECIPES: {self.recipe_run_button, self.recipe_live_button, self.recipe_remove_button},
         }[tab]
         self._fit_footer()
@@ -1943,6 +1972,7 @@ class AgentPanel(QFrame):
         self.account_words.setObjectName("label_agent_welcome_account")
         self.account_words.setTextFormat(Qt.TextFormat.PlainText)
         self.account_words.setWordWrap(True)
+        self.cloud_address = AddressRow(page)
         self.plans_button = QPushButton(page)
         self.plans_button.setObjectName("pushButton_agent_cloud_plans")
         self.plans_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1999,6 +2029,7 @@ class AgentPanel(QFrame):
         notes.addWidget(self.offer_label)
         layout.addLayout(notes)
         layout.addWidget(self.account_words)
+        layout.addWidget(self.cloud_address)
         links = QVBoxLayout()
         links.setContentsMargins(0, 0, 0, 0)
         links.setSpacing(0)
@@ -2300,7 +2331,8 @@ class AgentPanel(QFrame):
                           ("resend_button", "refresh"), ("step_button", "undo"), ("compare_button", "compare"),
                           ("clear_global_button", "trash"), ("save_recipe_button", "save"),
                           ("recipe_run_button", "play"), ("recipe_live_button", "refresh"),
-                          ("recipe_remove_button", "trash"), ("open_conversation_button", "history")):
+                          ("recipe_remove_button", "trash"), ("open_conversation_button", "history"),
+                          ("delete_conversation_button", "trash"), ("clear_conversations_button", "trash")):
             target = getattr(self, name, None)
             icon = render_icon(key, dark)
             if target is not None and icon is not None:
@@ -2437,10 +2469,10 @@ class AgentPanel(QFrame):
         self.models_menu.addAction(_tr("Settings\u2026")).triggered.connect(
             lambda: self.settings_tab_requested.emit("provider"))
 
-    def set_ready(self, ready: bool, destination: str = "") -> None:
+    def set_ready(self, ready: bool, destination: str = "", missing: str = "") -> None:
         """Whether the agent can answer (an account, its model and the consent); ``destination`` says where the requests
-        go."""
-        self._ready = ready
+        go. ``missing``: the account is connected, and what it lacks all the same (``agent_error_texts.missing_words``)."""
+        self._ready, self._missing = ready, "" if ready else missing
         if ready:  # what the account said of « Try it on this project » is over: never back when the model goes
             self._cloud_words, self._cloud_way_out, self._cloud_offer = "", "", False
         if ready:
@@ -2456,7 +2488,7 @@ class AgentPanel(QFrame):
                                           "and data, and prepares print layouts."))
         self.welcome_icon.setVisible(not ready)
         self.try_button.setVisible(not ready)
-        self.cloud_note.setVisible(not ready)
+        self.cloud_note.setText(self._missing or _tr("With a FilterMate Cloud account."))
         self.setup_button.setVisible(not ready)
         self._say_cloud()
         self._say_by_hand()
@@ -2499,14 +2531,15 @@ class AgentPanel(QFrame):
         self._cloud_offer = bool(available) and not self._ready
         self._say_cloud()
 
-    def set_cloud_words(self, text: str = "", way_out: str = "") -> None:
+    def set_cloud_words(self, text: str = "", way_out: str = "", address: str = "") -> None:
         """What the account says under « Try it on this project » (signing in, a failure, why it cannot be used yet),
         and where it leads: ``plans`` (the offers of the Cloud account page), ``account`` (that page, for its billing),
         ``cancel`` (the browser is no longer waited for) or nothing (« Build a duo by hand » is under it, and the button
-        can be clicked again). "" says nothing.
+        can be clicked again). "" says nothing. ``address``: the page of the sign-in, where there is no browser to open.
         Never kept while a model is set up, as ``set_cloud_offer``."""
         self._cloud_words = "" if self._ready else str(text or "").strip()
         self._cloud_way_out = way_out if way_out in ("plans", "account", "cancel") and not self._ready else ""
+        self.cloud_address.set_address("" if self._ready else address)
         self._say_cloud()
 
     @property
@@ -2518,21 +2551,23 @@ class AgentPanel(QFrame):
         if self._cloud_way_out == "cancel":
             self.cancel_cloud_requested.emit()
         else:
-            self.settings_tab_requested.emit("cloud")
+            self.settings_tab_requested.emit("cloud" if self._cloud_way_out else "connect")
 
     def _say_cloud(self) -> None:
         if not hasattr(self, "try_button"):
             return
         idle = not self._ready
+        # The consent refused just now is said below, once
+        self.cloud_note.setVisible(idle and (not self._missing or self._cloud_words != self._missing))
         self.offer_label.setVisible(idle and self._cloud_offer)
         self.account_words.setText(breakable(self._cloud_words))
         self.account_words.setVisible(idle and bool(self._cloud_words))
-        cancels = self._cloud_way_out == "cancel"
+        cancels, lacks = self._cloud_way_out == "cancel", bool(self._missing) and not self._cloud_way_out
         self.plans_button.setText(_tr("Cancel") if cancels else _tr("See the plans") if self._cloud_way_out == "plans"
-                                  else _tr("Cloud account…"))
-        self.plans_button.setToolTip("" if cancels else _tr(
+                                  else _tr("Open the settings") if lacks else _tr("Cloud account…"))
+        self.plans_button.setToolTip("" if cancels else self._missing if lacks else _tr(
             "The offers and the billing of your FilterMate Cloud account, in the agent settings"))
-        self.plans_button.setVisible(idle and bool(self._cloud_way_out))
+        self.plans_button.setVisible(idle and (lacks or bool(self._cloud_way_out)))
 
     def _read_facts(self) -> Facts:
         """The state of QGIS and the project now; unknown when there is no reader or it fails (a layer destroyed, a
@@ -2742,9 +2777,9 @@ class AgentPanel(QFrame):
         if not hasattr(self, "input"):
             return
         if not self._ready:
-            # The welcome above says the same: the agent comes with a FilterMate Cloud account. The line is disabled; its
-            # tooltip and screen readers say why.
-            hint = _tr("Connect to FilterMate Cloud to start")
+            # The welcome above says the same: the agent comes with a FilterMate Cloud account, the consent to send it the
+            # project and a model. The line is disabled; its tooltip and screen readers say why.
+            hint = self._missing or _tr("Connect to FilterMate Cloud to start")
             self.input.setPlaceholderText(hint)
             self.input.setToolTip(hint)
             self.input.setAccessibleDescription(hint)
@@ -3019,7 +3054,8 @@ class AgentPanel(QFrame):
 
         * a request is running: stop it, and what the panel already offers for a message waiting (send it now, take it
           back to the line); never a second request in parallel;
-        * no account set up: connect one, set FilterMate up (no account needed), how it works;
+        * no account set up: connect one, or give what it lacks (the consent, a model), set FilterMate up (no account
+          needed), how it works;
         * otherwise three or four requests true of the project now, the very ones of the welcome (written in the line,
           as a click on them there does), after the improvements of the map the controller proposes (sent, as the
           buttons under an answer are); in a project with no layer, the last entry chooses the sources.
@@ -3034,8 +3070,8 @@ class AgentPanel(QFrame):
         processing = (_tr("Processing catalogue"), "", self.processing_catalogue_requested.emit)
         library = (_tr("Agent library"), "", self.library_requested.emit)
         if not self._ready:
-            return [(_tr("Connect to FilterMate Cloud"),
-                     QCoreApplication.translate("AgentChat", 'Connect to FilterMate in the agent settings.'),
+            return [(_tr("Open the settings") if self._missing else _tr("Connect to FilterMate Cloud"),
+                     self._missing or QCoreApplication.translate("AgentChat", 'Connect to FilterMate in the agent settings.'),
                      lambda: self.settings_tab_requested.emit("connect")),
                     (_tr("Set up FilterMate, no account needed"), "", self.setup_requested.emit),
                     (_tr("How FilterMate works"), "", self.tour_requested.emit), processing, library]

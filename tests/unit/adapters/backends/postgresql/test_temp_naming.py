@@ -92,11 +92,12 @@ def _relations(sql):
     return set(re.findall(r'"filter_mate_temp"\."([^"]+)"', sql))
 
 
-def test_materialized_filter_subset_names_the_view_it_created():
+@pytest.mark.parametrize("key, written", [("fid", '"fid"'), ('a"b', '"a""b"')])  # 2026-12-28: a quote ended the name
+def test_materialized_filter_subset_names_the_view_it_created(key, written):
     executed, queued = [], []
     actions.execute_filter_action_postgresql_materialized(
         layer=_layer(), sql_subset_string='SELECT "fid", "geom" FROM "ign"."batiment" WHERE TRUE',
-        primary_key_name="fid", geom_key_name="geom", name="batiment_ab12", custom=False,
+        primary_key_name=key, geom_key_name="geom", name="batiment_ab12", custom=False,
         cur=MagicMock(), conn=MagicMock(), seq_order=1,
         queue_subset_fn=lambda layer, subset: queued.append(subset),
         get_connection_fn=MagicMock(), ensure_stats_fn=MagicMock(), insert_history_fn=MagicMock(),
@@ -111,7 +112,7 @@ def test_materialized_filter_subset_names_the_view_it_created():
     created = {"fm_temp_mv_s01_batiment_ab12"}
     assert _relations(" ".join(executed)) == created
     assert _relations(queued[0]) == created
-    assert queued[0] == ('"fid" IN (SELECT "fm_temp_mv_s01_batiment_ab12"."fid" '
+    assert queued[0] == (f'{written} IN (SELECT "fm_temp_mv_s01_batiment_ab12".{written} '
                          'FROM "filter_mate_temp"."fm_temp_mv_s01_batiment_ab12")')
 
 
@@ -127,13 +128,14 @@ def test_reset_drops_the_view_the_filter_created():
     assert _relations(" ".join(executed)) == {"fm_temp_mv_s01_batiment_ab12", "fm_temp_mv_s01_batiment_ab12_dump"}
 
 
-def test_unfilter_recreates_and_references_the_same_view():
+@pytest.mark.parametrize("key, written", [("fid", '"fid"'), ('a"b', '"a""b"')])
+def test_unfilter_recreates_and_references_the_same_view(key, written):
     executed, queued = [], []
     entry = MagicMock(subset_string='SELECT "fid", "geom" FROM "ign"."batiment" WHERE "nature" = 1')
     actions.HistoryRepository.return_value.get_last_entry.return_value = entry
     try:
         actions.execute_unfilter_action_postgresql(
-            layer=_layer(), primary_key_name="fid", geom_key_name="geom", name="batiment_ab12",
+            layer=_layer(), primary_key_name=key, geom_key_name="geom", name="batiment_ab12",
             cur=MagicMock(), conn=MagicMock(), last_subset_id="1",
             queue_subset_fn=lambda layer, subset: queued.append(subset), get_connection_fn=MagicMock(),
             execute_commands_fn=lambda connexion, commands: executed.extend(commands),
@@ -145,6 +147,7 @@ def test_unfilter_recreates_and_references_the_same_view():
         actions.HistoryRepository.return_value.get_last_entry.return_value = None
     assert _relations(" ".join(executed)) == {"fm_temp_mv_s01_batiment_ab12"}
     assert _relations(queued[0]) == {"fm_temp_mv_s01_batiment_ab12"}
+    assert queued[0].startswith(f'{written} IN (SELECT "fm_temp_mv_s01_batiment_ab12".{written} FROM ')
 
 
 def test_new_view_names_still_count_as_filtermate_views():

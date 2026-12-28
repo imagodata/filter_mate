@@ -113,7 +113,7 @@ Common issues, their causes, and how to fix them.
 **Causes & Fixes:**
 1. **Buffer Value toggle is OFF** — The buffer spinbox being visible doesn't mean it's active. Make sure the **Buffer Value** toggle button in the sidebar is checked (ON).
 2. **Buffer value is 0** — Check the spinbox; it may have defaulted to 0.
-3. **Shorter than expected** — A count written « ≈ » says that the distance is approximate: see « Filter produces incorrect or unexpected results » above.
+3. **Shorter than expected** — The tooltip of a count written « ≈ » says when the distance is approximate: see « Filter produces incorrect or unexpected results » above.
 4. **Buffer Type toggle not set** — If you enabled Buffer Type but set an unusual type, the buffer shape may be unexpected.
 
 ---

@@ -334,7 +334,7 @@ def test_the_fallbacks_read_the_selection_in_the_variables_of_the_layer(qgis):
 
 
 # ---------------------------------------------------------------------------
-# The features chosen that are left out (2026-12-28: a debug line, the counts were written as exact ones)
+# The features chosen that cannot be read (2026-12-28: said in the message bar only, the counts were written as exact ones)
 # ---------------------------------------------------------------------------
 
 def _chosen(shape):
@@ -346,35 +346,40 @@ def _chosen(shape):
     for corner in ("xMinimum", "yMinimum", "xMaximum", "yMaximum"):
         getattr(box, corner).return_value = 1.0
     if shape == "unreadable":
-        feature.hasGeometry.side_effect = RuntimeError("deleted")
+        feature.hasGeometry.side_effect = feature.id.side_effect = RuntimeError("deleted")
     return feature
 
 
-LEFT_OUT = "routes: {} selected feature(s) left out, without a geometry or not readable."
+UNREAD = "routes: {} selected feature(s) could not be read. The filter was made without them."
 
 
 @pytest.mark.parametrize("engine", ["ogr", "spatialite"])
-@pytest.mark.parametrize("shapes, again, note", [
-    (["ok", "none", "empty", "unreadable"], [], [LEFT_OUT.format(3)]),
-    (["ok", "ok"], [], []),
-    (["unreadable", "unreadable"], ["ok", "ok"], []),  # read again by their ids
-    (["unreadable", "unreadable"], ["ok", "none"], [LEFT_OUT.format(1)]),
-    (["none", "none"], [], [])], ids=["some", "none", "read again", "read again but one", "all: refused elsewhere"])
-def test_the_features_left_out_are_said_beside_the_counts(qgis, monkeypatch, engine, shapes, again, note):
+@pytest.mark.parametrize("shapes, again, said", [
+    (["ok", "none", "empty", "unreadable"], [], [UNREAD.format(1)]),
+    (["ok", "none", "empty"], [], []),  # nothing meets them: the result without them is the same
+    (["ok", "unreadable"], ["ok"], []),  # read again by its id
+    (["unreadable", "unreadable"], ["ok", "ok"], []),
+    (["unreadable", "unreadable"], ["ok"], [UNREAD.format(1)])],
+    ids=["one", "without a geometry", "one read again", "all read again", "all read again but one"])
+def test_the_features_that_cannot_be_read_are_said_once_by_the_entry_of_the_counts(
+        qgis, monkeypatch, engine, shapes, again, said):
     mod = _load(f"adapters.backends.{engine}.filter_executor", f"adapters/backends/{engine}/filter_executor.py")
     _load("adapters.backends.source_refusal", "adapters/backends/source_refusal.py")
-    said, features = [], [_chosen(shape) for shape in shapes]
+    noted, features = [], [_chosen(shape) for shape in shapes]
+    task = SimpleNamespace(_note_result=lambda why, layer_ids=None, warn=False: noted.append((why, layer_ids, warn)),
+                           _store_warning_message=lambda message: noted.append(message))
     task_parameters = {"task": {"features": features, "feature_fids": [1, 2]}}
     if engine == "ogr":
         monkeypatch.setattr(mod, "recover_features_from_fids", lambda *_args: [_chosen(shape) for shape in again])
         mod.determine_source_mode(mod.OGRSourceContext(
-            source_layer=_Layer(), task_parameters=task_parameters, feedback=SimpleNamespace(_note_result=said.append)))
+            source_layer=_Layer(), task_parameters=task_parameters, feedback=task))
     else:
         monkeypatch.setattr(mod, "recover_spatialite_features_from_fids", lambda *_args: [_chosen(shape) for shape in again])
-        context = mod.SpatialiteSourceContext(source_layer=_Layer(), task_parameters=task_parameters, note_result=said.append)
+        context = mod.SpatialiteSourceContext(
+            source_layer=_Layer(), task_parameters=task_parameters, note_result=task._note_result)
         mod.resolve_spatialite_features(context, mod.SourceMode.TASK_PARAMS, {
             "task_features": features, "feature_fids": [1, 2]})
-    assert said == note
+    assert noted == [(why, None, True) for why in said]  # in the message bar and beside the counts of every layer
 
 
 # ---------------------------------------------------------------------------
@@ -545,6 +550,33 @@ def test_orchestrator_shows_the_refusal_and_leaves_the_targets(qgis):
     assert result['success'] is False
     assert result['message'] == "The source filter of 'routes' keeps no feature: the target layers were not filtered."
     assert result['source_refused'] is True
+
+
+@pytest.mark.parametrize("expression, features, parse_error, message, refused", [
+    ('regexp_match("class", \'^none\')', [], False,
+     "The selection of 'routes' keeps no feature: nothing was filtered.", True),
+    ('regexp_match("class"', [], True, "The selection of 'routes' cannot be evaluated: nothing was filtered.", True),
+    ('"class" = \'none\'', [], False, "Failed to filter source layer 'routes'", False),
+    ('regexp_match("class", \'^A\')', [MagicMock()], False, "Failed to filter source layer 'routes'", False),
+])
+def test_a_function_that_tests_alone_and_keeps_nothing_is_a_clear_refusal(
+        qgis, expression, features, parse_error, message, refused):
+    """2026-12-28 (review): it is filtered by the list of what it keeps. With none, the message sent to the Python
+    console, where nothing was written."""
+    qgis.parse_error = parse_error
+    mod = _load("core.tasks.filtering_orchestrator", "core/tasks/filtering_orchestrator.py")
+    source, distant = MagicMock(), MagicMock()
+    source.name.return_value = "routes"
+    result = mod.FilteringOrchestrator().execute_filtering(
+        task_parameters={"task": {"features": features, "expression": expression, "layers": [{"layer_name": "batiments"}]},
+                         "filtering": {"has_geometric_predicates": True, "has_layers_to_filter": True,
+                                       "geometric_predicates": ["Intersect"]}},
+        source_layer=source, layers={"ogr": [(MagicMock(), {})]}, layers_count=1, current_predicates={},
+        initialize_current_predicates_callback=lambda: None, execute_source_layer_filtering_callback=lambda: False,
+        manage_distant_layers_callback=distant, is_canceled_callback=lambda: False, set_progress_callback=lambda percent: None)
+    assert result['success'] is False and result['message'].startswith(message)
+    assert bool(result.get('source_refused')) is refused
+    distant.assert_not_called()
 
 
 def _filter_task_method(name):

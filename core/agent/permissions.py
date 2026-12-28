@@ -40,6 +40,10 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, Iterable, List, Optional, Protocol, Sequence, Set, Tuple
 from urllib.parse import urlsplit
 
+if __package__ == "agent":  # standalone evaluation scripts put core/ on sys.path, without QGIS
+    from modules.call_layers import chooses
+else:
+    from ..modules.call_layers import chooses
 from .open_data import (
     KIND_DATABASE, KIND_ELEVATION, KIND_OVERPASS, KIND_POPULATION, KIND_XYZ, SERVICE_KINDS,
 )
@@ -92,13 +96,51 @@ CHANGED_LAYERS = {
     # changes, and a composition deletes the children with their parent. A relation removed names neither: its
     # layers are checked where it is found (QGISFilterMateAccessor.relations).
     "set_form": ("layer",), "relations": ("parent_layer", "child_layer"),
+    # The layers a widget of a custom panel filters by itself; its own too when the call chooses in it (see
+    # changed_layers). Those its panel filters already are read in the project (PANEL_PASSES).
+    "create_widget": ("targets",), "set_widget": ("targets",),
+    FILTER_AND_EXPORT_ZIP: ("layer_name",),
 }
 # Without any layer named, these act on every layer.
 ALL_WHEN_NONE = frozenset({"clear_filters"})
+# These write in the data of a layer, which every layer on the same source shows: opened twice, a protected layer was
+# edited through the other one (28/12/2026). A filter or a style is of the one layer it is put on.
+DATA_WRITES = frozenset({"update_features", "delete_features", "add_features", "add_field"})
 # QGIS takes a removed layer out of the joins of the layers that join it: those change too. Editing a joined layer
 # writes nothing in the layers that join it (an editable join writes from the layer that holds it into the joined one,
 # and a cascaded delete goes the same way): they only show its new values, as from a source.
 JOINED_CHANGES = frozenset({"remove_layers"})
+# What a favorite, a map theme or a call on the custom panels changes is in the project, not in its arguments
+# (Protection.favorite_layers, theme_layers, panel_layers). While each choice filters directly, a call that changes a
+# panel writes its filter again at the end of the turn; create_module and set_module do with ``auto``, that turns it on.
+PANEL_PASSES = frozenset({"set_widget", "remove_widget", "split_module", "remove_module", "create_module", "set_module"})
+IN_PROJECT = PANEL_PASSES | {"apply_favorite", "map_theme"}
+# Every other tool that writes changes no layer of the project the user has: here with the arguments that name a layer
+# it only reads or shows. A tool of the catalogue that is neither here nor above fails
+# test_permissions.TestEveryToolSaysWhatItChanges: a new one says which layers it changes, before a protected layer is
+# changed through it (2026-12-27: the tools of the panels were missing, and filtered one).
+LEFT_AS_IS = {
+    # A layer made from others, or brought in
+    "run_algorithm": (), "make_cartogram": ("layer",), "contour_lines": ("layer",),
+    "segment_objects": ("raster", "guide_layer"), "similar_objects": ("raster", "example_layer"),
+    "detect_objects": ("raster",), "add_layer": (), "add_service_layer": (), "add_basemap": (), "add_elevation": (),
+    "add_population": (), "add_osm_features": (), "add_database_table": (),
+    # Shown, selected, put elsewhere in the tree. set_exploring refuses a protected layer itself: only a part of its
+    # options changes one (adapters/public_api/exploring_drive.py)
+    "zoom_to": ("layer",), "select_features": ("layer",), "flash_features": ("layer",), "set_active_layer": ("layer",),
+    "set_layers_visibility": ("layers",), "group_layers": ("layers", "above"), "control_qgis": ("layer",),
+    "set_exploring": ("layer",), "bookmark": (), "show_message": (), "set_project_crs": (), "set_export_options": (),
+    # Layouts, files, charts
+    "create_layout": ("layers", "extent_layer"), "edit_layout": ("layer", "layers", "extent_layer"),
+    "set_atlas": ("coverage_layer",), "export_layout": (), "open_layout": (), "preview_atlas": (),
+    "export_layers": ("layers",), "export_chart": (), "add_chart_to_layout": (), "export_infographic": (),
+    # What the agent keeps, its options, the settings. A step undone leaves a protected layer as it is
+    # (TurnCheckpoint.undo), those of a recipe are each asked here in turn; code is read by the user at each run.
+    "save_favorite": (), "add_project_note": ("layer",), "remove_project_note": (), "undo_agent_step": (),
+    "save_recipe": (), "remove_recipe": (), "run_recipe": (), "open_model": (), "run_pyqgis": (),
+    "turn_off_agent_options": (), "turn_on_agent_options": (), "change_settings": (), "export_settings_profile": (),
+    "apply_settings_profile": (),
+}
 
 # The highest class that runs without asking, at each level.
 _RUNS_ALONE = {ADVISOR: READ, CAREFUL: VIEW, STANDARD: BUFFER, AUTONOMOUS: LOCAL}
@@ -133,7 +175,7 @@ SETTINGS_TOOLS = frozenset({"change_settings", "apply_settings_profile", "turn_o
 ASKED_ALONE = CODE_TOOLS | SETTINGS_TOOLS | frozenset({
     "add_layer", "add_service_layer", "add_basemap", "add_elevation", "add_population", "add_osm_features",
     "add_database_table", "delete_features", "export_layout", "local_copy", "export_chart", "export_infographic",
-    FILTER_AND_EXPORT_ZIP})
+    "turn_off_agent_options", FILTER_AND_EXPORT_ZIP})
 
 # The tools of the plugin that bring data from the network into the project, each from one place it names. In Auto
 # they run alone, wherever that place is; in Act, only from a source the user enabled (SOURCE_KINDS). Never a connector
@@ -206,6 +248,12 @@ class Protection(Protocol):
     def layers_joining(self, references: Sequence[str]) -> Sequence[str]:
         """The ids of the layers that join one of ``references`` (a vector join)."""
 
+    def same_data(self, references: Sequence[str]) -> Sequence[str]:
+        """The ids of the protected layers that read the same data as one of ``references``: a source opened twice."""
+
+    def panel_layers(self, name: str, arguments: Dict[str, Any]) -> Sequence[str]:
+        """The ids of the layers the custom panels filter, or stop filtering, once the call ``name`` is done."""
+
 
 def changed_layers(name: str, arguments: Dict[str, Any]) -> Optional[List[str]]:
     """The layer references a call changes; None when it changes every layer (a clear without layers)."""
@@ -226,6 +274,9 @@ def changed_layers(name: str, arguments: Dict[str, Any]) -> Optional[List[str]]:
     if name == "cross_filter" and isinstance(source, str) and (
             arguments.get("filter_source") or _keeps_points(arguments.get("point_cloud_criteria"))):
         references.append(source)
+    layer = arguments.get("layer")
+    if name in ("create_widget", "set_widget") and isinstance(layer, str) and _chooses(arguments):
+        references.append(layer)
     if not references and name in ALL_WHEN_NONE:
         return None
     return references
@@ -233,10 +284,12 @@ def changed_layers(name: str, arguments: Dict[str, Any]) -> Optional[List[str]]:
 
 def changes_layers(name: str, arguments: Any) -> bool:
     """Whether a call may change a layer: one it names, every layer (a clear without layers), those of a favorite or
-    of a map theme applied (its current styles and legend items)."""
+    of a map theme applied (its current styles and legend items), those a custom panel filters."""
     arguments = arguments if isinstance(arguments, dict) else {}
     if name == "map_theme":
         return arguments.get("action") == "apply"
+    if name in PANEL_PASSES and (name not in ("create_module", "set_module") or arguments.get("auto") is True):
+        return True
     return name == "apply_favorite" or changed_layers(name, arguments) != []
 
 
@@ -248,6 +301,13 @@ def _keeps_points(criteria: Any) -> bool:
     if isinstance(criteria, str):
         return bool(criteria.strip())
     return bool(criteria)
+
+
+def _chooses(arguments: Dict[str, Any]) -> bool:
+    """A widget made with its choice (``options.expression``) filters its own layer by it: a list to choose from, and a
+    spatial filter unless it leaves its source as it is (``filter_source`` false), as a cross filter does."""
+    return chooses(arguments) and (arguments.get("kind") != "spatial"
+                                   or arguments["options"].get("filter_source") is not False)
 
 
 def clean_rules(rules: Any) -> Dict[str, str]:
@@ -404,6 +464,9 @@ class PermissionPolicy:
         # Whether running an algorithm id runs a script the agent wrote (or a model with such a step): set by the
         # hosts that run Processing (adapters/public_api/processing_install.is_agent_script), None elsewhere.
         self.agent_script: Optional[Callable[[str], bool]] = None
+        # Whether an export of layers with these arguments would write over a file the agent did not write in this
+        # conversation: set by the chat (its files are those of the user), None elsewhere.
+        self.replaces_file: Optional[Callable[[Dict[str, Any]], bool]] = None
 
     def set_posture(self, posture: str) -> None:
         from .postures import posture_or_default
@@ -461,7 +524,8 @@ class PermissionPolicy:
 
     def _references(self, name: str, arguments: Dict[str, Any]) -> Optional[List[str]]:
         """The layers the call changes, read in the project where the call does not name them: those of a favorite,
-        of a map theme, those that join a layer removed. None: every layer."""
+        of a map theme, those that join a layer removed, those that read the data edited, those the custom panels
+        filter. None: every layer."""
         if name in ("apply_favorite", "map_theme"):
             method, key = ("favorite_layers", "favorite_id") if name == "apply_favorite" else ("theme_layers", "name")
             resolve = getattr(self.protector, method, None)
@@ -470,6 +534,12 @@ class PermissionPolicy:
         joining = getattr(self.protector, "layers_joining", None)
         if references and name in JOINED_CHANGES and joining is not None:
             references = references + list(joining(references))
+        twins = getattr(self.protector, "same_data", None)
+        if references and name in DATA_WRITES and twins is not None:
+            references = references + list(twins(references))
+        panels = getattr(self.protector, "panel_layers", None)
+        if name in PANEL_PASSES and panels is not None:
+            references = references + list(panels(name, arguments))
         return references
 
     def verdict(self, spec, arguments: Optional[Dict[str, Any]] = None) -> str:
@@ -511,6 +581,10 @@ class PermissionPolicy:
             # change nothing in QGIS; but what the agent sends leaves QGIS, so each call is asked, whatever the
             # rule of the Tools tab or what was allowed for the conversation.
             return ASK
+        if self.replaces_file_of_user(spec.name, arguments):
+            # 2026-12-28: nothing gives back a file replaced, so each one is asked, with the card that names it,
+            # whatever the Tools tab or a yes given before for the exports says.
+            return REFUSE if self.level == ADVISOR else ASK
         if rule == RULE_ASK:  # at every call, what was allowed for the conversation included
             return REFUSE if self.level == ADVISOR and risk > READ else ASK
         if rule == RULE_ALLOW and spec.name not in CODE_TOOLS and not (self.level == ADVISOR and risk > READ):
@@ -536,6 +610,16 @@ class PermissionPolicy:
         try:
             return bool(self.agent_script(str(algorithm_id or "")))
         except Exception:  # a registry going away, an algorithm that cannot be read: the safer side
+            return True
+
+    def replaces_file_of_user(self, name: str, arguments: Optional[Dict[str, Any]] = None) -> bool:
+        """An export of layers over a file the agent did not write in this conversation (``replaces_file``): asked each
+        time (27/12/2026: Auto replaced a file of the user and nothing said so). What cannot be told counts as one."""
+        if name != "export_layers" or self.replaces_file is None:
+            return False
+        try:
+            return bool(self.replaces_file(arguments if isinstance(arguments, dict) else {}))
+        except Exception:  # a layer going away, a folder that cannot be read: the safer side
             return True
 
     def _network_alone(self, spec, risk: int, arguments: Optional[Dict[str, Any]]) -> bool:
@@ -580,11 +664,13 @@ class PermissionPolicy:
 
     def grantable(self, spec, arguments: Optional[Dict[str, Any]] = None) -> bool:
         """Can the user allow this tool for the rest of the conversation? Never code, nor a tool always asked (a
-        tool of a connector at the advisor level among them, a script the agent wrote when ``arguments`` run one)."""
+        tool of a connector at the advisor level among them, a script the agent wrote when ``arguments`` run one, a
+        file of the user when they replace one)."""
         return (spec.name not in CODE_TOOLS and spec.name not in SETTINGS_TOOLS
                 and self.posture != "propose"
                 and self._tool_rule(spec.name) != RULE_ASK and not self._advisor_connector_tool(spec.name)
-                and not self.runs_agent_script(spec.name, arguments))
+                and not self.runs_agent_script(spec.name, arguments)
+                and (arguments is None or not self.replaces_file_of_user(spec.name, arguments)))
 
     def _chat_tool(self, spec) -> bool:
         """A tool that "the rest" and "never ask again" may cover: grantable, and no tool of a connector (what it is
@@ -608,9 +694,9 @@ class PermissionPolicy:
     def answers_offered(self, spec, arguments: Optional[Dict[str, Any]] = None) -> Tuple[str, ...]:
         """The answers a card of this call offers beyond Yes and No, narrowest first: ``rest``, ``conversation``,
         ``always``. None for what is always asked (code, the settings of FilterMate, a tool turned to "Always ask", a
-        script the agent wrote) and in Propose (it exists to show everything); only ``conversation`` for the tool of a
-        connector and the profile of the settings. (At the advisor level nothing that changes the project is asked: it
-        is refused.)"""
+        script the agent wrote, a file of the user replaced) and in Propose (it exists to show everything); only
+        ``conversation`` for the tool of a connector and the profile of the settings. (At the advisor level nothing
+        that changes the project is asked: it is refused.)"""
         if not self.grantable(spec, arguments):
             return ()
         if spec.name.startswith(CONNECTOR_PREFIX):  # loading a connector: yes or no, the engine keeps the yes once loaded

@@ -155,6 +155,17 @@ def _without_thoughts(messages: Sequence[Message]) -> List[Message]:
     return [message for message in kept if message.parts]
 
 
+def _saved_by_the_user(call, result) -> bool:
+    """``propose_skill`` reads only for the permissions and the history (nothing of the project changes), yet the skill
+    the user saved from its form stands: forgotten with a request that broke off, it would be written a second time."""
+    if call.name != "propose_skill":
+        return False
+    try:
+        return json.loads(result.content).get("saved") is True
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+
 def _holds_results(message: Message) -> bool:
     return message.role == ROLE_USER and any(isinstance(part, ToolResultPart) for part in message.parts)
 
@@ -245,6 +256,11 @@ class AgentSession:
     def tools(self) -> Tuple[ToolSpec, ...]:
         """The tools ``next_request`` offers, in their order."""
         return self._tools
+
+    @property
+    def writes(self) -> Tuple[str, ...]:
+        """The names of the tools that change the project, offered at any time of the conversation."""
+        return tuple(self._writers)
 
     def add_user_text(self, text: str, context: Union[str, Callable[[bool], str]] = "", request_id: str = "") -> None:
         """Start a new request of the user; ``context`` (the state of the project) follows it in the same message.
@@ -427,7 +443,8 @@ class AgentSession:
                 continue
             results = [part for part in message.parts if isinstance(part, ToolResultPart)]
             # By position: a result answers the call of the same rank in the turn before it.
-            changes += sum(1 for call, result in zip(calls, results) if not result.is_error and call.name not in reads)
+            changes += sum(1 for call, result in zip(calls, results)
+                           if not result.is_error and (call.name not in reads or _saved_by_the_user(call, result)))
             calls = ()
         return changes
 
@@ -438,6 +455,11 @@ class AgentSession:
         """
         hook = getattr(self._provider, 'retry_request', None)
         return hook(error) is not False if callable(hook) else True
+
+    def renewing(self, error) -> bool:
+        """Whether the turn refused with ``error`` is asked again at once, with the session of the account renewed."""
+        hook = getattr(self._provider, 'renew_session', None)
+        return hook(error) is True if callable(hook) else False
 
     def next_request(self, *, allows_tool: Optional[Callable[[ToolSpec], bool]] = None,
                      system: Optional[str] = None) -> HttpRequest:

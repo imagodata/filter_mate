@@ -990,10 +990,11 @@ class DatabaseManager:
 
         if len(results) == 1:
             result = results[0]
-            project_settings_str = result[-1].replace("''", "'")
             self._project_uuid = result[0]
             logger.info(f"✓ Found existing project in database: UUID={self._project_uuid[:8]}...")
-            config_data["CURRENT_PROJECT"] = json.loads(project_settings_str)
+            # 2026-12-27: as stored. Its quotes were only ever doubled in the text of an INSERT: undoing it here
+            # turned the '' of a setting into '
+            config_data["CURRENT_PROJECT"] = json.loads(result[-1])
             # 2026-11-24: a project in use is not stale (purge_stale_projects)
             cursor.execute("UPDATE fm_projects SET _updated_at = datetime(), project_name = ?, project_path = ? "
                            "WHERE project_id = ?", (project_file_name, project_file_path, self._project_uuid))

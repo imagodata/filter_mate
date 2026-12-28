@@ -41,8 +41,10 @@ from ...config.config import ENV_VARS
 
 try:
     from ...filtermate_core.domain.layer_facts import id_of, name_of
+    from ...filtermate_core.filter.sql_quotes import has_comparison_operator
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_facts import id_of, name_of
+    from filtermate_core.filter.sql_quotes import has_comparison_operator
 
 # PERF 2026-09-12: per-layer cascade timings. A target that takes longer than
 # this gets its own ``⏱ layer_filter`` line; the cascade total is always logged.
@@ -227,6 +229,14 @@ class FilteringOrchestrator:
             # Set error message for user
             source_name = name_of(source_layer) if source_layer else 'Unknown'
             result['message'] = f"Failed to filter source layer '{source_name}'. Check Python console for details."
+            if qgis_expression and not features_list and not has_comparison_operator(qgis_expression):
+                # 2026-12-28: a function that tests alone (regexp_match) is not written in the SQL of the layer, its
+                # source is filtered by the list of what it keeps. No feature, no list: said, and nothing is filtered.
+                from qgis.core import QgsExpression
+                from ...adapters.backends.source_refusal import source_selection_refusal
+                unreadable = QgsExpression(qgis_expression).hasParserError()
+                result['message'] = str(source_selection_refusal(source_name, unreadable))
+                result['source_refused'] = True
             return result
 
         # Check feature count after filtering

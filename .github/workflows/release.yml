@@ -124,6 +124,12 @@ jobs:
       - name: Vérifier que le service en ligne tient ces textes
         run: python3 scripts/check_service_texts.py --served service/filtermate_cloud/agent_texts.json
 
+      # ── Promesses ────────────────────────────────────────────────────────────
+      # Ce que metadata.txt, le README, les notes et le site promettent fermement (essai, dictée, ventes, unités, prix)
+      # doit être ce que le service en ligne annonce. Lecture seule, essai compris.
+      - name: Vérifier les promesses
+        run: python3 scripts/check_release_promises.py --url https://filtermate.cloud
+
       # ── Build ZIP ────────────────────────────────────────────────────────────
       - name: Construire le ZIP du plugin
         run: |
@@ -136,6 +142,11 @@ jobs:
           ls -lh "$ZIP_PATH"
           python3 -m zipfile -t "$ZIP_PATH"
           python3 scripts/publish_qgis.py "$ZIP_PATH" --validate-only
+
+      # La liste seule : rien de ce que cette version nomme n'est encore publié. Après la publication, la relancer à la
+      # main avec --online (CONTRIBUTING.md).
+      - name: Lister les adresses de la version
+        run: python3 scripts/check_release_links.py
 
       # ── Upload artifact inter-jobs ───────────────────────────────────────────
       - name: Sauvegarder le ZIP

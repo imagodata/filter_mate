@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Sequence
 
+from .conversations import shown_path
+
 MAX_ENTRIES = 300
 MAX_REQUEST = 500  # characters of a request shown in the history
 MAX_STORED = 4000  # characters of a request kept: "Send again" resends what was asked, not its first lines
@@ -26,7 +28,8 @@ def short(request: str) -> str:
 def entry(when: float, request: str, project: str, path: str, layers: Sequence[str], outcome: str) -> Dict[str, Any]:
     """One request: when (seconds since the epoch), the request, the project (its name and its file), the layers it
     changed, and how it ended (one of OUTCOMES)."""
-    return {"time": float(when), "request": str(request)[:MAX_STORED], "project": str(project), "path": str(path),
+    return {"time": float(when), "request": str(request)[:MAX_STORED], "project": str(project),
+            "path": shown_path(str(path)),
             "layers": [str(name) for name in list(layers)[:MAX_LAYERS]],
             "outcome": outcome if outcome in OUTCOMES else "unchanged"}
 

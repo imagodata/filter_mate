@@ -34,6 +34,8 @@ of its own (``FM_ONLY=reads`` runs it alone).
 Then the passes a turn of the agent asks, with « Filter directly »: they wait for its end, run in it, and its Undo
 takes them back, gives the panels back in their order and leaves those the user made meanwhile (``FM_ONLY=turn`` runs
 them alone; ``FM_ONLY=order``, a widget the agent moves in its panel; ``FM_ONLY=single``, the picker of one feature).
+A layer the user protected from the agent keeps its filter whatever the agent asks of the panels, and the user filters
+it from the same panel (``FM_ONLY=protected`` runs it alone).
 
 On the GeoPackage store only: the use-time row with real widgets (a pick in the single picker with the mouse and
 the keyboard, a clear, a refill, typing; the ticks of the list; a typed expression), the list of a memory source
@@ -1263,6 +1265,105 @@ def s_agent_turn_passes():
     check('turn: the panel removed leaves no filter', subsets(mro, bat) == {mro: '', bat: ''}, subsets(mro, bat))
 
 
+def s_agent_protected_layer():
+    """A layer protected from the agent, filtered through a panel (27/12/2026): the calls are refused in every mode, the
+    pass a call asks all the same writes nothing, and the panel still filters the layer for the user."""
+    mro, bat = 'mro_gpkg', 'bat_gpkg'
+    for name in ('pop_gpkg', mro, bat):
+        layer(name).setSubsetString('')
+    store, protected_layers = module('adapters.modules.store'), module('adapters.agent.protected_layers')
+    permissions, ToolCallPart = module('core.agent.permissions'), module('core.agent.messages').ToolCallPart
+    was = store.direct() is True
+    panel_id = panel('Protected', [('range', bat, dict(field='n'), dict(low=4))])
+    yield settled(1.0)
+    if not was:
+        controller().set_direct(True)
+    yield settled(1.5, lambda: over() and bool(layer(bat).subsetString()))
+    row_id, filtered, held = row_of(panel_id)['id'], subsets(mro, bat), stored(panel_id)
+    check('protected: control, the panel applies by itself', bool(filtered[bat]) and held['applied'], (filtered, held))
+    protected_layers.write_ids([layer(bat).id()], project)
+
+    executor = module('core.agent.tool_executor').ToolExecutor(module('core.agent.tool_catalog').chat_tools(), {})
+    policy = permissions.PermissionPolicy(permissions.AUTONOMOUS, protector=protected_layers.ProjectProtection())
+
+    def refused(name, arguments):
+        """In Auto, that asks nothing: the verdict of the call, and the layer its refusal names."""
+        call = ToolCallPart('protected', name, arguments)
+        return (executor.verdict(call, policy) == permissions.PROTECTED
+                and bat in executor.refused(call, policy).content)
+    other = dict(widget_id=row_id, kind='range', layer=mro, field='n')
+    for said, name, arguments in (
+            ('its widget changed for another layer', 'set_widget', other),
+            ('its widget removed', 'remove_widget', dict(widget_id=row_id)),
+            ('its panel removed', 'remove_module', dict(module_id=panel_id)),
+            ('a spatial filter that targets it', 'create_widget',
+             dict(kind='spatial', layer=mro, targets=[bat], display='name', module=panel_id)),
+            ('a spatial filter that filters it as its source', 'create_widget',
+             dict(kind='spatial', layer=bat, targets=[mro], display='n', module=panel_id,
+                  options=dict(mode='custom_selection', expression='"n" > 4', filter_source=True))),
+            ('its filter cleared', 'clear_filters', dict(layers=[bat]))):
+        check(f'protected: refused in Auto, {said}', refused(name, arguments), (name, arguments))
+    check('protected: not refused, a title and a widget that filters nothing',
+          not refused('set_module', dict(module_id=panel_id, title='Renamed'))
+          and not refused('create_widget', dict(kind='stat', layer=bat, module=panel_id)))
+
+    # Its source opened a second time, its filter in the address of the first
+    twin = QgsVectorLayer(layer(bat).source(), 'twin', layer(bat).providerType())
+    project.addMapLayer(twin)
+    yield settled(1.0)
+    edits = dict(values=dict(n=1), expression='"n" = 4')
+    check('protected: refused in Auto, its data edited through another layer on the same source',
+          twin.isValid() and refused('update_features', dict(edits, layer='twin')), twin.source())
+    check('protected: not refused, that layer filtered, nor the data of another table edited',
+          not refused('apply_filter', dict(layer_name='twin', expression='"n" > 4'))
+          and not refused('update_features', dict(edits, layer=mro)))
+    project.removeMapLayer(twin.id())
+    yield settled(1.0)
+
+    # A call that would get past the refusal (a tool that does not say what it changes): its pass writes nothing
+    tools = module('adapters.agent.modules_tools').ModuleTools(
+        dock(), type('Protection', (), {'name_of': staticmethod(lambda key: None)})())
+    checkpoint = module('adapters.agent.turn_checkpoint').TurnCheckpoint()
+    checkpoint.label = 'protected'
+    checkpoint.begin(ToolCallPart('protected', 'set_widget', other))
+    tools.run('set_widget', other)
+    checkpoint.end()
+    ended = []
+    checkpoint.settle(lambda: ended.append(subsets(mro, bat)))
+    yield lambda: bool(ended)
+    yield settled(1.0, over)
+    check('protected: the pass of the agent leaves its filter', subsets(mro, bat) == filtered
+          and stored(panel_id)['applied'] == held['applied'], (subsets(mro, bat), filtered, stored(panel_id)))
+    check('protected: and the panel says why', bat in status(panel_id) and 'protected' in status(panel_id)
+          if QgsApplication.locale().startswith('en') else bat in status(panel_id), status(panel_id))
+    checkpoint.commit()
+    _names, left = checkpoint.undo()
+    yield settled(1.5, over)
+    check('protected: Undo gives the widget back, its filter where it was', not left
+          and row_of(panel_id)['layer_id'] == layer(bat).id() and subsets(mro, bat) == filtered,
+          (left, row_of(panel_id), subsets(mro, bat)))
+
+    # The user, on the same panel, the layer still protected: a choice that applies by itself, Unfilter, Filter
+    controller()._row_changed(controller()._generation, controller().tab(panel_id), dict(row_of(panel_id), low=5))
+    yield settled(1.5, lambda: over() and subsets(bat) != {bat: filtered[bat]})
+    chosen = layer(bat).subsetString()
+    check('protected: a choice of the user filters it at once', '5' in chosen and chosen != filtered[bat], chosen)
+    run(panel_id, 'unfilter')
+    yield settled(1.5, over)
+    check('protected: Unfilter of the user takes its filter off', not layer(bat).subsetString(), layer(bat).subsetString())
+    run(panel_id, 'filter')
+    yield settled(1.5, over)
+    check('protected: Filter of the user filters it', layer(bat).subsetString() == chosen, layer(bat).subsetString())
+    protected_layers.write_ids([], project)
+    check('protected: free again, the agent may change its widget', not refused('set_widget', other))
+    if not was:
+        controller().set_direct(False)
+    remove(panel_id)
+    yield settled(1.0)
+    check('protected: the panel removed by the user leaves no filter', subsets(mro, bat) == {mro: '', bat: ''},
+          subsets(mro, bat))
+
+
 def s_agent_panel_order():
     """The Undo and the Redo of a turn give the tabs back in their order (follow-ups of #227); a panel says that the
     agent took its filter off its layer."""
@@ -1705,14 +1806,14 @@ def s_plan():
     only = {'editor': [s_editor_height], 'switch': [s_project_changed_during_pass],
             'switch-filtering': [s_filtering_changed_during_task], 'targets': [s_targets_ticked],
             'reads': [s_reads_the_list], 'turn': [s_agent_turn_passes, s_agent_panel_order, s_agent_panel_meanwhile],
-            'order': [s_agent_widget_order],
+            'order': [s_agent_widget_order], 'protected': [s_agent_protected_layer],
             'single': [s_single_picker]}
     steps = only.get(ONLY, [])
     if not ONLY:
         for label, (pop, mro, bat) in STATE['stores'].items():
             steps += store_steps(label, pop, mro, bat)
         steps += [s_single_picker, s_list_and_expression, s_memory_source, s_targets_ticked, s_reads_the_list,
-                  s_agent_panel, s_agent_turn_passes, s_agent_panel_order, s_agent_widget_order,
+                  s_agent_panel, s_agent_turn_passes, s_agent_protected_layer, s_agent_panel_order, s_agent_widget_order,
                   s_agent_panel_meanwhile, s_runner_checks,
                   s_editor_height]
         if not CRASHES_833 or os.environ.get('FM_SWITCH'):

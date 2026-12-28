@@ -183,6 +183,7 @@ class SourceGeometryPreparer:
             selection_reads_whole_layer: The source filter replaces the old
                 subset or ORs it (2026-11-12): the selection is read without it.
             get_optimization_thresholds_fn: Callback for optimization thresholds.
+            note_result_fn: FilterEngineTask._note_result: what the result lacks, said to the user (2026-12-28).
 
         Returns:
             dict: Result with keys:

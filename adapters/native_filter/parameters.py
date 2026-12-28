@@ -9,6 +9,11 @@ section of this run.
 import logging
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
+try:
+    from ...filtermate_core.domain.expression_kind import is_filter_expression
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.expression_kind import is_filter_expression
+
 logger = logging.getLogger("FilterMate.NativeFilter")
 
 # Why FilterMateApp.run_native_filter launched no task (its ``native_filter_refusal``); the choice that keeps nothing
@@ -17,10 +22,6 @@ NOT_LAUNCHED_CLOSING = "closing"  # the plugin unloads, or every layer of the pr
 NOT_LAUNCHED_BUSY = "busy"  # an operation of the API or a server filter runs
 NOT_LAUNCHED_GONE = "gone"  # the source is no longer in the project
 NOT_LAUNCHED_EDITS = "edits"  # the dialog of the layers in edit mode was canceled: the user's own choice
-
-# A selection expression holds one of these; an expression without any is a display expression (a field).
-_COMPARISON_OPERATORS = ('=', '>', '<', '!=', '<>', ' IN ', ' LIKE ', ' ILIKE ', ' IS NULL', ' IS NOT NULL',
-                         ' BETWEEN ', ' NOT ', '~')
 
 
 def _deduplicated(features: Sequence) -> List:
@@ -52,9 +53,12 @@ def _feature_ids(features: Sequence) -> List[int]:
 
 
 def selection_expression(expression: Optional[str]) -> str:
-    """The expression when it selects (holds a comparison operator), else ``''`` (a display expression)."""
-    if expression and not any(operator in expression.upper() for operator in _COMPARISON_OPERATORS):
-        logger.debug(f"task_section: display expression '{expression}' dropped, no comparison operator")
+    """The expression when it selects, by the rule EXPLORING shares, else ``''`` (a display expression).
+
+    2026-12-27: a list of operators of its own read ``"id" IN(1,2)`` and ``regexp_match(...)`` as displays.
+    """
+    if expression and not is_filter_expression(expression):
+        logger.debug(f"task_section: display expression '{expression}' dropped, it tests nothing")
         return ''
     return expression
 

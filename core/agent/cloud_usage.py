@@ -107,6 +107,14 @@ def sales_closed(status: Any) -> Optional[bool]:
     return True if without and not status.get("checkout_pending") else None
 
 
+def offers_full(status: Any) -> bool:
+    """Whether every plan the service lists has no place left (``full``, which one of before does not say): it sells, but
+    none can be taken now."""
+    plans = status.get("plans") if isinstance(status, dict) else None
+    plans = [plan for plan in plans if isinstance(plan, dict)] if isinstance(plans, list) else []
+    return bool(plans) and all(plan.get("full") is True for plan in plans)
+
+
 def account_models(status: Any) -> Tuple[str, ...]:
     """The models the service answers this account with, in its order. () when it does not say, and for an account without
     a plan nor a trial now: it lacks more than a model, and the refusal of a request says what."""

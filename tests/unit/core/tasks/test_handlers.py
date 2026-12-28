@@ -752,6 +752,14 @@ class TestInitializationHandler:
         from core.tasks.initialization_handler import InitializationHandler
         self.handler = InitializationHandler()
 
+    @pytest.fixture(autouse=True)
+    def qgis_log(self, monkeypatch):
+        """core/filter/test_result_processor_notifier.py leaves the class MagicMock as QgsMessageLog and Qgis, which
+        has no logMessage nor Info."""
+        import sys
+        for name in ("QgsMessageLog", "Qgis"):
+            monkeypatch.setattr(sys.modules["qgis.core"], name, MagicMock(), raising=False)
+
     # --- configure_metric_crs: core/geometry/crs_utils.metric_crs_for decides (2026-12-18) ---
 
     def _rule(self, monkeypatch, found):
@@ -1182,6 +1190,16 @@ class TestSourceGeometryPreparer:
         )
         assert result['success'] is False
         assert "not available" in result['error_message']
+
+    def test_what_the_result_lacks_goes_to_the_entry_of_the_task(self):
+        """2026-12-28: the engines say it by FilterEngineTask._note_result: SpatiaLite is given it, OGR its task."""
+        note, task, executor = MagicMock(), MagicMock(), MagicMock()
+        self.handler.prepare_spatialite_source_geom(source_layer=MagicMock(), task_parameters={}, note_result_fn=note)
+        self.handler.prepare_ogr_source_geom(source_layer=MagicMock(), task_parameters={}, feedback=task,
+                                             ogr_executor=executor, ogr_executor_available=True)
+        context = self.mock_bs.get_spatialite_source_context_class.return_value
+        assert context.call_args.kwargs["note_result"] is note
+        assert executor.OGRSourceContext.call_args.kwargs["feedback"] is task
 
 
 # ===========================================================================

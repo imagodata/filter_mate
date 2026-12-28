@@ -70,10 +70,11 @@ bench. Offline replay verifies tool integration and case plumbing, not a model's
 
 ## Territory skills
 
-Five trades that study a territory with the layers of the project: what to read first, the order of the steps, what
+Trades that study a territory with the layers of the project: what to read first, the order of the steps, what
 the result means and what it does not. They are listed on one line in `load_skill` (`TERRITORY_SKILLS`,
 `core/agent/skills.py`) and joined to a request that studies in the words of the trade, when it asks for no other
 task that has a skill: bringing data in, a style, a layout, a delivery, a panel (`core/agent/preoffer.py`, `ALONE`).
+A request that studies and then asks for a new panel is joined both (`_two_parts`).
 
 | Skill | Scope | Example request |
 |---|---|---|
@@ -82,6 +83,15 @@ task that has a skill: bringing data in, a style, a layout, a delivery, a panel 
 | `environment` | Protected areas and wetlands crossed by a footprint, surfaces per kind of area, what is near | `/environment Quelles aires protégées touche l'emprise du projet, et sur quelle surface ?` |
 | `natural-risks` | What a hazard map covers: buildings, people and networks exposed, one scenario at a time | `/natural-risks Compte les bâtiments exposés à la crue centennale, par commune.` |
 | `renewable-energy` | Screening of solar and wind sites: exclusions, slopes, distances to houses and to the grid | `/renewable-energy Cherche des terrains de plus de 5 ha à moins de 3 km d'un poste.` |
+| `local-government` | Facilities and who they serve, roads and public spaces, public buildings, addresses, figures by district | `/local-government Quels bâtiments sont à plus de 300 m d'une école ?` |
+| `mobility` | What a place can reach, public transport stops and their frequency, road accidents | `/mobility Compte les accidents de la route par année et par gravité.` |
+| `farming-forestry` | Crops and their areas, forest stands, slopes and aspects, where spreading is allowed | `/farming-forestry Calcule la surface de chaque culture sur les parcelles.` |
+
+`geocoding` is apart, in the family « Data »: a table of addresses is joined with an open address base inside QGIS
+(never sent to a geocoder), with the rate found and the rows not found, and points get their nearest address. One
+address the user writes is for `find_place`, with no skill. It is joined to a request that geocodes a table or several
+addresses (`core/agent/preoffer.py`, rule `geocoding`). The three newer trades give way to the older ones and to the
+methods of data (`LATER`).
 
 A rule is not read from a zone code, a parcel is not an ownership, a hazard map says nothing outside its extent, and
 a surface is not a yield: each skill says what its layers cannot answer, and where the reference data is published.
@@ -262,6 +272,9 @@ turned off or on, put in the trash. The name of the folder comes from the title 
 What the user types there is allowed as it is saved; a text read from a file is asked for at its first use, like one put
 in the folder by hand. A skill turned off (`FilterMate/agent/skills_off`, by its folder) is neither listed nor loaded,
 and the Library still shows it.
+
+The agent can fill that form from the conversation (`propose_skill`, on request only): it writes nothing itself, the
+checks are those of the form (`skill_files.proposed`), and what the user saves is allowed as a typed skill is.
 
 ## Families of tools
 

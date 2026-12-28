@@ -2903,12 +2903,16 @@
      "editing",
      "electric-networks",
      "environment",
+     "farming-forestry",
      "find-skills",
      "forms",
+     "geocoding",
      "imagery-analysis",
      "indicators",
      "land-parcels",
      "layouts",
+     "local-government",
+     "mobility",
      "modules",
      "natural-risks",
      "network-analysis",
@@ -3744,6 +3748,32 @@
    "origin",
    "minutes",
    "speed_kmh"
+  ],
+  "type": "object"
+ },
+ "propose_skill": {
+  "additionalProperties": false,
+  "properties": {
+   "instructions": {
+    "maxLength": 8999,
+    "minLength": 1,
+    "type": "string"
+   },
+   "title": {
+    "maxLength": 100,
+    "minLength": 1,
+    "type": "string"
+   },
+   "when_to_use": {
+    "maxLength": 300,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "title",
+   "when_to_use",
+   "instructions"
   ],
   "type": "object"
  },

@@ -85,9 +85,9 @@ except ImportError:
 SIP_AVAILABLE = sip is not None
 
 try:
-    from ...filtermate_core.domain.expression_kind import _blank_sql_string_literals, is_filter_expression  # noqa: F401
+    from ...filtermate_core.domain.expression_kind import is_filter_expression
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.expression_kind import _blank_sql_string_literals, is_filter_expression  # noqa: F401
+    from filtermate_core.domain.expression_kind import is_filter_expression
 
 try:
     from ...filtermate_core.domain.layer_facts import provider_key_of

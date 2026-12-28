@@ -74,6 +74,73 @@ class TestJoins:
             "remove_layers", {"layers": ["owners_2"]})
 
 
+class TestSameData:
+    """28/12/2026: the source of a protected layer opened a second time was edited through that other layer."""
+
+    @pytest.fixture
+    def project(self, monkeypatch, tmp_path):
+        """``add(id, provider, **parts)``: a layer at this address; the one of id ``cadastre_id`` is protected."""
+        layers = {}
+
+        def add(layer_id, provider="ogr", kind="vector", **parts):
+            layer = SimpleNamespace(id=lambda: layer_id, name=lambda: layer_id.replace("_id", ""),
+                                    providerType=lambda: provider, source=lambda: json.dumps([provider, parts]))
+            if kind == "vector":
+                layer.vectorJoins = lambda: []
+            layers[layer_id] = layer
+        state = SimpleNamespace(protected='["cadastre_id"]', add=add, folder=tmp_path)
+        project = SimpleNamespace(
+            readEntry=lambda scope, key, default: (state.protected, True), mapLayer=layers.get, mapLayers=lambda: layers,
+            mapLayersByName=lambda name: [layer for layer in layers.values() if layer.name() == name])
+        monkeypatch.setattr(protected_layers, "QgsProject", SimpleNamespace(instance=lambda: project))
+        monkeypatch.setattr(protected_layers, "QgsProviderRegistry", SimpleNamespace(instance=lambda: SimpleNamespace(
+            decodeUri=lambda provider, source: json.loads(source)[1])))
+        return state
+
+    @pytest.mark.parametrize("protected, other, same", [
+        (dict(path="a.gpkg", layerName="parcels"), dict(path="a.gpkg", layerName="Parcels"), True),
+        (dict(path="a.gpkg", layerName="parcels"), dict(path="a.gpkg", layerName=None), True),  # not said: maybe
+        (dict(path="a.gpkg", layerName="parcels"), dict(path="a.gpkg", layerName="roads"), False),
+        (dict(path="a.gpkg", layerName="parcels"), dict(path="b.gpkg", layerName="parcels"), False),
+        (dict(path="a.gpkg", layerName="parcels"), dict(path="link.gpkg", layerName="parcels"), True),
+        (dict(provider="postgres", dbname="gis", host="db", schema="public", table="parcels"),
+         dict(provider="postgres", dbname="gis", host="db", schema="public", table="parcels", port="5432"), True),
+        (dict(provider="postgres", dbname="gis", host="db", schema="public", table="parcels"),
+         dict(provider="postgres", dbname="gis", host="db", schema="draft", table="parcels"), False),
+        (dict(provider="postgres", dbname="gis", host="db", schema="public", table="parcels"),
+         dict(provider="postgres", dbname="gis", host="copy", schema="public", table="parcels"), False),
+        (dict(provider="WFS", url="https://x.fr/wfs", typename="a"),
+         dict(provider="WFS", url="https://x.fr/wfs", typename="a"), True),
+        (dict(provider="WFS", url="https://x.fr/wfs", typename="a"),
+         dict(provider="WFS", url="https://x.fr/wfs", typename="b"), False),
+        (dict(provider="other"), dict(provider="other"), True),  # an address that cannot be taken apart, the same
+        (dict(provider="memory"), dict(provider="memory"), False),  # each its own features
+        (dict(path="a.gpkg"), dict(path="a.gpkg", kind="raster"), False)])
+    def test_the_layers_on_the_same_data(self, project, protected, other, same):
+        (project.folder / "a.gpkg").write_bytes(b"")
+        (project.folder / "link.gpkg").symlink_to(project.folder / "a.gpkg")
+        for layer_id, parts in (("cadastre_id", protected), ("copy_id", other)):
+            parts = dict(parts, path=str(project.folder / parts["path"])) if "path" in parts else parts
+            project.add(layer_id, **parts)
+        assert protected_layers.ProjectProtection().same_data(["copy"]) == (["cadastre_id"] if same else [])
+
+    def test_its_data_is_refused_a_filter_and_a_style_are_not(self, project):
+        for layer_id in ("cadastre_id", "copy_id"):
+            project.add(layer_id, path=str(project.folder / "a.gpkg"), layerName="parcels")
+        policy = PermissionPolicy(protector=protected_layers.ProjectProtection())
+        for name in ("update_features", "delete_features", "add_features", "add_field"):
+            assert "'cadastre'" in policy.protection_refusal(name, {"layer": "copy"}), name
+        for name, arguments in (("apply_filter", {"layer": "copy"}), ("set_layer_style", {"layer": "copy"}),
+                                ("remove_layers", {"layers": ["copy"]})):
+            assert policy.protection_refusal(name, arguments) == "", name
+
+    def test_no_address_is_read_when_nothing_is_protected(self, project, monkeypatch):
+        project.protected = "[]"
+        project.add("copy_id", path="a.gpkg")
+        monkeypatch.setattr(protected_layers, "QgsProviderRegistry", None)
+        assert protected_layers.ProjectProtection().same_data(["copy"]) == []
+
+
 class TestMapThemes:
     @pytest.fixture
     def themes(self, monkeypatch):
@@ -114,6 +181,88 @@ class TestMapThemes:
         assert protected_layers.ProjectProtection().theme_layers("Vue") == ["cadastre_id"]
         monkeypatch.setattr(protected_layers, "read_ids", lambda project=None, strict=False: [])
         assert protected_layers.ProjectProtection().theme_layers("Vue") == []
+
+
+class TestPanels:
+    """27/12/2026: a panel that filters directly filtered a protected layer at the end of a turn of the agent."""
+
+    @pytest.fixture
+    def project(self, monkeypatch):
+        """Two layers, cadastre protected; ``panels`` and ``direct`` as the project holds them."""
+        from core.modules import kinds, model
+        layers = {name + "_id": SimpleNamespace(id=lambda name=name: name + "_id", name=lambda name=name: name)
+                  for name in ("cadastre", "routes")}
+        row = kinds.get("range").make(dict(id="m1.w1", kind="range", layer_id="cadastre_id", layer_name="cadastre",
+                                           field="area", title=""), minimum=0, maximum=10)
+        panel = dict(model.make_module([], "Parcels"), id="m1", rows=[dict(row, low=4)])
+        state = SimpleNamespace(panels=[panel], direct=True, protected='["cadastre_id"]')
+        project = SimpleNamespace(
+            readEntry=lambda scope, key, default: (state.protected, True), mapLayer=layers.get,
+            mapLayersByName=lambda name: [layer for layer in layers.values() if layer.name() == name])
+        monkeypatch.setattr(protected_layers, "QgsProject", SimpleNamespace(instance=lambda: project))
+        store = types.ModuleType("store")
+        store.read_modules, store.direct = lambda: state.panels, lambda: state.direct
+        modules = importlib.import_module(f"{_PKG}.adapters.modules")
+        monkeypatch.setitem(sys.modules, f"{_PKG}.adapters.modules.store", store)
+        monkeypatch.setattr(modules, "store", store, raising=False)
+        return state
+
+    def test_the_layers_a_panel_filters_after_the_call_are_read_in_the_project(self, project):
+        policy = PermissionPolicy(protector=protected_layers.ProjectProtection())
+        split = {"widget_id": "m1.w1", "kind": "range", "layer": "routes", "field": "n"}
+        assert "'cadastre'" in policy.protection_refusal("set_widget", split)
+        assert policy.protection_refusal("set_widget", {"widget_id": "m1.w1", "title": "Area"}) == ""
+        project.direct = False  # it waits for Filter, which is of the user
+        assert policy.protection_refusal("set_widget", split) == ""
+        assert "'cadastre'" in policy.protection_refusal("set_module", {"module_id": "m1", "auto": True})
+
+    def test_the_panels_are_read_only_when_something_is_protected(self, project):
+        project.protected, project.panels = "[]", None
+        assert protected_layers.ProjectProtection().panel_layers("set_module", {"auto": True}) == []
+
+
+class TestPlanCard:
+    """27/12/2026: a plan built with create_widget alone stayed on its card, and Build made its panels again."""
+
+    @pytest.fixture
+    def plan(self, monkeypatch):
+        """Calls a tool of the panels while a plan waits; its card. ``new``: create_widget makes the panel it goes to."""
+        card = SimpleNamespace(done=False, said=[])
+        card.finish = lambda text: (setattr(card, "done", True), card.said.append(text))
+        answers = {"create_widget": {"widget_id": "m1.w1"}, "create_module": {"module_id": "m1"}}
+
+        def run(turn, name):
+            if name == "create_widget" and card.new:  # as ModuleTools.run does
+                turn["made"] = "m1"
+            return answers.get(name, {})
+        tools = types.ModuleType("modules_tools")
+        tools.ModuleTools = lambda _dock, _protection, turn, _words: SimpleNamespace(
+            run=lambda name, arguments, share: run(turn, name))
+        monkeypatch.setitem(sys.modules, f"{_PKG}.adapters.agent.modules_tools", tools)
+        panels = types.ModuleType("agent_panels")
+        panels.close_plans = lambda chat: [each.finish("no longer waiting") for each in chat._plan_cards]
+        monkeypatch.setitem(sys.modules, f"{_PKG}.ui.controllers.agent_panels", panels)
+        monkeypatch.setattr(sys.modules[f"{_PKG}.ui.controllers"], "agent_panels", panels, raising=False)
+        chat = SimpleNamespace(_plan_cards=[card], _parent_widget=None, _protection=None, _request_panel={})
+        card.new = True
+        card.call = lambda name: chat_controller.AgentChatController._module_tool(chat, name, {})
+        return card
+
+    @pytest.mark.parametrize("name", ["create_module", "create_widget"])
+    def test_what_builds_a_plan_closes_its_card(self, plan, name):
+        plan.call(name)
+        assert plan.done
+
+    def test_a_widget_added_to_a_panel_already_there_leaves_the_plan(self, plan):
+        """28/12/2026: a request that also added a widget elsewhere took the plan away, that nothing had built."""
+        plan.new = False
+        plan.call("create_widget")
+        assert not plan.done
+
+    @pytest.mark.parametrize("name", ["set_widget", "remove_widget", "set_module"])
+    def test_what_changes_a_panel_leaves_the_plan_on_its_card(self, plan, name):
+        plan.call(name)
+        assert not plan.done
 
 
 class TestProtectionFailsClosed:
@@ -197,7 +346,8 @@ class TestTheAgentUndoLeavesProtectedLayersAlone:
         monkeypatch.setattr(checkpoint, "QgsProject", SimpleNamespace(instance=lambda: project))
         monkeypatch.setattr(checkpoint, "take_snapshot", lambda layer, kind: _snapshot("x"))
 
-        def apply_effects(items, undo, keep=frozenset(), presence=None, edits=None, close=frozenset(), coming=None):
+        def apply_effects(items, undo, keep=frozenset(), presence=None, edits=None, close=frozenset(), coming=None,
+                          stay=frozenset()):
             effects.append((keep, presence, edits, coming))
             return [], []
         monkeypatch.setattr(checkpoint, "apply_effects", apply_effects)

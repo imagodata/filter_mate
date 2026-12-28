@@ -9,13 +9,15 @@ import ast
 import sys
 import types
 from pathlib import Path
+from typing import Optional
 
 import pytest
 
 pytestmark = pytest.mark.unit
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[4]
-_METHODS = ("_note_result", "_write_result_notes", "_follow_written_filters", "_distance_note", "_distance_crs")
+_METHODS = ("_note_result", "_write_result_notes", "_follow_written_filters", "_distance_note", "_distance_crs",
+            "prepare_spatialite_source_geom", "prepare_ogr_source_geom")
 SHORT = (0.5, 0.71)
 AROUND = 500.0, [], "the extent of the choice"
 
@@ -71,7 +73,8 @@ def world(monkeypatch):
     assert len(methods) == len(_METHODS)
     holder = ast.ClassDef(name="_Task", bases=[], keywords=[], body=methods, decorator_list=[])
     namespace = {"__package__": package + ".core.tasks", "__name__": package + ".core.tasks.filter_task",
-                 "provider_key_of": lambda layer: layer.provider, "QGIS_PROVIDER_POSTGRES": "postgres"}
+                 "provider_key_of": lambda layer: layer.provider, "QGIS_PROVIDER_POSTGRES": "postgres",
+                 "Optional": Optional, "ogr_executor": None, "OGR_EXECUTOR_AVAILABLE": True}
     exec(compile(ast.fix_missing_locations(ast.Module(body=[holder], type_ignores=[])), "filter_task.py", "exec"),
          namespace)
 
@@ -181,13 +184,33 @@ def test_a_projection_without_a_code_is_not_lost(world):
 
 
 def test_another_case_notes_its_own_reason(world):
-    """The entry of the other cases: features of the source that cannot be read, a key by the number of the row..."""
+    """The entry of the other cases: features of the source that cannot be read, a layer read through its filter."""
     make, noted, _measured = world
     task = make(drawn_in="EPSG:32631")
     task._note_result("3 features could not be read.", warn=True)
-    task._note_result("Kept by the number of the row.", ["roads"])
+    task._note_result("Searched within its filter.", ["roads"])
     task._note_result("3 features could not be read.")  # said by each engine: once
     task._write_result_notes(_filters(_Layer("shops"), _Layer("roads")))
     assert noted == {"shops": ("new", "3 features could not be read."),
-                     "roads": ("new", "3 features could not be read.\nKept by the number of the row.")}
+                     "roads": ("new", "3 features could not be read.\nSearched within its filter.")}
     assert task.said == ["3 features could not be read."]
+
+
+@pytest.mark.parametrize("engine", ["spatialite", "ogr"])
+def test_an_engine_that_reads_the_source_is_given_the_entry(world, engine):
+    """2026-12-28: a chosen feature that cannot be read was said in the message bar only."""
+    make, noted, _measured = world
+    task = make(drawn_in="EPSG:32631")
+    for name in ("_source_selection_qgis_expression", "_geometry_to_wkt", "_get_optimization_thresholds", "_predicate_names",
+                 "_get_source_combine_operator", "param_use_centroids_source_layer", "_copy_filtered_layer_to_memory",
+                 "_copy_selected_features_to_memory", "_create_memory_layer_from_features", "_reproject_layer",
+                 "_convert_layer_to_centroids", "_get_buffer_distance_parameter"):
+        setattr(task, name, lambda *_args: None)
+
+    def prepare(note_result_fn=None, feedback=None, **_others):
+        (note_result_fn or feedback._note_result)("1 feature could not be read.", warn=True)
+        return {"success": False}
+    task._source_geom_preparer = types.SimpleNamespace(**{f"prepare_{engine}_source_geom": prepare})
+    getattr(task, f"prepare_{engine}_source_geom")()
+    task._write_result_notes(_filters(_Layer("shops")))
+    assert noted == {"shops": ("new", "1 feature could not be read.")} and task.said == ["1 feature could not be read."]

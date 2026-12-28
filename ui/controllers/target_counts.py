@@ -22,6 +22,10 @@ from qgis.core import QgsCoordinateTransform, QgsProject, QgsVectorLayer
 from qgis.core import QgsExpression, QgsFeatureRequest, QgsVectorLayerFeatureSource
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
 
+try:
+    from ...filtermate_core.filter.expression_combiner import closable
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.filter.expression_combiner import closable
 from ...adapters.qgis import target_matches as reads
 from ...adapters.qgis.whole_layer import among
 from ..layout.native_filtering import TARGETS, TARGETS_KEY, number
@@ -434,7 +438,7 @@ class TargetCounts(QObject):
                 # for « Add », and « Replace » while each choice filters (``WholeChoices.of``); else what is shown.
                 return Choice(("custom", text, everywhere), request=request, whole=whole,
                               read_from=whole if everywhere else None,
-                              without=reads.read_request(layer, f"NOT ({text})"))
+                              without=reads.read_request(layer, f"NOT ({closable(text)})"))
         else:
             features, _expression = self._dock.get_current_features()
             features = [feature for feature in features if hasattr(feature, "geometry")]

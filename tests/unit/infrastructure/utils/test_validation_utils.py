@@ -22,6 +22,8 @@ Module tested: infrastructure.utils.validation_utils
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 _VALIDATION_UTILS_PATH = (
     Path(__file__).resolve().parents[4]
     / "infrastructure" / "utils" / "validation_utils.py"
@@ -32,37 +34,8 @@ _spec = importlib.util.spec_from_file_location(
 _validation_utils = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_validation_utils)
 
-_blank_sql_string_literals = _validation_utils._blank_sql_string_literals
 is_filter_expression = _validation_utils.is_filter_expression
 should_skip_expression_for_filtering = _validation_utils.should_skip_expression_for_filtering
-
-
-class TestBlankSqlStringLiterals:
-    """_blank_sql_string_literals preserves quotes but clears literal content."""
-
-    def test_no_quotes_is_identity(self):
-        assert _blank_sql_string_literals('"field" > 1000') == '"field" > 1000'
-
-    def test_single_literal_blanked(self):
-        # Contents blanked, outer quotes kept, length preserved.
-        src = "COALESCE(\"id\", '<NULL>')"
-        out = _blank_sql_string_literals(src)
-        assert len(out) == len(src)
-        assert out == "COALESCE(\"id\", '      ')"
-
-    def test_multiple_literals_blanked(self):
-        src = "a = 'foo' OR b = 'bar'"
-        out = _blank_sql_string_literals(src)
-        assert out == "a = '   ' OR b = '   '"
-
-    def test_escaped_quote_stays_in_literal(self):
-        # '' inside a literal is an escape, not a terminator.
-        src = "name = 'O''Brien'"
-        out = _blank_sql_string_literals(src)
-        assert len(out) == len(src)
-        # The whole 'O''Brien' literal is blanked (including the escape),
-        # and we do NOT exit the literal on the doubled quote.
-        assert out == "name = '        '"
 
 
 class TestIsFilterExpressionFalsePositive:
@@ -116,6 +89,69 @@ class TestIsFilterExpressionValidFilters:
         # makes it a filter. Unchanged by the fix.
         expr = "COALESCE(\"label\", '<NULL>') = 'foo'"
         assert is_filter_expression(expr) is True
+
+
+class TestIsFilterExpressionReadsWholeWords:
+    """2026-12-27: the operators were searched as text, so any name holding IN, OR, AND or NOT was a filter."""
+
+    @pytest.mark.parametrize("expression", [
+        'importance', '"importance"', 'ORIGINE', '"ORIGINE"', 'COLOR', 'code_insee', 'commandes', '"note"',
+        'upper("origine")', 'min("pop")', 'to_int("code")', 'coalesce("ordre", \'a OR b\')', '"nom" -- in the notes',
+        'concat(@project_title, "nom")', '"regexp_match"',
+        'array_to_string(overlay_intersects(\'communes\', "nom"))',
+        "if(is_valid($geometry), 'yes', 'no')", "case when within($geometry, @g) then 'in' else 'out' end",
+    ])
+    def test_a_field_or_a_display_is_not_a_filter(self, expression):
+        assert is_filter_expression(expression) is False
+        assert should_skip_expression_for_filtering(expression)[0] is True
+
+    @pytest.mark.parametrize("expression", [
+        '"id" IN(1,2)', '"id" in(1,2)', '"id" NOT IN(1)', '"a"=1', '"a"<>1', 'NOT "actif"', 'NOT("actif")',
+        '("a")OR("b")', '"n" BETWEEN 1 AND 2', '"n" is not null', '"r" @> 3', '"g" && "h"', '"l\'age" > 3',
+        'EXISTS (SELECT 1 FROM t)',
+    ])
+    def test_an_operator_is_read_whatever_is_around_it(self, expression):
+        assert is_filter_expression(expression) is True
+
+    @pytest.mark.parametrize("expression", [
+        'regexp_match("n", \'^A\')', 'is_empty($geometry)', 'array_contains("l", 3)',
+        'intersects($geometry, @g)', 'within($geometry, @g)', 'contains($geometry, @g)', 'disjoint($geometry, @g)',
+        'touches($geometry, @g)', 'ST_DWithin("geom", "g", 3)', "overlay_within('communes')",
+        "with_variable('z', geometry(@f), intersects($geometry, @z))", 'coalesce(within($geometry, @g), false)',
+        'case when within($geometry, @g) then true else false end',
+    ])
+    def test_a_function_that_answers_true_or_false_is_a_filter(self, expression):
+        assert is_filter_expression(expression) is True
+
+    @pytest.mark.parametrize("expression", [
+        'within($geometry, @zone)', 'regexp_match("name", @motif)', "relate($geometry, @g, 'T*T***T**')",
+        'intersects($geometry, if(@a, @b, @c))', "overlay_intersects(layer_property('a', 'name'))",
+        'overlay_intersects(@layer)', 'file_exists("path")', "is_directory('x')", '"name" NOTNULL', '("name" NOTNULL)',
+        'MbrIntersects("geom", BuildMbr(0,0,1,1))', 'MbrWithin("geom", "g")', 'PtDistWithin("geom", MakePoint(0,0), 10)',
+        'ST_3DIntersects("geom", "g")', 'ST_3DDWithin("geom", "g", 3)', 'ST_DFullyWithin("geom", "g", 3)',
+        'ST_OrderingEquals("geom", "g")', 'ST_PointInsideCircle("geom", 0, 0, 5)', '"a" XOR "b"',
+        'try(within($geometry, @g), false)', '((within($geometry, @g)))', 'if(within($geometry, @g), true, false)',
+    ])
+    def test_a_filter_of_before_is_still_one(self, expression):
+        """2026-12-28 (review): the words IN, OR, NOT found inside their names had made them filters, rightly."""
+        assert is_filter_expression(expression) is True
+
+    @pytest.mark.parametrize("expression", ["is_file('x')", 'to_bool("active")', 'NOT is_valid($geometry)',
+                                            'coalesce(try(regexp_match("n", \'x\')), false)'])
+    def test_other_functions_that_test(self, expression):
+        assert is_filter_expression(expression) is True
+
+    @pytest.mark.parametrize("expression", [
+        'concat("a", is_valid($geometry))', 'regexp_match("name", \'[0-9]+\') + 1', '"a" || regexp_match("name", \'x\')',
+        'array_filter("tags", regexp_match(@element, \'x\'))', 'to_string(within($geometry, @g))',
+        'aggregate(\'communes\', \'concatenate\', "nom", intersects($geometry, geometry(@parent)))',
+        "overlay_intersects('communes', $id)[0]", 'if(within($geometry, @g), 1, 0)', 'relate($geometry, @g)',
+        'coalesce("a", is_valid($geometry))', "with_variable('ok', is_valid($geometry), \"name\")",
+        'array_contains("l", 3)::text', '',
+    ])
+    def test_a_value_made_with_a_test_is_a_display(self, expression):
+        """2026-12-28 (review): a function that tests was looked for anywhere in the expression."""
+        assert is_filter_expression(expression) is False
 
 
 class TestShouldSkipExpressionForFiltering:

@@ -42,6 +42,22 @@ def rows(monkeypatch):
     monkeypatch.setattr(modules_tools.rows, "create_row", create_row)
 
 
+def test_every_option_of_a_widget_says_whether_it_filters():
+    """28/12/2026: « Keep nearby » (near) and filter_source filtered a layer protected from the agent. The options are an
+    object the schema leaves free: one that filters is counted by core/modules/call_layers.py (and by changed_layers when
+    it needs no panel), before it is written here; one that only reads or shows is written below."""
+    filters = {("pick", "mode"), ("pick", "expression"), ("spatial", "mode"), ("spatial", "expression"),
+               ("spatial", "filter_source"), ("objects_alike", "near")}
+    shows = {("pick", "key"), ("record", "key"), ("record", "fields"), ("record", "subtitle"), ("record", "related"),
+             ("results", "key"), ("results", "fields"), ("results", "related"), ("results", "sort"),
+             ("results", "descending"), ("results", "lines"), ("stat", "among"), ("stat", "per"), ("stat", "look"),
+             ("values", "look"), ("spatial", "settings"), ("zone_values", "above"), ("zone_values", "quantity"),
+             ("cloud_cut", "width"), ("cloud_cut", "at"), ("clicked_object", "engine"), ("objects_alike", "likeness")}
+    assert {(kind, option) for kind, options in modules_tools.WIDGET_OPTIONS.items() for option in options} \
+        == filters | shows
+    assert set(modules_tools.LOOK_OPTIONS) == {"show_title", "folded", "height"}
+
+
 # --- the panel it opens with ---------------------------------------------------------------------------------------
 
 def test_a_panel_is_made_to_open_with_another_in_the_other_stack(dock):  # noqa: F811
@@ -590,6 +606,19 @@ def test_the_panel_made_for_a_widget_is_opened_as_the_panels_of_a_card(dock, row
     dock._fm_modules.active_id.return_value = "m2"
     run(dock, "create_widget", **RANGE)  # to the panel open: nothing more is opened
     dock._fm_sections.open_section.assert_not_called()
+
+
+def test_the_request_knows_the_panel_made_for_a_widget_not_the_one_it_was_added_to(dock, rows):  # noqa: F811
+    """What tells the chat that a plan is being built by create_widget alone (``_module_tool``)."""
+    turn = {}
+    tools = modules_tools.ModuleTools(dock, MagicMock(), turn)
+    dock._fm_modules.active_id.return_value = "m1"
+    tools.run("create_widget", dict(RANGE))
+    assert turn["panel"] == "m1" and "made" not in turn
+    turn.clear()
+    dock._fm_modules.active_id.return_value = None
+    tools.run("create_widget", dict(RANGE))
+    assert turn["made"] == turn["panel"] == "m2"
 
 
 def test_a_panel_that_waits_under_agent_is_not_told_open(dock, rows):  # noqa: F811

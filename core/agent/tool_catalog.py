@@ -26,7 +26,8 @@ else:
 from .code_checks import KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME_PATTERN
 from .processing_policy import MAX_PROPOSAL_STEPS, SERVICE_AREA_REQUEST_SCHEMA
 from .served import CLASS_DETECTION
-from .skills import Approved, names as skill_names, skill_list
+from .skills import (MAX_BODY, MAX_DESCRIPTION, MAX_TITLE as MAX_SKILL_TITLE, Approved, names as skill_names,
+                     skill_list)
 
 CATALOG_PATH = Path(__file__).with_name("tool_catalog.json")
 FILTER_AND_EXPORT_ZIP = "filter_and_export_zip"
@@ -189,6 +190,7 @@ SET_WIDGET = "set_widget"
 CREATE_MODULE, SET_MODULE, REMOVE_MODULE = "create_module", "set_module", "remove_module"
 PROPOSE_PANELS = "propose_panels"
 SHOW_PLAN = "show_plan"  # the plan of the panels to build, on a card with Build (core/agent/plan_card.py)
+PROPOSE_SKILL = "propose_skill"  # the form of « Your skills », filled from the conversation; the user saves it
 SPLIT_MODULE = "split_module"
 DESCRIBE_MODULE = "describe_module"
 SHOW_CHART = "show_chart"
@@ -814,6 +816,25 @@ CHAT_ONLY = (
             "required": ["panels"], "additionalProperties": False},
         read_only=True, chat_only=True),
     ToolSpec(
+        # 27/12/2026: the method of a conversation kept as a skill of the user. It opens the form of « Your skills »
+        # filled: the user writes the file, by Save. How to write it is said here and not in a skill of FilterMate,
+        # which would add a line to the list of load_skill in every request.
+        name=PROPOSE_SKILL, title="Write a skill from this conversation",
+        description=("Fill FilterMate's skill form with the method of this conversation; the user reads, corrects, then "
+                     "saves or cancels it. Only when they ask to keep the discussion as a skill, never on your own. "
+                     "Write it for another project: what to look for and in what order (kinds of layers and fields, "
+                     "not their names or values), the tools to use, what to check, the traps met. Leave out the data "
+                     "of this project, file paths, addresses, names of people, keys and passwords. In their language."),
+        input_schema={"type": "object", "properties": {
+            "title": {"type": "string", "minLength": 1, "maxLength": MAX_SKILL_TITLE, "description": "What it does"},
+            "when_to_use": {"type": "string", "minLength": 1, "maxLength": MAX_DESCRIPTION,
+                            "description": "One line: the requests it serves"},
+            # the form takes one character less than a file: its last line break
+            "instructions": {"type": "string", "minLength": 1, "maxLength": MAX_BODY - 1,
+                             "description": "Short numbered steps, 2000 characters at most unless the method needs more"}},
+            "required": ["title", "when_to_use", "instructions"], "additionalProperties": False},
+        read_only=True, chat_only=True),
+    ToolSpec(
         name=SHOW_CHART, title="Draw a chart in the chat",
         description=("Draw a Python chart in the thread (QGIS 3/Qt5 and QGIS 4/Qt6) from a layer as filtered now (FilterMate reads it: never type its "
                      "values) or from rows you give. bar, pie, kpi, treemap: field the categories, aggregate of "
@@ -1030,7 +1051,8 @@ CHAT_ONLY = (
         {"type": "object", "properties": {
             "sources": {"type": "array", "items": {"type": "string", "maxLength": 200}, "maxItems": 100}},
          "required": ["sources"], "additionalProperties": False},
-        title="Turn options of the agent off", chat_only=True),
+        # destructive: its settings are kept beyond the project, and Undo does not tick a source again (28/12/2026)
+        title="Turn options of the agent off", destructive=True, chat_only=True),
     ToolSpec(
         TURN_ON_OPTIONS,
         "Tick sources or MCP connectors (their ids from agent_options). Propose a suitable disabled source when the "
@@ -1261,7 +1283,7 @@ for _name in ("create_layout", "export_layout", "edit_layout", "set_atlas", "ope
               "add_chart_to_layout", "show_chart", "export_chart", "show_infographic", "export_infographic"):
     _FAMILY_OF[_name] = FAMILY_LAYOUT
 for _name in ("search_open_data", SEARCH_DATASETS, CHECK_DATASET_FILE, "search_imagery", "find_place", "run_pyqgis", "show_code", "run_chart_code",
-              "load_skill", "change_settings", "apply_settings_profile", "turn_on_agent_options", "describe_settings",
+              "load_skill", PROPOSE_SKILL, "change_settings", "apply_settings_profile", "turn_on_agent_options", "describe_settings",
               "get_setting", "diagnose_performance", "export_settings_profile", "show_settings_link",
               "agent_options", "turn_off_agent_options"):
     _FAMILY_OF[_name] = FAMILY_OUTSIDE

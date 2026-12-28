@@ -269,14 +269,16 @@ class CrossOperationHistory:
         turn removed stays too. A turn that added the layer keeps all of it:
         undoing that turn is what removes the layer, redoing it brings the
         layer back, and its filter keeps the derived file of the layer from
-        the cache (``history_sources`` reads the changes).
+        the cache (``history_sources`` reads the changes). So does a turn that
+        removed it: its redo removes the layer, and the next undo needs what
+        it had done to it before (its local copy).
         """
         for stacks in (self._undo, self._redo):
             stacks.pop(layer_id, None)
             for key in list(stacks):
                 kept = []
                 for op in stacks[key]:
-                    if any(effect[:2] == ("added", layer_id) for effect in op.effects):
+                    if any(effect[:2] in (("added", layer_id), ("removed", layer_id)) for effect in op.effects):
                         kept.append(op)
                         continue
                     changes = tuple(pair for pair in op.changes if pair[0].layer_id != layer_id)

@@ -65,7 +65,7 @@ from ...core.agent.sources import (
     database_sources, model_name, platform_aliases, platform_domains, platform_name,
 )
 from ...core.agent.modes import ACT, mode_or_default
-from ...core.agent import map_advice
+from ...core.agent import map_advice, undo_report
 from ...core.agent.postures import ACT as POSTURE_ACT
 from ...core.agent.postures import (
     AUTO, PROPOSE, RESPOND, as_posture, posture_level, posture_note, posture_or_default, posture_to_mode,
@@ -88,8 +88,9 @@ from ...core.agent.messages import (
 from ...core.agent.cloud_usage import WARNED
 from ...core.agent.providers import create_provider
 from ...adapters.agent.settings import (
-    account_state, account_units, effort_choices, models_offered, output_limit, read_effort, sales_are_closed, write_effort,
+    account_state, account_units, effort_choices, models_offered, offers_are_full, output_limit, read_effort, sales_are_closed, write_effort,
 )
+from ...core.agent.conversations import shown_path
 from ...core.agent.providers.base import without_credentials
 from ...core.agent.providers.filtermate_cloud import MAX_IMAGE_CHARS
 from ...core.agent.project_summary import project_state, project_summary, project_update
@@ -115,7 +116,7 @@ from ...core.agent.tool_catalog import (
     PROPOSE_PROCESSING_MAP, RUN_CHART_CODE, SEARCH_DATASETS, SHOW_CHART,
     LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
     DESCRIBE_MODULE,
-    PROPOSE_PANELS, SHOW_PLAN,
+    PROPOSE_PANELS, PROPOSE_SKILL, SHOW_PLAN,
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, skill_tool, with_skill_tool,
     AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
 )
@@ -137,7 +138,7 @@ from . import agent_card_texts as card_texts
 from . import agent_skill_names
 from ...adapters.agent import card_facts, layer_names
 from ...adapters.agent.call_checks import CallChecks
-from .agent_error_texts import ACCOUNT_TAB, CONNECT_TAB, MODEL_TAB, RETRY, SETTINGS, error_words, retry_words
+from .agent_error_texts import ACCOUNT_TAB, CONNECT_TAB, MODEL_TAB, NEW, RETRY, SETTINGS, error_words, missing_words, retry_words
 from .agent_cloud_cost import CloudCost
 from .agent_look import LookTurn
 from .history_tips import button_tip
@@ -151,6 +152,8 @@ logger = logging.getLogger("FilterMate.agent")
 # « Try it on this project » of the welcome asks for the card of the duos in any language: its words are read in French
 # and English only (core/agent/preoffer.py)
 WELCOME_RULES = ("dashboard_asked",)
+# « Save this conversation as a skill… » of the library, the same way
+SKILL_RULES = ("skill_save",)
 # What on a layer changes the requests of the welcome: its selection, its filter, its source (a raster or a point cloud
 # is filtered by a source cut for the purpose).
 FACTS_SIGNALS = ("selectionChanged", "subsetStringChanged", "dataSourceChanged", "nameChanged", "updatedFields")
@@ -167,6 +170,17 @@ FIXED_IN_SETTINGS = (ERROR_AUTH, ERROR_QUOTA)
 MAX_DETAIL_CHARS = 200
 STEP_CHARS = 120  # a step of a turn in one line (the history, a recipe)
 MAX_LISTED = 20
+ARCHIVE_PAUSE = 1.0  # seconds without asking an archive that did not answer: what the user did waits for it once
+
+
+def _aside_words() -> str:
+    return _tr("What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be "
+               "full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close "
+               "QGIS.")
+
+
+def _deleted_words() -> str:
+    return _tr("This conversation was deleted from another QGIS. A new one starts.")
 
 
 def _tr(text: str) -> str:
@@ -346,12 +360,6 @@ def _own_skills() -> tuple:
     return tuple(sorted(skills.fingerprint(skill) for skill in skills.EXTRA.values()))
 
 
-def _consent_words() -> str:
-    """What is missing before a request can go: the account may be connected already (one that is not is said by
-    ``_build_engine``)."""
-    return _tr("Agree to send your data to FilterMate Cloud to use the agent.")
-
-
 class AgentChatController(QObject):
     """One panel and its conversation. Also the listener of the conversation."""
 
@@ -399,6 +407,7 @@ class AgentChatController(QObject):
                                         rules=load_settings().rules)
         self._policy.standing = self._standing_of(load_settings())  # the chat only: recipes read none
         self._policy.agent_script = _agent_script  # each run of a script the agent wrote is asked
+        self._policy.replaces_file = self._replaces_file  # and each export over a file it did not write
         # Code is read in a dialog of its own; a test that answers the questions gets it in the text.
         self._ask_code = ((lambda title, text, code: ask_code(parent_widget, title, text, code)) if ask_user is None
                           else (lambda title, text, code: ask_user(title, text + "\n\n" + code)))
@@ -407,6 +416,7 @@ class AgentChatController(QObject):
         # The request or recipe under way belongs to a conversation left (another project): what it still reports
         # is not shown, and the engine is let go when it ends (_drop_engine).
         self._abandoned = False
+        self._unloaded = False  # the plugin was turned off: its panel is gone, or about to go (_leave_panel)
         self._checkpoint = TurnCheckpoint()
         self._links = []  # what the buttons of show_settings_link do, kept alive with the thread
         # A change of the settings is proposed in the thread (SettingsCard) unless a test answers the questions.
@@ -450,8 +460,14 @@ class AgentChatController(QObject):
         # Token diet, lot 3: what the requests of this conversation sent already (core/agent/request_context.py).
         self._context_memory = ContextMemory()
         self._transcript_key = ""
-        self._conversations = conversation_store.open_store()
+        self._conversations = None  # the archive of the conversations, opened and asked through _ask_archive only
+        self._archive_failed = 0.0
+        self._aside = self._aside_told = False  # the archive did not take what was said last (_tell_aside)
         self._conversation_project, self._conversation_id, self._conversation_path = '', '', ''
+        self._kept_session = ""  # what the model was told in this conversation, as it was kept last
+        self._unread = False  # the archive did not answer when the project opened: it may have its conversation
+        self._deleted = False  # another QGIS deleted this conversation: it is not written again
+        self._said = False  # something was said since this conversation was shown (_record)
         self._answer = []
         self._header_label = None
         self.panel = AgentPanel(parent_widget)
@@ -494,6 +510,8 @@ class AgentChatController(QObject):
         self.panel.resend_requested.connect(self._on_resend)
         self.panel.history_clear_requested.connect(self._clear_request_log)
         self.panel.conversation_open_requested.connect(self._open_conversation)
+        self.panel.conversation_delete_requested.connect(self._delete_conversation)
+        self.panel.conversations_clear_requested.connect(self._delete_conversation)
         self.panel.step_undo_requested.connect(self._on_undo_to_step)
         self.panel.compare_requested.connect(self._on_compare)
         self.panel.card_compare_requested.connect(self._on_card_compare)
@@ -691,7 +709,8 @@ class AgentChatController(QObject):
                 self._header_label.setText(destination if values.ready else "")
             except RuntimeError:  # the header is gone with its dock
                 self._header_label = None
-        self.panel.set_ready(values.ready, "" if self._header_label is not None else destination)
+        self.panel.set_ready(values.ready, "" if self._header_label is not None else destination,
+                             missing_words(values) if values.has_key else "")
         self.panel.set_by_hand(self._panels() is not None)
         self.panel.set_effort_options(effort_choices(values) if values.ready else (), read_effort(values))
         self._show_units(values)
@@ -759,7 +778,7 @@ class AgentChatController(QObject):
 
         Each step runs even when one before failed.
         """
-        for step in (self.stop, self._cloud_cost.close, abort_active, self._unfollow_layers,
+        for step in (self.stop, self._leave_panel, self._cloud_cost.close, abort_active, self._unfollow_layers,
                      self._unfollow_welcome_facts,
                      self._disconnect_project, self._charts.unwatch_all, self._drop_chart_page,
                      lambda: self._welcome_cloud.close() if self._welcome_cloud is not None else None,
@@ -770,6 +789,19 @@ class AgentChatController(QObject):
                 step()
             except Exception:
                 logger.exception("Agent panel: a step of its shutdown failed")
+
+    def _leave_panel(self) -> None:
+        """The panel goes with the plugin, while a tool may still wait in an event loop of its own: the conversation is
+        kept as it is now, and what ends later writes nothing, in the panel or over what the plugin, loaded again, keeps."""
+        try:
+            if self.chat_busy() and not self._abandoned:
+                self._flush_answer()
+                self._save_transcript()
+                self._save_session()
+        finally:
+            self._unloaded = self._abandoned = True
+            self._memory_generation += 1
+            self._pending_options = []
 
     def _unfollow_layers(self) -> None:
         self._follow_sources([])
@@ -788,16 +820,35 @@ class AgentChatController(QObject):
 
     def _on_file_name_changed(self, *_args) -> None:
         """Saved for the first time, or under another name: the conversation follows the project."""
+        if self._transcript and not self._transcript_key:
+            self._follow_file()  # at once: a project saved as it closes is cleared next
+        else:
+            # On the next turn of the event loop. A project that closes loses its name, and is cleared by then; one that
+            # opens is read. What writes a copy of the project aside (a plugin) has given the first name back.
+            QTimer.singleShot(0, self._follow_file)
+
+    def _follow_file(self) -> None:
         key = transcript_store.project_key()
-        if key != self._transcript_key:
-            self._transcript_key = key
-            self._conversation_path = QgsProject.instance().fileName() or ''
-            if (getattr(self, '_conversations', None) is not None and self._conversation_project and
-                    self._conversation_id):
-                self._conversations.alias(key, self._conversation_project)
-            if self._transcript:  # empty while a project opens: what is stored for it must stay
-                self._save_transcript()
-                self._save_session()
+        if key == self._transcript_key or self._unloaded:
+            return
+        first, project = not self._transcript_key, self._conversation_project
+        if not first:  # the file left keeps what was said, with a request under way
+            self._save_transcript()
+            self._save_session()
+        self._transcript_key, self._conversation_path = key, shown_path(QgsProject.instance().fileName() or '')
+        if self._deleted or not self._transcript or not (key or self._said):
+            # Nothing said yet: the file may have its own. No file any more: made from a template, which keeps its own.
+            if first:
+                self._ask_archive(lambda store: store.adopt(key, project))
+            self._conversation_project = uuid.uuid4().hex
+            self._restore_transcript()
+            return
+        if not first:  # « Save as »: the first file keeps its conversation, the new one goes on with a copy of it
+            copied, self._conversation_id = self._conversation_id, uuid.uuid4().hex
+            self._conversation_project = uuid.uuid4().hex
+            self._archive_conversation(session=self._kept_session, copy_of=copied)
+        self._save_transcript()
+        session_store.save(key, self._kept_session)
 
     def _on_project_read(self, *_args) -> None:
         """Another project is open: its own transcript comes back."""
@@ -816,6 +867,7 @@ class AgentChatController(QObject):
     def _record(self, kind: str, text: str, **fields) -> dict:
         item = transcript_entry(kind, text, **fields)
         self._transcript.append(item)
+        self._said = True
         return item
 
     def _sync_undone_cards(self) -> None:
@@ -853,34 +905,80 @@ class AgentChatController(QObject):
         if changed:
             self._save_transcript()
 
-    def _save_transcript(self) -> None:
-        if self._transcript_key:
+    def _save_transcript(self) -> bool:
+        archived = self._archive_conversation()
+        if self._transcript_key and not self._deleted:
             transcript_store.save(self._transcript_key, self._transcript)
-        self._archive_conversation()
+        return archived
 
-    def _archive_conversation(self, session=None) -> bool:
-        store = getattr(self, '_conversations', None)
-        if store is None:
-            return True
+    def _ask_archive(self, ask):
+        """``ask(store)`` of the archive of the conversations, None when it does not answer: its file held by another
+        QGIS, a full disk, a profile out of reach. The one way to it: whatever calls it goes on, and what it could not
+        take goes there first once it answers."""
+        if time.monotonic() - self._archive_failed < ARCHIVE_PAUSE:
+            return None
         try:
-            if not self._conversation_project:
-                return True  # clearing a project: do not save its old engine into the new project
-            if not self._conversation_id:
-                self._conversation_id = store.start(self._conversation_project, self._conversation_path)
-            store.save(self._conversation_id, self._conversation_project, self._transcript,
-                       session=session, path=self._conversation_path)
-            return True
+            if self._conversations is None:
+                self._conversations = conversation_store.open_store()
+            conversation_store.put_back(self._conversations)
+            answer = ask(self._conversations)
         except Exception:
-            logger.warning('Agent: conversation could not be archived', exc_info=True)
+            logger.warning('Agent: the archive of the conversations did not answer', exc_info=True)
+            self._archive_failed = time.monotonic()
+            return None
+        self._aside = self._aside_told = False
+        return answer
+
+    def _archive_conversation(self, session=None, copy_of="") -> bool:
+        """Keep the conversation in the archive; False when it did not take it, which is kept aside until it does."""
+        if not self._conversation_project or self._deleted:
+            return True  # clearing a project: do not save its old engine into the new project
+        if not self._conversation_id:
+            if not session and not self._transcript or self._unread and not self._said:
+                return True  # nothing said: the conversation this project has in the archive stays its current one
+            self._conversation_id = uuid.uuid4().hex
+            session = self._kept_session if session is None else session
+        entry = {"identifier": self._conversation_id, "project": self._conversation_project,
+                 "alias": self._transcript_key, "path": self._conversation_path, "transcript": self._transcript,
+                 "session": session, "copy_of": copy_of}
+        conversation_store.remember(self._transcript_key, self._conversation_id, session or self._kept_session)
+        project = self._ask_archive(lambda store: store.save(**entry))
+        if project is None:
+            conversation_store.set_aside(entry)
+            self._aside = self._aside or bool(self._transcript)
             return False
+        self._deleted = not project
+        self._conversation_project = project or self._conversation_project
+        return True
+
+    def _tell_aside(self, tell) -> None:
+        """The user knows of what the archive could not take, once until it answers again; and of a conversation that is
+        no longer kept."""
+        if self._deleted:
+            tell(_deleted_words())
+        elif self._aside and not self._aside_told:
+            self._aside_told = True
+            tell(_aside_words())
+
+    def _catch_up(self) -> None:
+        """Before anything more is said or shown: the conversation of a project opened while the archive did not answer
+        comes back, and one that another QGIS deleted since leaves an empty thread."""
+        if self._unread and not self._conversation_id:
+            self._restore_transcript()
+        elif self._deleted or self._conversation_id and self._ask_archive(
+                lambda store: store.deleted(self._conversation_id)):
+            self._deleted = True
+            self._start_empty()
+            self.panel.add_note(_deleted_words())
+
+    def _start_empty(self) -> None:
+        """An empty conversation after one that was deleted: nothing of it is written again."""
+        self._drop_engine()
+        self._transcript, self._conversation_id, self._kept_session = [], '', ''
+        self.new_conversation()
 
     def _stored_session(self) -> str:
-        store = getattr(self, '_conversations', None)
-        if store is not None and self._conversation_id:
-            entry = store.get(self._conversation_id)
-            if entry is not None:
-                return entry['session']
-        return session_store.load(self._transcript_key)
+        return self._kept_session
 
     @staticmethod
     def _session_context(values) -> str:
@@ -893,12 +991,15 @@ class AgentChatController(QObject):
     def _save_session(self) -> None:
         """Keep the real conversation for this project, so the discussion can be taken up again after the project
         reopens or QGIS restarts. Under the model it talked to: resumed only for the same destination."""
-        if self._engine is None:
+        if self._engine is None or self._abandoned or self._deleted:  # abandoned: its tool ends, and its project was left
             return
         try:
             session = self._engine.session
             text = session_dump(session.messages, session.usage, session.summarized, CLOUD_PRESET,
-                                getattr(self, "_engine_model", ""), context=getattr(self, "_engine_context", ""))
+                                getattr(self, "_engine_model", ""), context=getattr(self, "_engine_context", ""),
+                                writes=session.writes)
+            # Nothing said to this model yet, or a request it was made to forget: what was kept before it began
+            text = self._kept_session = text or getattr(self, "_session_before", "")
             if self._transcript_key:
                 session_store.save(self._transcript_key, text)
             self._archive_conversation(session=text)
@@ -908,12 +1009,10 @@ class AgentChatController(QObject):
     def _resume_session(self, session: AgentSession, values) -> None:
         """Take up the conversation kept for this project, when it talked to the same model; else the next request
         is told the recap of the thread, as before. Only into a session that sent nothing yet."""
-        if not self._transcript_key and getattr(self, '_conversations', None) is None:
-            return
         from ...core.agent import skills as skill_registry
         from ...core.agent.compaction import withdraw_skills
+        text = self._session_before = self._stored_session()
         try:
-            text = self._stored_session()
             if not session_resumable(text, CLOUD_PRESET, values.model, context=self._session_context(values)):
                 return
             saved = session_parse(text)
@@ -938,23 +1037,30 @@ class AgentChatController(QObject):
         """Show again what this project's conversation looked like; the model takes it up again when it can."""
         self._leave_memory_cards()
         self._memory_generation += 1
-        self._transcript_key = transcript_store.project_key()
-        self._transcript = transcript_store.load(self._transcript_key)
-        store = getattr(self, '_conversations', None)
-        if store is not None:
-            try:
-                self._conversation_path = QgsProject.instance().fileName() or ''
-                self._conversation_project = (self._conversation_project if not self._transcript_key and
-                                              self._conversation_project else store.project(self._transcript_key))
-                archived = store.head(self._conversation_project)
-                if archived is None:
-                    self._conversation_id = store.start(self._conversation_project, self._conversation_path)
-                    self._archive_conversation(session=session_store.load(self._transcript_key))
-                else:
-                    self._conversation_id = archived['id']
-                    self._transcript = archived['transcript']
-            except Exception:
-                logger.warning('Agent: conversation archive could not be restored', exc_info=True)
+        key = self._transcript_key = transcript_store.project_key()
+        self._conversation_path = shown_path(QgsProject.instance().fileName() or '')
+        # The copies in the settings of QGIS: shown when the archive does not answer, or has nothing of this project
+        self._transcript, self._kept_session = transcript_store.load(key), session_store.load(key)
+        self._conversation_project = self._conversation_project or uuid.uuid4().hex
+        self._conversation_id = conversation_store.copied(key) if key else ''
+        self._deleted = self._said = False
+
+        def restore(store):
+            project = store.project(key) if key else self._conversation_project
+            return project, store.head(project)
+        found = self._ask_archive(restore)
+        self._unread = found is None
+        if found is not None:
+            self._conversation_project, archived = found
+            if archived is not None:
+                self._conversation_id = archived['id']
+                self._transcript, self._kept_session = archived['transcript'], archived['session']
+            else:
+                self._archive_conversation(session=self._kept_session)
+                if self._deleted:  # the copies were of a conversation deleted from another QGIS: they go too
+                    self._transcript, self._kept_session, self._conversation_id, self._deleted = [], '', '', False
+                    self._save_transcript()
+                    session_store.save(key, '')
         self._recap_from = 0  # the thread shown again is what the next conversation is told of
         self._drop_engine()
         self.panel.input.forget()
@@ -963,6 +1069,8 @@ class AgentChatController(QObject):
         self._outputs.clear()
         self._starter_card = None  # it went with the thread
         self._wizard.forget()
+        if self._unread:
+            self._say_unreached()
         if not self._transcript:
             return
         for item in self._transcript:
@@ -1026,7 +1134,7 @@ class AgentChatController(QObject):
 
     def _refresh_global_history(self) -> None:
         try:
-            self.panel.set_global_history(request_log_store.load(), QgsProject.instance().fileName() or "")
+            self.panel.set_global_history(request_log_store.load(), shown_path(QgsProject.instance().fileName() or ""))
         except Exception:
             logger.debug("Agent: the log of the requests could not be read", exc_info=True)
 
@@ -1182,29 +1290,78 @@ class AgentChatController(QObject):
                 if item.get("turn") == turn_op and item.get("step") is not None and item["step"] >= step:
                     item["back"] = applied[-1].op_id
         message = (_tr("Back to before: {}").format(steps[step]) if restored else _tr("Nothing to restore."))
-        if skipped:
-            message += " " + _tr("Changed since, left as is: {}.").format(", ".join(skipped))
-        self._say(message)
+        self._say(message + card_texts.left_as_is(skipped))
         self._refresh_history()
 
     def _show_history(self) -> None:
+        if not self.chat_busy():
+            self._catch_up()
         self._save_transcript()
         self._save_session()
         self._refresh_history()
-        store = getattr(self, '_conversations', None)
-        if store is not None:
-            try:
-                self.panel.set_conversations(store.list(), self._conversation_project, self._conversation_id)
-            except Exception:
-                logger.warning('Agent: conversation list could not be read', exc_info=True)
+        self._refresh_conversations()
         self.panel.show_history()
+
+    def _refresh_conversations(self) -> None:
+        listed = self._ask_archive(lambda store: store.list())
+        if listed is None:
+            self._say_unreached()
+        else:
+            self.panel.set_conversations(listed, self._conversation_project, self._conversation_id)
+
+    def _delete_conversation(self, identifier: str = "") -> None:
+        """A conversation of the History deleted for good, or every one without ``identifier``, once the user said yes.
+        The one open leaves an empty thread, and nothing writes it again."""
+        if self.chat_busy():
+            return
+        question = _tr("Delete all the conversations kept on this computer, for every project?")
+        if identifier:
+            entry = self._kept_conversation(identifier)
+            if not entry:
+                return
+            question = _tr("Delete the conversation “{}” from this computer?").format(one_line(entry["title"], 100))
+            copies = self._ask_archive(lambda store: store.copies(identifier))
+            if copies:
+                question += "\n\n" + _tr("“Save as” made a copy of it, which stays in: {}").format(", ".join(
+                    one_line(path, 200) or _tr("Project path unavailable") for path in copies))
+        if not self._ask_user(_tr("FilterMate agent"), question + "\n\n" + _tr(
+                "This cannot be undone. What the agent changed in your projects stays. The requests stay listed in "
+                "“This project” until the project closes, and in “All projects” until you empty that list.")):
+            return
+
+        def delete(store):
+            conversation_store.delete(store, identifier)
+            return bool(store.rewritten)
+        gone = self._ask_archive(delete)
+        if gone is None:
+            self._say_unreached()
+            return
+        if identifier in ("", self._conversation_id):
+            self._start_empty()
+        self._refresh_conversations()
+        if not gone:
+            self._say(_tr("Deleted from the History. What was said may stay in its file until FilterMate starts again: "
+                          "another QGIS is using it, or the disk is full."), error=True)
+
+    def _kept_conversation(self, identifier: str) -> Optional[dict]:
+        """A conversation of the list; empty when another QGIS deleted it, None (and said) when the archive does not
+        answer."""
+        entry = self._ask_archive(lambda store: store.get(identifier) or {})
+        if entry is None:
+            self._say_unreached()
+        elif not entry:
+            self._refresh_conversations()
+        return entry
+
+    def _say_unreached(self) -> None:
+        self._say(_tr("The history of the conversations could not be reached. Another QGIS may be using it. Try again."),
+                  error=True)
 
     def _open_conversation(self, identifier: str) -> None:
         if self.chat_busy():
             return
-        store = getattr(self, '_conversations', None)
-        entry = store.get(identifier) if store is not None else None
-        if entry is None:
+        entry = self._kept_conversation(identifier)
+        if not entry:
             return
         if entry['project'] != self._conversation_project:
             # Other projects are read-only: no project switch, action replay or context injection.
@@ -1214,12 +1371,14 @@ class AgentChatController(QObject):
                 [self._reader_line(item) for item in entry['transcript']])
             return
         if identifier != self._conversation_id:
-            self._save_transcript()
-            if self._reset_view() is False:  # saves model context and forgets prior permissions
+            if not self._save_transcript():
+                self._say(_tr('The conversation could not be archived. It has been kept open.'), error=True)
                 return
+            self._reset_view()  # saves model context and forgets prior permissions
             self._conversation_id = identifier
-            self._transcript = entry['transcript']
-            self._archive_conversation(session=entry['session'])
+            self._transcript, self._kept_session = entry['transcript'], entry['session']
+            self._save_transcript()  # it is the one open from now on, with the session it has
+            session_store.save(self._transcript_key, self._kept_session)
             self._restore_transcript()
         self.panel.show_thread()
 
@@ -1242,9 +1401,7 @@ class AgentChatController(QObject):
             return
         changed, skipped = self._checkpoint.redo()
         message = _tr("Applied again: {}.").format(", ".join(changed)) if changed else _tr("Nothing to redo.")
-        if skipped:
-            message += " " + _tr("Changed since, left as is: {}.").format(", ".join(skipped))
-        self._say(message)
+        self._say(message + card_texts.left_as_is(skipped, undo=False))
         self._refresh_history()
 
     def _on_resend(self, text: str) -> None:
@@ -1293,9 +1450,7 @@ class AgentChatController(QObject):
         self._transcript, self._transcript_key = [], ""
         self.panel.input.forget()
         self._reset_view()
-        store = getattr(self, '_conversations', None)
-        if store is not None:
-            self._conversation_project = store.project()
+        self._conversation_project = uuid.uuid4().hex  # its own until it has a file, as ConversationStore.project()
         self._wizard.offer_back_again()  # a new project has no thread to read: the link stays within reach
         self._refresh_history()
 
@@ -1571,7 +1726,7 @@ class AgentChatController(QObject):
             # Another address given in the settings the request opened: the request is the user's to send there
             self.panel.input.setText(text)
             self._say(_tr("The request is back in the line below: send it again when you are ready."))
-        return False, _consent_words() if same_address and not values.has_consent else ""
+        return False, missing_words(values) if same_address and not values.has_consent else ""
 
     def show_tour(self) -> bool:
         """How FilterMate works: the AGENT section opened, and the tour told in its thread (welcome_tour.py), with
@@ -1683,6 +1838,44 @@ class AgentChatController(QObject):
     def _show_plan_tool(self, arguments) -> dict:
         from .agent_panels import plan
         return plan(self, arguments)
+
+    def _propose_skill_tool(self, arguments) -> dict:
+        from .agent_your_skills import propose
+        return propose(self, arguments)
+
+    def why_no_skill_from_chat(self) -> str:
+        """Why the conversation cannot be kept as a skill now, "" when it can (the menu of « Your skills »)."""
+        values = load_settings()
+        if not values.ready:
+            return QCoreApplication.translate("AgentChat", "Connect to FilterMate in the agent settings.")
+        if values.rules.get(PROPOSE_SKILL) == "never":
+            return _tr("This needs a tool that is turned off in the Tools tab of the agent settings.")
+        if self.chat_busy():
+            return QCoreApplication.translate("AgentChat", "Wait for the end of the request, then try again.")
+        if not any(item.get("kind") == "user" for item in self._transcript):
+            return _tr("Ask the agent something first: this conversation is empty.")
+        # what the next request knows of: not a thread the agent starts afresh from, nor a request left unanswered
+        since = self._transcript[getattr(self, "_recap_from", 0):]
+        asked = next((index for index, item in enumerate(since) if item.get("kind") == "user"), None)
+        if asked is None:
+            return _tr("The agent no longer remembers the conversation above: ask it something first.")
+        if not any(item.get("kind") in ("text", "action") for item in since[asked:]):
+            return _tr("The agent has not answered yet: send your request again first.")
+        from ...adapters.agent import skill_sources
+        from ...core.agent.skills import MAX_EXTRA
+        try:
+            if skill_sources.full():
+                return _tr("You have {limit} skills, the most that are read: remove one first.").format(limit=MAX_EXTRA)
+        except OSError:
+            pass  # said by the form
+        return ""
+
+    def save_chat_as_skill(self) -> bool:
+        """The request to write a skill from the conversation: an ordinary one, that brings ``propose_skill``."""
+        if self.why_no_skill_from_chat():
+            return False
+        self.panel.show_thread()
+        return self._on_send(_tr("Save this conversation as a skill."), rules=SKILL_RULES)
 
     def _propose_processing_extension_tool(self, arguments) -> dict:
         from .agent_processing import propose_extension
@@ -1899,8 +2092,7 @@ class AgentChatController(QObject):
         if load_settings().target == origin:
             if self._cloud_account_in_use(origin):
                 return False
-            if self._reset_view() is False:
-                return False
+            self._reset_view()
             self._cloud_cost.stop()
             self.panel.set_units(None)  # those of the account left
         return True
@@ -2063,6 +2255,12 @@ class AgentChatController(QObject):
             lines.append(line)
         return _tr("The agent wants to turn these on:\n{}\n\nDo you agree?").format("\n".join(lines))
 
+    def _turn_off_question(self, source_ids) -> str:
+        """The sources the agent would untick, by their titles."""
+        titles = {source.id: source.title for source in self._options_sources(load_settings())}
+        return _tr("The agent wants to turn these off:\n{}\n\nDo you agree?").format("\n".join(
+            f"• {one_line(titles.get(source_id, source_id), 100)}" for source_id in source_ids))
+
     def _apply_pending_options(self) -> None:
         """The changes the agent made during the request that ended, over the settings as they are now."""
         pending, self._pending_options = self._pending_options, []
@@ -2126,8 +2324,6 @@ class AgentChatController(QObject):
         if for_chat and not _holds_web_service_layers():
             # Nothing to copy: it would only weigh on every request of the chat. A recipe always has it.
             left_out.add(COPY_TOOL)
-        if for_chat:
-            self._copy_offered = COPY_TOOL not in left_out  # else offered once a web service layer comes in
         if not databases or not for_chat:
             left_out.update((LIST_TABLES, ADD_TABLE))
         # the tools a setting brings after the others (lot 4 of the token diet: the start stays alike for the cache)
@@ -2243,6 +2439,7 @@ class AgentChatController(QObject):
         handlers['propose_processing'] = self._propose_processing_tool
         handlers[PROPOSE_PANELS] = self._propose_panels_tool
         handlers[SHOW_PLAN] = self._show_plan_tool
+        handlers[PROPOSE_SKILL] = self._propose_skill_tool
         handlers[DESCRIBE_MODULE] = lambda arguments: self._describe_module_tool(arguments, values.send_values)
         handlers[PROPOSE_PROCESSING_MAP] = lambda args: self._propose_processing_tool(args, require_layout=True)
         handlers['propose_processing_chain'] = self._propose_processing_tool
@@ -2396,7 +2593,8 @@ class AgentChatController(QObject):
             try:
                 answer = add_basemap(dict(call.arguments))
             except ToolFailure as exc:
-                failure = str(exc)
+                from ...core.agent.tool_executor import _mask_for_model
+                failure = _mask_for_model()(str(exc))
             except Exception:  # noqa: BLE001 - told as any tool would tell it
                 logger.exception("Agent add_basemap failed")
                 failure = "Unexpected error in QGIS: see the FilterMate log."
@@ -2910,9 +3108,12 @@ class AgentChatController(QObject):
 
     def _module_tool(self, name, arguments, share_values=True):
         from ...adapters.agent.modules_tools import ModuleTools
+        made = self._request_panel.get("made")
         answer = ModuleTools(self._parent_widget, self._protection, self._request_panel, _split_words).run(
             name, arguments, share_values)
-        if name == "create_module":  # a plan still on its card is being built: its Build would make it twice
+        # A plan still on its card is being built, by create_widget alone too: its Build would make it twice. A widget
+        # added to a panel that was there builds none of it.
+        if name == "create_module" or self._request_panel.get("made") != made:
             from . import agent_panels
             agent_panels.close_plans(self)
         return answer
@@ -3292,6 +3493,7 @@ class AgentChatController(QObject):
         reviewed_rules = dict(values.rules)
         policy = PermissionPolicy(level, protector=self._protection, rules=reviewed_rules)
         policy.agent_script = _agent_script  # a step that runs a script the agent wrote is asked at each run
+        policy.replaces_file = self._replaces_file  # and one that exports over a file the agent did not write
         if not title:
             title = (_tr("Live recipe: {} (its source was saved)") if live else _tr("Recipe: {}")).format(recipe["name"])
         steps = recipe["steps"]
@@ -3492,8 +3694,9 @@ class AgentChatController(QObject):
             else:
                 self._bind_cards()
                 self._settle_auto_pin()
-            self.panel.set_working(False)
-            self.panel.clear_steps()
+            if not self._unloaded:  # else the panel went during the step
+                self.panel.set_working(False)
+                self.panel.clear_steps()
             if not abandoned:  # its project closed meanwhile: nothing of it goes in the thread of the next one
                 self._data.offer_edits(self._checkpoint.pending_edit_commits())
                 if proposal_calls:
@@ -3513,8 +3716,9 @@ class AgentChatController(QObject):
                 self.panel.add_note(note)
                 self._record("note", note)
                 self._say("")
-            self._save_transcript()
-            self._refresh_history()
+            if not self._unloaded:
+                self._save_transcript()
+                self._refresh_history()
         # Not _remember_project: what the recipe changed is the user's doing, and the next request is told so.
         return not stop and not abandoned
 
@@ -3535,8 +3739,13 @@ class AgentChatController(QObject):
             from ...core.agent.permissions import PROTECTION_UNREADABLE
             raise ToolFailure(PROTECTION_UNREADABLE) from None
         restored, left = self._checkpoint.undo(keep=protected)
+        reasons = undo_report.for_model(left)
+        if undo_report.held(left):  # still the last request, its steps can still be kept as a recipe
+            raise ToolFailure("The request waits, it is not undone: " + "; ".join(
+                f"'{row['name']}' {row['reason']}" for row in reasons))
         self._forget_undone_steps(request)
-        return {"undone": request, "restored": restored, "left": left}
+        return {"undone": request, "restored": restored, "left": [row["name"] for row in reasons],
+                **({"reasons": reasons} if reasons else {})}
 
     def _families(self, values: AgentSettings, tools, handlers, active=()):
         """What the conversation adds later. With the option on (token diet, lot 1): the core of the tools at once,
@@ -3651,13 +3860,13 @@ class AgentChatController(QObject):
         values = load_settings()
         if not values.has_consent or not values.model:
             if getattr(self, "_settings_open", False):  # a request that comes while they are open: never a second box
-                self._say(_consent_words())
+                self._say(missing_words(values))
                 return None
             if not self._settings_dialog():  # asked by the request being sent: not refused as open_settings is
                 return None
             values = load_settings()
             if not values.has_consent or not values.model:
-                self._say(_consent_words(), offer_settings=True)
+                self._say(missing_words(values), offer_settings=True)
                 return None
         try:
             # Only the session opened on this server
@@ -3675,7 +3884,12 @@ class AgentChatController(QObject):
             else:
                 self._say(str(exc), error=True, offer_settings=ACCOUNT_TAB)
             return None
+        if getattr(self, "_unloaded", False):  # the plugin was turned off while the session was renewed
+            return None
         tools, handlers, active = self.tools_and_handlers(values)
+        # What this conversation starts with, else offered once a web service layer comes in. Not said by
+        # tools_and_handlers, that the list of « / » reads too: the conversation in hand gains nothing there.
+        self._copy_offered = any(tool.name == COPY_TOOL for tool in tools)
         self._opens_web = getattr(self, "_last_opens_web", False)  # what the checks before a question read (adapters/agent/call_checks.py)
         offered = [tool.name for tool in tools]  # before the families: a tool a skill brings later is offered too
         # Nothing connects here: a connector the user ticked is an entry of load_skill, connected when the model
@@ -3746,7 +3960,13 @@ class AgentChatController(QObject):
         read are those the user wrote around it."""
         later = getattr(self, "_later", None)
         engine = self._engine
-        if not later or engine is None or self._needs_a_question(USE_TOOLS):
+        if not later or engine is None:
+            return ()
+        if tuple(rules) == SKILL_RULES:  # asked by its entry of the menu: the tool itself, whatever use_tools is set to
+            if PROPOSE_SKILL in later and not self._policy.turned_off(PROPOSE_SKILL):
+                engine.offer_tools([later.pop(PROPOSE_SKILL)])
+            return ()
+        if self._needs_a_question(USE_TOOLS):
             return ()
         try:
             from ...core.agent import preoffer
@@ -3959,10 +4179,8 @@ class AgentChatController(QObject):
         self._suggested = set()
         self._context_memory.forget()
 
-    def _reset_view(self) -> Optional[bool]:
-        if not self._archive_conversation():
-            self._say(_tr('The conversation could not be archived. It has been kept open.'), error=True)
-            return False
+    def _reset_view(self) -> None:
+        self._archive_conversation()
         self._leave_memory_cards()
         self._memory_generation += 1
         self._interface_handoffs = []
@@ -3971,18 +4189,13 @@ class AgentChatController(QObject):
         self._look.cancel()
         self._restart_engine()
         session_store.save(self._transcript_key, "")  # a reset must not resurrect the conversation just saved
-        store = getattr(self, '_conversations', None)
-        if store is not None and self._conversation_project:
-            try:
-                identifier = store.start(self._conversation_project, self._conversation_path)
-            except Exception:
-                logger.warning('Agent: new conversation could not be created', exc_info=True)
-                self._say(_tr('The conversation could not be archived. It has been kept open.'), error=True)
-                return False
-            self._transcript = []
-            self._conversation_id = identifier
-            self._save_transcript()
+        self._kept_session, self._deleted, self._unread, self._said = "", False, False, False
+        aside = self._aside
+        if self._conversation_project:
+            self._transcript, self._conversation_id = [], uuid.uuid4().hex
+            self._save_transcript()  # the current one of the project from now on
         self._policy.forget()  # another conversation, or another project: what was allowed is asked again
+        self._outputs.written.clear()  # and the files written before are no longer those of this conversation
         # What came before was said to another account or model, or under other settings: the next one is not told.
         self._recap_from = len(self._transcript)
         self.panel.clear_thread()
@@ -3990,16 +4203,15 @@ class AgentChatController(QObject):
         self._links, self._settings_cards, self._settings_outcomes = [], [], []
         self._starter_card = None  # it went with the thread
         self._wizard.forget()
+        if aside and self._aside:  # said once the thread is cleared, its status with it
+            self._aside_told = True
+            self._say(_aside_words(), error=True)
 
     def new_conversation(self) -> None:
         """Archive this conversation and start an empty one, including for an unsaved project."""
         self._save_transcript()
-        if self._reset_view() is False:
-            return
+        self._reset_view()
         self._transcript = []
-        store = getattr(self, '_conversations', None)
-        if store is not None:
-            self._conversation_id = store.start(self._conversation_project, self._conversation_path)
         self._recap_from = 0
         self.panel.input.forget()
         self._charts.forget()
@@ -4146,6 +4358,7 @@ class AgentChatController(QObject):
         if skill is not None and skill not in {name for _label, name in self._skill_command_rows()}:
             self._say(_tr('Skill /{} is unavailable. Type / to see the available skills.').format(skill), error=True)
             return False
+        self._catch_up()
         values = load_settings()  # however the settings were saved
         # An explicit mode (a message queued, the Go of a plan) carries its posture; otherwise the one under the line.
         self._set_request_posture(as_posture(mode) if mode else self._posture)
@@ -4167,7 +4380,8 @@ class AgentChatController(QObject):
                     self._transcript[getattr(self, "_recap_from", 0):], with_actions=values.send_values)
             finally:
                 self._building = False
-        if self._engine is None:
+        if self._engine is None or self._unloaded:  # turned off while the session was renewed: its panel is gone
+            self._engine = None
             return False
         if still is not None and not still():
             return False
@@ -4184,6 +4398,7 @@ class AgentChatController(QObject):
         self._request_panel = {}
         self._layers_before_request = set(QgsProject.instance().mapLayers())
         self._memory_proposed = 0
+        self._skill_form = ""  # propose_skill: one form a request, « saved » once the user saved it
         self._memory_request += 1
         self._exploring_offered = False
         self._checkpoint.label = text
@@ -4414,15 +4629,15 @@ class AgentChatController(QObject):
         restored, skipped = self._checkpoint.undo()
         if restored:
             self._leave_memory_cards(self._memory_request)
-        self._forget_undone_steps(undone)
+        if not undo_report.held(skipped):
+            self._forget_undone_steps(undone)
         message = _tr("Restored: {}.").format(", ".join(restored)) if restored else _tr("Nothing to restore.")
-        if skipped:
-            message += " " + _tr("Changed since, left as is: {}.").format(", ".join(skipped))
-        self._say(message)
+        self._say(message + card_texts.left_as_is(skipped, undo=True))
         self._refresh_history()
 
     def _say(self, text: str, error: bool = False, offer_settings: Union[bool, str] = False) -> None:
-        self.panel.set_status(text, error, offer_settings)
+        if not getattr(self, "_unloaded", False):  # its panel is gone with the plugin
+            self.panel.set_status(text, error, offer_settings)
 
     def _set_activity(self, phase: str) -> None:
         setter = getattr(self.panel, 'set_activity_phase', None)
@@ -4622,6 +4837,7 @@ class AgentChatController(QObject):
             "split_module": lambda: _tr("Panel {} split").format(args.get("module_id", "")),
             PROPOSE_PANELS: lambda: _tr("Proposing panels for the project"),
             SHOW_PLAN: lambda: _tr("Showing the plan of the panels"),
+            PROPOSE_SKILL: lambda: _tr("Writing a skill from the conversation"),
             DESCRIBE_MODULE: lambda: _tr("Reading the panel {}").format(self._panel_title(args.get("module_id", ""))),
             SAVE_RECIPE: lambda: _tr("Recipe kept: {}").format(args.get("name", "")),
             REMOVE_RECIPE: lambda: _tr("Recipe {} forgotten").format(args.get("recipe_id", "")),
@@ -5325,17 +5541,38 @@ class AgentChatController(QObject):
     # The layers the title of a filter names (``_describe``), by tool: told there, so not again in the detail.
     _TITLE_LAYERS = {"cross_filter": ("source_layer", "target_layers"), "geometry_filter": ("target_layers",),
                      "apply_filter": ("layer_name",), "point_cloud_filter": ("layers",), "clear_filters": ("layers",)}
+    # The arguments the title and the detail of a tool tell (``_describe``, ``_run_detail``), where the detail does not
+    # tell them all: the question writes the others after it.
+    _DETAIL_TELLS = {"set_layer_style": ("layer", "mode", "field", "ramp", "classes", "color", "blend", "opacity"),
+                     "set_labels": ("layer", "field"), "create_layout": ("name", "title", "page", "orientation"),
+                     "export_layout": ("name", "format", "dpi", "subfolder")}
     # The shortest cut of a title among the questions (confirm_many, confirm_each): a longer title loses its end.
     _TITLE_SHOWN = 160
     _OPERATORS = COMBINE_OPERATORS
 
     def _call_detail(self, call: ToolCallPart) -> str:
         """What a call does beyond its title, on one line, for the question that asks the user about it: what is
-        written for its tool (``_run_detail``), else its arguments in words (``_call_words``)."""
-        detail = one_line(self._run_detail(call), 300) or one_line(self._call_words(call), 300)
+        written for its tool (``_run_detail``) then what that leaves out, else its arguments in words
+        (``_call_words``). Never cut: the user approves what the question shows, and the end of an expression counts as
+        much as its start."""
+        detail = self._run_detail(call).strip()
+        if not detail:
+            detail = self._call_words(call)
+        elif call.name in self._DETAIL_TELLS:
+            detail = WORDS_SEPARATOR.join([detail, *named_arguments(
+                layer_names.named(call.arguments, call.name), self._DETAIL_TELLS[call.name], _tr("Yes"), _tr("No"))])
         if call.name == "add_service_layer" and (preview := self._source_confirmation_text(call)):
-            detail = one_line(f"{preview}{WORDS_SEPARATOR}{detail}", 300)
-        return detail
+            detail = f"{preview}{WORDS_SEPARATOR}{detail}"
+        if call.name == "export_layers" and (replaced := self._replaced_words(call)):
+            detail = f"{detail}{WORDS_SEPARATOR}{replaced}"
+        return one_line(detail, len(detail))
+
+    def _replaced_words(self, call: ToolCallPart) -> str:
+        """The files an export of layers replaces, "" when it replaces none for sure (its own question says that)."""
+        facts = card_facts.export_layers_facts(call.arguments, self._schema_of(call), self._export_root_now())
+        if facts["zipped"] or (facts["predicted"] and not facts["existing"]):
+            return ""
+        return card_texts.replaced_words(facts["existing"], facts["predicted"], facts["zipped"])
 
     def _call_words(self, call: ToolCallPart) -> str:
         """The arguments of a call in words, never as JSON (2026-11-29: the card of a cross filter read
@@ -5432,8 +5669,9 @@ class AgentChatController(QObject):
         if call.name == "update_features" and isinstance(call.arguments, dict):
             changes = dict(call.arguments.get("values") or {}, **(call.arguments.get("formulas") or {}))
             where = str(call.arguments.get("expression") or "")
+            chosen = _tr("(selected features)") if call.arguments.get("selected_only") else ""
             return " · ".join(part for part in (", ".join(f"{name} = {value}" for name, value in changes.items()),
-                                                where) if part)
+                                                where, chosen) if part)
         if call.name in ("delete_features",) and isinstance(call.arguments, dict):
             return _tr("selection") if call.arguments.get("selected_only") and not call.arguments.get("expression") \
                 else ""
@@ -5558,18 +5796,19 @@ class AgentChatController(QObject):
 
     def _confirm_action(self, call: ToolCallPart) -> bool:
         title = _tr("FilterMate agent")
-        if call.name == TURN_ON_OPTIONS:
-            # What it would turn on, in words: nothing already on is asked; a call the tool refuses runs to say why.
-            from ...core.agent.agent_options import plan_on
+        if call.name in (TURN_ON_OPTIONS, TURN_OFF_OPTIONS):
+            # Nothing already on, or already off, is asked; a call the tool refuses runs to say why.
+            from ...core.agent.agent_options import plan_off, plan_on
             values = load_settings()
             try:
-                change, _answer = plan_on(self._options_sources(values), values.enabled_sources,
-                                          call.arguments.get("sources") or [])
+                change, _answer = (plan_on if call.name == TURN_ON_OPTIONS else plan_off)(
+                    self._options_sources(values), values.enabled_sources, call.arguments.get("sources") or [])
             except ValueError:
                 return True
-            if not change.sources_on:
+            if not (change.sources_on or change.sources_off):
                 return True
-            return bool(self._ask_user(title, self._turn_on_question(change)))
+            if change.sources_on:
+                return bool(self._ask_user(title, self._turn_on_question(change)))
         gate = connector_gate(call)
         if gate is not None:
             loader = self._connectors
@@ -5693,6 +5932,28 @@ class AgentChatController(QObject):
                 return one_line(f"{source.title} · {display_source(source.address)}", 300)
         return one_line(platform, 100)
 
+    def _osm_other_labels(self, named: str) -> List[str]:
+        """The other OpenStreetMap servers a request for ``named`` may be sent to when it cannot answer: those of
+        the sources ticked, in the order the tool asks them (``filtermate_api/agent_tools._other_osm_servers``), two
+        at most (``osm_features.MAX_FALLBACKS``)."""
+        named = named.strip().lower()
+        values = load_settings()
+        ticked = enabled(all_sources(custom_from_json(values.custom_sources)), values.enabled_sources)
+        names = {model_name(source).lower(): source.address for source in ticked if source.kind == KIND_OVERPASS}
+        try:  # a server allowed by the configuration file counts as ticked
+            for name, (kind, address) in parse_extra_domains(self._accessor().configured_domains()).items():
+                if kind == KIND_OVERPASS:
+                    names.setdefault(name.lower(), address)
+        except Exception:  # the question is asked all the same
+            logger.debug("Agent: configured OpenStreetMap servers not read", exc_info=True)
+        asked = {names[named]} if named in names else set()
+        others = []
+        for name in sorted(names):
+            if name != named and names[name] not in asked:
+                asked.add(names[name])
+                others.append(self._osm_label(name))
+        return others[:2]
+
     @staticmethod
     def _previous_copy_line(layer) -> str:
         """What the copy to replace was (its date, features or image, its size on disk): the cost of the new one."""
@@ -5765,6 +6026,13 @@ class AgentChatController(QObject):
         from ...filtermate_api.config import configured_export_root
         return configured_export_root()
 
+    def _replaces_file(self, arguments) -> bool:
+        """Whether an export of layers would write over a file the agent did not write in this conversation. True too
+        when no export folder is chosen yet: what the folder holds is not known."""
+        spec = (getattr(self, "_tools", None) or {}).get("export_layers")
+        files = card_facts.replaced_files(arguments, getattr(spec, "input_schema", None), self._export_root_now())
+        return files is None or not all(self._outputs.wrote(path) for path in files)
+
     def _add_layer_kind(self, call: ToolCallPart) -> str:
         """Where an ``add_layer`` leads: a file of this computer, an address on the host of a source ticked, or any
         other address."""
@@ -5833,6 +6101,8 @@ class AgentChatController(QObject):
             return card_texts.export_undo()
         if call.name == "export_layout":
             return card_texts.export_layout_undo()
+        if call.name == TURN_OFF_OPTIONS:  # a setting of the agent, kept beyond the project
+            return _tr("⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).")
         policy = getattr(self, "_policy", None)
         if policy is not None and policy.runs_agent_script(call.name, call.arguments):
             return _tr("⚠ Undo removes the layers it made, not what the code of the script did.")
@@ -5983,7 +6253,8 @@ class AgentChatController(QObject):
         if bbox:
             lines.append(_service_request_area_text(bbox))
         if service and arguments.get("filter"):
-            lines.append(_tr("Service filter · {}").format(one_line(arguments["filter"], 300)))
+            said = str(arguments["filter"])
+            lines.append(_tr("Service filter · {}").format(one_line(said, len(said))))
         return "\n".join(lines + comparison)
 
     @staticmethod
@@ -6050,6 +6321,9 @@ class AgentChatController(QObject):
             else:
                 shown = "{}\n{}".format(self._osm_tags(call.arguments),
                                         self._osm_label(str(call.arguments.get("platform", OVERPASS_SERVERS[0].id))))
+                if others := self._osm_other_labels(str(call.arguments.get("platform", OVERPASS_SERVERS[0].id))):
+                    shown = "{}\n{}".format(shown, _tr("If it cannot answer, the same request goes to: {}").format(
+                        "; ".join(others)))
             if bbox := card_facts.work_area_bounds(call.arguments):
                 shown = f"{shown}\n{_service_request_area_text(bbox, raster=call.name != OSM_TOOL)}"
             text = _tr("The agent wants to add this layer to the project:\n{}\n\nA remote source is read from its "
@@ -6066,7 +6340,7 @@ class AgentChatController(QObject):
                 chosen = (chosen + " " if chosen else "") + _tr("(selected features)")
             text = _tr("The agent wants to delete features of this layer:\n{}\n{}\n\nThey stay in the edit buffer "
                        "until you save the layer edits, and undoing the turn brings them back. Do you agree?").format(
-                one_line(str(said.get("layer", "")), 100), one_line(chosen, 300))
+                one_line(str(said.get("layer", "")), 100), one_line(chosen, len(chosen)))
             matching = card_facts.matching_count(call.arguments)
             if matching is not None:
                 text = text.replace("\n\n", "\n" + card_texts.matching_features(matching) + "\n\n", 1)
@@ -6075,13 +6349,17 @@ class AgentChatController(QObject):
             text = card_texts.remove_layers_body(layers, memory, unsaved)
         elif call.name in ("change_settings", "apply_settings_profile"):
             text = self._settings_text(call)
+        elif call.name == TURN_OFF_OPTIONS:
+            text = self._turn_off_question(call.arguments.get("sources") or [])
         elif call.name == "export_layers":
             facts = card_facts.export_layers_facts(call.arguments, self._schema_of(call), self._export_root_now())
+            replaced = card_texts.replaced_words(facts["existing"], facts["predicted"], facts["zipped"])
+            if self._policy.replaces_file_of_user(call.name, call.arguments):  # why its card offers Yes and No alone
+                replaced += " " + _tr("Replacing a file the agent did not write is asked each time.")
             text = card_texts.export_layers_body(
                 layers, card_texts.export_folder_text(facts["folder"], facts["subfolder"]),
                 card_texts.export_format_words(facts["vector"], facts["raster"], facts["cloud"], facts["package"],
-                                               facts["single"], facts["styles"]),
-                card_texts.replaced_words(facts["existing"], facts["predicted"], facts["zipped"]))
+                                               facts["single"], facts["styles"]), replaced)
         else:  # a change the level of autonomy shows first, or a tool added since these texts were written
             # The words of the question hold a line for the detail: none is left empty when the title says it all.
             text = _tr("The agent wants to do this:\n{}\n{}\n\nDo you agree?").format(
@@ -6193,6 +6471,9 @@ class AgentChatController(QObject):
         self.panel.set_status(QCoreApplication.translate("Modules", "Filter directly") + "…")
 
     def on_finished(self, outcome: ChatOutcome) -> None:
+        if self._unloaded:  # a tool ended after the plugin was turned off (_leave_panel)
+            self._engine = None
+            return
         generation, abandoned = self._memory_generation, self._abandoned
         if outcome.status != OUTCOME_DONE or self._abandoned:
             self._interface_handoffs = []
@@ -6235,9 +6516,9 @@ class AgentChatController(QObject):
             self.panel.clear_steps()
             self._refresh_history()
             return
-        if not dropped:
+        if not dropped or outcome.kept_steps:
             # The failed/stopped exchange may have ended before it could send these corrections. Keep them
-            # visible and paused; a dropped exchange gives back the combined request below instead.
+            # visible and paused; a dropped exchange gives back the combined request below instead, unless it did steps.
             for text in reversed(outcome.pending_messages):
                 self.panel.restore_queued(text, self._request_posture)
         steps = recipe_steps(self._request_calls, self._tools)
@@ -6254,6 +6535,7 @@ class AgentChatController(QObject):
         self.panel.end_answer()
         self._save_transcript()
         self._save_session()
+        self._tell_aside(self.panel.add_note)
         self._log_request(outcome)
         self._refresh_history()
         # What a request that broke off did is in the conversation, with a note saying it stopped there
@@ -6263,6 +6545,9 @@ class AgentChatController(QObject):
             self._remember_project()
         self._data.offer_edits(self._checkpoint.pending_edit_commits())
         kept = outcome.kept_steps
+        # A skill saved from its form keeps the request in the conversation as a step does, but Undo leaves it.
+        skill_saved = bool(kept) and getattr(self, "_skill_form", "") == "saved"
+        undone = kept - 1 if skill_saved else kept
         if outcome.status == OUTCOME_FAILED and outcome.error is not None:
             self._leave_memory_cards(self._memory_request)
             words = self._error_words(outcome.error)
@@ -6272,9 +6557,21 @@ class AgentChatController(QObject):
             # Fixing the settings starts another conversation, and a request the server refused for what it holds
             # was forgotten whole (ChatEngine._interrupt): either way the agent will not know what was done.
             known = kept and not fix and not outcome.error.about_content
-            if known:  # sent again whole, the request would do those steps twice: the agent knows where it stopped
+            if known and not undone:
+                detail = _tr("The request stopped midway. The skill you saved stays. Ask the agent to go on when you are "
+                             "ready.")
+            elif known:  # sent again whole, the request would do those steps twice: the agent knows where it stopped
                 detail = _tr("The request stopped midway. Steps already done, which stay in place (Undo takes "
-                             "them back): {}. Ask the agent to go on when you are ready.").format(kept)
+                             "them back): {}. Ask the agent to go on when you are ready.").format(undone)
+            elif kept and outcome.error.about_content:
+                # Sent again whole, it would do those steps twice, and the agent no longer knows of them: it does not
+                # come back to the line, the user writes what is left (27/12/2026). A skill saved from its form stays
+                # too, and is no step Undo takes back.
+                detail = " ".join(part for part in (
+                    _tr("Stopped. The skill you saved stays.") if skill_saved else "",
+                    _tr("The {} steps before stay, and can be undone.").format(undone) if undone else "",
+                    words.advice if fix else "",
+                    _tr("The agent has forgotten this request: ask only for what is left to do.")) if part)
             else:
                 returned = self._give_back_request()
                 if returned:  # sent again with Enter, it is the same one, as with « Send it again »
@@ -6286,19 +6583,23 @@ class AgentChatController(QObject):
                 if words.advice:  # what to do for this failure first, then where the request is
                     detail = words.advice + " " + (
                         _tr("The request is back in the line below.") if returned else detail)
-                if kept:
-                    detail = _tr("The {} steps before stay, and can be undone.").format(kept) + " " + detail
+                if undone:
+                    detail = _tr("The {} steps before stay, and can be undone.").format(undone) + " " + detail
+                if skill_saved:  # the request is given back or forgotten, the skill stays: sent again, a second one
+                    detail = _tr("Stopped. The skill you saved stays.") + " " + detail
             # The card sends the returned request again (S5): one click, no copy back and forth with the line.
             retry = _tr("Go on with what is left of the request.") if known else self._last_request
             can_retry = words.action == RETRY and not fix and (not kept or known)
-            action = (_tr("Continue") if known else _tr("Send it again")) if can_retry else ""
+            anew = words.action == NEW and not fix
+            action = QCoreApplication.translate("AgentPanel", "Start a new conversation") if anew else (
+                _tr("Continue") if known else _tr("Send it again")) if can_retry else ""
             request, generation, posture = self._memory_request, self._memory_generation, self._request_posture
             selected, rules = self._posture, getattr(self, "_request_rules", ())
             # Sending again may work, and where to act is a click away: both in the card.
             second = words.settings_too and can_retry
             self.panel.show_error(message, detail, words.tab if fix else False, action,
                                   (lambda: self._retry_failed(retry, posture, request, generation, selected, rules))
-                                  if can_retry else None,
+                                  if can_retry else self.new_conversation if anew else None,
                                   QCoreApplication.translate("AgentPanel", "Open the settings") if second else "",
                                   (lambda: self.open_settings(tab=words.tab)) if second else None)
             # A request that failed must not fire the waiting one straight into the same failure (audit of
@@ -6308,9 +6609,12 @@ class AgentChatController(QObject):
             return
         if outcome.status == OUTCOME_CANCELLED:
             self._leave_memory_cards(self._memory_request)
+            if kept and not undone:
+                self._say(_tr("Stopped. The skill you saved stays."))
+                return
             if kept:
                 self._say(_tr("Stopped midway. Steps already done, which stay in place (Undo takes them back): {}. "
-                              "Ask the agent to go on if you want the rest.").format(kept))
+                              "Ask the agent to go on if you want the rest.").format(undone))
                 return
             self._give_back_request()
             self._say(_tr("Stopped."))
@@ -6720,7 +7024,8 @@ class AgentChatController(QObject):
         try:
             values = load_settings()
             return error_words(error, model=values.model, address=values.target,
-                               sales_closed=sales_are_closed(values.target), subscription=account_state(values))
+                               sales_closed=sales_are_closed(values.target), subscription=account_state(values),
+                               offers_full=offers_are_full(values.target))
         except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
             logger.exception("Agent: settings not read for the words of a failure")
             return error_words(error)

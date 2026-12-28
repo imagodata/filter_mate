@@ -119,9 +119,9 @@ def loaded_skills(messages: Sequence[Message]) -> Dict[str, Tuple[Tuple[int, int
 # Why a skill is left out, for a screen to say it in the language of the user (ui/controllers/agent_skill_names.py);
 # HEADER is any other fault of the standard, whose words are the message itself.
 (HEADER, TOO_LONG, TOO_BIG, LATER, OTHER_NAME, TAKEN, IN_PROFILE, KEPT_NAME, LINK, HIDDEN, TOO_MANY, UNREADABLE, FULL,
- RESOURCES) = (
+ RESOURCES, EMPTY, UNREAD) = (
     "header", "too_long", "too_big", "later", "other_name", "taken", "in_profile", "kept_name", "link", "hidden",
-    "too_many", "unreadable", "full", "resources")
+    "too_many", "unreadable", "full", "resources", "empty", "unread")
 
 
 class SkillError(ValueError):
@@ -665,8 +665,9 @@ NETWORK_SKILLS = ("asset-maintenance", "electric-networks", "telecom-fiber", "wa
 NETWORK_WORDS = "networks (MV/LV electricity, FTTH fibre, drinking water, assets): dependencies, outages, maintenance"
 # 2026-12-26: the five skills of the trades of a territory share one line too (150 characters, where five lines would
 # take 290).
-TERRITORY_SKILLS = ("environment", "land-parcels", "natural-risks", "renewable-energy", "urban-planning")
-TERRITORY_WORDS = "territory: protected areas, parcels, hazards, solar and wind sites, zoning"
+TERRITORY_SKILLS = ("environment", "farming-forestry", "land-parcels", "local-government", "mobility", "natural-risks",
+                    "renewable-energy", "urban-planning")
+TERRITORY_WORDS = "territory: protected areas, parcels, hazards, solar, wind, zoning"
 # The skills that share a line of the list, with the words of that line.
 GROUPS = ((NETWORK_SKILLS, NETWORK_WORDS), (TERRITORY_SKILLS, TERRITORY_WORDS))
 
