@@ -343,8 +343,7 @@ class ChooserFields:
         self.fields.offer(names, shown[:MOST_SHOWN[kind]])
 
     def _offer_related(self, kind: str, layer: Optional[Any]) -> None:
-        """The layers linked under this one: the relations of the project, the foreign keys of its database, what the
-        forms and the joins of its layers say."""
+        """The layers linked under this one: the relations of the project, the foreign keys of its database."""
         if not self._once("related", kind, layer.id() if layer is not None else ""):
             return
         vectors = [other for other in self._editor._layers.values() if hasattr(other, "fields")]

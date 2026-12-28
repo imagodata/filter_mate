@@ -8,8 +8,9 @@ turns them into two or three ``Offer``, each of one to three SHORT duos:
 - ``KEYS``: a layer in the middle of the links (the places), what holds it (the districts), what it holds (the
   visits): choose and count, compare, then one by one;
 - ``NEAR``: a layer that no key links to that one, filtered by its distance to what is kept there;
-- ``GUESSED``: layers whose fields look linked though nothing in the project says so. The links are written on the
-  offer and stay to be confirmed: without them the duos are made of one layer alone;
+- ``GUESSED``: layers whose fields look linked though the project does not declare it: a form or a join says it, or
+  only their values. The links are written on the offer and stay to be confirmed: without them the duos are made of
+  one layer alone;
 - ``AROUND``: a layer no family speaks of, as FILTERING filters (asked on 18/12/2026, an extract of OpenStreetMap
   without any link): above its best category to click and its names, below the other layers within a distance of what
   is chosen above;
@@ -67,6 +68,8 @@ CHOOSE, FIGURES, COMPARED = "Choose", "In figures", "Against the whole"
 CARD, LIST, COUNT, MEAN, PER = "Card", "Results", "{} (count)", "{} (average)", "{} per {}"
 WHY_KEYS, WHY_KEY = "Keys {}", "Key {}"
 WHY_GUESSED, WHY_GUESSES = "Guessed link: {}", "Guessed links: {}"
+# The same, when a form (« Value relation ») or a join of the project says every link of the offer (28/12/2026)
+WHY_STATED = {"form": "Linked by a form: {}", "join": "Linked by a join: {}"}
 WHY_NEAR, WHY_ALONE = "No key: by the distance", "No link with another layer"
 # Decided on 20/12/2026: the invitation alone, without a distance nor a number of layers
 WHY_AROUND = "Tick the layers to filter"
@@ -719,19 +722,20 @@ def there(duo: Duo, modules: Sequence[Dict[str, Any]]) -> bool:
 
 def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: Optional[Mapping[str, Hints]] = None,
            keys: Optional[Mapping[str, str]] = None, modules: Sequence[Dict[str, Any]] = (), current: str = "",
-           limit: int = MOST_OFFERS, guesses: Optional[Sequence[Link]] = None) -> List[Offer]:
+           limit: int = MOST_OFFERS, guesses: Optional[Sequence[Link]] = None,
+           stated: Optional[Mapping[Link, str]] = None) -> List[Offer]:
     """The duos to offer, the best first; none when nothing can be chosen nor filtered.
 
     Args:
-        links: The links the project says: its relations, its databases, its forms and its joins
-            (``adapters/modules/links.py``).
+        links: The links the project and its databases declare (``adapters/modules/links.py``).
         hints: What the project says of its layers.
         keys: ``{layer: a field each feature has its own value of}``.
         modules: The panels of the project: a duo already there is not offered again, and each takes room.
         current: The layer the user works on.
         guesses: The links guessed, checked by the caller; None to read them in the values of the profile.
+        stated: Those of ``guesses`` a form or a join of the project says, and which of the two (``WHY_STATED``).
     """
-    read = _Project(project, links, hints or {}, keys or {}, guesses)
+    read, stated = _Project(project, links, hints or {}, keys or {}, guesses), stated or {}
     shown = _shown(modules)
     found: List[Offer] = []
     told: set = set()  # the layers an offer already speaks of
@@ -761,7 +765,9 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
             first = first or (centre if duos else None)
             told.update(family if duos else ())
             fields = list(dict.fromkeys(link.child_field for link in guesses or followed))
-            why = ((WHY_GUESSES if len(fields) > 1 else WHY_GUESSED) if guesses else
+            says = {stated.get(link) for link in guesses}
+            why = (WHY_STATED[says.pop()] if len(says) == 1 and says <= set(WHY_STATED) else
+                   (WHY_GUESSES if len(fields) > 1 else WHY_GUESSED) if guesses else
                    WHY_KEYS if len(fields) > 1 else WHY_KEY)
             plain = (read.family(centre_id, read.links)[0] or _alone(read, centre)) if guesses else ()
             before = len(found)
@@ -818,8 +824,10 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
 
     ranked = sorted(found, key=place)
     if len(ranked) > limit:  # one of each kind before a second family
-        firsts = [next(offer for offer in ranked if offer.kind == kind) for kind in dict.fromkeys(
-            offer.kind for offer in ranked)]
+        # But a link a form or a join says: a table of codes takes the place of no family the project declares
+        asked = [offer for offer in ranked if not any(link in stated for link in offer.links)]
+        firsts = [next(offer for offer in asked if offer.kind == kind) for kind in dict.fromkeys(
+            offer.kind for offer in asked)]
         ranked = sorted((firsts + [offer for offer in ranked if offer not in firsts])[:limit],
                         key=place)
     room = (MAX_MODULES - len(modules)) // 2

@@ -307,6 +307,61 @@ def test_a_name_several_features_share_is_still_what_they_are_known_by():
     assert "name" not in ready.fits(shown) and ready.fits(shown, ready.Hints(label="voie"))["name"] == "voie"
 
 
+STATES = L("e", "États", p.NONE, 3, key="code", fields=(
+    F("code", p.INTEGER, technical=True, **few(1, 2, 3)), F("libelle", p.TEXT, **few("Bon", "Moyen", "Mauvais"))))
+BY_STATE = Link("e", "code", "l", "etat")
+
+
+@pytest.mark.parametrize("held, below", [(F("etat", p.TEXT, **few("1", "2", "3")), "etat"),
+                                         (F("etat", p.INTEGER, minimum=1, maximum=3, **few(1, 2, 3)), "ouvert")])
+def test_a_table_of_codes_a_form_lists_takes_the_place_of_no_relation(held, below):
+    """Review of 28/12/2026, n° 4: the states of the places, listed by a form, stood in the lead for their districts,
+    and the text the form lists was offered no more."""
+    places = replace(PLACES, fields=PLACES.fields + (held,))
+    every, keys = p.ProjectProfile((DISTRICTS, places, VISITS, STATES)), dict(KEYS, e="code")
+    before = ready.offers(every, LINKS, keys=keys, current="l", guesses=[])
+    after = ready.offers(every, LINKS, keys=keys, current="l", guesses=[BY_STATE], stated={BY_STATE: "form"})
+    assert told(after[0])[:3] == told(before[0])[:3] and not after[0].links
+    assert [kinds(duo.above) for duo in after[0].duos] == [kinds(duo.above) for duo in before[0].duos]
+    assert kinds(after[0].duos[0].above)[0] == ("pick", "q", "nom")
+    # A number is the key of the other table (as with any link guessed): it is no more a list to tick
+    assert kinds(before[0].duos[0].below) == [("chart", "l", "type"), ("values", "l", "etat")]
+    assert kinds(after[0].duos[0].below) == [("chart", "l", "type"), ("values", "l", below)]
+    alone = ready.offers(p.ProjectProfile((places, STATES)), keys=keys, guesses=[BY_STATE], stated={BY_STATE: "form"})
+    assert (alone[0].kind, alone[0].links, alone[0].reason()) == (ready.GUESSED, (BY_STATE,), "Linked by a form: etat")
+    assert ("pick", "e", "libelle") in kinds(alone[0].made(confirmed=True)[0].above)
+    assert ("pick", "e", "libelle") not in kinds(alone[0].made()[0].above)
+
+
+def test_an_offer_says_what_its_links_are_said_by():
+    every = p.ProjectProfile((DISTRICTS, PLACES, VISITS))
+
+    def reason(stated):
+        return ready.offers(every, keys=KEYS, guesses=LINKS, stated=stated)[0].reason()
+    assert reason(dict.fromkeys(LINKS, "form")) == "Linked by a form: quartier_id, lieu_id"
+    assert reason(dict.fromkeys(LINKS, "join")) == "Linked by a join: quartier_id, lieu_id"
+    for stated in (None, {}, {LINKS[0]: "form"}, {LINKS[0]: "form", LINKS[1]: "join"}):  # not the same for them all
+        assert reason(stated) == "Guessed links: quartier_id, lieu_id"
+
+
+def test_past_three_offers_a_link_a_form_says_takes_the_place_of_no_family():
+    """« + » keeps one offer of each kind before a second family of relations: a form is no kind worth it."""
+    layers, found, keys = [], [], {}
+    for rank, name in enumerate(("Lots", "Voies", "Puits", "Ponts")):
+        parent, child = f"p{rank}", f"c{rank}"
+        layers += [L(parent, f"Zone {name}", p.NONE, 8, key="id", fields=(
+            F("id", p.INTEGER, technical=True, **few(*range(8))), F("nom", p.TEXT, **few(*NAMES)))),
+            L(child, name, p.NONE, 300, fields=(F("zone", p.INTEGER, **few(*range(8))), F("type", p.TEXT, **few(*"abcd"))))]
+        found.append(Link(parent, "id", child, "zone"))
+        keys[parent] = "id"
+
+    def offered(**more):
+        return [offer.kind for offer in ready.offers(p.ProjectProfile(tuple(layers)), found[:3], keys=keys, **more)]
+    assert offered(guesses=[]) == [ready.KEYS] * 3
+    assert offered(guesses=found[3:]) == [ready.KEYS, ready.KEYS, ready.GUESSED]  # as before
+    assert offered(guesses=found[3:], stated={found[3]: "form"}) == [ready.KEYS] * 3
+
+
 def test_the_field_a_form_lists_the_features_by_names_them_before_the_one_qgis_shows():
     """28/12/2026: « Value relation » says which text names a feature of the other table; QGIS guesses it."""
     towns = L("c", "Communes", p.POLYGON, 400, BOX, fields=(

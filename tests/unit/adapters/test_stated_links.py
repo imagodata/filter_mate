@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""The links the forms and the joins of the layers say (adapters/modules/links.py), 28/12/2026.
+"""The links the forms and the joins of the layers say (adapters/modules/links.py ``stated``), 28/12/2026.
 
-Many projects declare no relation, but show a field as « Value relation » or join a table: the panels followed neither.
-A link followed by mistake filters the wrong features without a word: what a form or a join does not prove is left
-aside. QGIS stays mocked by the root conftest; the layers are stand-ins (tests/qgis_headless/check_stated_links.py
-reads real ones, and counts the features kept).
+Many projects declare no relation, but show a field as « Value relation » or join a table. Neither proves a link: a key
+that repeats, a join that takes the first of ten rows. Followed by themselves, they changed what the panels of a
+project keep without a word (review of 28/12/2026): they are proposed first, once their values prove them, and followed
+when the user adds one. QGIS stays mocked by the root conftest; the layers are stand-ins that hold their rows
+(tests/qgis_headless/check_stated_links.py reads real ones, and counts the features kept).
 """
 import importlib
 import types
@@ -16,6 +17,10 @@ from .test_layout_edit_guards import _PKG
 pytestmark = pytest.mark.unit
 
 links = importlib.import_module(_PKG + ".adapters.modules.links")
+adapter = importlib.import_module(_PKG + ".adapters.modules.ready_duos")
+probe = importlib.import_module(_PKG + ".adapters.qgis.source_capability_probe")
+profile = importlib.import_module(_PKG + ".core.modules.profile")
+ready = importlib.import_module(_PKG + ".core.modules.ready_duos")
 Link = links.Link
 PROVIDER, JOINED, VIRTUAL = 1, 2, 4  # QgsFields.FieldOrigin
 
@@ -26,6 +31,9 @@ class _Field:
 
     def name(self):
         return self.said
+
+    def typeName(self):  # noqa: N802 - QGIS name
+        return "String"
 
     def isDateOrTime(self):  # noqa: N802 - QGIS name
         return self.day
@@ -50,8 +58,11 @@ class _Fields(list):
 
 
 class _Layer:
-    def __init__(self, name, *fields, key=()):
-        self.name, self.key, self.joins, self.valid = name, list(key), [], True
+    """``holds``: the values of each of its fields, in the order of its features."""
+
+    def __init__(self, name, *fields):
+        self.name, self.joins, self.valid, self.rows, self.read = name, [], True, [], []
+        self.subset, self.remote = "", False
         self._fields = _Fields(field if isinstance(field, _Field) else _Field(field) for field in fields)
 
     def id(self):
@@ -63,12 +74,26 @@ class _Layer:
     def fields(self):
         return self._fields
 
-    def primaryKeyAttributes(self):  # noqa: N802 - QGIS name
-        return self.key
+    def subsetString(self):  # noqa: N802 - QGIS name
+        return self.subset
+
+    def source(self):
+        return f"/data/{self.name}.gpkg"
+
+    def featureCount(self):  # noqa: N802 - QGIS name
+        return len(self.rows)
+
+    def uniqueValues(self, index, limit=-1):  # noqa: N802 - QGIS name
+        self.read.append(self._fields[index].said)
+        found = list(dict.fromkeys(row.get(self._fields[index].said) for row in self.rows))
+        return set(found[:limit] if limit >= 0 else found)
 
     def vectorJoins(self):  # noqa: N802 - QGIS name
         return [types.SimpleNamespace(joinLayerId=lambda one=one: one[0], joinFieldName=lambda one=one: one[1],
                                       targetFieldName=lambda one=one: one[2]) for one in self.joins]
+
+    def holds(self, **columns):
+        self.rows = [dict(zip(columns, values)) for values in zip(*columns.values())]
 
     def shows(self, field, parent, key="code", **config):
         """The form of ``field``: « Value relation » on ``parent``."""
@@ -104,11 +129,19 @@ class _Relation:
 
 
 class _Project:
+    """``called``: the names its layers bear when they are not their ids."""
+
     def __init__(self, *layers):
-        self.layers, self.relations = {layer.name: layer for layer in layers}, {}
+        self.layers, self.relations, self.called = {layer.name: layer for layer in layers}, {}, {}
 
     def mapLayers(self):  # noqa: N802 - QGIS name
         return self.layers
+
+    def mapLayer(self, layer_id):  # noqa: N802 - QGIS name
+        return self.layers.get(layer_id)
+
+    def mapLayersByName(self, name):  # noqa: N802 - QGIS name
+        return [layer for layer in self.layers.values() if self.called.get(layer.name, layer.name) == name]
 
     def relationManager(self):  # noqa: N802 - QGIS name
         return types.SimpleNamespace(relations=lambda: self.relations)
@@ -116,12 +149,14 @@ class _Project:
 
 @pytest.fixture
 def world(monkeypatch):
-    """Towns, plots that hold the code of their town, streets: a project that declares nothing."""
+    """Towns, plots that hold the code of their town, streets: a project that declares nothing. ``keys``: those of its
+    database, said as QGIS does, when both their layers are asked; ``asked``: the layers its catalogue was asked of."""
     found = types.SimpleNamespace(keys=[], asked=[])
 
     def discovered(_existing, layers):
-        found.asked.append([layer.name for layer in layers])
-        return list(found.keys)
+        names = [layer.name for layer in layers]
+        found.asked.append(names)
+        return [key for key in found.keys if {key.parent.name, key.child.name} <= set(names)]
     monkeypatch.setattr(links, "QgsRelationManager", types.SimpleNamespace(discoverRelations=discovered))
     monkeypatch.setattr(links, "QgsVectorLayer", _Layer)
     found.towns = _Layer("towns", "code", "name", _Field("since", day=True), _Field("label", alias="insee"),
@@ -137,51 +172,198 @@ def world(monkeypatch):
 
 
 HELD = Link("towns", "code", "plots", "town")
+BY_STREET = Link("towns", "code", "streets", "town")
 
 
-def test_the_form_of_a_field_links_it_to_the_key_it_names(world):
-    assert links.between(world.layers, world.project) == []
+def _form(world):
     world.plots.shows("town", world.towns)
-    assert links.origins(world.layers, world.project) == {HELD: links.FORM}
-    assert links.between(world.layers, world.project) == links.between(world.layers[::-1], world.project) == [HELD]
-    assert links.declared(world.project) == []  # no relation is written: ``add_links`` can still write it
+
+
+def _join(world):
+    world.plots.joins = [("towns", "code", "town")]
+
+
+def _both(world):
+    _form(world)
+    world.streets.joins = [("towns", "code", "town")]
+
+
+SAYS = pytest.mark.parametrize("say", [_form, _join, _both])
+
+
+# --- what the panels follow: nothing a form or a join says
+
+
+@SAYS
+def test_the_panels_follow_nothing_a_form_or_a_join_says(world, say):
+    say(world)
+    assert links.stated(world.layers, world.project)[HELD] == (links.JOIN if say is _join else links.FORM)
+    assert links.between(world.layers, world.project) == [] and links.origins(world.layers, world.project) == {}
+    world.project.relations["r"] = _Relation(world.towns, world.streets, {"town": "code"})
+    world.keys.append(_Relation(world.streets, world.plots, {"owner": "id"}))
+    links.forget()
+    assert links.origins(world.layers, world.project) == {
+        BY_STREET: links.RELATION, Link("streets", "id", "plots", "owner"): links.DATABASE}
+
+
+def test_a_key_the_project_and_its_database_both_declare_is_the_relation_of_the_project(world):
+    relation = _Relation(world.towns, world.plots, {"town": "code"})
+    world.keys.append(relation)
+    assert links.origins(world.layers, world.project) == {HELD: links.DATABASE}
+    world.project.relations["r"] = relation
+    assert links.origins(world.layers, world.project) == {HELD: links.RELATION}
+    assert links.between([world.towns], world.project) == []
+
+
+@pytest.fixture
+def panels(world):
+    """What the panels read of the rows of the layers (adapters/modules/facets.py ``read``), by the links followed."""
+    facets = importlib.import_module(_PKG + ".adapters.modules.facets")
+    world.towns.holds(code="AB", name=("Centre", "Gare"))
+    world.plots.holds(id=(10, 11, 12), town="AAB", owner="xyx")
+    world.streets.holds(id=(20, 21), town="AB")
+
+    class Tables:
+        """``shown``: the features the filters of each layer leave, by its name."""
+
+        def __init__(self, shown):
+            self.left = shown
+
+        def table(self, layer, parts, columns, stamp, most=None):
+            table = facets.Table("", stamp)
+            table.ids = frozenset(range(len(layer.rows)))
+            table.columns = {column: {key: row.get(column[1]) for key, row in enumerate(layer.rows)} for column in columns}
+            return table
+
+        def shown(self, layer, stamp):
+            return frozenset(self.left.get(layer.name, range(len(layer.rows))))
+
+    def reading(tabs, applied=False, **shown):
+        by_id = {layer.name: layer for layer in world.layers}
+        return facets.read(tabs[:1], by_id.get, lambda layers: links.between(layers, world.project), Tables(shown),
+                           lambda key: 0, lambda row: applied, lambda row, pick: False, tabs[1:])
+    return types.SimpleNamespace(read=reading, Panel=facets.Panel)
+
+
+def _pick(**more):
+    return dict(id="p", kind="pick", layer_id="towns", layer_name="towns", field="name", key="code", chosen=["A"],
+                name="Centre", title="", on=True, **more)
+
+
+def _count(layer):
+    return dict(id="s_" + layer, kind="stat", layer_id=layer, layer_name=layer, field="", aggregate="count", title="",
+                scope="", data_expression="", on=True)
+
+
+def _owner(*chosen):
+    return dict(id="v", kind="values", layer_id="plots", layer_name="plots", field="owner", values=["x", "y"],
+                chosen=list(chosen), title="", on=True)
+
+
+@SAYS
+def test_the_panels_of_a_project_of_before_keep_what_they_kept(world, panels, say):
+    """Review of 28/12/2026, n° 2: two panels without a duo, then a project saved with its filter: the figures, what
+    is selected and what Filter writes, with and without a form or a join."""
+    one, two = panels.Panel("one", [_pick()], {}, {}), panels.Panel("two", [_owner("x"), _count("plots")], {}, {})
+    idle = panels.Panel("two", [_owner("x", "y"), _count("plots")], {}, {})
+    saved = panels.Panel("m", [_pick(), _count("plots"), _count("streets")], {},
+                         {"towns": {"conditions": ["\"code\" IN ('A')"]}})
+
+    def told():
+        apart = [panels.read(tabs) for tabs in ([one, two], [one, idle], [two, one], [idle, one])]
+        opened = panels.read([saved], applied=True, towns=(0,))
+        return ([(read.links(tab), read.chosen("plots"), read.chosen("streets"), read.chosen("towns"))
+                 for read, tab in zip(apart, ("one", "one", "two", "two"))],
+                [read.figure("two", _count("plots")).value for read in apart[2:]],
+                [opened.figure("m", _count(name)).value for name in ("plots", "streets")], opened.links("m"),
+                opened.chosen("plots"))
+    before = told()
+    assert before[1:] == ([2, 3], [3, 2], [], None) and [row[0] for row in before[0]] == [[]] * 4
+    say(world)
+    assert told() == before
+    # The same project once the user added the link: what the review saw without asking for it
+    world.project.relations["r"] = _Relation(world.towns, world.plots, {"town": "code"})
+    after = told()
+    assert after != before and after[2] == [2, 2]
+
+
+def test_a_second_way_a_form_says_narrows_nothing(world, panels):
+    """Review of 28/12/2026, n° 3: a visit also holds the district of its agent; one of another district vanished."""
+    core = importlib.import_module(_PKG + ".core.modules.facets")
+    districts, places, visits = _Layer("districts", "id"), _Layer("places", "id", "district"), _Layer(
+        "visits", "id", "place", "agent_district")
+    districts.holds(id=(1, 2))
+    places.holds(id=(10, 11), district=(1, 2))
+    visits.holds(id=(100, 101, 102), place=(10, 10, 11), agent_district=(1, 2, 1))
+    layers = {layer.name: layer for layer in (districts, places, visits)}
+    project = _Project(*layers.values())
+    project.relations = {"a": _Relation(districts, places, {"district": "id"}),
+                         "b": _Relation(places, visits, {"place": "id"})}
+
+    def kept():
+        return core.Facets(
+            {name: frozenset(row["id"] for row in layer.rows) for name, layer in layers.items()},
+            links.between(layers.values(), project),
+            lambda name, field: {row["id"]: row[field] for row in layers[name].rows},
+            [core.Criterion("w", "districts", frozenset((1,)))], "places").kept("visits")
+    assert kept() == {100, 101}
+    visits.shows("agent_district", districts, key="id")
+    assert links.stated(layers.values(), project) and kept() == {100, 101}
+
+
+# --- what a form or a join says
+
+
+def test_the_form_of_a_field_says_the_key_it_names(world):
+    assert links.stated(world.layers, world.project) == {}
+    _form(world)
+    assert links.stated(world.layers, world.project) == links.stated(world.layers[::-1], world.project) == {
+        HELD: links.FORM}
+    # Between the layers asked only, read again at each call: nothing of the project says that a form changed
+    assert links.stated([world.plots, world.streets], world.project) == {}
+    world.plots.fields()[1].form = ("TextEdit", {})
+    assert links.stated(world.layers, world.project) == {} and world.asked == []
 
 
 @pytest.mark.parametrize("field, config", [
     ("town", {"AllowMulti": True}), ("town", {"AllowMulti": "1"}), ("town", {"AllowMulti": "true"}),  # a list of keys
-    ("town", {"key": 'upper("code")'}), ("town", {"key": "gone"}), ("town", {"key": ""}),
+    ("town", {"key": 'upper("code")'}), ("town", {"key": "gone"}), ("town", {"key": ""}), ("town", {"key": None}),
     ("town", {"key": "insee"}),  # the alias of another field
     ("town", {"key": "since"}), ("day", {}),  # a date is not written as a key
     ("town", {"key": "up"}), ("made", {}), ("stats_code", {}),  # a filter cannot name a field its source does not hold
     ("town", {"parent": "gone_layer"}), ("town", {"parent": ""}), ("town", {"parent": "plots", "key": "id"}),
-    ("town", {"FilterExpression": "\"kind\" = 'town'"}),  # « 1 » of one list is not « 1 » of another
 ])
-def test_a_form_that_does_not_prove_a_link_says_none(world, field, config):
+def test_a_form_no_filter_can_follow_says_none(world, field, config):
     world.plots.shows(field, config.pop("parent", world.towns), **config)
-    assert links.between(world.layers, world.project) == []
+    assert links.stated(world.layers, world.project) == {}
 
 
 @pytest.mark.parametrize("config", [
-    {"AllowMulti": "false"}, {"AllowMulti": "0"}, {"AllowMulti": None}, {"FilterExpression": None},
-    {"FilterExpression": "NULL"}, {"FilterExpression": "  "}])
+    {"AllowMulti": "false"}, {"AllowMulti": "0"}, {"AllowMulti": None}, {"FilterExpression": "\"kind\" = 'town'"}])
 def test_what_a_project_of_an_older_qgis_keeps_as_a_text_is_read_as_such(world, config):
+    """A form that lists some of the features only says a link too: the values of the whole layer prove it."""
     world.plots.shows("town", world.towns, **config)
-    assert links.between(world.layers, world.project) == [HELD]
+    assert links.stated(world.layers, world.project) == {HELD: links.FORM}
 
 
-def test_a_form_that_chooses_among_some_features_is_a_link_by_their_primary_key_only(world):
-    world.plots.shows("town", world.towns, FilterExpression="\"dep\" = current_value('dep')")
-    world.towns.key = [0, 1]  # of two fields: the code alone names several towns
-    assert links.between(world.layers, world.project) == []
-    world.towns.key = [0]
-    assert links.between(world.layers, world.project) == [HELD]
+def test_a_layer_whose_id_is_gone_is_found_by_its_name_when_one_bears_it(world):
+    """Review of 28/12/2026, n° 9: taken away and added again, a layer has another id, and QGIS finds it by its name."""
+    world.project.called = {"towns": "Communes"}
+    world.plots.shows("town", "communes_of_yesterday", LayerName="Communes")
+    assert links.stated(world.layers, world.project) == {HELD: links.FORM}
+    assert links.stated([world.plots, world.streets], world.project) == {}
+    world.project.called["streets"] = "Communes"  # which of the two, nothing says
+    world.streets.shows("id", world.streets, key="code")
+    assert links.stated(world.layers, world.project) == {}
+    world.plots.shows("town", "towns", LayerName="Elsewhere")  # the id says it, whatever the name
+    assert links.stated(world.layers, world.project) == {HELD: links.FORM}
 
 
 def test_a_join_links_its_field_to_that_of_the_layer_joined(world):
-    world.plots.joins = [("towns", "code", "town")]
-    assert links.origins(world.layers, world.project) == {HELD: links.JOIN}
-    world.plots.shows("town", world.towns)  # said by its form too: once
-    assert links.origins(world.layers, world.project) == {HELD: links.FORM}
+    _join(world)
+    assert links.stated(world.layers, world.project) == {HELD: links.JOIN}
+    _form(world)  # said by its form too: once
+    assert links.stated(world.layers, world.project) == {HELD: links.FORM}
 
 
 @pytest.mark.parametrize("join", [
@@ -190,72 +372,16 @@ def test_a_join_links_its_field_to_that_of_the_layer_joined(world):
     ("towns", "up", "town"), ("plots", "id", "town")])
 def test_a_join_no_filter_can_follow_says_none(world, join):
     world.plots.joins = [join]
-    assert links.between(world.layers, world.project) == []
+    assert links.stated(world.layers, world.project) == {}
 
 
-def test_a_relation_of_the_project_comes_first_and_alone_between_its_two_layers(world):
-    """One link more between two layers would widen what their panels keep today: a plot of a town, or whose owner
-    lives there."""
-    world.plots.shows("town", world.towns)
-    world.plots.shows("owner", world.towns)
-    world.streets.shows("town", world.towns)
-    by_street = Link("towns", "code", "streets", "town")
-    assert links.between(world.layers, world.project) == [Link("towns", "code", "plots", "town"),
-                                                          Link("towns", "code", "plots", "owner"), by_street]
-    world.project.relations["r"] = _Relation(world.towns, world.plots, {"town": "code"})
-    assert links.origins(world.layers, world.project) == {HELD: links.RELATION, by_street: links.FORM}
-    assert links.between(world.layers, world.project)[0] == HELD
-
-
-@pytest.mark.parametrize("pairs, polymorphic", [({"town": "code", "owner": "name"}, ""), ({"town": "code"}, "several")])
-def test_a_relation_no_panel_follows_keeps_the_form_of_a_part_of_it_aside(world, pairs, polymorphic):
-    world.plots.shows("town", world.towns)
-    relation = _Relation(world.towns, world.plots, pairs, polymorphic)
-    world.project.relations["r"] = relation
-    assert links.between(world.layers, world.project) == []
-    world.project.relations.clear()
-    links.forget()
-    world.keys.append(relation)  # the same key, in the catalogue of the database
-    assert links.between(world.layers, world.project) == []
-
-
-def test_a_key_of_the_database_comes_before_what_a_form_says(world):
-    world.plots.shows("owner", world.towns)
-    world.keys.append(_Relation(world.towns, world.plots, {"town": "code"}))
-    assert links.origins(world.layers, world.project) == {HELD: links.DATABASE}
-
-
-def test_two_links_that_go_both_ways_are_two_questions_and_none_is_followed(world):
-    """The town of a district, the main town of each district: the towns of the district chosen would be its main one."""
-    world.plots.shows("town", world.towns)
-    world.towns.shows("name", world.plots, key="id")
-    assert links.between(world.layers, world.project) == []
-
-
-def test_the_same_two_fields_said_from_both_sides_are_one_link(world):
+def test_two_layers_joined_to_each_other_by_the_same_two_fields_say_one_link(world):
     world.towns.joins = [("plots", "town", "code")]
-    world.plots.joins = [("towns", "code", "town")]
-    one = links.between(world.layers, world.project)
-    assert one == links.between(world.layers[::-1], world.project) and one == [HELD]
+    _join(world)
+    assert links.stated(world.layers, world.project) == links.stated(world.layers[::-1], world.project) == {
+        HELD: links.JOIN}
     world.plots.joins = []
-    assert links.origins(world.layers, world.project) == {Link("plots", "town", "towns", "code"): links.JOIN}
-    world.plots.shows("town", world.towns)  # a form knows which side holds the key
-    assert links.origins(world.layers, world.project) == {HELD: links.FORM}
-
-
-def test_the_link_of_two_layers_does_not_depend_on_the_others_asked(world):
-    world.plots.shows("town", world.towns)
-    world.streets.joins = [("towns", "code", "town")]
-    assert links.between([world.plots, world.towns], world.project) == [HELD]
-    assert links.between([world.plots, world.streets], world.project) == []
-    assert links.between([world.towns], world.project) == []
-
-
-def test_a_form_is_read_again_and_the_database_is_not(world):
-    links.between(world.layers, world.project)
-    world.plots.shows("town", world.towns)  # its properties changed: nothing in the project says it
-    assert links.between(world.layers, world.project) == [HELD]
-    assert world.asked == [["towns", "plots", "streets"]]
+    assert links.stated(world.layers, world.project) == {links.reverse(HELD): links.JOIN}
 
 
 def test_a_layer_deleted_meanwhile_hides_the_link_of_no_other(world, monkeypatch):
@@ -266,24 +392,199 @@ def test_a_layer_deleted_meanwhile_hides_the_link_of_no_other(world, monkeypatch
         raise RuntimeError("wrapped C/C++ object of type QgsVectorLayer has been deleted")
     monkeypatch.setattr(gone, "fields", deleted)
     monkeypatch.setattr(gone, "vectorJoins", deleted)
-    assert links.between([gone, *world.layers], world.project) == [Link("towns", "code", "streets", "town")]
+    assert links.stated([gone, *world.layers], world.project) == {BY_STREET: links.FORM}
 
 
-def test_the_links_around_a_layer_are_its_own_with_every_layer_that_can_be_read(world, monkeypatch):
-    world.plots.shows("town", world.towns)
-    world.streets.joins = [("towns", "code", "town")]
-    by_street = Link("towns", "code", "streets", "town")
-    assert links.around(world.towns, world.project) == {HELD: links.FORM, by_street: links.JOIN}
-    assert links.around(world.streets, world.project) == {by_street: links.JOIN}
+# --- their proof, on the values (adapters/modules/ready_duos.py): what « + » and the map of the relations offer
+
+
+def _profile(layer):
+    """What project_profile reads of a stand-in: enough for ``ready_duos.guessed`` to guess by itself."""
+    def field(name):
+        values = [row.get(name) for row in layer.rows]
+        kind = profile.INTEGER if values and all(isinstance(value, int) for value in values) else profile.TEXT
+        return profile.FieldProfile(name, kind, values=tuple(dict.fromkeys(values)), distinct=len(set(values)))
+    return profile.LayerProfile(layer.name, layer.name, profile.NONE, len(layer.rows), remote=layer.remote,
+                                fields=tuple(field(item.said) for item in layer.fields()))
+
+
+@pytest.fixture
+def proven(world, monkeypatch):
+    """The same project, its values read for real by the proof; a link guessed by the names (« streets », « towns »)."""
+    def read_project(project, budget, only=None):
+        return profile.ProjectProfile(tuple(_profile(layer) for name, layer in project.layers.items()
+                                            if only is None or name in only))
+    monkeypatch.setattr(adapter, "read_project", read_project)
+    monkeypatch.setattr(adapter, "_keys", lambda found, deadline, clock, most=None: {})
+    monkeypatch.setattr(probe, "capability_for_layer", lambda layer: types.SimpleNamespace(is_remote=layer.remote))
+    monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: None if layer.remote else layer.featureCount())
+    world.towns.holds(code=(1, 2, 3), name=("Centre", "Gare", "Port"))
+    world.plots.holds(id=(10, 11, 12, 13), town=(1, 1, 2, None), owner=("Port", "Gare", "Port", "Gare"))
+    world.streets.holds(id=(20, 21), town=(3, 1))
+    adapter.forget()
+    yield world
+    adapter.forget()
+
+
+GUESS = Link("towns", "name", "plots", "owner")  # what the values alone say of the towns and the plots
+
+
+@SAYS
+def test_what_a_form_or_a_join_says_is_offered_first_once_its_values_prove_it(proven, say):
+    assert adapter.guesses(proven.project) == [GUESS]
+    say(proven)
+    expected = [HELD, BY_STREET] if say is _both else [HELD]  # one link between two layers: the guess gives way
+    assert adapter.guesses(proven.project) == expected
+    assert adapter.guessed_between(proven.layers, proven.project) == tuple(expected)
+    offer = next(offer for offer in adapter.offers(proven.project, modules=[]) if HELD in offer.links)
+    assert (offer.kind, offer.reason()) == (ready.GUESSED, "Linked by a {}: town".format("join" if say is _join else "form"))
+    assert offer.made() != offer.made(confirmed=True)  # to confirm, as any link guessed
+    assert links.between(proven.layers, proven.project) == []  # proposed is not followed
+    assert all(adapter.still_holds(link, proven.project) for link in expected)
+
+
+@pytest.mark.parametrize("say", [_form, _join])
+@pytest.mark.parametrize("codes, held", [
+    ((1, 2, 2), (1, 1, 2, None)),  # a key that repeats
+    ((1, 2, None), (1, 1, 2, None)),  # a town without a code
+    ((1, 2, 3), (1, 1, 9, None)),  # a value that is no town
+    ((1001, 1002, 1003), ("01001", "01001", "01002", None)),
+    ((1, 2, 3), (1, 1, 1, None)), ((1, 2, 3), (None,) * 4)])  # one value or none: it tells nothing
+def test_what_the_values_do_not_prove_is_never_offered_and_hides_no_guess(proven, say, codes, held):
+    """Review of 28/12/2026, n° 1, 7 and 11."""
+    proven.towns.holds(code=codes, name=("Centre", "Gare", "Port"))
+    proven.plots.holds(id=(10, 11, 12, 13), town=held, owner=("Port", "Gare", "Port", "Gare"))
+    say(proven)
+    assert HELD in links.stated(proven.layers, proven.project) and not adapter.still_holds(HELD, proven.project)
+    assert adapter.guesses(proven.project) == [GUESS]
+    assert adapter.guessed_between(proven.layers, proven.project) == (GUESS,)
+    assert [offer.links for offer in adapter.offers(proven.project, modules=[]) if offer.links] == [(GUESS,)]
+
+
+def test_a_join_is_tried_both_ways_and_a_form_as_it_says(proven):
+    """Review of 28/12/2026, n° 6: a town joined to its ten counts, of which QGIS takes the first."""
+    counts = _Layer("counts", "id", "insee", "year")
+    counts.holds(id=(1, 2, 3, 4), insee=(1, 1, 2, 3), year=(2019, 2024, 2024, 2024))
+    proven.project.layers["counts"] = counts
+    proven.towns.joins = [("counts", "insee", "code")]
+    right = Link("towns", "code", "counts", "insee")
+    assert links.stated([proven.towns, counts], proven.project) == {links.reverse(right): links.JOIN}
+    assert adapter.guesses(proven.project, ["towns", "counts"]) == [right]
+    counts.holds(id=(1, 2, 3), insee=(1, 2, 3), year=(2024,) * 3)  # one count each: the way its author wrote it
+    assert adapter.guesses(proven.project, ["towns", "counts"]) == [links.reverse(right)]
+    counts.holds(id=(1, 2), insee=(1, 2), year=(2024,) * 2)  # a town without a count: no key of the towns
+    assert adapter.guesses(proven.project, ["towns", "counts"]) == [right]
+    counts.holds(id=(1, 2, 3, 4), insee=(1, 1, 2, 3), year=(2019, 2024, 2024, 2024))
+    proven.towns.joins = []
+    proven.towns.shows("code", counts, key="insee")
+    assert adapter.guesses(proven.project, ["towns", "counts"]) == []
+
+
+def test_of_two_layers_the_first_link_that_holds_is_the_one_offered(proven):
+    proven.plots.shows("owner", proven.towns, key="code")  # the names of the towns are none of their codes
+    _join(proven)
+    assert list(links.stated(proven.layers, proven.project).values()) == [links.FORM, links.JOIN]
+    assert adapter.guesses(proven.project) == [HELD]
+    proven.plots.shows("owner", proven.towns, key="name")
+    assert adapter.guesses(proven.project) == [GUESS]  # the form, before the join
+
+
+def test_a_link_the_project_declares_leaves_no_other_to_offer_between_its_layers(proven):
+    _form(proven)
+    proven.plots.read.clear()
+    proven.project.relations["r"] = _Relation(proven.towns, proven.plots, {"town": "code"})
+    assert adapter.guesses(proven.project) == [] and proven.plots.read == []  # nor is any value read for it
+    offers = adapter.offers(proven.project, modules=[])
+    assert offers and not any(offer.links for offer in offers)
+
+
+def test_a_layer_filtered_remote_or_empty_proves_nothing(proven):
+    _form(proven)
+    proven.towns.subset = '"code" < 3'  # a field unique in what a filter leaves may repeat in the layer
+    assert adapter.guesses(proven.project) == [] == list(adapter.guessed_between(proven.layers, proven.project))
+    proven.towns.subset, proven.towns.remote = "", True
+    assert adapter.guesses(proven.project) == [] == list(adapter.guessed_between(proven.layers, proven.project))
+    proven.towns.remote, rows, proven.towns.rows = False, proven.towns.rows, []
+    assert adapter.guesses(proven.project) == []
+    proven.towns.rows = rows
+    assert adapter.guesses(proven.project) == [HELD]
+
+
+def test_the_map_reads_the_values_again_when_a_form_or_a_join_changes(proven):
+    assert adapter.guessed_between(proven.layers, proven.project) == (GUESS,)
+    _form(proven)
+    assert adapter.guessed_between(proven.layers, proven.project) == (HELD,)
+    proven.plots.read.clear()
+    assert adapter.guessed_between(proven.layers, proven.project) == (HELD,) and proven.plots.read == []
+    proven.plots.fields()[1].form = ("TextEdit", {})
+    assert adapter.guessed_between(proven.layers, proven.project) == (GUESS,)
+
+
+def test_a_field_of_lists_breaks_nothing_and_the_time_bounds_the_reading(proven, monkeypatch):
+    _both(proven)
+    unique = _Layer.uniqueValues
+
+    def listed(self, index, limit=-1):
+        if self.fields()[index].said == "town" and self is proven.plots:
+            raise TypeError("unhashable type: 'list'")
+        return unique(self, index, limit)
+    monkeypatch.setattr(_Layer, "uniqueValues", listed)
+    assert adapter.guesses(proven.project) == [BY_STREET, GUESS]
+    monkeypatch.setattr(_Layer, "uniqueValues", unique)
+    ticks = iter([0.0, 0.0] + [adapter.BUDGET + 1] * 9)  # the time is up after the first one
+    assert adapter.guesses(proven.project, clock=lambda: next(ticks)) == [HELD]
+
+
+# --- what the agent is told, without a request to a database
+
+
+@SAYS
+def test_the_agent_is_told_the_links_followed_then_those_only_said(world, say):
+    say(world)
+    said = links.stated(world.layers, world.project)
+    assert links.told(world.layers, world.project) == said
+    by_owner = Link("towns", "name", "plots", "owner")
+    world.project.relations["r"] = _Relation(world.towns, world.plots, {"owner": "name"})
+    # What a form says of two layers a relation joins is not offered: it is not told either
+    assert links.told(world.layers, world.project) == {
+        by_owner: links.RELATION, **{link: origin for link, origin in said.items() if link == BY_STREET}}
+
+
+def test_the_agent_asks_no_catalogue_of_a_database(world):
+    """Review of 28/12/2026, n° 5: a request for each set of layers, while the user waits for the answer."""
+    world.keys.append(_Relation(world.towns, world.plots, {"town": "code"}))
+    world.streets.shows("town", world.towns)
+    added = _Layer("result", "id")
+
+    def agent():
+        world.asked.clear()
+        found = links.told(world.layers, world.project)
+        assert links.around(world.plots, world.project) == {
+            link: origin for link, origin in found.items() if "plots" in (link.parent, link.child)}
+        world.project.layers["result"] = added
+        assert links.told([*world.layers, added], world.project) == found  # a layer added, then taken away
+        del world.project.layers["result"]
+        links.told(world.layers[:2], world.project)
+        assert world.asked == []
+        return found
+    assert agent() == {BY_STREET: links.FORM}
+    links.between(world.layers, world.project)  # a panel, « + » or the map of the relations read them
+    assert len(world.asked) == 1
+    assert agent() == {HELD: links.DATABASE, BY_STREET: links.FORM}
+    assert links.told(world.layers[1:], world.project) == {}  # of the layers there only
+    links.between([*world.layers, added], world.project)
+    assert len(world.asked) == 1 and agent()[HELD] == links.DATABASE
+    links.forget()  # another project: its layers may bear the same ids
+    assert agent() == {BY_STREET: links.FORM}
+
+
+def test_the_links_around_a_layer_are_its_own_with_every_layer_that_can_be_read(world):
+    _both(world)
+    assert links.around(world.towns, world.project) == {HELD: links.FORM, BY_STREET: links.JOIN}
+    assert links.around(world.streets, world.project) == {BY_STREET: links.JOIN}
     world.streets.valid = False
+    world.project.layers["raster"] = object()
     assert links.around(world.towns, world.project) == {HELD: links.FORM}
-    # Its forms and joins with all of them, the databases of the first ones only: a catalogue is a request each
-    world.streets.valid = True
-    world.asked.clear()
-    links.forget()
-    monkeypatch.setattr(links, "MOST_ASKED", 2)
-    assert links.around(world.streets, world.project) == {by_street: links.JOIN}
-    assert world.asked == [["streets", "towns"]]
 
 
 # --- the field the forms name the features of a layer by

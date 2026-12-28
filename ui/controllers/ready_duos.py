@@ -87,6 +87,8 @@ def words(message: str) -> str:
         ready_duos.WHY_NEAR: _tr("No key: by the distance"),
         ready_duos.WHY_GUESSED: _tr("Guessed link: {}"),
         ready_duos.WHY_GUESSES: _tr("Guessed links: {}"),
+        ready_duos.WHY_STATED["form"]: _tr("Linked by a form: {}"),
+        ready_duos.WHY_STATED["join"]: _tr("Linked by a join: {}"),
         ready_duos.WHY_ALONE: _tr("No link with another layer"),
         ready_duos.WHY_AROUND: _tr("Tick the layers to filter"),
         ready_duos.NAME_MANY: _tr("{}, in {} duos"),

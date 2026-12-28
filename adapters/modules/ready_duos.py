@@ -29,8 +29,8 @@ BUDGET = 1.5  # seconds of the main thread for the keys and the values of the li
 MOST_VALUES = 100000  # the values of a key compared with those of a field that looks like it
 OPENED = 0.5  # the same, and for the profile, when the map of the relations reads layers: the tab opens at once
 RETRY = 10.0  # seconds the map is drawn without the guesses of layers that failed, before they are read again
-# {the state of the layers asked (``_state``): (the links guessed between them, until when for those that failed, or
-# None)}: their values are read once
+# {the state of the layers asked (``_state``, and what their forms and joins say): (the links guessed between them, until
+# when for those that failed, or None)}: their values are read once
 _GUESSED: Dict[FrozenSet[Tuple[Any, ...]], Tuple[Tuple[Link, ...], Optional[float]]] = {}
 _GUESSED_AT: Dict[Any, float] = {}  # when each was read: not kept past READ_MAX_AGE
 _ERA = 0  # how many times the project was forgotten: ``era``
@@ -147,12 +147,56 @@ def _holds(link: Link, project: QgsProject) -> bool:
     return len(values[0]) > 1 and values[0] <= values[1]
 
 
+def _proven(link: Link, project: QgsProject) -> bool:
+    """Whether the values of its two layers prove ``link``, whatever says it: its layers as the map reads them
+    (``_readable``), each value of the field of the parent once, every value of the child one of them, two at least."""
+    from ..qgis.feature_count import count_up_to
+
+    def read(layer_id: str, name: str) -> Optional[Tuple[Any, List[Any]]]:
+        layer = project.mapLayer(layer_id)
+        index = layer.fields().lookupField(name) if layer is not None and _readable(layer) else -1
+        return (layer, list(layer.uniqueValues(index, MOST_VALUES + 1))) if index >= 0 else None
+
+    def known(values: Sequence[Any]) -> Set[str]:
+        return {str(value) for value in values if value is not None and str(value) != "NULL"}
+    parent, child = read(link.parent, link.parent_field), read(link.child, link.child_field)
+    if parent is None or child is None:
+        return False
+    (layer, keys), values = parent, known(child[1])
+    return (max(len(keys), len(child[1])) <= MOST_VALUES  # past it, they were not read to their end
+            and len(known(keys)) == len(keys) and len(values) > 1 and values <= known(keys)
+            and count_up_to(layer, MOST_VALUES, exact=True) == len(keys))
+
+
+def _said(layers: Sequence[Any], known: Sequence[Link], project: QgsProject, late: Callable[[], bool]) -> Dict[Link, str]:
+    """The links the forms and the joins of ``layers`` say (``links.stated``) that their values prove, and which of the
+    two says each, until it is ``late``: one at most between two layers, the first that holds, and none between two
+    that one of ``known`` joins. A join is tried both ways: the parent is the layer that has each value once, the one
+    joined when both do."""
+    joined, found = {frozenset((link.parent, link.child)) for link in known}, {}
+    for said, origin in links.stated(layers, project).items():
+        pair = frozenset((said.parent, said.child))
+        for link in (said, links.reverse(said)) if origin == links.JOIN else (said,):
+            if pair in joined:
+                break
+            if late():
+                return found
+            try:
+                if _proven(link, project):
+                    found[link] = origin
+                    joined.add(pair)
+            except (RuntimeError, SystemError, TypeError):  # a layer deleted meanwhile, a field of maps or lists
+                continue
+    return found
+
+
 def _guessing(project: QgsProject, clock: Callable[[], float], only: Optional[Collection[str]] = None,
-              budget: float = BUDGET, linked: bool = True,
-              most: Optional[int] = None) -> Tuple[Any, List[Any], Dict[str, str], List[Link], List[Link]]:
-    """(the profile of ``project``, its layers, their keys, the links between them, the links guessed between them
-    and checked on their values); of the layers ``only`` names when given. A layer filtered has none guessed: its
-    values are those its filter leaves.
+              budget: float = BUDGET, linked: bool = True, most: Optional[int] = None
+              ) -> Tuple[Any, List[Any], Dict[str, str], List[Link], List[Link], Dict[Link, str]]:
+    """(the profile of ``project``, its layers, their keys, the links between them, the links to propose between them,
+    checked on their values, those of them a form or a join says (``_said``)); of the layers ``only`` names when given.
+    What a form or a join says comes first: what is guessed is proposed only between two layers it proves nothing of.
+    A layer filtered has none: its values are those its filter leaves.
 
     Args:
         budget: The seconds of the profile, then as many for the keys and the values of the links guessed.
@@ -168,8 +212,12 @@ def _guessing(project: QgsProject, clock: Callable[[], float], only: Optional[Co
                       most))
     known = links.between(layers, project)
     filtered = {layer.id() for layer in layers if _filtered(layer)}
-    sure, named = ready_duos.guessed([own for own in read.layers if not own.remote and not own.protected
-                                      and own.layer_id not in filtered], known if linked else (), keys)
+    whole = [own for own in read.layers if not own.remote and not own.protected and own.layer_id not in filtered]
+    shown = {own.layer_id for own in whole}
+    said = _said([layer for layer in layers if layer.id() in shown], known if linked else (), project,
+                 lambda: clock() > deadline)
+    sure, named = ready_duos.guessed(whole, [*known, *said] if linked else list(said), keys)
+    sure = [*said, *sure]
     pairs = {frozenset((link.parent, link.child)) for link in sure}
     for link in named:
         if clock() > deadline:
@@ -182,14 +230,15 @@ def _guessing(project: QgsProject, clock: Callable[[], float], only: Optional[Co
                 pairs.add(frozenset((link.parent, link.child)))
         except RuntimeError:
             continue
-    return read, layers, keys, known, sure
+    return read, layers, keys, known, sure, said
 
 
 def guesses(project: Any = None, layers: Optional[Collection[str]] = None,
             clock: Callable[[], float] = time.monotonic) -> List[Link]:
-    """The links two layers of ``project`` (the open one by default) have by the names and the values of their fields,
-    that nothing in the project says (``links.between``): never followed until the user confirms one (« + », the map
-    of the relations). One at most between two layers; none with a layer filtered.
+    """The links two layers of ``project`` (the open one by default) have by what a form or a join says of them, else by
+    the names and the values of their fields, that neither the project nor their database declares: never followed
+    until the user confirms one (« + », the map of the relations). Their values prove each; one at most between two
+    layers; none with a layer filtered.
 
     Args:
         layers: The ids of the layers to guess between; None for those of the project (``project_profile``).
@@ -201,7 +250,8 @@ def guesses(project: Any = None, layers: Optional[Collection[str]] = None,
 def guessed_between(layers: Sequence[Any], project: Any = None,
                     clock: Callable[[], float] = time.monotonic) -> Tuple[Link, ...]:
     """``guesses`` between ``layers`` for the map of the relations (ui/layout/relations_view.py), which asks at each of
-    its turns: read again only when one of them changes (``_state``: its filter, source, fields or count).
+    its turns: read again only when one of them changes (``_state``: its filter, source, fields or count), or what
+    their forms and their joins say.
 
     Only the layers it can read at once are read (``_readable``): one filtered, too big or behind a network is
     guessed again once it can be. A link is guessed between two layers whether a link already joins them or not (the
@@ -209,7 +259,7 @@ def guessed_between(layers: Sequence[Any], project: Any = None,
     without them for ``RETRY`` seconds.
     """
     project = QgsProject.instance() if project is None else project
-    key = frozenset(_state(layer) for layer in layers)
+    key = frozenset((*(_state(layer) for layer in layers), *links.stated(layers, project).items()))
     if key in _GUESSED and (clock() - _GUESSED_AT.get(key, clock()) <= READ_MAX_AGE if _GUESSED[key][1] is None
                             else clock() < _GUESSED[key][1]):
         return _GUESSED[key][0]
@@ -238,27 +288,11 @@ def next_retry(clock: Callable[[], float] = time.monotonic) -> Optional[float]:
 
 
 def still_holds(link: Link, project: Any = None) -> bool:
-    """Whether ``link`` holds on the values its two layers have now, read again: what ``guessed_between`` keeps may
-    be older than an edit. Its two layers as the map reads them (``_readable``), each value of the field of the parent
-    once, every value of the child one of them, two at least. False reads them again at the next turn of the map."""
-    from ..qgis.feature_count import count_up_to
+    """Whether ``link`` holds on the values its two layers have now, read again (``_proven``): what ``guessed_between``
+    keeps may be older than an edit. False reads them again at the next turn of the map."""
     project = QgsProject.instance() if project is None else project
-
-    def read(layer_id: str, name: str) -> Optional[Tuple[Any, List[Any]]]:
-        layer = project.mapLayer(layer_id)
-        index = layer.fields().lookupField(name) if layer is not None and _readable(layer) else -1
-        return (layer, list(layer.uniqueValues(index, MOST_VALUES + 1))) if index >= 0 else None
-
-    def known(values: Sequence[Any]) -> Set[str]:
-        return {str(value) for value in values if value is not None and str(value) != "NULL"}
-    held = False
     try:
-        parent, child = read(link.parent, link.parent_field), read(link.child, link.child_field)
-        if parent is not None and child is not None:
-            (layer, keys), values = parent, known(child[1])
-            held = (max(len(keys), len(child[1])) <= MOST_VALUES  # past it, they were not read to their end
-                    and len(known(keys)) == len(keys) and len(values) > 1 and values <= known(keys)
-                    and count_up_to(layer, MOST_VALUES, exact=True) == len(keys))
+        held = _proven(link, project)
     except RuntimeError:  # deleted meanwhile
         held = False
     if not held:
@@ -290,10 +324,11 @@ def offers(project: Any = None, current: str = "", limit: int = ready_duos.MOST_
         modules: The panels it has; None to read them.
     """
     project = QgsProject.instance() if project is None else project
-    read, layers, keys, known, sure = _guessing(project, clock)
+    read, layers, keys, known, sure, said = _guessing(project, clock)
     labels = links.labels(project)
     return ready_duos.offers(read, known, {layer.id(): _hints(layer, labels.get(layer.id(), "")) for layer in layers}, keys,
-                             read_modules(project) if modules is None else modules, current, limit, guesses=sure)
+                             read_modules(project) if modules is None else modules, current, limit, guesses=sure,
+                             stated=said)
 
 
 def add_links(found: Sequence[Link], project: Any = None) -> List[str]:
