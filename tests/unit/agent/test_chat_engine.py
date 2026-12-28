@@ -16,7 +16,7 @@ from core.agent.postures import posture_level
 from core.agent.providers import create_provider
 from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
-from core.agent.session import NOT_RUN, REASON_NO_ANSWER, AgentSession
+from core.agent.session import FORGOTTEN_NOTE, NOT_RUN, REASON_NO_ANSWER, AgentSession
 from core.agent.tool_catalog import FILTER_AND_EXPORT_ZIP, ToolSpec, chat_tools, skill_tool
 from core.agent.tool_executor import ToolExecutor, ToolFailure
 
@@ -907,9 +907,10 @@ def test_a_bad_request_after_a_change_forgets_the_request_but_counts_the_step():
     outcome = listener.outcomes[0]
     assert outcome.status == "failed" and outcome.error.kind == "bad_request"
     assert seen == ["write"] and outcome.kept_steps == 1
-    assert session.messages == ()  # nothing of it stays: it would be refused again with every later request
+    note = FORGOTTEN_NOTE.format(1, "write")
+    assert [m.text for m in session.messages] == [note]  # nothing of it stays: it would be refused again
     engine.send("go on")
-    assert [m.role for m in session.messages] == [ROLE_USER]
+    assert [m.role for m in session.messages] == [ROLE_USER, ROLE_USER]
     assert check_wire(json.loads(transport.starts[-1][0].body)) == "go on"
 
 
@@ -1180,7 +1181,8 @@ def test_a_request_refused_for_what_it_holds_is_still_forgotten(status):
     engine.send("add the parks")
     transport.emit(turn(STOP_TOOL_USE, call("write", "1")))
     transport.emit(StreamFailure(ProviderError("bad_request", "invalid_messages", status=status)))
-    assert listener.outcomes[0].kept_steps == 1 and session.messages == ()
+    assert listener.outcomes[0].kept_steps == 1
+    assert [m.text for m in session.messages] == [FORGOTTEN_NOTE.format(1, "write")]  # the note, nothing of it
 
 
 def test_a_request_too_large_does_not_block_the_ones_after_it():

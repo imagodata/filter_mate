@@ -1095,6 +1095,33 @@ Jalankan?</translation>
         <translation>Permintaan tertua dalam percakapan ini kini diringkas dalam beberapa baris agar tetap singkat.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Alamat lapisan ini mengarah ke {}, situs yang bukan asal sumber atau lapisan Anda:
+{}
+
+Permintaan dikirim ke situs itu. Isi lapisan dapat dikirim ke FilterMate Cloud. Agen bertanya sekali untuk setiap situs. Apakah Anda setuju?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Permintaan terakhir memakai {}. Unit tersisa: {}. Permintaan berikutnya mungkin memakai sebagian besarnya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Agen ingin menambahkan lapisan dari {}, situs yang bukan asal sumber atau lapisan Anda:
+{}
+
+Seluruh alamat dikirim ke situs itu, dan dapat memuat data proyek Anda. Isi lapisan dapat dikirim ke FilterMate Cloud. Agen bertanya sekali untuk setiap situs. Apakah Anda setuju?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Catatan disimpan untuk proyek ini</translation>
@@ -4227,6 +4254,15 @@ Gunakan Auto?</translation>
         <translation>Mode Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto melakukan semuanya tanpa bertanya: membaca web, menulis ekspor, menghapus lapisan, dan menghapus fitur. Auto tetap bertanya sebelum menjalankan kode, mengubah pengaturan FilterMate, menggunakan konektor, mengirim alamat ke situs yang tidak dikenalnya, dan mengganti berkas yang tidak ditulisnya.
+
+Gunakan Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Kembali ke riwayat</translation>
@@ -5702,6 +5738,11 @@ Gunakan Auto?</translation>
         <translation>mengerjakannya, dengan data dari sumber Anda; bertanya sebelum file, pelepasan, penghapusan, dan alamat lain</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>melakukan semuanya; bertanya sebelum kode, pengaturan, konektor, situs baru, dan berkas Anda</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5781,11 @@ Gunakan Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>menampilkan setiap perubahan sebelum diterapkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Yang boleh dilakukan agen: Jawab membaca tanpa mengubah apa pun. Usulkan menampilkan setiap perubahan sebelum diterapkan. Kerjakan mengubah proyek dan membawa data dari sumber yang Anda aktifkan; ia bertanya sebelum file ditulis, lapisan dilepas, fitur dihapus, alamat lain mana pun, kode, pengaturan, dan konektor. Auto hanya bertanya sebelum kode, pengaturan FilterMate, konektor, alamat untuk situs baru, dan penggantian berkas Anda.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>

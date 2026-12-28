@@ -577,6 +577,16 @@ def attach_file(layer, requested_url, resolved_url, filename, *, downloaded, cat
     return attach(layer, requested_url, fallback=fallback, catalogue_fallback=catalogue_fallback)
 
 
+def served_from(layer) -> str:
+    """The server a layer copied or read from a web file came from (``attach_file``), "" for any other layer. A file
+    cited by its catalogue keeps the page of the catalogue, not the server: not told."""
+    try:
+        records = json.loads(layer.customProperty(LAYER_PROPERTY, "") or "[]")
+        return next((record.get("page") or "" for record in records if record.get("service") == HTTPS_FILE), "")
+    except (ValueError, TypeError, AttributeError, RuntimeError):
+        return ""
+
+
 def acquired(record):
     """Stamp evidence once for an acquisition."""
     return _source(dict(record, accessed=datetime.now(timezone.utc).isoformat()))

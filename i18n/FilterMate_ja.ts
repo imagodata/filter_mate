@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>この会話の古い依頼は、短く保つために数行に要約されました。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>このレイヤーのアドレスは {} につながります。このサイトは、あなたのソースにもレイヤーにも含まれていません:
+{}
+
+リクエストはそのサイトに送られます。レイヤーの内容は FilterMate Cloud に送信されることがあります。エージェントはサイトごとに一度だけ確認します。同意しますか?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>前回のリクエストの消費: {}。残りユニット: {}。次のリクエストで残りの大部分を使う可能性があります。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>エージェントは {} からレイヤーを追加しようとしています。このサイトは、あなたのソースにもレイヤーにも含まれていません:
+{}
+
+アドレス全体がそのサイトに送信され、プロジェクトのデータが含まれる可能性があります。レイヤーの内容は FilterMate Cloud に送信されることがあります。エージェントはサイトごとに一度だけ確認します。同意しますか?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>このプロジェクトのメモを保存しました</translation>
@@ -4227,6 +4254,15 @@ Auto を使用しますか?</translation>
         <translation>Auto モード</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto は確認なしですべてを行います。Web の読み取り、エクスポートの書き込み、レイヤーの削除、フィーチャの削除を行います。コードの実行、FilterMate の設定の変更、コネクタの使用、知らないサイトへのアドレスの送信、自分で書いていないファイルの置き換えの前には、引き続き確認します。
+
+Auto を使用しますか?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>履歴に戻る</translation>
@@ -5702,6 +5738,11 @@ Auto を使用しますか?</translation>
         <translation>ソースのデータで実行し、ファイル・除去・削除・他のアドレスの前に確認します</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>すべて実行。コード、設定、コネクター、新しいサイト、あなたのファイルの前には確認</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>オート</translation>
@@ -5740,6 +5781,11 @@ Auto を使用しますか?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>適用前に各変更を表示する</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>エージェントができること：「回答する」は読み取りのみで何も変更しません。「提案」は適用前に各変更を表示します。「実行」はプロジェクトを変更し、有効にしたソースのデータを取り込みます。ファイルの書き込み、レイヤーの除去、地物の削除、その他のアドレス、コード、設定、コネクターの前には確認します。「自動」が確認するのは、コード、FilterMate の設定、コネクター、新しいサイトへのアドレス、あなたのファイルの置き換えの前だけです。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
