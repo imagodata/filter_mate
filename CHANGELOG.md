@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- After an update from a version before 5.2, the dialog of what is new opens the page that tells what changed, in
+  English or French, rather than the user guide.
 - **What AGENT did, alone in the history**: once the agent did something, the history of the project has a box
   « Agent only ». It lists its turns, each under the request that asked it, with their steps.
 - The question asked before AGENT reads OpenStreetMap names the other servers you ticked, which get the same request
