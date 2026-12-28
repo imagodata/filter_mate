@@ -413,11 +413,12 @@ class ChatEngine:
             return False
         renewing = getattr(self._session, "renewing", None)
         if renewing is not None and renewing(error) is True:  # a session refused: nothing to wait for, nor to tell
-            self._generation += 1
-            renewed = self._generation
             logger.info("Agent session refused by the provider: renewed, then the turn is asked again")
-            self._defer(lambda: self._request_model(renewed))
-            return True
+            return self._ask_again()
+        rethinking = getattr(self._session, "rethinking", None)
+        if rethinking is not None and rethinking(error) is True:  # nothing to wait for, nor to tell, either
+            logger.info("Agent reasoning refused by the provider: taken out, then the turn is asked again")
+            return self._ask_again()
         if self._tries >= len(RETRY_WAITS) or not worth_retrying(error):
             return False
         allowed = getattr(self._session, "retrying", None)
@@ -432,6 +433,13 @@ class ChatEngine:
             self._notify(on_retry, wait, error)
         logger.info("Agent provider failed (%s), trying again in %.0f s", error.kind, wait)
         self._delay(wait, lambda: self._request_model(generation))
+        return True
+
+    def _ask_again(self) -> bool:
+        """The turn asked again at once; what the refused response would still send is stale."""
+        self._generation += 1
+        generation = self._generation
+        self._defer(lambda: self._request_model(generation))
         return True
 
     def _after_turn(self, generation: int, decision: TurnDecision) -> None:

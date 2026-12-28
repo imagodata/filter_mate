@@ -10,8 +10,8 @@ from urllib.parse import urlsplit
 
 from ..cloud_usage import MOST_MICRO_USD
 from ..messages import (
-    ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER, REASON_MODEL,
-    REASON_NOT_FOUND, Message, ProviderError, StreamEvent,
+    BECAUSE_THINKING, ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER,
+    REASON_MODEL, REASON_NOT_FOUND, Message, ProviderError, StreamEvent,
 )
 from ..tool_catalog import ToolSpec
 
@@ -161,15 +161,16 @@ def _error_text(body: bytes) -> str:
     return text[:_MAX_ERROR_CHARS]
 
 
-def _error_code(body: bytes) -> str:
-    """The code of a refusal (``{"error": {"code": "quota_exhausted"}}``), "" when the body gives none."""
+def _error_word(body: bytes, name: str) -> str:
+    """The word ``name`` of a refusal, its ``code`` above all (``{"error": {"code": "quota_exhausted"}}``), "" when the
+    body gives none."""
     try:
         data = json.loads(body.decode("utf-8", "replace"))
     except (ValueError, RecursionError):
         return ""
     error = data.get("error") if isinstance(data, dict) else None
-    code = error.get("code") if isinstance(error, dict) else None
-    return code[:_MAX_ERROR_CHARS] if isinstance(code, str) else ""
+    word = error.get(name) if isinstance(error, dict) else None
+    return word[:_MAX_ERROR_CHARS] if isinstance(word, str) else ""
 
 
 def _error_amount(body: bytes, name: str) -> Optional[int]:
@@ -239,6 +240,9 @@ def error_from_response(status: int, body: bytes = b"", headers: Optional[Mappin
     reason = ""
     if status == 404:
         reason = REASON_MODEL if names_missing_model(message) else REASON_NOT_FOUND
-    return ProviderError(kind, message, status=status, retry_after=retry_after, reason=reason, code=_error_code(body),
-                         model=served_model(headers), left_micro_usd=_error_amount(body, "left_micro_usd"),
-                         needed_micro_usd=_error_amount(body, "needed_micro_usd"))
+    because = _error_word(body, "because")
+    return ProviderError(kind, message, status=status, retry_after=retry_after, reason=reason,
+                         code=_error_word(body, "code"), model=served_model(headers),
+                         left_micro_usd=_error_amount(body, "left_micro_usd"),
+                         needed_micro_usd=_error_amount(body, "needed_micro_usd"),
+                         because=because if because == BECAUSE_THINKING else "")

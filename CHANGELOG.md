@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **A request is no longer lost to the reasoning of the ones before it**: what the model thought came back to it with the
+  tools or the instructions of another request, which the newest Claude models refuse. That reasoning now leaves the
+  conversation when they change, and a request FilterMate Cloud says was refused for it is sent again once without it.
 - **The last units of a period can be used**: when what is left does not cover a request, the panel no longer says that
   the units are used up. It says how many this request needs and how many are left, takes the images and the long
   results out of the conversation, and offers to send the request again: a lighter one asks for fewer. A new

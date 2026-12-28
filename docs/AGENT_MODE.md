@@ -91,7 +91,10 @@ QGIS, which the user can delete there: FilterMate no longer knows its identifier
 Rules worth keeping:
 
 - Reasoning blocks come back to the model that wrote them, unchanged, as `OpaquePart`. Without its signature a block
-  makes the next request invalid.
+  makes the next request invalid. The signature covers what came before the block: when the instructions or the tools are
+  not those of the request before, every block leaves the conversation (`AgentSession._open_with`). All of them or none:
+  each block also covers the ones before it. A refusal that says `because: "thinking"` takes them out too, and the turn is
+  asked again once, without a word (`AgentSession.rethinking`).
 - A refused turn, or tool calls cut by `max_tokens`, stay out of the history: a call with no result breaks every later
   request.
 - Tools and system prompt are constant and serialized in a fixed order: a prompt cache needs identical bytes.

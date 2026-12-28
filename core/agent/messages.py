@@ -36,6 +36,10 @@ REASON_UNREADABLE = "unreadable"  # an answer no parser expected
 REASON_SESSION = "session"  # the personal session of the service must be opened again (``message`` says why)
 REASON_IDENTITY = "identity"  # the session could not be renewed for now (``message`` says why)
 
+# Why the provider of the model refused a request, when FilterMate Cloud says it (ProviderError.because): a reasoning block
+# sent back no longer fits the conversation (``AgentSession.rethinking``).
+BECAUSE_THINKING = "thinking"
+
 
 @dataclass(frozen=True)
 class TextPart:
@@ -147,6 +151,8 @@ class ProviderError:
     # reservation that would have passed, in micro-USD; None when it does not say.
     left_micro_usd: Optional[int] = None
     needed_micro_usd: Optional[int] = None
+    # Why the provider of the model refused (``BECAUSE_THINKING``); "" when the service does not say.
+    because: str = ""
 
     @property
     def short_of_units(self) -> bool:
