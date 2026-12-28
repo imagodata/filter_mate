@@ -10123,9 +10123,24 @@ Utiliser Auto ?</translation>
         <translation>{0} : cette couche n'a pas de champ clé unique et les identifiants de ses entités ne peuvent pas figurer dans son filtre (une couche virtuelle a besoin d'une colonne d'identifiant unique, son uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0} : les entités de cette couche ne peuvent pas être listées dans son filtre. Son champ « FID » cache le numéro de chacune. Renommez ce champ, puis filtrez à nouveau.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0} : les entités de cette couche ne peuvent pas être listées dans son filtre. Aucun champ ne les distingue. Ajoutez un champ avec une valeur différente pour chacune (un nombre nommé « id », par exemple), puis filtrez à nouveau.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0} : {1} entités sélectionnées, soit plus que les {2} envoyées à un service web. Réduisez la sélection ou utilisez un filtre attributaire.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0} : {1} entités sélectionnées, soit plus que les {2} que le filtre de ce format de fichier peut lister. Convertissez la couche en GeoPackage, puis filtrez à nouveau.</translation>
     </message>
 </context>
 <context>
@@ -18571,6 +18586,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <translation>{0} : les valeurs de clé des entités sélectionnées n'ont pas pu être lues depuis le service web.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0} : la clé de certaines entités à lister n'a pas pu être lue. La couche reste comme elle était.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>conserve son filtre précédent</translation>
@@ -25621,6 +25641,11 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>La sélection de « {0} » ne garde aucune entité : rien n'a été filtré.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0} : {1} entité(s) sélectionnée(s) n'ont pas pu être lues. Le filtre a été fait sans elles.</translation>
     </message>
 </context>
 <context>

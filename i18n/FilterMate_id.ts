@@ -10326,9 +10326,24 @@ Gunakan Auto?</translation>
         <translation>{0}: lapisan ini tidak memiliki bidang kunci unik sehingga id fiturnya tidak dapat didaftar dalam filternya (lapisan virtual memerlukan kolom id unik, yaitu uid-nya).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: fitur lapisan ini tidak dapat didaftar dalam filternya. Bidang “FID” miliknya menyembunyikan nomor setiap fitur. Ganti nama bidang ini, lalu filter lagi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: fitur lapisan ini tidak dapat didaftar dalam filternya. Tidak ada bidang yang membedakannya. Tambahkan bidang dengan nilai berbeda untuk setiap fitur (misalnya angka bernama “id”), lalu filter lagi.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} fitur terpilih, lebih dari {2} yang dikirim ke layanan web. Persempit seleksi atau gunakan filter atribut.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} fitur terpilih, lebih dari {2} yang dapat didaftar oleh filter format berkas ini. Konversikan lapisan ke GeoPackage, lalu filter lagi.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <translation>{0}: nilai kunci dari fitur terpilih tidak dapat dibaca dari layanan web.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: kunci beberapa fitur yang harus didaftar tidak dapat dibaca. Lapisan dibiarkan seperti semula.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>mempertahankan filter sebelumnya</translation>
@@ -25710,6 +25730,11 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Pilihan '{0}' tidak menyisakan fitur apa pun: tidak ada yang difilter.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} fitur terpilih tidak dapat dibaca. Filter dibuat tanpa fitur tersebut.</translation>
     </message>
 </context>
 <context>

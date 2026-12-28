@@ -10326,9 +10326,24 @@ Use Auto?</source>
         <translation>{0}: този слой няма уникално ключово поле и идентификаторите на обектите му не могат да бъдат изброени във филтъра му (виртуалният слой се нуждае от колона с уникален id, неговия uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: обектите на този слой не могат да бъдат изброени във филтъра му. Полето му „FID“ скрива номера на всеки от тях. Преименувайте това поле, след което филтрирайте отново.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: обектите на този слой не могат да бъдат изброени във филтъра му. Никое поле не ги различава един от друг. Добавете поле с различна стойност за всеки от тях (например число с име „id“), след което филтрирайте отново.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: избрани са {1} обекта, повече от {2}, изпращани към уеб услуга. Стеснете избора или използвайте атрибутен филтър.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: избрани са {1} обекта, повече от {2}, които филтърът на този файлов формат може да изброи. Преобразувайте слоя в GeoPackage, след което филтрирайте отново.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}: стойностите на ключовете на избраните обекти не можаха да бъдат прочетени от уеб услугата.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: ключът на някои от обектите за изброяване не можа да бъде прочетен. Слоят е оставен, както беше.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>запазва предишния си филтър</translation>
@@ -25710,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Изборът на „{0}“ не запазва нито един обект: нищо не е филтрирано.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} избран(и) обект(а) не можаха да бъдат прочетени. Филтърът беше направен без тях.</translation>
     </message>
 </context>
 <context>

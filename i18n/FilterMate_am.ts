@@ -10326,9 +10326,24 @@ Auto ይጠቀም?</translation>
         <translation>{0}: ይህ ንብርብር ልዩ የቁልፍ መስክ የለውም፤ የባህሪዎቹ መለያዎች በማጣሪያው ውስጥ ሊዘረዘሩ አይችሉም (ምናባዊ ንብርብር ልዩ የመለያ አምድ፣ uid ያስፈልገዋል)።</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: የዚህ ንብርብር ባህሪዎች በማጣሪያው ውስጥ ሊዘረዘሩ አይችሉም። “FID” የተባለው መስኩ የእያንዳንዱን ቁጥር ይደብቃል። ይህን መስክ እንደገና ይሰይሙ፣ ከዚያ እንደገና ያጣሩ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: የዚህ ንብርብር ባህሪያት በማጣሪያው ውስጥ ሊዘረዘሩ አይችሉም። አንዳቸውን ከሌላው የሚለይ መስክ የለም። ለእያንዳንዱ የተለየ እሴት ያለው መስክ ይጨምሩ (ለምሳሌ “id” የተባለ ቁጥር)፣ ከዚያ እንደገና ያጣሩ።</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} የተመረጡ ባህሪያት፣ ወደ የድር አገልግሎት ከሚላኩት {2} በላይ። ምርጫውን ያጥሩ ወይም የባህሪ ማጣሪያ ይጠቀሙ።</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} የተመረጡ ባህሪያት፣ የዚህ ፋይል ቅርጸት ማጣሪያ ሊዘረዝራቸው ከሚችሉት {2} በላይ። ንብርብሩን ወደ GeoPackage ይቀይሩ፣ ከዚያ እንደገና ያጣሩ።</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>{0}: የተመረጡት ባህሪያት የቁልፍ እሴቶች ከድር አገልግሎቱ ሊነበቡ አልቻሉም።</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: ሊዘረዘሩ ከሚገባቸው ባህሪያት የአንዳንዶቹ ቁልፍ ሊነበብ አልቻለም። ንብርብሩ እንደነበረ ተትቷል።</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>የቀደመ ማጣሪያውን ይይዛል</translation>
@@ -25710,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>የ'{0}' ምርጫ ምንም ገጽታ አያስቀርም፦ ምንም አልተጣራም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} የተመረጡ ገጽታ(ዎች) ሊነበቡ አልቻሉም። ማጣሪያው ያለ እነሱ ተሠርቷል።</translation>
     </message>
 </context>
 <context>

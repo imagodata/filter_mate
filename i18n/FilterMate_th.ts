@@ -10326,9 +10326,24 @@ Use Auto?</source>
         <translation>{0}: เลเยอร์นี้ไม่มีฟิลด์คีย์ที่ไม่ซ้ำกัน จึงไม่สามารถแสดงรายการ id ของฟีเจอร์ในตัวกรองได้ (เลเยอร์เสมือนต้องมีคอลัมน์ id ที่ไม่ซ้ำกัน คือ uid)</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: ไม่สามารถแสดงรายการฟีเจอร์ของเลเยอร์นี้ในตัวกรองได้ ฟิลด์ “FID” ของเลเยอร์นี้บังหมายเลขของแต่ละฟีเจอร์ เปลี่ยนชื่อฟิลด์นี้ แล้วกรองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: ไม่สามารถแสดงรายการฟีเจอร์ของเลเยอร์นี้ในตัวกรองได้ ไม่มีฟิลด์ใดที่แยกฟีเจอร์ออกจากกันได้ เพิ่มฟิลด์ที่มีค่าต่างกันสำหรับแต่ละฟีเจอร์ (เช่น ตัวเลขชื่อ “id”) แล้วกรองอีกครั้ง</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: เลือกฟีเจอร์ {1} รายการ มากกว่า {2} รายการที่ส่งไปยังเว็บเซอร์วิสได้ โปรดจำกัดการเลือกหรือใช้ตัวกรองแอตทริบิวต์</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: เลือกฟีเจอร์ {1} รายการ มากกว่า {2} รายการที่ตัวกรองของรูปแบบไฟล์นี้แสดงได้ แปลงเลเยอร์เป็น GeoPackage แล้วกรองอีกครั้ง</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}: ไม่สามารถอ่านค่าคีย์ของฟีเจอร์ที่เลือกจากเว็บเซอร์วิสได้</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: ไม่สามารถอ่านคีย์ของฟีเจอร์บางรายการที่ต้องแสดงได้ เลเยอร์ยังคงเป็นเหมือนเดิม</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>ยังคงใช้ตัวกรองก่อนหน้า</translation>
@@ -25710,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>การเลือกของ '{0}' ไม่เหลือฟีเจอร์ใดเลย: ไม่มีการกรองสิ่งใด</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: อ่านฟีเจอร์ที่เลือกไว้ {1} รายการไม่ได้ ตัวกรองถูกสร้างโดยไม่มีฟีเจอร์เหล่านั้น</translation>
     </message>
 </context>
 <context>

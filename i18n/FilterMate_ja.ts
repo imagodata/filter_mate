@@ -10326,9 +10326,24 @@ Auto を使用しますか?</translation>
         <translation>{0}: このレイヤーには一意のキーフィールドがなく、フィルタ内でフィーチャ ID を列挙できません（仮想レイヤーには一意の ID 列、uid が必要です）。</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: このレイヤーの地物はフィルタ内で列挙できません。フィールド「FID」が各地物の番号を隠しています。このフィールドの名前を変更してから、もう一度フィルタしてください。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: このレイヤーの地物はフィルタ内で列挙できません。地物を区別できるフィールドがありません。地物ごとに異なる値を持つフィールド（たとえば「id」という名前の数値）を追加してから、もう一度フィルタしてください。</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: 選択した地物 {1} 件は、ウェブサービスに送信できる上限の {2} 件を超えています。選択を絞り込むか、属性フィルタを使用してください。</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: 選択した地物 {1} 件は、このファイル形式のフィルタで列挙できる上限の {2} 件を超えています。レイヤーを GeoPackage に変換してから、もう一度フィルタしてください。</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>{0}: 選択した地物のキー値をウェブサービスから読み取れませんでした。</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: 列挙する地物の一部でキーを読み取れませんでした。レイヤーは元のままです。</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>は以前のフィルタを維持します</translation>
@@ -25710,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>'{0}' の選択に残る地物がありません。何もフィルタされていません。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: 選択された地物のうち {1} 件を読み込めませんでした。フィルタはそれらを除いて作成されました。</translation>
     </message>
 </context>
 <context>
