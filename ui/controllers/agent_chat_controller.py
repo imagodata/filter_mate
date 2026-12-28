@@ -745,12 +745,13 @@ class AgentChatController(QObject):
             destination += " · " + QCoreApplication.translate("AgentPanel", "Auto")
         return destination
 
-    def _answered_by(self, model: str) -> None:
-        """The model the service chose for an answer, or for a refusal: said where the model is shown."""
+    def _answered_by(self, model: str, why: str = "") -> None:
+        """The model the service chose for an answer, or for a refusal, and why: said where the model is shown."""
         values = load_settings()
-        if model == getattr(self, "_served_model", "") or not chooses_model(values):
+        if (model, why) == (getattr(self, "_served_model", ""), getattr(self, "_served_why", "")) \
+                or not chooses_model(values):
             return
-        self._served_model = model
+        self._served_model, self._served_why = model, why
         if self._header_label is None:
             self.panel.set_destination(self._destination(values))
             return
@@ -763,7 +764,7 @@ class AgentChatController(QObject):
         """What the service says it asked of the model for the answer that begins (the engine's listener)."""
         if self._abandoned:
             return
-        self._answered_by(served.model)
+        self._answered_by(served.model, served.why)
         if served.model and served.model != load_settings().model:
             self._other_model_answered = True  # its reasoning is not kept for the named one (``on_finished``)
         self._say_lower_effort(served)
@@ -4246,7 +4247,8 @@ class AgentChatController(QObject):
         turn. Until it ends, what it reports is not shown (_abandoned).
         """
         self._tuning_offered = set()  # the model of the next conversation has not been told
-        self._served_model, self._other_model_answered = "", False  # nothing of the next one is known yet
+        self._served_model = self._served_why = ""  # nothing of the next one is known yet
+        self._other_model_answered = False
         engine = self._engine
         if engine is not None and engine.busy:
             engine.cancel()
@@ -6612,7 +6614,7 @@ class AgentChatController(QObject):
             self._interface_handoffs = []
         self._took_line = None  # the words of the status line the cost completes, when the request ends with them
         if outcome.error is not None and outcome.error.model and not abandoned:
-            self._answered_by(outcome.error.model)  # a refusal names the model the service chose
+            self._answered_by(outcome.error.model, outcome.error.model_why)  # a refusal names the model the service chose
         if getattr(self, "_other_model_answered", False) and not abandoned and self._engine is not None:
             # The conversation is kept under the named model, which may be asked next: it must not be sent the
             # reasoning another one signed. Once the request is over, so that none stays behind a message that changed.

@@ -315,9 +315,11 @@ class AgentSession:
         """The names of the tools that change the project, offered at any time of the conversation."""
         return tuple(self._writers)
 
-    def add_user_text(self, text: str, context: Union[str, Callable[[bool], str]] = "", request_id: str = "") -> None:
+    def add_user_text(self, text: str, context: Union[str, Callable[[bool], str]] = "", request_id: str = "",
+                      more_power: bool = False) -> None:
         """Start a new request of the user; ``context`` (the state of the project) follows it in the same message.
         ``request_id``: the identifier it already has (its dictation, the request it goes on with), else a new one.
+        ``more_power``: asked by the user for this request, every call of it and no other.
 
         A conversation past ``max_history_chars`` first loses its oldest requests, summed up in their place.
         """
@@ -355,7 +357,7 @@ class AgentSession:
         self.kind = self._fixed_kind or QUESTION
         begin = getattr(self._provider, 'begin_request', None)
         if callable(begin):
-            begin()
+            begin(**({"more_power": True} if more_power else {}))
 
     def request_skill(self, name: str) -> ToolCallPart:
         """Record an explicit user skill request before the first model turn, with its normal tool result.

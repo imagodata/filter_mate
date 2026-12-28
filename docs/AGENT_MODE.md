@@ -77,8 +77,12 @@ with Claude Haiku 5.5. Permissions and tool schemas remain enforced as before.
 
 When `GET /v1/me` says `model_by_request`, « Automatic » is offered: the requests carry `X-Agent-Model: auto` beside a
 real model name, a reasoning effort is sent only when the user chose one, and `X-FilterMate-Model` names the model that
-answered. `X-FilterMate-Effort` and `X-FilterMate-Max-Tokens` say what was asked of it; a level lowered for lack of units
-is said in the thread.
+answered, `X-FilterMate-Model-Why` the reason of the choice (`cloud_usage.MODEL_REASONS`; another word is ignored).
+`X-FilterMate-Effort` and `X-FilterMate-Max-Tokens` say what was asked of it; a level lowered for lack of units is said in
+the thread. Every request carries `X-Agent-Conversation`, a random identifier made with the provider, so with each
+conversation with the model: the service keeps to one level of effort along it. When the service also says `power_more`, a
+request of the user may ask for more power (`begin_request(more_power=True)`): all its calls carry `X-Agent-Power: more`,
+and the next request does not.
 
 An adapter never touches the network. `build_request` gives URL, headers and body; `new_parser` turns the bytes of the
 response into events. The transport is the caller's: `QgsNetworkAccessManager` in the dock (it follows the proxy settings

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Mapping, Optional, Protocol, Sequence
 from urllib.parse import urlsplit
 
-from ..cloud_usage import MOST_MICRO_USD
+from ..cloud_usage import MODEL_REASONS, MOST_MICRO_USD
 from ..messages import (
     BECAUSE_THINKING, ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER,
     REASON_MODEL, REASON_NOT_FOUND, Message, ProviderError, StreamEvent,
@@ -214,6 +214,13 @@ def served_model(headers: Optional[Mapping[str, str]]) -> str:
     return name if _MODEL_NAME.fullmatch(name) else ""
 
 
+def served_why(headers: Optional[Mapping[str, str]]) -> str:
+    """Why FilterMate Cloud chose the model it names (``X-FilterMate-Model-Why``), "" without a model or for a reason that
+    is none of ``MODEL_REASONS``."""
+    why = header(headers, "x-filtermate-model-why")
+    return why if why in MODEL_REASONS and served_model(headers) else ""
+
+
 def error_from_response(status: int, body: bytes = b"", headers: Optional[Mapping[str, str]] = None) -> ProviderError:
     """Classify an HTTP failure, so the panel can offer the right way out (the account, wait, the settings)."""
     message = _error_text(body) or f"HTTP {status}"
@@ -242,7 +249,7 @@ def error_from_response(status: int, body: bytes = b"", headers: Optional[Mappin
         reason = REASON_MODEL if names_missing_model(message) else REASON_NOT_FOUND
     because = _error_word(body, "because")
     return ProviderError(kind, message, status=status, retry_after=retry_after, reason=reason,
-                         code=_error_word(body, "code"), model=served_model(headers),
+                         code=_error_word(body, "code"), model=served_model(headers), model_why=served_why(headers),
                          left_micro_usd=_error_amount(body, "left_micro_usd"),
                          needed_micro_usd=_error_amount(body, "needed_micro_usd"),
                          because=because if because == BECAUSE_THINKING else "")

@@ -212,12 +212,12 @@ class ChatEngine:
         return self._session.summarized
 
     def send(self, text: str, context: Union[str, Callable[[bool], str]] = "", preload: Sequence[str] = (),
-             request_id: str = "") -> bool:
+             request_id: str = "", more_power: bool = False) -> bool:
         """Start a request; False when one is running or there is nothing to send. ``context`` goes with it.
 
         ``preload``: skills whose instructions the words of the request call for (core/agent/preoffer.py), joined to it
         as a load_skill the model made: no turn of the model, no permission (a skill reads).
-        ``request_id``: see ``AgentSession.add_user_text``."""
+        ``request_id``, ``more_power``: see ``AgentSession.add_user_text``."""
         if self._busy or not text.strip():
             return False
         self._busy, self._cancelled = True, False
@@ -225,7 +225,8 @@ class ChatEngine:
         self._generation += 1
         self._history_layer = ""
         try:
-            self._session.add_user_text(text, context, **({"request_id": request_id} if request_id else {}))
+            self._session.add_user_text(text, context, **({"request_id": request_id} if request_id else {}),
+                                        **({"more_power": True} if more_power else {}))
         except Exception:
             # The context is computed in there, from the project: an error must not leave the engine busy, which
             # would refuse every later request. Nothing was added to the conversation (the message goes in last), so

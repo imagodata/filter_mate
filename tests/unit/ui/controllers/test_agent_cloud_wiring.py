@@ -56,9 +56,9 @@ def ended(controller, monkeypatch):  # noqa: F811
 
 
 def test_the_model_a_refusal_names_is_said(ctrl_module, ended):  # noqa: F811
-    error = types.SimpleNamespace(model=SONNET, kind="quota", code="quota_exhausted")
+    error = types.SimpleNamespace(model=SONNET, model_why="level", kind="quota", code="quota_exhausted")
     ended.on_finished(outcome(error))
-    ended._answered_by.assert_called_once_with(SONNET)
+    ended._answered_by.assert_called_once_with(SONNET, "level")
     ended._engine.session.forget_thoughts.assert_not_called()
 
 

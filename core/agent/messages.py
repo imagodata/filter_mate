@@ -151,7 +151,9 @@ class ProviderError:
     # reservation that would have passed, in micro-USD; None when it does not say.
     left_micro_usd: Optional[int] = None
     needed_micro_usd: Optional[int] = None
-    # Why the provider of the model refused (``BECAUSE_THINKING``); "" when the service does not say.
+    # Why the service chose ``model`` (cloud_usage.MODEL_REASONS), and why the provider of the model refused
+    # (``BECAUSE_THINKING``); "" when it does not say.
+    model_why: str = ""
     because: str = ""
 
     @property
@@ -208,6 +210,7 @@ class Served:
     max_tokens: Optional[int] = None
     asked_effort: str = ""  # what the request asked, "" when it named no level
     asked_tokens: int = 0
+    why: str = ""  # why it chose ``model`` (cloud_usage.MODEL_REASONS), "" when it does not say
 
 
 StreamEvent = Union[TextDelta, TurnComplete, StreamFailure, Served]
