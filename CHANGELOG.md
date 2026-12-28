@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **The agent knows which fields of a large layer were not read**: the values of the first 40 fields of a layer are
+  read to tell what each is worth; past them nothing was, and nothing said it. The description of a layer now counts
+  them and says from which field, and past 500 fields it counts and names those it does not list. No more values are
+  read.
+- **The agent no longer takes a name that repeats for one that tells the features apart**: the field proposed to name
+  the features now comes with how many values it has for how many features when some are shared or missing, or with
+  why it is not proven (more than 2,000 values, a filtered layer, a count PostgreSQL only estimates).
+- **The agent sees which fields are virtual or joined**: the description of a layer only said they could not be
+  filtered, not why.
 - **"@" names a panel or a widget too**: after the layers, the list offers the custom panels of the project and their
   widgets, found by their titles, and writes the title and the id the agent knows them by; the tools that change a
   panel or a widget named this way come with the request. Only the menu of a panel or of a widget could name one.

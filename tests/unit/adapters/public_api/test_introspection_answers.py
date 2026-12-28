@@ -421,3 +421,57 @@ def test_a_build_of_qgis_without_the_mark_of_every_attribute_is_no_failure(drawn
     monkeypatch.setattr(sys.modules["qgis.core"], "QgsFeatureRequest", types.SimpleNamespace(), raising=False)
     assert drawn(_Drawn(_Renderer("RuleRenderer", ['"status" = 1'])))["fields"] == ["status"]
     assert "fields" not in drawn(_Drawn(_Renderer("RuleRenderer", ["attribute($currentfeature, 'kind') = 2"])))
+
+
+def _named_fields(count):
+    from unittest.mock import MagicMock
+    made = []
+    for rank in range(1, count + 1):
+        field = MagicMock()
+        field.name.return_value, field.typeName.return_value, field.alias.return_value = f"f{rank}", "String", ""
+        made.append(field)
+    return made
+
+
+class _OriginFields(list):
+    """QgsFields as far as describe_layer asks: 1 the source, 2 a join, 4 an expression."""
+
+    def __init__(self, fields, origins=()):
+        super().__init__(fields)
+        self.origins = dict(origins)
+
+    def fieldOrigin(self, index):  # noqa: N802 - QGIS
+        return self.origins.get(index, 1)
+
+
+def _described(monkeypatch, fields):
+    from unittest.mock import MagicMock
+    layer = MagicMock()
+    layer.fields.return_value = fields
+    layer.dataProvider.return_value.fields.return_value = list(fields)[:1]
+    monkeypatch.setattr(introspection, "exact_feature_count", lambda layer: 10)
+    monkeypatch.setattr(introspection, "sql_dialect", lambda layer: "ogr_sql")
+    monkeypatch.setattr(introspection, "_told", lambda read: ({}, {}))
+    return introspection._vector_details(layer)
+
+
+def test_the_fields_whose_values_are_not_read_are_counted_and_placed(monkeypatch):
+    """Audit 27/12/2026: past the 40th field nothing was read, and nothing said it."""
+    assert "fields_unread" not in _described(monkeypatch, _OriginFields(_named_fields(40)))
+    told = _described(monkeypatch, _OriginFields(_named_fields(60)))
+    assert "last 20 of fields" in told["fields_unread"] and "'f41'" in told["fields_unread"]
+    assert len(told["fields"]) == 60
+
+
+def test_the_fields_not_listed_are_counted_and_named(monkeypatch):
+    told = _described(monkeypatch, _OriginFields(_named_fields(introspection.MAX_FIELDS + 10)))
+    assert len(told["fields"]) == introspection.MAX_FIELDS
+    assert "10 more are not listed" in told["fields_unread"] and "f501 (String)" in told["fields_unread"]
+    assert "f510 (String)" in told["fields_unread"]
+    huge = _described(monkeypatch, _OriginFields(_named_fields(introspection.MAX_FIELDS + 5000)))
+    assert len(huge["fields_unread"]) < 2000 and "5000 more are not listed" in huge["fields_unread"]
+
+
+def test_virtual_and_joined_fields_are_marked_and_no_other(monkeypatch):
+    fields = _described(monkeypatch, _OriginFields(_named_fields(4), {1: 2, 2: 4, 3: 3}))["fields"]
+    assert [field.get("origin") for field in fields] == [None, "joined", "virtual", None]
