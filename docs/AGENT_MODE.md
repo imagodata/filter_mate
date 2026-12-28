@@ -159,9 +159,40 @@ Rules worth keeping:
 - **Undo this turn** captures every layer before the first change of a request and pushes one `CrossOperation` in the
   automation history: rasters and point clouds get their source back, a layer changed since is left alone, and the
   derived files of the turn stay alive. Stopping a request keeps what was done and it can still be undone.
-  A layer counts as added by the turn when it came during one of its tool calls (`TurnCheckpoint.end`, called by the
-  engine once the tool ran): a layer the user loads while the model thinks stays at undo. Who runs changes without
-  saying when they end (a recipe) is compared over the whole turn, as before.
+  A layer counts as added by the turn when the tool of one of its calls added it (`map_coherence.note_added`, read by
+  `TurnCheckpoint.end_call`, called by the engine once the tool ran): a layer the user loads while the model thinks, or
+  while a tool downloads or computes, stays at undo. Code FilterMate did not write adds what it likes: every layer that
+  came while it ran is its own, one the user loaded then included (nothing tells them apart). That is `run_pyqgis`, any
+  algorithm that holds QGIS while it runs, and in a task the scripts and the algorithms of other plugins
+  (`processing_tools._adds_no_layer`; those of QGIS, GDAL and PDAL add none). Who runs changes without saying when they end
+  is compared over the whole turn, as before.
+- **Undo never stays stuck, and says what it leaves** (27/12/2026). What can be given back is, the rest is named once and
+  the next click takes the turn before; Redo then Undo tries again what a source refused (a database that did not
+  answer). One case holds a turn: a layer whose filter or source it moved is being edited, and QGIS changes neither
+  then. Those layers are looked for before any filter or source moves; the message says which, nothing is lost by saving
+  or discarding its edits first, and `undo_agent_step` answers the model that the request waits. A layer the turn added
+  that holds edits the user did not save is not removed (the rule of `remove_layers`) and is left whole, its selection,
+  its visibility and its place in the tree included; the rest of the turn is undone. Saved, Redo then Undo removes it.
+  Each thing left carries the id of its layer and its reason (`core/agent/undo_report.py`): the words are
+  `agent_card_texts.left_as_is` for the user, `undo_report.for_model` for the model. « Changed since » is said only of
+  what was.
+  A `local_copy` of a layer of features is undone with its source: the layer reads its service again, cut to its work
+  area and filtered as it was before the turn, and Redo reads the copy again. For that the file of the copy stays in the
+  temporary data until the project closes (it counts in the 20 GB of a project), after an Undo as after `local_copy` with
+  action back. The copy an action again replaced is gone: the layer keeps the new one and is named. Edits saved in the
+  copy since keep the layer on it: they are counted as QGIS saves them (`stream_copy._hear_commits`), whoever saves, the
+  button of the agent included. The image of a web map is not kept by action back: the undo of that step names the layer,
+  which stays on its service (opened by its source alone it would no longer be known as a copy).
+  Limits, known on 28/12/2026:
+  - code that writes the file of a copy without the editing mode of QGIS is not counted as edits saved in it; a save that
+    failed and that a transaction took back (« Buffered transaction groups ») is;
+  - an error outside of the effects and of the sources (in the history itself) is not caught: the turn counts as undone,
+    Redo then Undo takes it again. Putting it back would hold every turn before it at each click;
+  - a layer a source refuses is named by each earlier turn that filtered it, and a new request empties Redo, which would
+    have tried it again;
+  - PostgreSQL may be given a filter with its casts, another text: undone, it is taken for the one asked; Redo may still
+    say « changed since » of it;
+  - the features selected on a copy have other ids on the service: the selection of before the copy is not put back there.
 - **Saving the settings** starts another conversation only when the model, the address of the service, the account or
   the consent changed: the thread is then cleared. Other sources, tools or the sending of values drop
   the engine alone (`_restart_engine`): the thread and what was allowed for the conversation stay, and the next
@@ -907,7 +938,8 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   keep the agent's from being undone, and QGIS writes the themes back in another order), a selection (a filter
   empties it by itself), the style of a raster (its XML follows the filter), the widgets and notes (the agent's own).
   The edits, recipes and settings check in their own way. Undo and redo go in three times: the layers added or
-  removed, then the filters (a filter needs its layer), then the rest (a filter empties a selection).
+  removed, then the filters (a filter needs its layer) with the source of a layer copied from its service, then the
+  rest (a filter empties a selection). An effect that fails, whatever the error, is named and the others go on.
 - **Steps.** The undo point takes the state of the layers before each change of a turn, and what each change did beside
   the filters (a style, a layer added, a name, a group...). The History page lists the steps of the last request that
   changed something; "Undo back to here" puts the request as it was before the chosen step (its filters and what the

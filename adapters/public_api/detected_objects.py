@@ -78,6 +78,7 @@ def detect_objects(raster: str, classes: Sequence[str], extent_wkt: str = '', ex
     from ...processing.algorithms.class_detection_algorithm import DetectClassesAlgorithm
     from ..qgis.coverage_layers import class_detection, flair_model
     from ..qgis.coverage_layers.segmentation import area_measure
+    from .map_coherence import note_added
     from .processing_tools import _feedback_class, _run
     from .project_control import _summary
 
@@ -154,5 +155,6 @@ def detect_objects(raster: str, classes: Sequence[str], extent_wkt: str = '', ex
         except (AttributeError, RuntimeError) as exc:
             logger.debug(f"objects found left with their default style: {exc}")
         project.addMapLayer(layer)
+        note_added(layer)
         answer['layer'] = _summary(layer)
     return answer

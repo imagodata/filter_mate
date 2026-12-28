@@ -21,7 +21,8 @@ import tempfile
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, List, Optional, Tuple
+from functools import partial
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from qgis.core import QgsTask
 
@@ -31,6 +32,8 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain import stream_copy as rules
     from filtermate_core.domain.source_capability import extent_expression, extent_subset_in, split_extent_subset
+from ...core.agent import undo_report
+from ...core.agent.work_area import CUT_PROPERTY
 from ..agent import data_store
 
 logger = logging.getLogger(__name__)
@@ -147,15 +150,19 @@ def stream_base(source: str, provider: str) -> str:
 
 
 def same_service(current_source: str, current_provider: str, planned_source: str, planned_provider: str) -> bool:
-    """Whether a layer still reads the service a copy was planned on: the same provider and endpoint, not another
-    service of the same kind (audit of 2026-11-24: the copy of the former service was applied). A filter of the
-    layer does not count: it is not in the endpoint. Without an endpoint on either side, the provider decides."""
+    """Whether a layer still reads the service a copy was planned on: the same provider, endpoint and type of features,
+    not another service of the same kind (audit of 2026-11-24: the copy of the former service was applied), nor another
+    layer of the same server (2026-12-28). A filter of the layer does not count: it is not in the endpoint. What is
+    missing on either side is not compared."""
     if (current_provider or '').lower() != (planned_provider or '').lower():
         return False
     from qgis.core import QgsDataSourceUri
-    endpoint = QgsDataSourceUri(current_source or '').param('url') or ''
-    planned = QgsDataSourceUri(planned_source or '').param('url') or ''
-    return not endpoint or not planned or endpoint == planned
+    current, planned = QgsDataSourceUri(current_source or ''), QgsDataSourceUri(planned_source or '')
+    for key in ('url', 'typename'):
+        first, second = current.param(key) or '', planned.param(key) or ''
+        if first and second and first != second:
+            return False
+    return True
 
 
 def stream_source_with(base: str, provider: str, subset: str) -> str:
@@ -890,7 +897,10 @@ def _build_overviews(path: str) -> None:
 def _copy_source(record: rules.LocalCopy) -> Tuple[str, str]:
     if record.kind == rules.KIND_IMAGE:
         return record.path, 'gdal'
-    return f"{record.path}|layername={os.path.splitext(os.path.basename(record.path))[0]}", 'ogr'
+    # Its table keeps its name when the project saves the file under another one (``_2``, the first being taken)
+    source = data_store.vector_source(record.path)
+    return (source if '|' in source
+            else f"{record.path}|layername={os.path.splitext(os.path.basename(record.path))[0]}"), 'ogr'
 
 
 def switch_to_copy(layer, record: rules.LocalCopy, subset: Optional[str] = None,
@@ -940,6 +950,7 @@ def switch_to_copy(layer, record: rules.LocalCopy, subset: Optional[str] = None,
     layer.setCustomProperty(rules.PROPERTY, record.replaced(opacity=opacity).to_json())
     _MISSING.discard(layer.id())
     install()
+    _hear_commits(layer)
     layer.triggerRepaint()
     return notes
 
@@ -1177,16 +1188,21 @@ def install(project=None) -> None:
     from . import work_area_cut
     project.layersAdded.connect(work_area_cut.follow_layers)
     work_area_cut.follow_layers(project.mapLayers().values())
+    project.layersAdded.connect(_hear_layers)
+    _hear_layers(project.mapLayers().values())
     _HOOKED.append((project, written))
 
 
 def uninstall() -> None:
     from . import work_area_cut
     work_area_cut.unfollow_all()
+    for layer_id in list(_HEARD):
+        _unhear(layer_id)
     for project, slot in list(_HOOKED):
         for signal, connected in ((getattr(project, 'writeMapLayer', None), slot),
                                   (getattr(project, 'readProject', None), _on_read_project),
-                                  (getattr(project, 'layersAdded', None), work_area_cut.follow_layers)):
+                                  (getattr(project, 'layersAdded', None), work_area_cut.follow_layers),
+                                  (getattr(project, 'layersAdded', None), _hear_layers)):
             try:
                 signal.disconnect(connected)
             except (TypeError, RuntimeError, AttributeError):
@@ -1399,6 +1415,174 @@ def back_to(layer, record: rules.LocalCopy) -> None:
         logger.warning(f"FilterMate local copy of '{layer.name()}' not read again: {exc}")
 
 
+# --- the edits saved in a layer that read a copy --------------------------------------------------------------------
+
+_SAVED: Dict[str, int] = {}  # layer id -> a count that grows with each save of edits heard in it
+_HEARD: Dict[str, List[Any]] = {}  # layer id -> [layer, {signal: its slot}, whether the save under way has edits]
+# What a save says as it writes, even one of which a part fails. « Automatic transaction groups » says none of them (the
+# edits are written as they are made): the two signals around the save tell it, and « Buffered transaction groups » never
+# sends the first of those (measured on QGIS 3.44 and 4.4).
+_WRITES = ('committedFeaturesAdded', 'committedFeaturesRemoved', 'committedGeometriesChanges',
+           'committedAttributeValuesChanges', 'committedAttributesAdded', 'committedAttributesDeleted')
+
+
+def _written(layer_id: str, *_args) -> None:
+    _SAVED[layer_id] = _SAVED.get(layer_id, 0) + 1
+
+
+def _commit_starts(layer_id: str, *_args) -> None:
+    if layer_id in _HEARD:
+        _HEARD[layer_id][2] = _HEARD[layer_id][0].isModified()
+
+
+def _commit_ends(layer_id: str) -> None:
+    if layer_id in _HEARD and _HEARD[layer_id][2]:
+        _HEARD[layer_id][2] = False  # else the next save would count too in a mode that does not say it starts
+        _written(layer_id)
+
+
+def _hear_commits(layer) -> None:
+    """Count the edits saved in ``layer``, whoever saves them: the undo of its copy would take them off the map without a
+    word (2026-12-28). Marked as QGIS saves them, not read from the date of a file."""
+    _unhear(layer.id())
+    if not hasattr(layer, 'afterCommitChanges'):  # a web map
+        return
+    slots = {signal: partial(_written, layer.id()) for signal in _WRITES}
+    slots.update(beforeCommitChanges=partial(_commit_starts, layer.id()), afterCommitChanges=partial(_commit_ends, layer.id()))
+    for signal, slot in slots.items():
+        getattr(layer, signal).connect(slot)
+    _HEARD[layer.id()] = [layer, slots, False]
+
+
+def _hear_layers(layers) -> None:
+    """Those that read a copy, or did: the ones of a project just read, a duplicate, one an undo brings back."""
+    for layer in layers:
+        try:
+            if layer.id() in _HEARD or record_of(layer) is not None:
+                _hear_commits(layer)
+        except (AttributeError, RuntimeError):
+            continue
+
+
+def _unhear(layer_id: str) -> None:
+    layer, slots, _edits = _HEARD.pop(layer_id, (None, {}, False))
+    for signal, slot in slots.items():
+        try:
+            getattr(layer, signal).disconnect(slot)
+        except (TypeError, RuntimeError):  # deleted by QGIS, or not connected any more
+            pass
+
+
+# --- the undo of a turn of the agent (adapters/agent/turn_checkpoint.py) ------------------------------------------
+
+def leave_copy(layer) -> List[str]:
+    """``layer`` reads its service again and its record goes, but the file of the copy stays: the undo, or the redo, of
+    the turn reads it again (a file of the agent goes with its project). Returns notes, raises as
+    :func:`switch_to_stream`."""
+    notes = switch_to_stream(layer, keep_record=True)
+    layer.removeCustomProperty(rules.PROPERTY)
+    layer.removeCustomProperty(data_store.PERSISTENT_PROPERTY)
+    return notes
+
+
+def what_it_reads(layer) -> Dict[str, Any]:
+    """What the undo of a turn puts back of a vector layer of a service: its local copy (the record; "" on its service),
+    the work area kept with it, its filter; and the count of the edits saved in it until then."""
+    record = record_of(layer)
+    return {'copy': record.to_json() if record is not None else '',
+            'area': str(layer.customProperty(CUT_PROPERTY) or ''), 'filter': layer.subsetString() or '',
+            'saved': _SAVED.get(layer.id(), 0)}
+
+
+def _copy_in(state: Dict[str, Any]) -> Optional[rules.LocalCopy]:
+    record = rules.LocalCopy.from_json(state['copy'])  # its project may have been saved since: its file moved
+    return record.with_path(data_store.store_for().resolve(record.path)) if record is not None else None
+
+
+def _same_copy(first: Optional[rules.LocalCopy], second: Optional[rules.LocalCopy]) -> bool:
+    return first is second if first is None or second is None else rules.same_path(first.path, second.path)
+
+
+def reads_another(first: Dict[str, Any], second: Dict[str, Any]) -> bool:
+    """Whether two states of a layer (:func:`what_it_reads`) are of another source: its service, a copy, another copy. The
+    text of the record says nothing: a copy again that was not made writes it anew, under the filter of then."""
+    return not _same_copy(_copy_in(first), _copy_in(second))
+
+
+def how_it_stands(layer, wanted: Dict[str, Any], left_as: Dict[str, Any]) -> str:
+    """Whether ``layer`` can read what ``wanted`` says again: ``ready`` when it still is as ``left_as`` says, ``there``
+    when it reads that already (its filter is then the caller's to put back), else why it stays (``undo_report``)."""
+    now, back = record_of(layer), _copy_in(wanted)
+    if _same_copy(now, back):
+        return 'there'
+    if not _same_copy(now, _copy_in(left_as)) or (layer.subsetString() or '') not in (left_as['filter'], wanted['filter']) \
+            or now is None and not same_service(layer.source(), layer.providerType(), back.stream_source,
+                                                back.stream_provider):
+        return undo_report.CHANGED
+    if _SAVED.get(layer.id(), 0) != left_as['saved']:
+        return undo_report.SAVED
+    if back is not None and not data_store.exists(back.path):
+        return undo_report.GONE if now is None else undo_report.REPLACED
+    return undo_report.EDITING if _editing(layer) else 'ready'
+
+
+def read_again(layer, wanted: Dict[str, Any], left_as: Dict[str, Any]) -> str:
+    """``layer`` reads what ``wanted`` says (:func:`what_it_reads`), its filter included, when it still is as ``left_as``
+    says.
+
+    The source and its filter go together: a filter written for the service is no SQL for the copy, and the service
+    without its own is read whole (2026-12-27: the undo of a copy put the cut of the work area on the GeoPackage, which
+    refused it at each click).
+
+    Returns:
+        ``done``; ``there`` when it already reads that; else why it stays as it is (``undo_report``).
+    """
+    stands = how_it_stands(layer, wanted, left_as)
+    now, back = record_of(layer), _copy_in(wanted)
+    before, subset = layer.subsetString() or '', wanted['filter']
+    area_moves = wanted['area'] != left_as['area'] == str(layer.customProperty(CUT_PROPERTY) or '')
+    if stands == 'there' and area_moves and before in (left_as['filter'], subset):  # else the user filtered it since
+        _put_area(layer, wanted['area'])
+    if stands != 'ready':
+        return stands
+    saved_with_project = layer.customProperty(data_store.PERSISTENT_PROPERTY)
+    try:
+        if back is None:
+            leave_copy(layer)
+        else:
+            switch_to_copy(layer, back, subset=subset)
+    except RuntimeError as exc:  # it reads what it read
+        logger.warning(f"FilterMate local copy: the source of '{layer.name()}' not put back: {exc}")
+        return undo_report.UNOPENED
+    if (layer.subsetString() or '') != subset and not layer.setSubsetString(subset):
+        logger.warning(f"FilterMate local copy: '{layer.name()}' did not take its filter back with its source")
+        try:  # never a service left without the filter it had
+            leave_copy(layer) if now is None else switch_to_copy(layer, now, subset=before)
+        except RuntimeError as exc:
+            logger.warning(f"FilterMate local copy: '{layer.name()}' keeps its new source: {exc}")
+            return undo_report.BARE
+        if now is not None and saved_with_project is True:  # else the way back of the dock deletes that file
+            layer.setCustomProperty(data_store.PERSISTENT_PROPERTY, True)
+        return (undo_report.REFUSED if (layer.subsetString() or '') == before or layer.setSubsetString(before)
+                else undo_report.BARE)
+    if back is not None and back.path in data_store.store_for().protected:  # a project save made this dataset permanent
+        layer.setCustomProperty(data_store.PERSISTENT_PROPERTY, True)
+    if area_moves:
+        _put_area(layer, wanted['area'])
+    return 'done'
+
+
+def _put_area(layer, text: str) -> None:
+    """The work area kept with ``layer`` (``work_area_cut``), as it was."""
+    from .work_area_cut import follow
+    if text:
+        layer.setCustomProperty(CUT_PROPERTY, text)
+        follow(layer)
+    else:
+        layer.removeCustomProperty(CUT_PROPERTY)
+
+
 __all__ = ['CopyLimits', 'CopyPlan', 'CopyResult', 'StreamCopyTask', 'can_copy', 'copy_folder', 'copy_limits',
-           'copy_text', 'install', 'is_local_copy', 'plan_copy', 'reattach_project', 'record_of', 'recopy_plan',
-           'rewrite_saved_layer', 'switch_to_copy', 'switch_to_stream', 'uninstall']
+           'copy_text', 'how_it_stands', 'install', 'is_local_copy', 'leave_copy', 'plan_copy', 'read_again',
+           'reads_another', 'reattach_project', 'record_of', 'recopy_plan', 'rewrite_saved_layer', 'switch_to_copy',
+           'switch_to_stream', 'uninstall', 'what_it_reads']

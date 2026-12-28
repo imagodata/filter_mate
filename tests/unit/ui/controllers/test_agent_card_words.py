@@ -126,6 +126,60 @@ def test_a_layer_removed_comes_back_unless_it_lives_in_memory():
     assert "Not removed, they have unsaved edits: communes" in body and "lost" not in body.split("scratch", 2)[-1]
 
 
+def test_an_undo_says_why_it_left_a_layer():
+    """2026-12-27: « Changed since, left as is » was said of a layer being edited, which holds the turn, at each click;
+    2026-12-28: and of a filter refused, of a file that is gone, of an effect that failed, which nobody had changed."""
+    why = texts.report
+
+    def told(name, reason, of=""):
+        return why.Told(name, of or name, reason)
+
+    def said(*left, undo=None):
+        return texts.left_as_is(left, undo)
+    assert said() == said(undo=True) == ""
+    assert said(told("roads", why.CHANGED), told("towns", why.CHANGED)) == " Changed since, left as is: roads, towns."
+    assert said(told("roads", why.CHANGED), told("towns", why.EDITING), told("mine", why.UNSAVED), undo=True) == (
+        " Changed since, left as is: roads. Being edited: towns. Save or discard the edits, then try again."
+        " Not removed, they have unsaved edits: mine")
+    assert said(told("mine", why.UNSAVED)) == " Not removed, they have unsaved edits: mine"
+    assert said(told("a", why.SAVED), told("b", why.GONE), told("c", why.REPLACED), undo=True) == (
+        " Left as is, edits were saved in them since: a."
+        " Could not be put back, the file of their local copy is gone: b."
+        " Could not be put back, a newer local copy replaced the one they read: c.")
+    refused = " Could not be put back, their source refused the filter: roads."
+    assert said(told("roads", why.REFUSED), undo=True) == refused + " Redo, then Undo tries again."
+    assert said(told("roads", why.REFUSED), undo=False) == refused + " Undo, then Redo tries again."
+    assert said(told("roads", why.REFUSED)) == refused  # a go-back: the click on the step tries again by itself
+    assert said(told("wfs", why.BARE), undo=True) == (
+        " Shown without their filter, their source refused it: wfs. Filter them again.")
+    assert said(told("wfs", why.UNOPENED), "Layer tree", undo=True) == (
+        " Could not be put back, their source did not open: wfs. Could not be put back: Layer tree."
+        " Redo, then Undo tries again.")
+    assert said(told("scratch", why.MEMORY), told("made", why.UNEDITED)) == (
+        " Their edits cannot be applied again: made. Held in memory only, lost for good: scratch")
+
+
+def test_two_layers_of_one_name_each_have_their_reason():
+    """2026-12-28: told by their names, one reason stood for both."""
+    why = texts.report
+    left = why.merged([why.Told("Parcels", "a", why.CHANGED)], [why.Told("Parcels", "b", why.REFUSED)],
+                      [why.Told("Parcels", "a", why.CHANGED)])
+    assert left == ["Parcels", "Parcels"] and texts.left_as_is(left) == (
+        " Changed since, left as is: Parcels. Could not be put back, their source refused the filter: Parcels.")
+    assert [(row["name"], row["layer_id"]) for row in why.for_model(left)] == [("Parcels", "a"), ("Parcels", "b")]
+    assert not why.held(left) and why.held([why.Told("Parcels", "a", why.EDITING)])
+
+
+def test_every_reason_has_its_words():
+    why = texts.report
+    reasons = {value for name, value in vars(why).items() if name.isupper() and isinstance(value, str)}
+    for reason in reasons:
+        row = why.for_model([why.Told("roads", "id", reason)])[0]
+        assert row["name"] == "roads" and row["reason"] == why._FOR_MODEL[reason]
+        # The undo of the agent alone leaves a protected layer: the model is told
+        assert ("roads" in texts.left_as_is([why.Told("roads", "id", reason)])) is (reason != why.PROTECTED), reason
+
+
 def test_an_export_says_where_in_what_and_whether_it_replaces():
     assert texts.export_folder_text("/home/u/exports/export", "export") == "/home/u/exports/export"
     assert texts.export_folder_text(None, "export") == "export, inside the export folder you choose next"

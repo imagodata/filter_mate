@@ -971,6 +971,7 @@ def duplicate_layer(layer: str, name: str = '') -> Dict[str, Any]:
     copy.setName((name or '').strip()[:200] or f"{found.name()} (copy)"[:200])
     project = QgsProject.instance()
     project.addMapLayer(copy, False)
+    map_coherence.note_added(copy)
     root = project.layerTreeRoot()
     node = root.findLayer(found.id())
     parent = node.parent() if node is not None else None

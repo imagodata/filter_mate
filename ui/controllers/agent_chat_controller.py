@@ -65,7 +65,7 @@ from ...core.agent.sources import (
     database_sources, model_name, platform_aliases, platform_domains, platform_name,
 )
 from ...core.agent.modes import ACT, mode_or_default
-from ...core.agent import map_advice
+from ...core.agent import map_advice, undo_report
 from ...core.agent.postures import ACT as POSTURE_ACT
 from ...core.agent.postures import (
     AUTO, PROPOSE, RESPOND, as_posture, posture_level, posture_note, posture_or_default, posture_to_mode,
@@ -1182,9 +1182,7 @@ class AgentChatController(QObject):
                 if item.get("turn") == turn_op and item.get("step") is not None and item["step"] >= step:
                     item["back"] = applied[-1].op_id
         message = (_tr("Back to before: {}").format(steps[step]) if restored else _tr("Nothing to restore."))
-        if skipped:
-            message += " " + _tr("Changed since, left as is: {}.").format(", ".join(skipped))
-        self._say(message)
+        self._say(message + card_texts.left_as_is(skipped))
         self._refresh_history()
 
     def _show_history(self) -> None:
@@ -1242,9 +1240,7 @@ class AgentChatController(QObject):
             return
         changed, skipped = self._checkpoint.redo()
         message = _tr("Applied again: {}.").format(", ".join(changed)) if changed else _tr("Nothing to redo.")
-        if skipped:
-            message += " " + _tr("Changed since, left as is: {}.").format(", ".join(skipped))
-        self._say(message)
+        self._say(message + card_texts.left_as_is(skipped, undo=False))
         self._refresh_history()
 
     def _on_resend(self, text: str) -> None:
@@ -3535,8 +3531,13 @@ class AgentChatController(QObject):
             from ...core.agent.permissions import PROTECTION_UNREADABLE
             raise ToolFailure(PROTECTION_UNREADABLE) from None
         restored, left = self._checkpoint.undo(keep=protected)
+        reasons = undo_report.for_model(left)
+        if undo_report.held(left):  # still the last request, its steps can still be kept as a recipe
+            raise ToolFailure("The request waits, it is not undone: " + "; ".join(
+                f"'{row['name']}' {row['reason']}" for row in reasons))
         self._forget_undone_steps(request)
-        return {"undone": request, "restored": restored, "left": left}
+        return {"undone": request, "restored": restored, "left": [row["name"] for row in reasons],
+                **({"reasons": reasons} if reasons else {})}
 
     def _families(self, values: AgentSettings, tools, handlers, active=()):
         """What the conversation adds later. With the option on (token diet, lot 1): the core of the tools at once,
@@ -4413,11 +4414,10 @@ class AgentChatController(QObject):
         restored, skipped = self._checkpoint.undo()
         if restored:
             self._leave_memory_cards(self._memory_request)
-        self._forget_undone_steps(undone)
+        if not undo_report.held(skipped):
+            self._forget_undone_steps(undone)
         message = _tr("Restored: {}.").format(", ".join(restored)) if restored else _tr("Nothing to restore.")
-        if skipped:
-            message += " " + _tr("Changed since, left as is: {}.").format(", ".join(skipped))
-        self._say(message)
+        self._say(message + card_texts.left_as_is(skipped, undo=True))
         self._refresh_history()
 
     def _say(self, text: str, error: bool = False, offer_settings: Union[bool, str] = False) -> None:
