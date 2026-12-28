@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **Filtering on a joined or a virtual field no longer empties the layer**: Filter of a panel on such a field left no
+  feature of a GeoPackage, a SpatiaLite or a memory layer, without a word (a Shapefile refused it), and so did
+  FILTERING on a memory layer. The filter now lists the features QGIS keeps, so the layer shows the right ones; if it
+  keeps none, the panel says so and filters nothing. A click in a chart of such a field still only selects, and the
+  agent says it when it makes one.
 - **A widget moved in a layout session moves in its panel too**: Move up, Move down or a drag changed only what was
   shown. Two spatial filters swapped gave another result at the next Filter while the panel said nothing, and the
   agent or an export read the order of before. Once the session is done, the project keeps the order shown; the panel

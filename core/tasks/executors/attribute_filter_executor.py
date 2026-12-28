@@ -266,16 +266,19 @@ class AttributeFilterExecutor:
         return not _probe().keeps_key(self.layer, self.primary_key)
 
     def _is_unread_by_file(self, expression: str, parsed: QgsExpression) -> bool:
-        """Whether a file would not read ``expression``, the former conversion, as QGIS does.
+        """Whether the source would not read ``expression``, the former conversion, as QGIS does.
 
         2026-12-28: ``$id IN (...)``, what EXPLORING and the panels write for several features of a layer without a
         key, is an error in OGR SQL and a NULL in SQLite: a view of a GeoPackage was left empty without a word. So is
         ``$area``, and a virtual field, which SQLite takes for a text, and OGR SQL for the feature id if named "fid".
+        A layer in memory, a text file and a virtual layer read their subset on their own fields alone: a virtual or
+        joined field emptied them too.
         """
-        if not self._is_file():
+        if self._is_file() and _QGIS_ONLY_RE.search(mask_quoted(expression)[0]):
+            return True
+        if not self._is_file() and provider_key_of(self.layer) not in ('memory', 'delimitedtext', 'virtual'):
             return False
-        return bool(_QGIS_ONLY_RE.search(mask_quoted(expression)[0])) or _probe().reads_beyond_source(
-            self.layer, parsed.referencedColumns())
+        return _probe().reads_beyond_source(self.layer, parsed.referencedColumns())
 
     def build_feature_id_expression(
         self,
