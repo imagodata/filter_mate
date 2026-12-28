@@ -3530,7 +3530,10 @@ class ModulesController(QObject):
         self._stages.clear()
         self._status_timer.stop()
         self._generation += 1
-        self._driver.layer_changed.disconnect(self._layer_changed)
+        try:
+            self._driver.layer_changed.disconnect(self._layer_changed)
+        except (RuntimeError, TypeError):
+            pass
         self._close_menus()
         for module_id in list(self._tabs):
             self._remove(module_id)

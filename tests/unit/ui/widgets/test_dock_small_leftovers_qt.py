@@ -65,11 +65,12 @@ def test_the_question_to_filter_is_not_kept_once_closed(real_qt):  # noqa: F811
 
 # --- the shutdown of the panels ---------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("signal", ("worked", "focusChanged"))
+@pytest.mark.parametrize("signal", ("worked", "focusChanged", "layer_changed"))
 def test_the_shutdown_of_the_panels_goes_on_when_a_signal_is_already_cut(real_qt, signal):  # noqa: F811
     cls = _module(".ui.controllers.modules_controller").ModulesController
     controller = MagicMock(_closed=False, _tabs={})
-    cut = controller._driver.worked if signal == "worked" else controller._application.focusChanged
+    cut = {"worked": controller._driver.worked, "focusChanged": controller._application.focusChanged,
+           "layer_changed": controller._driver.layer_changed}[signal]
     cut.disconnect.side_effect = TypeError("not connected")
     cls.teardown(controller)
     controller._status_timer.stop.assert_called_once()

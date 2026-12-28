@@ -7950,7 +7950,9 @@ def s_tools_menu():
         right_click()
         pump(300)
         # Reset is among what More tools holds: off the rail until a project pins it, whatever the list says.
-        saved = (editor.exploring_hidden('vector') - {'reset'} == {'zoom', 'follow'} if editor is not None else
+        # A project that has a layout of its own keeps the choice; without one, the configuration does, for every project
+        saved = (editor.exploring_hidden('vector') - {'reset'} == {'zoom', 'follow'}
+                 if editor is not None and editor._version == 1 else
                  config_value(TOOLS_PATH.format('vector')) == 'zoom, follow')
         check('tools: changing a visibility choice in the menu updates the rail at once',
               saved and tools_rail_is('vector', 'zoom, follow'),
@@ -7960,7 +7962,7 @@ def s_tools_menu():
         TOOLS['trigger'] = None
         if editor is not None and editor.editing:
             editor.abandon()
-        if editor is not None and layout_before is not None:
+        if editor is not None and layout_before is not None and editor._version == 1:
             # The menu changes the layout of the project without a session: put it back, or the choice of the
             # project would hide the setting of the workstation from the steps that follow.
             editor._state = layout_before
