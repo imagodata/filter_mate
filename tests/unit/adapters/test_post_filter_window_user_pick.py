@@ -197,3 +197,21 @@ def test_a_terminated_task_reconnects_the_layer_tree_link(window):
     window.dock.project_props = {"OPTIONS": {"LAYERS": {"LINK_LEGEND_LAYERS_AND_CURRENT_LAYER_FLAG": True}}}
     window.handler.handle_task_terminated("zones")
     assert window.dock.manageSignal.call_args_list[0].args == (["QGIS", "LAYER_TREE_VIEW"], 'connect')
+
+
+
+def test_a_dock_gone_before_the_window_ends_is_no_error(window, monkeypatch):
+    """QGIS closing, or FilterMate turned off, within the 1.5 s: Qt has deleted the combo box, the deferred call finds
+    nothing to unblock. It wrote « Error reconnecting combobox » in the log, which a bench reads as a failure."""
+    said = MagicMock()
+    monkeypatch.setattr(window.module, "logger", said)
+    window.handler._schedule_delayed_reconnection("zones")
+    window.combo.blockSignals.side_effect = RuntimeError(
+        "wrapped C/C++ object of type QgsMapLayerComboBox has been deleted")
+    _end(window)()
+    said.error.assert_not_called()
+    window.combo.blockSignals.side_effect = RuntimeError("another trouble")
+    window.dock._combo_protection_gen = 1
+    window.handler._schedule_delayed_reconnection("zones")
+    _end(types.SimpleNamespace(timers=window.timers[::-1]))()
+    assert said.error.call_count == 1
