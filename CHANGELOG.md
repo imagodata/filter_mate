@@ -7,6 +7,29 @@ All notable changes to FilterMate will be documented in this file.
 - **A request is no longer lost to the reasoning of the ones before it**: what the model thought came back to it with the
   tools or the instructions of another request, which the newest Claude models refuse. That reasoning now leaves the
   conversation when they change, and a request FilterMate Cloud says was refused for it is sent again once without it.
+- **A widget moved in a layout session moves in its panel too**: Move up, Move down or a drag changed only what was
+  shown. Two spatial filters swapped gave another result at the next Filter while the panel said nothing, and the
+  agent or an export read the order of before. Once the session is done, the project keeps the order shown; the panel
+  says it has changes to apply, and one that filters by itself filters again. Discard changes nothing. The Undo of an
+  agent's request still works after you reordered the widgets, and keeps your order, unless the panel filtered again.
+- **The agent knows which fields of a large layer were not read**: the values of the first 40 fields of a layer are
+  read to tell what each is worth; past them nothing was, and nothing said it. The description of a layer now counts
+  them and says from which field, and past 500 fields it counts and names those it does not list. No more values are
+  read.
+- **The agent no longer takes a name that repeats for one that tells the features apart**: the field proposed to name
+  the features now comes with how many values it has for how many features when some are shared or missing, or with
+  why it is not proven (more than 2,000 values, a filtered layer, a count PostgreSQL only estimates).
+- **The agent sees which fields are virtual or joined**: the description of a layer only said they could not be
+  filtered, not why.
+- **"@" names a panel or a widget too**: after the layers, the list offers the custom panels of the project and their
+  widgets, found by their titles, and writes the title and the id the agent knows them by; the tools that change a
+  panel or a widget named this way come with the request. Only the menu of a panel or of a widget could name one.
+- **The terms can be read before agreeing**: on a profile that never signed in, the box « I agree » had no link to the
+  terms it names. A link under it now asks the service where they are, when you click it and not before, and says when
+  the service names none or could not be reached.
+- **OpenStreetMap tags written as a text run at once**: the agent sometimes wrote `highway`, or
+  `building=school OR amenity=school`, where a list is expected, and lost a turn. A text that reads in one way only is
+  read as that list.
 - **The last units of a period can be used**: when what is left does not cover a request, the panel no longer says that
   the units are used up. It says how many this request needs and how many are left, takes the images and the long
   results out of the conversation, and offers to send the request again: a lighter one asks for fewer. A new

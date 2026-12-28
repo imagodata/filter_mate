@@ -6247,6 +6247,16 @@ Dùng Auto?</translation>
         <translation>Thông báo pháp lý</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>Dịch vụ này không nêu trang pháp lý nào.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>Đọc điều khoản của dịch vụ này</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Privacy</source>
         <translation>Quyền riêng tư</translation>

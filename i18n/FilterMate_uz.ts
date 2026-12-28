@@ -6247,6 +6247,16 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Huquqiy bildirishnoma</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>Bu xizmat birorta ham huquqiy sahifani ko‘rsatmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>Ushbu xizmat shartlarini o‘qish</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Privacy</source>
         <translation>Maxfiylik</translation>

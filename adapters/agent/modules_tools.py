@@ -229,8 +229,9 @@ def as_read(dock, modules):
     """``as_shown``, and the widgets of each panel in the order they are shown in it: what the agent reads, and counts
     ``options.position`` from (``ModuleTools._rank``). The layout of the dock keeps that order beside the panels once
     a widget was moved (a session, set_widget with a position: ``LayoutEditor.place_row``). Never saved as such: a
-    session moves a widget on screen only, the agent moves it in the project too (its pass follows the order shown,
-    ``ModulesController._displayed_order``; what the panel is said to apply, the order of the project)."""
+    session, once done, and the agent move a widget in the project too (the pass follows the order shown,
+    ``ModulesController._displayed_order``; what the panel is said to apply, the order of the project). The two still
+    differ for a row shown outside its panel, or a panel arranged by a version of before."""
     modules = as_shown(dock, modules)
     lines = row_lines(dock)
     if lines is None:

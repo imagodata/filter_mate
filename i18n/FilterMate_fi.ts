@@ -6247,6 +6247,16 @@ Käytetäänkö Autoa?</translation>
         <translation>Oikeudellinen huomautus</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>Tämä palvelu ei ilmoita yhtään oikeudellista sivua.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>Lue tämän palvelun käyttöehdot</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Privacy</source>
         <translation>Tietosuoja</translation>

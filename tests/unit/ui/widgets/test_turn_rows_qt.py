@@ -104,10 +104,10 @@ def test_undo_puts_the_widgets_back_in_line_and_redo_moves_them_again(panel):
 
 
 def test_the_agent_counts_from_what_a_session_left_on_screen(panel):
-    """A session moved a widget: the layout keeps its line from then on, and the rows of the project are no longer
-    what is shown. The agent reads the widgets as they are shown, and its position is one of them; in the project
+    """A layout that keeps another line than the rows of the project (a session of before 28/12/2026 moved widgets
+    on screen only). The agent reads the widgets as they are shown, and its position is one of them; in the project
     the widget goes before the one that follows it on screen."""
-    _session(panel, "m1.w3", 0)
+    assert panel.editor.place_row("m1.w3", 0)
     assert _shown(panel) == _read(panel) == ["m1.w3", "m1.w1", "m1.w2"]
     assert _stored(panel) == ["m1.w1", "m1.w2", "m1.w3"]
     effects, _answers = _step(panel, _move("m1.w2", 0))
@@ -120,7 +120,7 @@ def test_the_agent_counts_from_what_a_session_left_on_screen(panel):
 
 
 def test_widgets_the_user_moved_since_stay_where_they_are_and_it_is_said(panel):
-    _session(panel, "m1.w3", 0)
+    assert panel.editor.place_row("m1.w3", 0)  # on screen only, the rows of the project as they were
     effects, _answers = _step(panel, _move("m1.w2", 0))  # on screen only: the panel keeps its rows as they are
     _session(panel, "m1.w1", 0)
     assert _shown(panel) == ["m1.w1", "m1.w2", "m1.w3"]

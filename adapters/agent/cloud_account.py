@@ -72,9 +72,13 @@ def _sales_closed_words(status=None):
 
 
 class LegalLinks(QWidget):
-    """The legal pages the service names, as links: nothing when it names none."""
+    """The legal pages the service names, as links: nothing when it names none.
 
-    def __init__(self, parent=None):
+    ``ask``: called by one more link, shown while no page is known, for the screen of the agreement to ask the service
+    where they are (nothing is asked without that click). ``show_links`` is then given what came of it: ``none`` (the
+    service names no page) or ``failed`` (it was not read)."""
+
+    def __init__(self, parent=None, ask=None):
         super().__init__(parent)
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
@@ -86,16 +90,39 @@ class LegalLinks(QWidget):
             button.setStyleSheet('text-decoration: underline;')
             button.clicked.connect(lambda _checked=False, page=page: self._open(page))
             row.addWidget(button)
+        self.ask_button = self.note = None
+        if ask is not None:
+            self.ask_button = QPushButton(_tr('Read the terms of this service'), self)
+            self.ask_button.setFlat(True)
+            self.ask_button.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.ask_button.setStyleSheet('text-decoration: underline;')
+            self.ask_button.setAutoDefault(False)  # Enter in the address field asks nothing of the service
+            self.ask_button.clicked.connect(lambda _checked=False: ask())
+            row.addWidget(self.ask_button)
+            self.note = QLabel(self)
+            self.note.setWordWrap(True)
+            self.note.setTextFormat(Qt.TextFormat.PlainText)
+            row.addWidget(self.note, 1)
         row.addStretch()
         self._addresses = {}
         self.setVisible(False)
 
-    def show_links(self, links):
+    def show_links(self, links, asked=''):
+        """``asked``: what came of the reading asked for here, when no page is known: ``reading``, ``none``,
+        ``failed``."""
         self._addresses = dict(links)
         for page, button in self.buttons.items():
             button.setVisible(page in self._addresses)
             button.setToolTip(self._addresses.get(page, ''))
-        self.setVisible(bool(self._addresses))
+        if self.ask_button is not None:
+            unknown = not self._addresses
+            self.ask_button.setVisible(unknown and asked != 'none')
+            self.ask_button.setEnabled(asked != 'reading')
+            said = {'none': _tr('This service names no legal page.'),
+                    'failed': _tr('FilterMate Cloud could not be reached. Check your connection, then try again.')}
+            self.note.setText(said.get(asked, '') if unknown else '')
+            self.note.setVisible(bool(self.note.text()))
+        self.setVisible(bool(self._addresses) or self.ask_button is not None)
 
     def _open(self, page):
         if page in self._addresses:

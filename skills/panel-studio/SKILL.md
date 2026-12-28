@@ -31,7 +31,7 @@ takes no widget: propose local_copy. Plan from what was read, not from names. Ne
 the request asks to analyse the project first, say what you read in three or four lines before the questions: the
 layers worth a dashboard, what each is chosen, counted and compared by, what links them.
 
-What the user says of themselves or of who will read it sets the weight: for someone who reads (an elected
+Who the user is, or who will read it, sets the weight: for someone who reads (an elected
 official, a client), plain titles, figures first, three widgets a panel; for someone who works the data, more
 lists, ranges and results.
 
@@ -44,7 +44,7 @@ Then one ask_user call, three questions at most, only those the request left ope
   chosen; below, what filters and counts); or one panel on its own.
 
 Put first the choice you would make, marked as recommended. When the user answers "you choose" or declines, choose,
-and say what and why in one line. Never ask the same thing twice in a conversation.
+and say what and why in one line. Never ask the same thing twice.
 
 ## 2. The plan: shown, short, before anything is made
 
@@ -54,7 +54,8 @@ choice selects, what Filter filters, which layers follow. Then show the plan wit
 - under it, one line per widget, in the order it will have: what it is in plain words (a list to choose from, a
   count, bars to click, a range, a card of the feature, the list of results), the field it reads, what it is for.
 Choose each widget by what the user wants to do, then its field in widget_fields and how many values it has:
-- find one feature and read it: a list to choose from (pick, on name) and its card (record);
+- find one feature and read it: a list to choose from (pick, on name) and its card (record). With name_doubt the name
+  may repeat: say so, or use the key;
 - choose a zone that filters other layers: a pick above FILTERING, at the level the user names (the commune, not the
   department);
 - compare a category: bars (chart); a pie only for the parts of a whole, six values at most;

@@ -6247,6 +6247,16 @@ Gamitin ang Auto?</translation>
         <translation>Legal na paunawa</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="121"/>
+        <source>This service names no legal page.</source>
+        <translation>Walang legal na pahinang binabanggit ang serbisyong ito.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="95"/>
+        <source>Read the terms of this service</source>
+        <translation>Basahin ang mga tuntunin ng serbisyong ito</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="82"/>
         <source>Privacy</source>
         <translation>Privacy</translation>
