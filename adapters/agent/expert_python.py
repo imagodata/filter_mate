@@ -22,10 +22,10 @@ MAX_OUTPUT_CHARS = 6_000
 
 
 def _for_model(text: str) -> str:
-    """The end of ``text``, without the home folder: it names the user of this computer. Masked first: cut in the
-    middle of the folder, the end of the name would leave."""
-    from ...infrastructure.logging.redaction import mask_home_dir
-    text = mask_home_dir(text)
+    """The end of ``text``, without secrets nor the home folder (it names the user of this computer). Masked first: cut
+    in the middle of the folder, the end of the name would leave."""
+    from ...infrastructure.logging.redaction import mask_for_model
+    text = mask_for_model(text)
     return text if len(text) <= MAX_OUTPUT_CHARS else "…" + text[-MAX_OUTPUT_CHARS:]
 
 

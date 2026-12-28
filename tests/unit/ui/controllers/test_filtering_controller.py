@@ -21,6 +21,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from ...module_sandbox import ModuleSandbox
+
 
 # ---------------------------------------------------------------------------
 # Mock setup
@@ -177,6 +179,9 @@ def _ensure_filtering_mocks():
         sb_mod.SignalBlocker = MagicMock
 
 
+# The stand-ins below are this file's only: see tests/unit/module_sandbox.py.
+_SANDBOX = ModuleSandbox()
+_SANDBOX.open()
 _ensure_filtering_mocks()
 
 # Load filtering_controller
@@ -197,6 +202,8 @@ CombineOperator = _fc_mod.CombineOperator
 FilterConfiguration = _fc_mod.FilterConfiguration
 FilterResult = _fc_mod.FilterResult
 FilteringController = _fc_mod.FilteringController
+_SANDBOX.close()
+_stand_ins_during_tests = _SANDBOX.fixture()
 
 
 # ===========================================================================

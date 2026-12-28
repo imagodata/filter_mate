@@ -23,6 +23,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from ..module_sandbox import ModuleSandbox
+
 
 _PKG = "filter_mate_h1"
 _PROJECT_ROOT = os.path.normpath(
@@ -104,8 +106,13 @@ def _install_stubs() -> None:
     spec.loader.exec_module(mod)
 
 
+# The stand-ins below are this file's only: see tests/unit/module_sandbox.py.
+_SANDBOX = ModuleSandbox()
+_SANDBOX.open()
 _install_stubs()
 auto_zoom_mod = sys.modules[f"{_PKG}.adapters.auto_zoom"]
+_SANDBOX.close()
+_stand_ins_during_tests = _SANDBOX.fixture()
 bump_subset_change_token = auto_zoom_mod.bump_subset_change_token
 current_subset_change_token = auto_zoom_mod.current_subset_change_token
 auto_zoom_to_filtered = auto_zoom_mod.auto_zoom_to_filtered

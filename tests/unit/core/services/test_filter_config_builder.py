@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import sqlite3
 import sys
 import types
 from unittest.mock import MagicMock
@@ -209,6 +210,32 @@ class TestEdgeCase02_ZeroFieldLayer:
         assert params.primary_key_name == "id"
         # field_names is filtered to exclude PK; with zero fields it's empty.
         assert params.field_names == []
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-28: a GeoPackage that could not be read when its layer was registered ('NULL')
+# ---------------------------------------------------------------------------
+
+
+class TestGeometryColumnNotReadYet:
+
+    @pytest.mark.parametrize("held, column", [(False, "shape"), (True, "geom")])
+    def test_it_is_read_when_the_filter_runs(self, monkeypatch, tmp_path, held, column):
+        path = tmp_path / "t.gpkg"
+        con = sqlite3.connect(path, isolation_level=None)
+        con.execute("CREATE TABLE gpkg_geometry_columns (table_name TEXT, column_name TEXT)")
+        con.execute("INSERT INTO gpkg_geometry_columns VALUES ('roads', 'shape')")
+        if held:
+            con.execute("BEGIN EXCLUSIVE")
+        uri = MagicMock()
+        uri.return_value.geometryColumn.return_value = ""
+        monkeypatch.setattr(sys.modules["qgis.core"], "QgsDataSourceUri", uri, raising=False)
+        stored = _minimal_infos(layer_geometry_field="NULL")
+        params = build_filter_parameters(
+            task_parameters={"infos": stored}, source_layer=_make_layer(source=f"{path}|layername=roads"))
+        con.close()
+        assert params.geometry_field == column
+        assert stored["layer_geometry_field"] == "NULL"  # the next filter reads it again
 
 
 # ---------------------------------------------------------------------------

@@ -14,6 +14,7 @@ import pathlib
 import sys
 import types
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -334,3 +335,19 @@ class TestGeometryType:
         layer = _Layer(wkb="MultiPolygon")
         edits.add_features("routes", [{"wkt": POLYGON}])
         assert layer.buffer[0][1].geometry.wkbType() == "MultiPolygon"
+
+
+def test_a_formula_that_fails_says_why_without_the_key(monkeypatch):
+    """2026-12-28: the field stays, and the error quoted in the answer keeps the key of its address at home."""
+    found = MagicMock()
+    found.fields.return_value.lookupField.return_value = -1
+    found.addAttribute.return_value = True
+
+    def refused(*args, **kwargs):
+        raise ValueError("refused by https://h/ows?token=ZZsecret9ZZ")
+    monkeypatch.setattr(fields_joins, "_editable_layer", lambda layer, capability: found)
+    monkeypatch.setattr(fields_joins, "_start_editing", lambda layer, words: False)
+    monkeypatch.setattr(fields_joins, "_type", lambda kind: 0)
+    monkeypatch.setattr(fields_joins, "update_features", refused)
+    answer = fields_joins.add_field("routes", "note", formula="1")
+    assert answer["formula_error"] == "refused by https://h/ows?token=***"

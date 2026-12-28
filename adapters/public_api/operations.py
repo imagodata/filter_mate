@@ -1372,9 +1372,9 @@ def _pack(report: OperationReport, staging: str, folder: str, stem: str,
 
 
 def _for_model(message: str) -> str:
-    """A failure message for the model: no absolute path of this machine (audit of 2026-11-24)."""
-    from ...infrastructure.logging.redaction import mask_home_dir
-    return mask_home_dir(message)
+    """A failure message for the model: no secret, no absolute path of this machine (audit of 2026-11-24)."""
+    from ...infrastructure.logging.redaction import mask_for_model
+    return mask_for_model(message)
 
 
 def _discard(report: OperationReport, reason: str) -> None:

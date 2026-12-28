@@ -69,9 +69,11 @@ def test_what_no_case_knows_is_still_words_never_json():
     assert raster({"mode": "range", "minimum": "ten"}) == "Values ten"
 
 
-def test_a_long_raster_expression_says_it_is_cut():
-    said = raster({"mode": "expression", "expression": "x" * 900})
-    assert said.endswith("…") and len(said) < 430
+def test_a_long_expression_is_told_to_its_end():
+    """28/12/2026: cut at 400 characters, the end of what the user approves was not shown."""
+    long = "x" * 900 + " OR true"
+    assert raster({"mode": "expression", "expression": long}).endswith(long)
+    assert cloud({"expression": long}).endswith(long)
 
 
 @pytest.mark.parametrize("criteria, expected", (
@@ -187,6 +189,8 @@ def test_an_export_says_where_in_what_and_whether_it_replaces():
     assert texts.export_format_words("GPKG", None, None, package="out", styles="qml") == (
         "GPKG for vector layers, packed in out.zip, with a qml style file for each layer")
     assert texts.replaced_words(["a.gpkg"], True, False) == "These files are replaced: a.gpkg"
+    many = [f"{number}.gpkg" for number in range(30)]  # each of them: a yes is for what the card names
+    assert texts.replaced_words(many, True, False) == "These files are replaced: " + ", ".join(many)
     assert texts.replaced_words([], True, False) == "No file of this folder is replaced."
     assert texts.replaced_words([], False, False).startswith("A file of the same name")
     # Names that could not be told exactly: the rule, never a list that may be incomplete.

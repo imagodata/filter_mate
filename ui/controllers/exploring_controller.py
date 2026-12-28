@@ -3077,8 +3077,13 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 elif not custom_invalid and self._multiple_filter(multiple_widget):
                     multiple_widget.setFilterExpression('', layer_props)
 
+                try:
+                    from ...filtermate_core.filter.expression_combiner import closable
+                except ImportError:  # loaded outside the plugin package (unit tests)
+                    from filtermate_core.filter.expression_combiner import closable
+
                 def _within_custom(other):
-                    return f"({custom_filter}) AND ({other})" if custom_filter is not None else other
+                    return f"({closable(custom_filter)}) AND ({closable(other)})" if custom_filter is not None else other
 
                 checked = multiple_widget.stillTicked()
                 if expression is not None:

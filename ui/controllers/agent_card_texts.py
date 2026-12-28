@@ -29,6 +29,9 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("AgentChat", text)
 
 
+_WHOLE = 10 ** 6  # an expression is approved on the card, to its end
+
+
 def shorten(text: str, limit: int) -> str:
     """``text`` on one line, cut at ``limit`` characters with an ellipsis: what is not shown is told, not dropped."""
     flat = " ".join("".join(char if char.isprintable() else " " for char in str(text)).split())
@@ -119,7 +122,7 @@ def raster_selection_words(selection: Any, yes: str = "Yes", no: str = "No") -> 
     elif mode == "classes":
         parts.insert(0, _tr("Pixel classes {}").format(readable(classes)) if classes else _tr("Pixel classes (none given)"))
     elif mode == "expression":
-        parts.insert(0, _tr("Raster calculator: {}").format(shorten(expression or "", 400)))
+        parts.insert(0, _tr("Raster calculator: {}").format(shorten(expression or "", _WHOLE)))
     else:
         parts.insert(0, _tr("Selection mode {}").format(readable(mode)))
         for name, value in (("minimum", low), ("maximum", high), ("classes", classes), ("expression", expression)):
@@ -165,7 +168,7 @@ def point_cloud_words(criteria: Any, yes: str = "Yes", no: str = "No") -> str:
     if returned is not None:
         parts.append(_tr("Return number {}").format(readable(returned)))
     if expression:
-        parts.append(_tr("Expression: {}").format(shorten(expression, 400)))
+        parts.append(_tr("Expression: {}").format(shorten(expression, _WHOLE)))
     parts.extend(_rest(rest, yes, no))
     return SEPARATOR.join(part for part in parts if part)
 
@@ -307,8 +310,7 @@ def replaced_words(existing: Sequence[str], predicted: bool, zipped: bool) -> st
     if not predicted:  # the names could not be told exactly: the rule, not a list that may be incomplete
         return _tr("A file of the same name already in this folder is replaced.")
     if existing:
-        return _tr("These files are replaced: {}").format(", ".join(shorten(name, 80) for name in existing[:8])
-                                                          + (f" (+{len(existing) - 8})" if len(existing) > 8 else ""))
+        return _tr("These files are replaced: {}").format(", ".join(existing))
     return _tr("No file of this folder is replaced.")
 
 

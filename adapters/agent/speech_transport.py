@@ -12,12 +12,22 @@ from ...core.agent.speech import MAX_RESPONSE_BYTES, transcription_text
 
 class SpeechRequest(QObject):
     """``describe(error)``: the words of a refusal (a ``ProviderError``), when the caller knows the service better
-    than "HTTP 402: …" (FilterMate Cloud and its refusals for the account, the plan or the month)."""
+    than "HTTP 402: …" (FilterMate Cloud and its refusals for the account, the plan or the month).
 
-    def __init__(self, request, callback, parent=None, timeout_ms=120000, describe=None):
+    ``renewed()``: the same recording with the session of the account renewed, sent once when the service refuses the
+    session (401, at its door: nothing was counted), instead of losing what was said."""
+
+    def __init__(self, request, callback, parent=None, timeout_ms=120000, describe=None, renewed=None):
         super().__init__(parent)
         self._callback, self._body, self._over = callback, bytearray(), False
-        self._describe = describe
+        self._describe, self._renewed = describe, renewed
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.timeout.connect(lambda: self._finish('', 'The transcription service took too long to answer.'))
+        self._timer.start(timeout_ms)
+        self._post(request)
+
+    def _post(self, request):
         authorization = request.headers.get('Authorization', '')
         self._key = authorization[len('Bearer '):] if authorization.startswith('Bearer ') else authorization
         query = QNetworkRequest(QUrl(request.url))
@@ -40,10 +50,17 @@ class SpeechRequest(QObject):
         self._reply.setReadBufferSize(MAX_RESPONSE_BYTES + 1)
         self._reply.readyRead.connect(self._read)
         self._reply.finished.connect(self._finished)
-        self._timer = QTimer(self)
-        self._timer.setSingleShot(True)
-        self._timer.timeout.connect(lambda: self._finish('', 'The transcription service took too long to answer.'))
-        self._timer.start(timeout_ms)
+
+    def _again(self, renewed):
+        try:
+            request = None if self._over else renewed()  # renewed in an event loop: it may be given up meanwhile
+        except (ValueError, RuntimeError) as exc:
+            self._finish('', str(exc))
+            return
+        if not self._over:
+            self._reply.deleteLater()
+            self._body.clear()
+            self._post(request)
 
     def _read(self):
         if self._over:
@@ -63,6 +80,9 @@ class SpeechRequest(QObject):
         status = self._reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
         if isinstance(status, int) and 300 <= status < 400:
             self._finish('', 'The transcription service redirected the request. Check its address in Microphone settings.')
+        elif status == 401 and self._renewed is not None:
+            renewed, self._renewed = self._renewed, None
+            QTimer.singleShot(0, lambda: self._again(renewed))  # out of the signal of the reply
         elif isinstance(status, int) and status >= 400:
             headers = {bytes(name).decode('latin-1'): bytes(value).decode('latin-1')
                        for name, value in self._reply.rawHeaderPairs()}
@@ -87,7 +107,7 @@ class SpeechRequest(QObject):
         if self._key:
             error = error.replace(self._key, '…')
         self._key = ''
-        self._describe = None
+        self._describe = self._renewed = None
         self._timer.stop()
         self._body.clear()
         self._reply.abort()

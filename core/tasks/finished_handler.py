@@ -35,6 +35,10 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QCoreApplication
 
 from ...infrastructure.logging import setup_logger
+try:
+    from ...infrastructure.logging.redaction import mask_sensitive_text
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from infrastructure.logging.redaction import mask_sensitive_text
 from ...infrastructure.wording import labelled
 from ...config.config import ENV_VARS
 
@@ -628,9 +632,11 @@ class FinishedHandler:
         Raises:
             Exception: Re-raises the exception if result is False (complete failure).
         """
+        # 2026-12-28: shown in the message bar (and in a screenshot sent for help): the error of a provider
+        # quotes its connection, password and keys of an address included
         error_msg = QCoreApplication.translate(
             "FinishedHandler", "Exception: {0}"
-        ).format(exception)
+        ).format(mask_sensitive_text(str(exception)))
         logger.error(f"Task finished with exception: {error_msg}")
 
         # Display error to user
@@ -647,7 +653,7 @@ class FinishedHandler:
             # Partial success - log but don't raise
             logger.warning(
                 "Task completed with partial success. "
-                f"Some operations succeeded but an exception occurred: {exception}"
+                f"Some operations succeeded but an exception occurred: {mask_sensitive_text(str(exception))}"
             )
 
     @staticmethod

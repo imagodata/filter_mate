@@ -16,6 +16,9 @@ What it holds (decided 18/12/2026: an account of FilterMate Cloud for the agent,
   settings they open), nothing goes and the welcome says why, the trial of the account beside it; once its request
   went, the trial is not promised again; a project without a vector layer with geometries is said before anyone signs
   in;
+- before the browser (2026-12-27): with none to open, the address of the page, its « Copy » and its « Cancel »; no
+  subscription for sale and no trial, said before an account is created, « No » to going on; then, connected without
+  the agreement to send, the line and the welcome say that it is missing and lead to it;
 - the sign-in itself (2026-12-26), from the real settings: the page the browser gets says how it ended, in the language
   of QGIS, once it is known; the settings closed while the browser is open, the sign-in goes on, is said under the
   button and kept; the same account keeps its conversation and its reference in the authentication database, another one
@@ -45,7 +48,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QLocale, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QLineEdit
+from qgis.PyQt.QtWidgets import QApplication, QLineEdit, QMessageBox
 import qgis.utils
 
 faulthandler.enable()
@@ -202,6 +205,46 @@ def browser(url):
     """The browser of the user, who signs in at once."""
     come_back(url)
     return True
+
+
+def check_before_the_browser(panel, account, shot):
+    """No browser to open: the address of the page. Then an account that would not open the agent: said before it is
+    created, « No » to going on."""
+    from filter_mate.adapters.agent.settings import cloud_ref
+    pages, asked = [], []
+    account.login.browser = lambda url: bool(pages.append(url.toString()))
+    QTest.mouseClick(panel.try_button, Qt.MouseButton.LeftButton)
+    check("no browser to open: the address of the page is shown, and waited for", until(
+        lambda: panel.cloud_address.isVisible(), 10) and account.login.active and account.login.server.isListening()
+        and panel.cloud_address.line.text() == pages[-1] and panel.plans_button.text() == tr("Cancel")
+        and tr("The browser could not be opened.") in panel.account_words.text()
+        and tr("If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.")
+        in panel.account_words.text().replace("\u200b", ""), (panel.account_words.text(), pages))
+    shot("02b_no_browser_to_open.png")
+    QTest.mouseClick(panel.cloud_address.copy_button, Qt.MouseButton.LeftButton)
+    check("« Copy » gives it whole", QApplication.clipboard().text() == pages[-1], QApplication.clipboard().text())
+    QTest.mouseClick(panel.plans_button, Qt.MouseButton.LeftButton)
+    settle(200)
+    check("« Cancel » takes it away", not panel.cloud_address.isVisible() and not account.login.active)
+
+    def no(tries=100):
+        box = QApplication.activeModalWidget()
+        if isinstance(box, QMessageBox):
+            asked.append((box.windowTitle(), box.text(), box.standardButton(box.defaultButton())))
+            shot("02c_no_agent_with_a_new_account.png", box)
+            box.button(QMessageBox.StandardButton.No).click()
+        elif tries:
+            QTimer.singleShot(100, lambda: no(tries - 1))
+    SERVICE["discovery_extra"], count = {"sales_open": False, "trial_units": 0}, len(pages)
+    QTimer.singleShot(100, no)
+    QTest.mouseClick(panel.try_button, Qt.MouseButton.LeftButton)
+    check("no subscription for sale and no trial: said before the browser opens", until(
+        lambda: asked and not account.login.active, 12) and len(pages) == count and not cloud_ref(ORIGIN[0])
+        and tr("FilterMate Cloud takes no new subscription for now.") in asked[0][1], (asked, pages[count:]))
+    check("to who may have an account already: said first, and « Yes » by default", asked and asked[0][0] == tr(
+        "Connect FilterMate") and asked[0][1].startswith(tr("If you already have an account, sign in as usual."))
+        and asked[0][2] == QMessageBox.StandardButton.Yes, asked)
+    SERVICE["discovery_extra"] = {}
 
 
 def check_units(chat, panel, shot):
@@ -380,7 +423,8 @@ def check_sign_in(chat, panel, account, settings, shot):
     QTest.mouseClick(panel.plans_button, Qt.MouseButton.LeftButton)
     settle(200)
     check("« Cancel »: nothing waits, nothing is said", not account.login.active and not said()
-          and not panel.plans_button.isVisible(), said())
+          and panel.plans_button.isVisible() and panel.plans_button.text() == tr("Open the settings"),
+          (said(), panel.plans_button.text()))  # the agreement to send is still missing
     pages, exchanged = len(PAGES), SERVICE["asked"].count(
         "/auth/realms/filtermate/protocol/openid-connect/token")
     come_back(opened[-1])
@@ -534,6 +578,8 @@ def main():
         settle(300)
         check("nobody is signed in, nothing asked of the service yet", not cloud_ref(ORIGIN[0])
               and not SERVICE["asked"], SERVICE["asked"])
+        check_before_the_browser(panel, account, shot)
+        account.login.browser = browser
         SERVICE["profile"] = {"email": "bench@example.test", "subscription_status": "none",
                               "checkout_available": True, "plans": [
                                   {"code": "essential", "name": "Essential", "monthly_eur_cents_ex_tax": 900}]}
@@ -563,10 +609,22 @@ def main():
                               "checkout_available": False}
         QTest.mouseClick(panel.try_button, Qt.MouseButton.LeftButton)
         settle(300)
-        check("sales closed: said, and the duo by hand is the way out", tr(
-            "New subscriptions are currently closed.") in panel.account_words.text()
-            and not panel.plans_button.isVisible() and panel.hand_button.isVisible() and sent == [],
-            (panel.account_words.text(), sent))
+        check("sales closed: said with what the account opens, and the duo by hand is the way out", tr(
+            "New subscriptions are currently closed.") in panel.account_words.text() and tr(
+            "Your account already opens the recipes and the Processing algorithms of FilterMate.")
+            in panel.account_words.text().replace("\u200b", "") and panel.hand_button.isVisible() and sent == []
+            and panel.plans_button.isVisible() and panel.plans_button.text() == tr("Open the settings"),
+            (panel.account_words.text(), panel.plans_button.text(), sent))
+        agree = QCoreApplication.translate(
+            "AgentChat", "Agree to send your data to FilterMate Cloud to use the agent.")
+        check("connected without the agreement: the line and the welcome say it, and lead to it",
+              not panel.input.isEnabled() and panel.input.placeholderText() == agree and panel.cloud_note.text() == agree
+              and panel.plans_button.isVisible() and panel.plans_button.text() == tr("Open the settings"),
+              (panel.input.placeholderText(), panel.cloud_note.text(), panel.plans_button.text()))
+        QTest.mouseClick(panel.plans_button, Qt.MouseButton.LeftButton)
+        settle(200)
+        check("on the tab of what is missing", opened[-1:] == ["connect"], opened)
+        shot("03b_sales_closed_without_the_agreement.png")
 
         SERVICE["profile"] = {"email": "bench@example.test", "subscription_status": "none",
                               "checkout_available": True, "trial_units": 24.3, "trial_limit_micro_usd": 250_000,

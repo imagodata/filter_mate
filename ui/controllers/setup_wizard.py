@@ -22,6 +22,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent import setup_wizard as wizard
 from ...core.agent.questions import Option, Question
+from .agent_error_texts import missing_words
 
 logger = logging.getLogger("FilterMate")
 
@@ -471,8 +472,9 @@ class SetupWizard:
             return
         panel.add_link(tour_title(), self._chat.show_tour)
         from ...adapters.agent.settings import load_settings
-        if load_settings().ready:
+        values = load_settings()
+        if values.ready:
             panel.add_link(_tr("Refine the setup with the agent"), self._chat.start_model_setup)
-        else:
-            panel.add_link(_tr("Connect to FilterMate Cloud"),
+        else:  # the account may be there, and only the consent or the model missing
+            panel.add_link(values.has_key and missing_words(values) or _tr("Connect to FilterMate Cloud"),
                            lambda: self._chat.open_settings(tab="connect"))

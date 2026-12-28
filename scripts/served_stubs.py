@@ -400,16 +400,38 @@ def check(build: Path, served_file: Optional[Path]) -> List[str]:
     return problems
 
 
+def publishable(tree: Path, served_file: Optional[Path] = None) -> List[str]:
+    """What forbids a Python package of ``tree`` (PyPI, scripts/build_wheel.sh): the rules of the zip. A version
+    uploaded cannot be taken back, so a tree in words, or that opens without an account, is never built."""
+    if not (tree / SIZES).is_file():
+        return [f"the texts of the agent are in words and the copy opens without an account: no {SIZES.as_posix()}"]
+    return check(tree, served_file)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("build", help="the copy of the plugin about to be zipped (its folder filter_mate)")
     parser.add_argument("--served", help="the file of the texts the service holds (filtermate_cloud/agent_texts.json)")
+    parser.add_argument("--publishable", action="store_true",
+                        help="only check that a package may be built from this folder; nothing is written")
     parser.add_argument("--probe", action="store_true", help=argparse.SUPPRESS)
     options = parser.parse_args(argv)
     build = Path(options.build).resolve()
     if options.probe:
         json.dump(probe(build), sys.stdout, ensure_ascii=False)
         return 0
+    if options.publishable:
+        try:
+            problems = publishable(build, Path(options.served).resolve() if options.served else None)
+        except SystemExit as exc:  # the copy is not of the version checked out here
+            problems = [str(exc)]
+        for problem in problems:
+            print(f"  ERROR: {problem}", file=sys.stderr)
+        if problems:
+            print("Nothing built, nothing published. Build from a checkout of the public repository of the version, "
+                  "filled by scripts/public_copy.py, with the commit of that same version checked out here "
+                  "(docs/STANDALONE.md).", file=sys.stderr)
+        return 1 if problems else 0
     if build == ROOT or not (build / "metadata.txt").exists():
         print(f"{build} is not a copy of the plugin to zip.", file=sys.stderr)
         return 2

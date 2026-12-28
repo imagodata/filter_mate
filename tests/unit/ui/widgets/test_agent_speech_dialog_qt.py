@@ -179,7 +179,7 @@ class _Capture:
 @pytest.fixture
 def cloud(monkeypatch):
     """The dialog set on FilterMate Cloud with a yes; what the service answers, and what left for it."""
-    service = types.SimpleNamespace(takes=True, asked=0, sent=[], meanwhile=lambda: None, token=lambda: None)
+    service = types.SimpleNamespace(takes=True, asked=0, sent=[], renew=[], meanwhile=lambda: None, token=lambda: None)
 
     def takes():
         service.asked += 1
@@ -188,9 +188,9 @@ def cloud(monkeypatch):
             raise service.takes
         return service.takes
 
-    def token():
+    def token(refused=''):
         service.token()
-        return 'token'
+        return 'renewed' if refused == 'token' else 'token'
 
     settings = types.ModuleType(f'{_PKG}.adapters.agent.speech_settings')
     settings.cloud_takes_dictation = takes
@@ -204,7 +204,8 @@ def cloud(monkeypatch):
 
     dialog = speech.SpeechSettingsDialog(speech.SpeechSettings(service='cloud'), saver=MagicMock(), signed_in=lambda: True,
                                          capture_factory=capture,
-                                         request_factory=lambda request, done, parent, **_: service.sent.append(request))
+                                         request_factory=lambda request, done, parent, renewed=None, **_:
+                                         service.sent.append(request) or service.renew.append(renewed))
     dialog.consent.setChecked(True)
     service.dialog, service.captures = dialog, captures
     yield service
@@ -234,6 +235,8 @@ def test_the_recording_is_sent_to_a_cloud_that_takes_it(cloud):
     cloud.dialog._stop_test()
     cloud.dialog._transcribe_test()
     assert cloud.asked == 2 and len(cloud.sent) == 1
+    again = cloud.renew[0]()  # its session refused: the same recording, once more
+    assert again.body == cloud.sent[0].body and again.headers['Authorization'] == 'Bearer renewed'
 
 
 def test_a_recording_made_before_the_yes_is_not_sent_to_a_cloud_that_takes_none(cloud):

@@ -17,7 +17,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent.cloud_session import Session, service_url
 from ...core.agent.cloud_usage import (
-    KEPT, Balance, account_models, balance_kept, model_choices, output_limits, plan_of_models, sales_closed,
+    KEPT, Balance, account_models, balance_kept, model_choices, offers_full, output_limits, plan_of_models, sales_closed,
 )
 from ...core.agent.permissions import clean_rules, clean_standing
 from ...core.agent.providers import CLOUD_URL
@@ -192,7 +192,8 @@ def remember_service(origin: str, document: Any, account: str = '') -> None:
     known = _announced(origin)
     limits, closed, plans = output_limits(document), sales_closed(document), plan_of_models(document)
     said = dict(known, **({} if limits is None else {'max_output_tokens': {**(output_limits(known) or {}), **limits}}),
-                **({} if closed is None else {'sales_closed': closed}), **({'plan_of_models': plans} if plans else {}))
+                **({} if closed is None else {'sales_closed': closed, 'offers_full': closed and offers_full(document)}),
+                **({'plan_of_models': plans} if plans else {}))
     if account and isinstance(document, dict):
         said['account'] = dict({name: document[name] for name in KEPT if name in document},
                                ref=account, read_at=int(time.time()))
@@ -226,6 +227,11 @@ def sales_are_closed(origin: str) -> Optional[bool]:
     """Whether the service last said it has no plan to sell to the account; None when it never said."""
     closed = _announced(origin).get('sales_closed')
     return closed if isinstance(closed, bool) else None
+
+
+def offers_are_full(origin: str) -> bool:
+    """Whether it sells none because no plan has a place left (``sales_are_closed`` is then true as well)."""
+    return _announced(origin).get('offers_full') is True
 
 
 def account_state(values: AgentSettings) -> str:

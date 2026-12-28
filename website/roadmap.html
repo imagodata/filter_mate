@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FilterMate 5.0 — Raster & LiDAR, and what's new since</title>
-    <meta name="description" content="FilterMate 5.0, released 2026-10-15: EXPLORING adapts to raster and point cloud layers, FILTERING relates vector, raster and LiDAR layers in any direction with its usual predicates and buffer. Plus what has landed since: pipette targets, similar features, synced selection modes, MCP server.">
+    <title>FilterMate releases — from raster and LiDAR filtering to 5.2.0</title>
+    <meta name="description" content="What FilterMate 5.0 to 5.2.0 brought: filtering of raster and LiDAR layers in any direction, panels of your own, layouts by name and the agent with a FilterMate Cloud account.">
     <meta property="og:title" content="FilterMate 5.0 — Raster & LiDAR, and what's new since">
-    <meta property="og:description" content="Vector, raster and LiDAR point clouds filtered from one panel, in every direction. What 5.0 delivers and what has landed since.">
+    <meta property="og:description" content="Vector, raster and LiDAR point clouds filtered in every direction, panels of your own and the agent: what each release from 5.0 to 5.2.0 brought.">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://www.filtermate.cloud/roadmap.html">
     <meta property="og:image" content="https://www.filtermate.cloud/img/share/directions.png">
@@ -53,6 +53,7 @@
         <h1 class="fade-in fade-in-delay-1">Beyond Vectors:<br><span class="gradient">Raster & LiDAR Filtering</span></h1>
         <p class="fade-in fade-in-delay-2">EXPLORING selects on the current layer, whatever its kind. FILTERING relates that selection to vector, raster and point cloud layers with its usual predicates and buffer.</p>
         <p class="roadmap-note fade-in fade-in-delay-2"><strong>Released on 2026-10-15.</strong> FilterMate 5.0 filters vector, raster and point cloud layers. Raster and point cloud support is on by default and can be switched off in the Configuration tab. Every release is checked in QGIS 3.22 to 4.x before it is published, with Processing and with the dock itself.</p>
+        <p class="roadmap-note fade-in fade-in-delay-2"><a href="#v520">FilterMate 5.2.0: panels of your own, layouts by name, the agent with a Cloud account</a>.</p>
         <div class="hero-stats fade-in fade-in-delay-3">
             <div class="hero-stat">
                 <div class="num">3</div>
@@ -209,7 +210,7 @@
                 <div class="timeline-dot s0">1</div>
                 <div class="timeline-sprint">Released</div>
                 <div class="timeline-title">Panels, cross filters, export</div>
-                <div class="timeline-desc">Raster and point cloud panels, the nine source → target pairs, undo / redo, favorites, project save and reopen, export of every kind, nine Processing algorithms, four models, the Python and REST APIs.</div>
+                <div class="timeline-desc">Raster and point cloud panels, the nine source → target pairs, undo / redo, favorites, project save and reopen, export of every kind, nine Processing algorithms, four models, the Python and REST APIs (the REST API is no longer offered from 5.2.0).</div>
             </div>
             <div class="timeline-item">
                 <div class="timeline-dot s1">2</div>
@@ -223,6 +224,94 @@
                 <div class="timeline-title">QGIS 3.22 to 4.2</div>
                 <div class="timeline-desc">Before each release, FilterMate is loaded in the official QGIS Docker images, from 3.22 to 4.2, and the dock is driven under Xvfb. Point clouds need QGIS 3.26 or later; PDAL 2.4 or later is optional (height above a DTM, direct COPC writing).</div>
                 <div class="timeline-milestone">FilterMate 5.0</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="v520">
+    <div class="container">
+        <div class="section-header fade-in">
+            <div class="section-label timeline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>
+                What's new
+            </div>
+            <h2 class="section-title">In FilterMate 5.2.0</h2>
+            <p class="section-subtitle">Everything since 5.1.4, in one release. Coming from 5.1.4? <a href="upgrade-5.2.html">Read what changes</a>. Details in the <a href="https://github.com/imagodata/filter_mate/blob/main/CHANGELOG.md">changelog</a>.</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card highlight fade-in">
+                <span class="star-label">New</span>
+                <div class="feature-title">Panels of your own</div>
+                <div class="feature-desc">Make panels from the <strong>+</strong> of the row of tabs: ranges, values, lists to choose from, spatial filters, figures and charts. A choice selects on the map, Filter filters by it. They share Filter, Undo, Redo, Unfilter and Compare with the rest of the dock, and travel with the project.</div>
+                <div class="feature-tags"><span class="tag must">Panels</span><span class="tag sprint">Widgets</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">Filter directly</div>
+                <div class="feature-desc">One option for the whole dock, kept with the project: each choice then filters at once.</div>
+                <div class="feature-tags"><span class="tag should">Panels</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">A window for the panels</div>
+                <div class="feature-desc"><em>Grid</em> shows every panel on one page, beside a map. <em>Relations</em> draws which widget chooses and which layers follow, and edits the panels by drag.</div>
+                <div class="feature-tags"><span class="tag should">Panels</span><span class="tag sprint">Relations</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">Rasters and point clouds in panels</div>
+                <div class="feature-desc">A range or the classes of a raster, a zone drawn on the map, the section of a point cloud, the objects of an orthophoto that look like the one clicked.</div>
+                <div class="feature-tags"><span class="tag must">EXPLORING</span><span class="tag sprint">Raster / LiDAR</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">Layouts by name, editing by drag</div>
+                <div class="feature-desc">Classic (the default), Hybrid or Separate panels. While a panel is edited (the layout button, or Ctrl+Shift+E), rows, buttons and tools move by their handles or Alt+Up / Alt+Down. EXPLORING shows five tools plus <em>More</em>.</div>
+                <div class="feature-tags"><span class="tag should">Panel</span><span class="tag sprint">Layout</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">The agent with a FilterMate Cloud account</div>
+                <div class="feature-desc">The agent works with a <a href="cloud.html">FilterMate Cloud</a> account; personal API keys, Ollama, the MCP server and the REST API of the plugin are no longer offered. Scripts and Processing models it writes come in a card to install, save or copy, a dashboard is offered as a choice before it is built, and each request says what it cost in units.</div>
+                <div class="feature-tags"><span class="tag must">AGENT</span><span class="tag sprint">Experimental</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">Keyboard, languages, dictation</div>
+                <div class="feature-desc">Tab goes through a panel in the order shown, the charts take the arrows, Ctrl+PgUp / Ctrl+PgDown change tab. 34 languages in the list, twelve of which were missing from it. Dictation by the system (Windows, macOS), else by a local Whisper installed on consent, else by FilterMate Cloud after your yes, when the service offers it.</div>
+                <div class="feature-tags"><span class="tag should">Panel</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">Fixes</div>
+                <div class="feature-desc">QGIS 4.5 could crash when layers were added or a project opened. The number of features of filtered GeoPackage and PostgreSQL layers is right again in many cases. <em>Save as</em> keeps what the project held. A buffer has 8 segments per quarter circle by default (5 before). The filter history binds every value it writes in its queries, and the loading of SQLite extensions is shut again after Spatialite.</div>
+                <div class="feature-tags"><span class="tag sprint">Fixed</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="v512">
+    <div class="container">
+        <div class="section-header fade-in">
+            <div class="section-label timeline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>
+                What's new
+            </div>
+            <h2 class="section-title">From 5.1.2 to 5.1.4</h2>
+            <p class="section-subtitle">Published on 2026-11-24, 2026-11-27 and 2026-11-30. Details in the <a href="https://github.com/imagodata/filter_mate/blob/main/CHANGELOG.md">changelog</a>. <strong>Changed since:</strong> the models named on this page as the agent's are now those of <a href="cloud.html">FilterMate Cloud</a>.</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card fade-in">
+                <div class="feature-title">5.1.2: the dock and its filters</div>
+                <div class="feature-desc">The buttons of FILTERING and EXPORTING in front of their rows, the tool buttons of the EXPLORING rail chosen for each kind of layer, a GeoPackage filter its source cannot run refused instead of emptying the layer, no history row for a canceled filter, feedback forms in <em>Vector &gt; FilterMate</em>.</div>
+                <div class="feature-tags"><span class="tag should">Panel</span><span class="tag sprint">2026-11-24</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">5.1.3: conversations and sources</div>
+                <div class="feature-desc">Conversations are archived and reopened from the history. The agent recommends datasets, checks whether the CRS of the project suits the data, shows tables in its answers and zooms smoothly; the first export asks for a default folder.</div>
+                <div class="feature-tags"><span class="tag should">AGENT</span><span class="tag sprint">2026-11-27</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">5.1.4: four modes and a coherent map</div>
+                <div class="feature-desc">Answer, Propose, Act and Auto decide what the agent may change without asking. Permission cards say what each call does, added layers are placed and styled by kind, one work area serves every tool, the menus, settings and History are redone, and two crashes of 5.1.3 are fixed.</div>
+                <div class="feature-tags"><span class="tag must">AGENT</span><span class="tag sprint">2026-11-30</span></div>
             </div>
         </div>
     </div>

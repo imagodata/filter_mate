@@ -94,32 +94,32 @@ def test_the_tools_are_in_the_chat_with_a_summary_and_come_with_configuration():
 
 
 @pytest.mark.parametrize("level", ["advisor", "standard", "autonomous"])
-def test_turning_on_is_asked_at_every_level_turning_off_is_not(level):
-    from core.agent.permissions import ASK, READ, LOCAL, PROJECT, PermissionPolicy, risk_of
+def test_turning_on_is_asked_at_every_level_turning_off_is_not_in_auto(level):
+    from core.agent.permissions import ASK, READ, LOCAL, PermissionPolicy, risk_of
     from core.agent.tool_catalog import chat_tools
     tools = {tool.name: tool for tool in chat_tools()}
     assert (risk_of(tools["agent_options"]), risk_of(tools["turn_off_agent_options"]),
-            risk_of(tools["turn_on_agent_options"])) == (READ, PROJECT, LOCAL)
+            risk_of(tools["turn_on_agent_options"])) == (READ, LOCAL, LOCAL)
     policy = PermissionPolicy(level)
     assert policy.verdict(tools["turn_on_agent_options"], {"sources": ["datagouv"]}) == ASK
-    if level != "advisor":
+    if level == "autonomous":
         assert policy.verdict(tools["turn_off_agent_options"], {"sources": ["datagouv"]}) != ASK
 
 
-def test_turning_off_follows_the_other_settings_of_the_project_at_every_level():
-    """Audit 2026-11-18: the catalog said "without a question", but the careful level asks and the advisor refuses,
-    as for set_layer_options (class project): narrowing what the agent reaches is a change of the project like them,
-    and nothing leaves QGIS by it. The skill words it "without a question unless the level asks for every change"."""
+def test_turning_off_is_asked_where_undo_does_not_give_back():
+    """Audit 2026-12-27: it was of the class project, as set_layer_options, so Act ran it alone and its card said
+    « Undoable »; but the sources ticked are a setting kept beyond the project, that Undo does not take back. It is
+    asked as what cannot be undone (a layer removed): alone in Auto only."""
     from core.agent.permissions import ASK, REFUSE, RUN, PermissionPolicy
     from core.agent.tool_catalog import chat_tools
     tools = {tool.name: tool for tool in chat_tools()}
-    off, same_class = tools["turn_off_agent_options"], tools["set_layer_options"]
+    off, same_class = tools["turn_off_agent_options"], tools["remove_layers"]
     verdicts = {}
     for level in ("advisor", "careful", "standard", "autonomous"):
         policy = PermissionPolicy(level)
         verdicts[level] = policy.verdict(off, {"sources": ["datagouv"]})
-        assert verdicts[level] == policy.verdict(same_class, {"layers": [{"layer": "a"}]}), level
-    assert verdicts == {"advisor": REFUSE, "careful": ASK, "standard": RUN, "autonomous": RUN}
+        assert verdicts[level] == policy.verdict(same_class, {"layers": ["a"]}), level
+    assert verdicts == {"advisor": REFUSE, "careful": ASK, "standard": ASK, "autonomous": RUN}
 
 
 def test_allowed_always_still_asks_to_turn_on():

@@ -1030,7 +1030,8 @@ CHAT_ONLY = (
         {"type": "object", "properties": {
             "sources": {"type": "array", "items": {"type": "string", "maxLength": 200}, "maxItems": 100}},
          "required": ["sources"], "additionalProperties": False},
-        title="Turn options of the agent off", chat_only=True),
+        # destructive: its settings are kept beyond the project, and Undo does not tick a source again (28/12/2026)
+        title="Turn options of the agent off", destructive=True, chat_only=True),
     ToolSpec(
         TURN_ON_OPTIONS,
         "Tick sources or MCP connectors (their ids from agent_options). Propose a suitable disabled source when the "

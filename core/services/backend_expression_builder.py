@@ -12,13 +12,17 @@ This service handles building filter expressions for different backends:
 Location: core/services/backend_expression_builder.py
 """
 
-import hashlib
 import logging
 from typing import Optional, Dict, Any, List, Tuple, Callable
 
 from qgis.core import QgsMessageLog, Qgis
 
 from ...infrastructure.logging import setup_logger
+
+try:
+    from ...filtermate_core.digest import md5
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.digest import md5
 
 # Setup logger
 logger = setup_logger(
@@ -55,7 +59,7 @@ def _compute_layer_schema_signature(layer) -> Optional[str]:
     if not parts:
         return None
     payload = "|".join(parts).encode("utf-8")
-    return hashlib.md5(payload, usedforsecurity=False).hexdigest()[:16]
+    return md5(payload).hexdigest()[:16]
 
 
 class BackendExpressionBuilder:
@@ -549,7 +553,7 @@ class BackendExpressionBuilder:
         # Include source_filter hash for PostgreSQL EXISTS mode
         source_filter_hash = None
         if source_filter:
-            source_filter_hash = hashlib.md5(source_filter.encode(), usedforsecurity=False).hexdigest()[:16]
+            source_filter_hash = md5(source_filter.encode()).hexdigest()[:16]
             logger.debug(f"  Cache: source_filter_hash={source_filter_hash} (filter length: {len(source_filter)})")
 
         # #36: include the target layer's schema signature so a field

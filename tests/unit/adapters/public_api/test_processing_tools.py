@@ -513,6 +513,15 @@ def test_the_errors_of_a_run_go_without_the_password_nor_the_home_folder(monkeyp
     feedback.pushWarning(os.path.join(os.path.expanduser("~"), "town", "plan.gpkg") + " is read-only")
     assert "password='***'" in feedback.messages[0] and "s3cret" not in feedback.messages[0]
     assert feedback.messages[1] == os.path.join("~", "town", "plan.gpkg") + " is read-only"
+    feedback.reportError("Cannot open /vsicurl/https://h/dem.tif?sv=2026&sig=abc123 (Authorization: Bearer abcdef123456)")
+    assert feedback.messages[2] == "Cannot open /vsicurl/https://h/dem.tif?sv=2026&sig=*** (Authorization: Bearer ***)"
+
+
+def test_an_output_in_words_goes_without_the_key_of_its_source():
+    algorithm = SimpleNamespace(outputDefinitions=lambda: [
+        SimpleNamespace(name=lambda: "REPORT", type=lambda: "outputString")])
+    answer = tools._values(algorithm, {"REPORT": "read https://h/ows?token=abc123", "OTHER": 1}, set())
+    assert answer == {"REPORT": "read https://h/ows?token=***"}
 
 
 # --- the layers an algorithm adds to the project itself (2026-12-28) ----------------------------------------------------

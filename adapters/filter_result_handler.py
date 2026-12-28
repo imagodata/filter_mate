@@ -379,11 +379,12 @@ class FilterResultHandler:
                     ).format(count=count_str)
                 )
             elif task_name == 'unfilter':
+                # 2026-12-28: "All filters cleared" was said while the layers not ticked keep theirs
                 show_info(
                     QCoreApplication.translate(
-                        "FilterResultHandler",
-                        "All filters cleared - {count} features visible in main layer"
-                    ).format(count=count_str)
+                        "TaskCompletionMessenger",
+                        "Filter cleared for '{layer_name}': {count} features visible"
+                    ).format(layer_name=source_layer.name(), count=count_str)
                 )
             elif task_name == 'reset':
                 show_info(

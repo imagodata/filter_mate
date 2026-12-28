@@ -94,7 +94,9 @@ class TestActivateInstalled:
 class TestCommand:
     def test_into_the_folder_without_compiling(self):
         command = deps.pip_command('/q/python', '/profile/py312', ['onnxruntime'])
-        assert command[:6] == ['/q/python', '-m', 'pip', 'install', '--target', '/profile/py312']
+        assert command[:9] == ['/q/python', '-I', '-m', 'pip', '--isolated', 'install', '--index-url', 'https://pypi.org/simple',
+                               '--target']
+        assert command[9] == '/profile/py312'
         assert '--only-binary=:all:' in command and command[-1] == 'onnxruntime' and '--upgrade' not in command
 
     def test_replacing_and_pinned(self):

@@ -55,7 +55,8 @@ def _read_url(url, zone):
     except ValueError as exc:
         if str(exc).endswith(STOPPED):
             raise
-        return _result('unverified', str(exc))
+        from ...infrastructure.logging.redaction import mask_for_model
+        return _result('unverified', mask_for_model(str(exc)))
     if reply.status != 200 or not reply.content or is_web_page(reply.headers):
         return _result('unverified', "The service did not return a complete data file.", http_status=reply.status)
 
