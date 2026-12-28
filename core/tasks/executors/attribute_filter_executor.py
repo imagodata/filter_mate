@@ -9,12 +9,12 @@ Responsibilities:
 - SQL conversion (PostgreSQL, Spatialite, OGR)
 - Feature ID expression building
 - Expression combination logic
-- TaskBridge delegation for v3 architecture
 
 Location: core/tasks/executors/attribute_filter_executor.py
 """
 
 import logging
+import re
 from typing import Optional, Tuple, List, Any, Callable
 
 from qgis.core import (
@@ -31,9 +31,9 @@ from ....infrastructure.constants import (
 # Import utilities
 from ....infrastructure.utils import safe_set_subset_string
 try:
-    from ....filtermate_core.filter.sql_quotes import has_comparison_operator
+    from ....filtermate_core.filter.sql_quotes import has_comparison_operator, mask_quoted
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.filter.sql_quotes import has_comparison_operator
+    from filtermate_core.filter.sql_quotes import has_comparison_operator, mask_quoted
 
 try:
     from ....filtermate_core.domain.layer_facts import name_of, provider_key_of
@@ -41,6 +41,29 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_facts import name_of, provider_key_of
 
 logger = logging.getLogger('FilterMate.Tasks.AttributeFilterExecutor')
+
+# What only QGIS reads in an expression: $id, $area, @layer_name... (looked for outside quotes)
+_QGIS_ONLY_RE = re.compile(r'[$@]\w')
+# The field of a list of keys, or of one key (adapters.native_filter.choice.key_expression)
+_KEY_CHOICE_RE = re.compile(r'\s*\(?\s*"((?:[^"]|"")+)"\s+(?:=|IN\s*\()\s*')
+
+
+def _probe():
+    """adapters.qgis.source_capability_probe, imported where it is read."""
+    try:
+        from ....adapters.qgis import source_capability_probe
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from adapters.qgis import source_capability_probe
+    return source_capability_probe
+
+
+def _key_lists():
+    """adapters.backends.ogr.expression_builder, which bounds the key lists of the files, imported where it is read."""
+    try:
+        from ....adapters.backends.ogr import expression_builder
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from adapters.backends.ogr import expression_builder
+    return expression_builder
 
 
 def translate(context: str, text: str) -> str:
@@ -61,7 +84,6 @@ class AttributeFilterExecutor:
     - Expression validation and processing
     - SQL dialect conversion (QGIS → PostgreSQL/Spatialite/OGR)
     - Feature ID expression building
-    - TaskBridge delegation for v3 architecture
 
     Extracted from FilterEngineTask (lines 899-987, 1265-1410) in Phase E13.
 
@@ -130,110 +152,6 @@ class AttributeFilterExecutor:
             f"fields={len(self.field_names)}"
         )
 
-    def try_v3_attribute_filter(
-        self,
-        expression: str,
-        features_list: Optional[List[QgsFeature]] = None
-    ) -> Optional[bool]:
-        """
-        Try v3 TaskBridge attribute filter.
-
-        Extracted from FilterEngineTask._try_v3_attribute_filter (lines 899-987).
-
-        Args:
-            expression: QGIS expression string
-            features_list: Optional list of features (for feature-based mode)
-
-        Returns:
-            True if v3 succeeded, False if failed, None to fallback to legacy
-        """
-        if not self.task_bridge:
-            return None
-
-        # Skip if no expression (field-only mode)
-        if not expression or not expression.strip():
-            logger.debug("TaskBridge: no expression - using legacy code")
-            return None
-
-        try:
-            from ....filtermate_core.domain.source_capability import classify_layer
-        except ImportError:  # loaded outside the plugin package (unit tests)
-            from filtermate_core.domain.source_capability import classify_layer
-        if classify_layer(self.layer).requires_server_translation:
-            from ....adapters.qgis.server_filter_translation import prepare_server_subset
-            # The bridge may evaluate the expression on an unbounded remote
-            # iterator and truncate its IDs. Use the validated legacy path.
-            prepare_server_subset(self.layer, expression)
-            return None
-
-        # Check if expression is just a field name (no operators)
-        # 2026-10-17: isField() alone (the root node is a column reference).
-        # The extra "'IN' in expression.upper()" test let "importance" pass.
-        qgs_expr = QgsExpression(expression)
-        is_simple_field = qgs_expr.isField()
-
-        if is_simple_field:
-            logger.debug("TaskBridge: field-only expression - using legacy code")
-            return None
-
-        # Try v3 attribute filter
-        try:
-            logger.info("=" * 60)
-            logger.info("🚀 V3 TASKBRIDGE: Attempting attribute filter")
-            logger.info("=" * 60)
-            logger.info(f"   Expression: '{expression}'")
-            logger.info(f"   Layer: '{name_of(self.layer)}'")
-
-            bridge_result = self.task_bridge.execute_attribute_filter(
-                layer=self.layer,
-                expression=expression,
-                combine_with_existing=True
-            )
-
-            if bridge_result.status == 'SUCCESS' and bridge_result.success:
-                # V3 succeeded - apply the result
-                logger.info("✅ V3 TaskBridge SUCCESS")
-                logger.info(f"   Backend used: {bridge_result.backend_used}")
-                logger.info(f"   Feature count: {bridge_result.feature_count}")
-                logger.debug(f"   Execution time: {bridge_result.execution_time_ms:.1f}ms")
-
-                # Build filter expression from feature IDs
-                filter_expr = expression
-                if bridge_result.feature_ids:
-                    pk = self.primary_key or '$id'
-                    ids_str = ', '.join(str(fid) for fid in bridge_result.feature_ids[:1000])
-                    if len(bridge_result.feature_ids) > 1000:
-                        logger.warning("TaskBridge: Truncating feature IDs to 1000 for expression")
-                    filter_expr = f'"{pk}" IN ({ids_str})'
-
-                # Apply subset string
-                result = safe_set_subset_string(self.layer, filter_expr)
-                if result:
-                    logger.info("   ✓ Filter applied successfully")
-                    return True
-                else:
-                    logger.warning("   ✗ Failed to apply filter expression")
-                    return None  # Fallback to legacy
-
-            elif bridge_result.status == 'FALLBACK':
-                logger.info("⚠️ V3 TaskBridge: FALLBACK requested")
-                logger.info(f"   Reason: {bridge_result.error_message}")
-                return None  # Use legacy code
-
-            elif bridge_result.status == 'NOT_AVAILABLE':
-                logger.debug("TaskBridge: not available - using legacy code")
-                return None
-
-            else:
-                # Error occurred
-                logger.warning("⚠️ V3 TaskBridge: ERROR")
-                logger.warning(f"   Error: {bridge_result.error_message}")
-                return None  # Fallback to legacy
-
-        except Exception as e:  # catch-all safety net: bridge failure falls back to legacy
-            logger.warning(f"TaskBridge delegation failed: {e}")
-            return None  # Fallback to legacy
-
     def process_qgis_expression(
         self,
         expression: str
@@ -299,6 +217,8 @@ class AttributeFilterExecutor:
         # syntax tree for the layer's own source when every part is proven
         # (native_dialect), or the proven part plus the keys QGIS kept for the
         # rest (hybrid); otherwise the former text conversion.
+        if self._chooses_by_lost_key(expression):
+            return None, None  # the features chosen are listed instead (build_feature_id_expression)
         native = self._native_subset(expression)
         if native is not None:
             self.native_origins[native] = expression.strip()
@@ -308,6 +228,9 @@ class AttributeFilterExecutor:
         elif self.provider_type == PROVIDER_SPATIALITE:
             expression = self._convert_to_spatialite(expression)
         # else: OGR providers - keep QGIS expression as-is
+        if native is None and self._is_unread_by_file(expression, qgs_expr):
+            logger.info(f"'{expression.strip()}' is not read by the file: its features are listed")
+            return None, None
 
         expression = expression.strip()
 
@@ -316,6 +239,32 @@ class AttributeFilterExecutor:
             expression = 'SELECT ' + expression
 
         return expression, is_field_expression[0] if is_field_expression else False
+
+    def _is_file(self) -> bool:
+        """Whether the subset of the layer is read by a file: OGR SQL or SQLite, where a QGIS expression may pass."""
+        return provider_key_of(self.layer) in ('ogr', 'spatialite')
+
+    def _chooses_by_lost_key(self, expression: str) -> bool:
+        """Whether ``expression`` lists features by a key that no longer tells them apart (keeps_key).
+
+        2026-12-28: the id of a feature copied, then saved, kept both.
+        """
+        chosen = _KEY_CHOICE_RE.match(expression)
+        if chosen is None or chosen.group(1).replace('""', '"') != self.primary_key or not self._is_file():
+            return False
+        return not _probe().keeps_key(self.layer, self.primary_key)
+
+    def _is_unread_by_file(self, expression: str, parsed: QgsExpression) -> bool:
+        """Whether a file would not read ``expression``, the former conversion, as QGIS does.
+
+        2026-12-28: ``$id IN (...)``, what EXPLORING and the panels write for several features of a layer without a
+        key, is an error in OGR SQL and a NULL in SQLite: a view of a GeoPackage was left empty without a word. So is
+        ``$area``, and a virtual field, which SQLite takes for a text, and OGR SQL for the feature id if named "fid".
+        """
+        if not self._is_file():
+            return False
+        return bool(_QGIS_ONLY_RE.search(mask_quoted(expression)[0])) or _probe().reads_beyond_source(
+            self.layer, parsed.referencedColumns())
 
     def build_feature_id_expression(
         self,
@@ -343,9 +292,11 @@ class AttributeFilterExecutor:
             from filtermate_core.filter.expression_sanitizer import optimize_duplicate_in_clauses
 
         try:
+            from ....filtermate_core.domain.cross_filter import quote_identifier
             from ....filtermate_core.domain.source_capability import classify_layer
             from ....filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, SQL
         except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.cross_filter import quote_identifier
             from filtermate_core.domain.source_capability import classify_layer
             from filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, SQL
 
@@ -357,11 +308,12 @@ class AttributeFilterExecutor:
         # (filtermate_core.domain.stable_key); the FID of a Shapefile / CSV is its row
         # number, renumbered when the file is edited.
         self.last_refusal = None
-        feature_id_key = self.primary_key != 'ctid' and self.primary_key not in self.field_names
-        if self.primary_key == 'ctid' or feature_id_key:
+        key, is_numeric = self._key_to_list(is_numeric)
+        feature_id_key = key != 'ctid' and key not in self.field_names
+        if key == 'ctid' or feature_id_key:
             features_ids = [feature.id() for feature in features_list]
         else:
-            features_ids = [feature[self.primary_key] for feature in features_list]
+            features_ids = [feature[key] for feature in features_list]
 
         if not features_ids:
             return None
@@ -377,12 +329,18 @@ class AttributeFilterExecutor:
         if feature_id_key and provider_key_of(self.layer) in ('memory', 'delimitedtext'):
             # The subset of these providers is a QGIS expression: the feature id is $id
             expression = f'$id IN ({", ".join(str(int(fid)) for fid in features_ids)})'
+        elif not feature_id_key and self._is_file():
+            lists = _key_lists()  # a long plain list freezes QGIS (KEY_LIST_JSON_THRESHOLD)
+            if len(features_ids) > lists.KEY_LIST_JSON_THRESHOLD and lists.is_sqlite_storage(self.layer) \
+                    and lists.json1_available():
+                expression = lists.json_key_clause(quote_identifier(key), features_ids, is_numeric)
 
         # Build base IN expression
         if expression is None:
             expression = build_feature_id_expression(
                 features_ids=features_ids,
-                primary_key_name='fid' if feature_id_key else self.primary_key,
+                # In capitals, OGR SQL reads the feature id even next to a field "fid" (feature_ids_refusal)
+                primary_key_name='FID' if feature_id_key else key,
                 table_name=self.table_name if self.provider_type == PROVIDER_POSTGRES else None,
                 provider_type=self.provider_type,
                 is_numeric=True if feature_id_key else is_numeric,
@@ -403,12 +361,29 @@ class AttributeFilterExecutor:
 
         return expression
 
+    def _key_to_list(self, is_numeric: bool) -> Tuple[str, bool]:
+        """The key the features are listed by, and whether its values are numbers.
+
+        The one kept for the layer, but for a file where it no longer tells the features apart (keeps_key, 2026-12-28).
+        """
+        if not self._is_file() or _probe().keeps_key(self.layer, self.primary_key):
+            return self.primary_key, is_numeric
+        try:
+            from ....filtermate_core.filter.pk_formatter import is_pk_numeric
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.filter.pk_formatter import is_pk_numeric
+        choice = _probe().stable_key_for_layer(self.layer)
+        if not choice.is_field:
+            return '$id', True
+        return choice.name, is_pk_numeric(self.layer, choice.name)
+
     def _key_list_refusal(self, capability, feature_id_key: bool, key_count: int) -> Optional[str]:
         """Why the selected features cannot be listed in the layer's subset (None when they can), 2026-10-17.
 
         A web service / virtual layer keyed by the QGIS feature id (its ids mean
         nothing to the server, a virtual layer keeps 0 feature), or more keys
-        than a web service accepts (SourceCapability.key_list_limit).
+        than a web service accepts (SourceCapability.key_list_limit). 2026-12-27:
+        or a file where nothing reads the feature id (feature_ids_refusal).
         """
         name = name_of(self.layer)
         if feature_id_key and not capability.lists_feature_ids:
@@ -423,6 +398,10 @@ class AttributeFilterExecutor:
                 "{0}: this layer has no unique key field and its feature ids cannot be listed in its filter "
                 "(a virtual layer needs a unique id column, its uid)."
             ).format(name)
+        if feature_id_key:
+            refusal = _probe().feature_ids_refusal(self.layer)
+            if refusal:
+                return refusal
         limit = capability.key_list_limit if capability.is_remote_service else None
         if limit and key_count > limit:
             return translate(
@@ -430,6 +409,14 @@ class AttributeFilterExecutor:
                 "{0}: {1} selected features, more than the {2} sent to a web service. "
                 "Narrow the selection or use an attribute filter."
             ).format(name, f"{key_count:,}", f"{limit:,}")
+        most = _key_lists().PLAIN_KEY_LIST_MAX if self._is_file() and _probe().reads_ogr_sql(self.layer) else key_count
+        if key_count > most:
+            # 2026-12-28: as a target of the spatial filter, since an expression the file does not read is listed too
+            return translate(
+                "AttributeFilterExecutor",
+                "{0}: {1} selected features, more than the {2} the filter of this file format can list. "
+                "Convert the layer to GeoPackage, then filter again."
+            ).format(name, f"{key_count:,}", f"{most:,}")
         return None
 
     def combine_with_old_subset(self, expression: str) -> str:

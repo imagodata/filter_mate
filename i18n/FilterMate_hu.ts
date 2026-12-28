@@ -10326,9 +10326,24 @@ Használja az Autót?</translation>
         <translation>{0}: ennek a rétegnek nincs egyedi kulcsmezője, és az objektumazonosítóit nem lehet felsorolni a szűrőjében (a virtuális réteghez egyedi azonosítóoszlop kell, az uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: ennek a rétegnek az objektumait nem lehet felsorolni a szűrőjében. Az „FID” mezője elrejti az egyes objektumok számát. Nevezze át ezt a mezőt, majd szűrjön újra.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: ennek a rétegnek az objektumait nem lehet felsorolni a szűrőjében. Egyetlen mező sem különbözteti meg őket. Adjon hozzá egy mezőt, amelyben minden objektumnak más az értéke (például egy „id” nevű számot), majd szűrjön újra.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} kijelölt objektum, több mint a webszolgáltatásnak küldhető {2}. Szűkítse a kijelölést, vagy használjon attribútumszűrőt.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} kijelölt objektum, több mint a {2}, amennyit ennek a fájlformátumnak a szűrője fel tud sorolni. Alakítsa át a réteget GeoPackage formátumra, majd szűrjön újra.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <translation>{0}: a kijelölt objektumok kulcsértékei nem olvashatók a webszolgáltatásból.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: néhány felsorolandó objektum kulcsát nem lehetett beolvasni. A réteg változatlan maradt.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>megtartja az előző szűrőjét</translation>
@@ -25710,6 +25730,11 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>A(z) '{0}' kijelölése egyetlen objektumot sem tart meg: semmi sem lett szűrve.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} kijelölt objektumot nem lehetett beolvasni. A szűrő nélkülük készült.</translation>
     </message>
 </context>
 <context>

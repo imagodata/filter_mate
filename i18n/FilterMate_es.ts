@@ -10326,9 +10326,24 @@ Use Auto?</source>
         <translation>{0}: esta capa no tiene un campo de clave única y los identificadores de sus entidades no se pueden enumerar en su filtro (una capa virtual necesita una columna de id única, su uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: las entidades de esta capa no se pueden enumerar en su filtro. Su campo «FID» oculta el número de cada una. Cambie el nombre de este campo y vuelva a filtrar.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: las entidades de esta capa no se pueden enumerar en su filtro. Ningún campo las distingue. Añada un campo con un valor diferente para cada una (por ejemplo, un número llamado «id») y vuelva a filtrar.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} entidades seleccionadas, más de las {2} que se envían a un servicio web. Reduzca la selección o utilice un filtro por atributos.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} entidades seleccionadas, más de las {2} que puede enumerar el filtro de este formato de archivo. Convierta la capa a GeoPackage y vuelva a filtrar.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
         <translation>{0}: no se pudieron leer del servicio web los valores de clave de las entidades seleccionadas.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: no se pudo leer la clave de algunas de las entidades que hay que enumerar. La capa se deja como estaba.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>conserva su filtro anterior</translation>
@@ -25710,6 +25730,11 @@ Procede de {1}, se comprueba con su suma SHA-256 y va a su perfil de QGIS. Despu
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>La selección de '{0}' no conserva ninguna entidad: no se ha filtrado nada.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: no se han podido leer {1} entidad(es) seleccionada(s). El filtro se ha hecho sin ellas.</translation>
     </message>
 </context>
 <context>

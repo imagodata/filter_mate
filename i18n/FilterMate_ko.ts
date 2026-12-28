@@ -10326,9 +10326,24 @@ Auto를 사용하시겠습니까?</translation>
         <translation>{0}: 이 레이어에는 고유 키 필드가 없어 필터에서 피처 ID를 나열할 수 없습니다(가상 레이어에는 고유 ID 열인 uid가 필요합니다).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: 이 레이어의 피처는 필터에서 나열할 수 없습니다. “FID” 필드가 각 피처의 번호를 가립니다. 이 필드의 이름을 바꾼 다음 다시 필터링하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: 이 레이어의 피처는 필터에서 나열할 수 없습니다. 피처를 서로 구별하는 필드가 없습니다. 피처마다 값이 다른 필드(예: “id”라는 이름의 숫자)를 추가한 다음 다시 필터링하세요.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: 선택한 피처 {1}개가 웹 서비스로 보낼 수 있는 {2}개를 초과합니다. 선택 범위를 좁히거나 속성 필터를 사용하세요.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: 선택한 피처 {1}개가 이 파일 형식의 필터로 나열할 수 있는 {2}개를 초과합니다. 레이어를 GeoPackage로 변환한 다음 다시 필터링하세요.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>{0}: 선택한 피처의 키 값을 웹 서비스에서 읽을 수 없습니다.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: 나열할 피처 중 일부의 키를 읽을 수 없었습니다. 레이어는 그대로 두었습니다.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>이전 필터를 유지합니다</translation>
@@ -25710,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>'{0}'의 선택에 남는 피처가 없습니다. 아무것도 필터링되지 않았습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: 선택한 피처 {1}개를 읽을 수 없었습니다. 필터는 해당 피처 없이 만들어졌습니다.</translation>
     </message>
 </context>
 <context>

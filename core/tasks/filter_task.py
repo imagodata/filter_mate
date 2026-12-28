@@ -1358,10 +1358,6 @@ class FilterEngineTask(QgsTask):
     # V3 TaskBridge Delegation Methods (Strangler Fig Pattern)
     # ========================================================================
 
-    def _try_v3_attribute_filter(self, task_expression, task_features):
-        """Try v3 attribute filter. Delegates to V3BridgeHandler."""
-        return self._v3_bridge.try_v3_attribute_filter(task_expression, task_features)
-
     def _try_v3_spatial_filter(self, layer, layer_props, predicates):
         """Try v3 spatial filter. Delegates to V3BridgeHandler."""
         return self._v3_bridge.try_v3_spatial_filter(layer, layer_props, predicates)
@@ -1679,6 +1675,7 @@ class FilterEngineTask(QgsTask):
             get_optimization_thresholds_fn=self._get_optimization_thresholds,
             predicates=self._predicate_names(),
             selection_reads_whole_layer=self._get_source_combine_operator() not in ('AND', 'AND NOT'),
+            store_warning_fn=self._store_warning_message,
         )
         if result['success']:
             self.spatialite_source_geom = result['wkt']

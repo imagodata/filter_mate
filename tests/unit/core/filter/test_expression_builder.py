@@ -11,10 +11,17 @@ objects are tested in integration tests.
 
 Module tested: core.filter.expression_builder
 """
+import ast
+from pathlib import Path
+
+import pytest
+
 from core.filter.expression_builder import (
     build_feature_id_expression,
     build_combined_filter_expression,
 )
+from core.filter.source_filter_builder import build_source_filter_inline, build_source_filter_with_mv
+from filtermate_core.domain.cross_filter import quote_identifier
 
 
 # =========================================================================
@@ -23,6 +30,30 @@ from core.filter.expression_builder import (
 
 class TestBuildFeatureIdExpression:
     """Tests for build_feature_id_expression()."""
+
+    @pytest.mark.parametrize("name, provider, table, expected", [
+        ('FID', 'ogr', None, 'FID IN (1)'),      # 2026-12-27: the feature id of a file, next to a field "fid"
+        ('fid', 'ogr', None, 'fid IN (1)'),
+        ('a"b', 'spatialite', None, '"a""b" IN (1)'),
+        ('a"b', 'postgresql', 't"u', '"t""u"."a""b" IN (1)'),
+        ('a"b', 'postgresql', None, '"a""b" IN (1)'),
+    ])
+    def test_the_name_of_the_key(self, name, provider, table, expected):
+        assert build_feature_id_expression(["1"], name, table, provider, is_numeric=True) == expected
+
+    def test_a_quote_in_the_name_of_the_key_elsewhere(self):
+        """2026-12-28: it ended the name in the other lists of keys too."""
+        assert build_source_filter_inline([4], 'a"b', 't', lambda fids: str(fids[0])) == '"t"."a""b" IN (4)'
+        assert build_source_filter_inline([4], 'a"b', None, lambda fids: str(fids[0])) == '"a""b" IN (4)'
+        assert build_source_filter_with_mv([4], 'a"b', 't', '"s"."v"') == '"t"."a""b" IN (SELECT pk FROM "s"."v")'
+
+        path = Path(__file__).resolve().parents[4] / "core" / "tasks" / "spatial_query_handler.py"
+        method = next(node for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+                      if isinstance(node, ast.FunctionDef) and node.name == "apply_combine_operator")
+        namespace = {"PG_EXECUTOR_AVAILABLE": False, "quote_identifier": quote_identifier}
+        exec(compile(ast.Module(body=[method], type_ignores=[]), str(path), "exec"), namespace)
+        assert namespace["apply_combine_operator"](None, 'a"b', "(X)", None, None) == '"a""b" IN (X)'
+        assert namespace["apply_combine_operator"](None, 'a"b', "(X)", "(Y)", "UNION") == '"a""b" IN ( (Y) UNION (X) )'
 
     # --- PostgreSQL provider ---
 

@@ -792,9 +792,12 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
     its pass, and the answer says it (`row_look.STEPS_MOVED`). A session still moves on screen only. The rank is
     counted among the widgets the agent reads, in the order they are shown (`modules_tools.as_read`,
     `panel_layout.beside`): a row of FILTERING placed in the panel, or a widget of the panel shown elsewhere, shifts
-    nothing. A widget shown in another section, or a dock that is busy, moves in neither, and the note says so; on the
-    page of the panels window, which arranges its tiles itself, the note says that the widget may not stand there
-    where asked. Only the line of the panel is stored (`panel_layout.with_line`), and none where nobody arranged it.
+    nothing. A widget shown in another section, or a dock that is busy, moves in neither, and the note says so. On the
+    page of the panels window, which arranges its tiles itself, the note says the rank the widget has there when it is
+    not the one asked (`LayoutEditor.page_rank`, `row_look.on_page`). A project that refuses to write the layout, or that
+    holds the one of a newer FilterMate, shows the move until it is closed: the note says it is not kept
+    (`LayoutEditor.unsaved`, `row_look.NOT_KEPT`), for a tab moved too.
+    Only the line of the panel is stored (`panel_layout.with_line`), and none where nobody arranged it.
     The turn keeps the lines of the panels around its calls (effect `rows`, `turn_effects.py`), a panel removed
     included: undone, the widgets go back in line; moved by the user since, under a layout session, or in a panel
     left as the user has it, they stay, and it is said (`LayoutEditor.rows_back`). Without a dock (the bench), the
@@ -809,7 +812,49 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
     filter chooses, as it is chosen and after Filter). A duo follows while either of its panels says so
     (`PanelActions.follows`): the answers say it of both, and `zoom` false turns both off, as the button of the
     margin does.
+  - `icon` (2026-12-27), a word of the icons offered for a panel, `""` for the one of its kind: borne by the button of a
+    spatial filter in a panel of spatial filters alone, or turned off (`model.keyed`). A count and statistics, which have
+    none, refuse it; elsewhere it is kept and the note says that nothing shows it.
   - The bench plays the same functions on its dictionaries (`scripts/agent_eval_modules.py`).
+- The dashboard page (2026-12-27) is set by `set_module` with `dashboard`, an object, alone or with the rest of the call:
+  `on` (the panel goes there, or back to the dock, as « Placement ▸ Dashboard »), `tiles` (`{"m1.w2": {"column": 0,
+  "row": 2, "wide": 6, "high": 12}}`, what changes only: a widget, the head of a panel by its id, `map`), `map` (shown
+  among the tiles or not), `save`, `use`, `rename` (`{"Meeting": "Committee"}`) and `forget` (the page kept under a name,
+  shown again, renamed, forgotten), `show` (`dashboard` or `relations`, the tab of the window in view).
+  - `core/modules/page_state.py` checks it before anything is changed, in the words the page keeps already
+    (`core/modules/window_grid.py`: a corner, a size, on twelve columns); `adapters/agent/dashboard_page.py` does it
+    through the window (`SectionPanels.put_on_page`, `set_page`), as the user would, without taking the focus.
+  - The page arranges its tiles itself: the answer (`dashboard`) gives them as they stand, `[column, row, wide, high]`, and
+    the note names each part that is not as asked. It says too: the window that cannot open, the other panel of a duo
+    left in the dock, a panel or a tile that is not there, the page shown again in place of the columns, a window too
+    narrow for twelve columns, a window closed with the dock, a map QGIS cannot make, a page replaced under its name, a page
+    or a layout the project does not take. These notes are facts, no orders to the model. A session open refuses the call,
+    as any, and so does a pass or a question of the panels under way.
+  - Pages under a name are in an entry of their own, `FilterMate/panel_pages` (12 at most, names of 24 characters: one
+    saved again replaces the other): the layout of the panels (`ui_layout`) is written as « Edit the page » writes it, and
+    a FilterMate that does not know the entry leaves it; one of a newer FilterMate is neither read nor written. They
+    follow the panels as the page of the window does (`SectionPanels.forget_panels`, `follow_rows`): a panel deleted
+    leaves them, a widget that goes to another panel takes its tile there. Their names are in the request beside the
+    panels (`request_context.modules_part`) and in every answer of `describe_module`, which gives the whole page of a
+    panel that is on it.
+  - The tab of the relations is read as it is drawn (`relations_view.read_project`, `relations_map.facts`): `links` the
+    panels follow, `guessed` drawn and followed by nothing, `follows` the layers that follow the choice of each widget.
+    What the user does there is not given to the agent: a guessed link confirmed becomes one the panels filter by, once
+    its values are read again (the tool `relations` makes the relation of the project, with its own undo); a widget
+    is changed with `set_widget`.
+  - The turn keeps where the panels are, the page and the pages kept around its calls (effect `dashboard`,
+    `turn_effects.py`). Undone, after the panels, their tabs and their widgets, what stands as the turn left it goes back:
+    a panel to the dock, to its panel of QGIS or to its rank on the page (`page_state.taken_back`,
+    `SectionPanels.put_places`), the tab in view too. What the user moved since stays and is named; under a layout session
+    nothing moves, nor when the panels themselves could not be put back. A page that could not be read around a call that
+    set it is named among what is left. A panel put back apart floats or docks where QGIS kept its place under its name;
+    one put back in the dock is folded there, as by « Bring back to the dock »: the section open then stays open. A turn
+    that changed a panel too has the panels read again, and the one that was open is folded, as by any Undo of a panel.
+  - The card that asks says it in words (`agent_card_texts.dashboard_words`, `margin_words`), an empty `margin` too, and
+    the step done names the page kept, shown again, renamed or forgotten (`page_named`).
+- `set_module` takes `margin`, `{"zoom": false}`: the buttons its margin shows, as the menu of the margin sets them, one
+  choice for both panels of a duo (`PanelActions.with_buttons`); `{}` forgets it. The answer gives the buttons shown, the
+  note those its layers do not have, and the last one, which always shows.
 - The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: the panel builds the
   filter of a widget from the field and values it holds, and applies it through its Filter (by itself for a panel that
   applies automatically), as a step of the history of FilterMate.
@@ -2106,7 +2151,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --model claude-haiku-5-5                                         # the API of Anthropic, costs money
 
-440 cases in French and English (54 shared, 281 with the skills, 71 of the modes and permissions, 34 of coverage; 440
+443 cases in French and English (54 shared, 284 with the skills, 71 of the modes and permissions, 34 of coverage; 443
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model is good enough to offer.

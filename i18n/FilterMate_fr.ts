@@ -1542,7 +1542,7 @@ L'installer dans la boîte à outils de traitements ?</translation>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
         <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
-        <translation>⚠ « Annuler » ne le rétablit pas. Cochez de nouveau les sources dans les paramètres de l'agent (onglet Sources).</translation>
+        <translation>⚠ « Annuler » ne le rétablit pas. Cochez de nouveau les sources dans les paramètres de l'agent (onglet Sources).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -3429,7 +3429,7 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
         <source>“Save as” made a copy of it, which stays in: {}</source>
-        <translation>« Enregistrer sous » en a fait une copie, qui reste dans : {}</translation>
+        <translation>« Enregistrer sous » en a fait une copie, qui reste dans : {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
@@ -3449,12 +3449,12 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
         <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
-        <translation>C'est définitif. Ce que l'agent a changé dans vos projets reste. Les demandes restent listées dans « Ce projet » jusqu'à la fermeture du projet, et dans « Tous les projets » jusqu'à ce que vous vidiez cette liste.</translation>
+        <translation>C'est définitif. Ce que l'agent a changé dans vos projets reste. Les demandes restent listées dans « Ce projet » jusqu'à la fermeture du projet, et dans « Tous les projets » jusqu'à ce que vous vidiez cette liste.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
         <source>Delete the conversation “{}” from this computer?</source>
-        <translation>Supprimer la conversation « {} » de cet ordinateur ?</translation>
+        <translation>Supprimer la conversation « {} » de cet ordinateur ?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
@@ -3695,7 +3695,7 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="105"/>
         <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
-        <translation>Ce compte a déjà un abonnement. Actualisez votre compte, puis ouvrez « {} ».</translation>
+        <translation>Ce compte a déjà un abonnement. Actualisez votre compte, puis ouvrez « {} ».</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="100"/>
@@ -10123,9 +10123,24 @@ Utiliser Auto ?</translation>
         <translation>{0} : cette couche n'a pas de champ clé unique et les identifiants de ses entités ne peuvent pas figurer dans son filtre (une couche virtuelle a besoin d'une colonne d'identifiant unique, son uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0} : les entités de cette couche ne peuvent pas être listées dans son filtre. Son champ « FID » cache le numéro de chacune. Renommez ce champ, puis filtrez à nouveau.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0} : les entités de cette couche ne peuvent pas être listées dans son filtre. Aucun champ ne les distingue. Ajoutez un champ avec une valeur différente pour chacune (un nombre nommé « id », par exemple), puis filtrez à nouveau.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0} : {1} entités sélectionnées, soit plus que les {2} envoyées à un service web. Réduisez la sélection ou utilisez un filtre attributaire.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0} : {1} entités sélectionnées, soit plus que les {2} que le filtre de ce format de fichier peut lister. Convertissez la couche en GeoPackage, puis filtrez à nouveau.</translation>
     </message>
 </context>
 <context>
@@ -18571,6 +18586,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <translation>{0} : les valeurs de clé des entités sélectionnées n'ont pas pu être lues depuis le service web.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0} : la clé de certaines entités à lister n'a pas pu être lue. La couche reste comme elle était.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>conserve son filtre précédent</translation>
@@ -25621,6 +25641,11 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>La sélection de « {0} » ne garde aucune entité : rien n'a été filtré.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0} : {1} entité(s) sélectionnée(s) n'ont pas pu être lues. Le filtre a été fait sans elles.</translation>
     </message>
 </context>
 <context>

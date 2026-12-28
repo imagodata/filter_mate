@@ -1523,14 +1523,17 @@ class LayersManagementEngineTask(QgsTask):
         is replaced only when:
 
         - its field no longer exists (the 'virtual_id' expression field, a
-          legacy pseudo 'fid');
+          legacy pseudo 'fid'), or is no field of the source (2026-12-28: a
+          virtual or joined field, which the subset does not read);
+        - it is the feature id (2026-12-28): a key proven since is taken;
         - on a local layer: its values are proven NOT unique or hold NULL
           (``key_field_is_unique`` is False). Unique values, or a layer too
           large to prove it, keep the stored key;
         - on a web service / remote file (never scanned): it is ``fid`` or a
           name that is not a key name (``population``).
 
-        Declared keys and PostgreSQL layers keep theirs.
+        Declared keys and PostgreSQL layers keep theirs, but for the key of a
+        view of a GeoPackage, which may repeat (2026-12-28).
         """
         infos = layer_variables.get("infos", {})
         stored = infos.get("primary_key_name")
@@ -1540,21 +1543,21 @@ class LayersManagementEngineTask(QgsTask):
             if provider_key_of(layer) == 'postgres':
                 return
             fields = layer.fields()
-            names = [field.name() for field in fields]
+            names = self._key_fields(layer)
             declared = [fields[index].name() for index in layer.primaryKeyAttributes()]
         except (RuntimeError, AttributeError, IndexError):
             return
         try:
             from ...filtermate_core.domain.source_capability import classify_layer
-            from ...filtermate_core.domain.stable_key import FEATURE_ID_KEY, looks_like_key_name
+            from ...filtermate_core.domain.stable_key import looks_like_key_name
         except ImportError:  # loaded outside the plugin package (unit tests)
             from filtermate_core.domain.source_capability import classify_layer
-            from filtermate_core.domain.stable_key import FEATURE_ID_KEY, looks_like_key_name
-        if stored in declared or stored == FEATURE_ID_KEY:
+            from filtermate_core.domain.stable_key import looks_like_key_name
+        if stored in declared and not self._declares_unproven_key(layer):
             return
         capability = classify_layer(layer)
         if stored not in names:
-            pass  # gone: chosen again
+            pass  # gone, or the feature id: chosen again
         elif capability.is_remote:
             if looks_like_key_name(stored) and stored.lower() != 'fid':
                 return
@@ -1577,6 +1580,24 @@ class LayersManagementEngineTask(QgsTask):
         except ImportError:
             return None
         return key_field_is_unique(layer, name)
+
+    @staticmethod
+    def _key_fields(layer):
+        """adapters.qgis.source_capability_probe.key_fields (every field without it)."""
+        try:
+            from ...adapters.qgis.source_capability_probe import key_fields
+        except ImportError:
+            return [field.name() for field in layer.fields()]
+        return key_fields(layer)
+
+    @staticmethod
+    def _declares_unproven_key(layer):
+        """adapters.qgis.source_capability_probe.declares_unproven_key (False without it)."""
+        try:
+            from ...adapters.qgis.source_capability_probe import declares_unproven_key
+        except ImportError:
+            return False
+        return declares_unproven_key(layer)
 
     @staticmethod
     def _stable_key_choice(layer):
@@ -1605,7 +1626,8 @@ class LayersManagementEngineTask(QgsTask):
         """
         Search for a primary key field in the layer.
 
-        1. Layer's declared primary key attributes (always trusted)
+        1. Layer's declared primary key attributes (trusted, but for a view of
+           a GeoPackage, 2026-12-28: proven as those of 3.)
         2. PostgreSQL without a declared key: unchanged (exact names, uuid
            patterns, numeric id patterns, then 'ctid')
         3. Other layers (2026-10-17): filtermate_core.domain.stable_key, shared with the
@@ -1614,7 +1636,7 @@ class LayersManagementEngineTask(QgsTask):
            only when its values are proven unique and never NULL (one read of
            the field, in this task); on a web service the known unique names
            are trusted. Otherwise the QGIS feature id, stored as '$id' (no
-           field of that name: OGR SQL ``fid``, QGIS expression ``$id``); on a
+           field of that name: OGR SQL ``FID``, QGIS expression ``$id``); on a
            web service or a virtual layer the OGR backend then refuses a
            key-list filter. Never "the first integer / the first field":
            ``"population" IN (...)`` kept every feature sharing a population
@@ -1628,11 +1650,11 @@ class LayersManagementEngineTask(QgsTask):
         """
         layer_provider = provider_key_of(layer)
 
-        # 1. The key the provider declares, always trusted: PostgreSQL enforces it, and uniqueValues() loads every value
+        # 1. The key the provider declares, trusted: PostgreSQL enforces it, and uniqueValues() loads every value
         # (a freeze on a large table) and is not made for a worker. The features are not counted (2026-12-21): nothing
         # depended on it, and the count of a PostgreSQL layer was a query made through the layer of the project.
         declared = layer.primaryKeyAttributes()
-        if len(declared) > 0:
+        if len(declared) > 0 and not self._declares_unproven_key(layer):
             if self.isCanceled():
                 return False
             field_id = declared[0]
@@ -1661,8 +1683,8 @@ class LayersManagementEngineTask(QgsTask):
         if choice.origin == NONE:
             logger.warning(
                 f"Layer '{name_of(layer)}' ({provider_key_of(layer)}): no unique key field "
-                "(declared key, id, gml_id, cleabs, objectid...). Filters by feature list "
-                "will be refused on this layer; attribute and spatial filters still work."
+                "(declared key, id, gml_id, cleabs, objectid...). Filters by feature list, the spatial "
+                "ones among them, will be refused on this layer; attribute filters still work."
             )
         else:
             logger.info(f"Layer '{name_of(layer)}': no proven unique key field, using the QGIS feature id")

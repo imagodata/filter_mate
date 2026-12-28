@@ -10326,9 +10326,24 @@ Auto इस्तेमाल करें?</translation>
         <translation>{0}: इस परत में कोई अद्वितीय कुंजी फ़ील्ड नहीं है और इसके फ़िल्टर में इसकी फ़ीचर आईडी सूचीबद्ध नहीं की जा सकतीं (वर्चुअल परत को अद्वितीय आईडी कॉलम, यानी इसका uid, चाहिए)।</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: इस परत के फ़ीचर इसके फ़िल्टर में सूचीबद्ध नहीं किए जा सकते। इसका फ़ील्ड “FID” हर फ़ीचर की संख्या छिपा देता है। इस फ़ील्ड का नाम बदलें, फिर दोबारा फ़िल्टर करें।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: इस परत के फ़ीचर इसके फ़िल्टर में सूचीबद्ध नहीं किए जा सकते। कोई फ़ील्ड उन्हें एक-दूसरे से अलग नहीं करता। ऐसा फ़ील्ड जोड़ें जिसमें हर फ़ीचर का अलग मान हो (जैसे “id” नाम की संख्या), फिर दोबारा फ़िल्टर करें।</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} चयनित फ़ीचर, जो वेब सेवा को भेजे जाने वाले {2} से अधिक हैं। चयन सीमित करें या एट्रिब्यूट फ़िल्टर का उपयोग करें।</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} चयनित फ़ीचर, जो इस फ़ाइल फ़ॉर्मेट के फ़िल्टर में सूचीबद्ध हो सकने वाले {2} से अधिक हैं। परत को GeoPackage में बदलें, फिर दोबारा फ़िल्टर करें।</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}: चयनित फ़ीचर के कुंजी मान वेब सेवा से पढ़े नहीं जा सके।</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: सूचीबद्ध किए जाने वाले कुछ फ़ीचर की कुंजी पढ़ी नहीं जा सकी। परत जैसी थी वैसी ही छोड़ी गई है।</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>अपना पिछला फ़िल्टर बनाए रखती है</translation>
@@ -25710,6 +25730,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>'{0}' का चयन कोई फ़ीचर नहीं रखता: कुछ भी फ़िल्टर नहीं किया गया।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} चयनित फ़ीचर पढ़े नहीं जा सके। फ़िल्टर उनके बिना बनाया गया।</translation>
     </message>
 </context>
 <context>

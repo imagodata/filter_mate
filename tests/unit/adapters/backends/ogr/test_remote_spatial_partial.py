@@ -7,6 +7,7 @@ matching features never read were not in the list, so the filter kept
 features it had to exclude. The public API refuses that case (#200,
 ``VectorTargetJob``); the dock now does the same, with the same message.
 """
+import ast
 import importlib.util
 import os
 import sys
@@ -248,6 +249,65 @@ def test_a_complete_result_without_a_filter_writes_not(remote):
     applied, queued, builder = _apply(remote, outcome, None, "AND NOT")
     assert applied is True
     assert queued == ['NOT (\n"id" IN (1, 3)\n)']
+
+
+# --- a service that already has a filter (2026-12-28) ---------------------------------------------------------------
+
+def _real(name):
+    """The method ``name`` of OGRExpressionBuilder itself."""
+    path = os.path.join(os.path.dirname(_EXECUTOR), "expression_builder.py")
+    with open(path, encoding="utf-8") as file:
+        tree = ast.parse(file.read())
+    node = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == name)
+    namespace = {"provider_key_of": lambda layer: "WFS"}
+    exec(compile(ast.Module(body=[node], type_ignores=[]), path, "exec"), namespace)
+    return namespace[name]
+
+
+@pytest.fixture
+def filtered(remote, monkeypatch):
+    """apply(outcome, operator) on a WFS filtered by OLD, its target and its subset made by the real builder."""
+    class _Real(_Builder):
+        _unfiltered_target, _final_subset = _real("_unfiltered_target"), _real("_final_subset")
+        _temp_layers_keep_alive = ()
+
+        def _drops_old_subset(self, *asked):
+            return False
+
+        def _build_fid_filter_with_values(self, layer, keys, primary_key):
+            return super()._build_fid_filter_with_values(layer, keys, primary_key) if keys else "1 = 0"
+
+    def apply(outcome, operator):
+        queued, crs = [], object()
+        builder = _Real(queued)
+        layer = SimpleNamespace(crs=lambda: crs, subsetString=lambda: OLD, id=lambda: "target", name=lambda: "communes",
+                                source=lambda: "typename='a:b' url='https://example.org/wfs'")
+        remote.outcome = outcome
+        applied = executor.apply_remote_spatial_filter(builder, layer, SimpleNamespace(crs=lambda: crs), ["intersects"],
+                                                       None, None, False, OLD, operator)
+        return applied, queued, builder
+
+    return apply
+
+
+OLD = '"nature" = 2'
+
+
+@pytest.mark.parametrize("operator, expected", [
+    ("AND", '("nature" = 2) AND ("id" IN (1, 3))'),
+    ("AND NOT", '("nature" = 2) AND NOT ("id" IN (1, 3))'),  # was refused: "could not be read or filtered"
+])
+def test_a_filtered_service_is_read_through_its_filter(remote, filtered, operator, expected):
+    applied, queued, builder = filtered(Outcome(keys=(1, 3), complete=True, fetched=3, reason=""), operator)
+    assert applied is True, builder.last_error
+    assert queued == [expected] and remote.marked == [(False, expected)]
+
+
+def test_nothing_to_take_out_leaves_a_partial_result_marked(remote, filtered):
+    """The filter stays as it is: so does what is known of it."""
+    applied, queued, builder = filtered(Outcome(keys=(), complete=True, fetched=0, reason=""), "AND NOT")
+    assert applied is True, builder.last_error
+    assert queued == [OLD] and remote.marked == []
 
 
 # --- cut by the extent of the source (2026-11-15) -------------------------------------------------------------------

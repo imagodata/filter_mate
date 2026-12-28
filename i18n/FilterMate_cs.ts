@@ -10326,9 +10326,24 @@ Použít Auto?</translation>
         <translation>{0}: tato vrstva nemá jedinečné klíčové pole a ID jejích prvků nelze vypsat v jejím filtru (virtuální vrstva vyžaduje sloupec s jedinečným ID, uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: prvky této vrstvy nelze vypsat v jejím filtru. Její pole „FID“ skrývá číslo každého z nich. Přejmenujte toto pole a filtrujte znovu.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: prvky této vrstvy nelze vypsat v jejím filtru. Žádné pole je od sebe neodlišuje. Přidejte pole s jinou hodnotou pro každý z nich (například číslo s názvem „id“) a filtrujte znovu.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: vybráno {1} prvků, více než {2} odesílaných webové službě. Zúžte výběr nebo použijte atributový filtr.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: vybráno {1} prvků, více než {2}, které dokáže filtr tohoto formátu souboru vypsat. Převeďte vrstvu do formátu GeoPackage a filtrujte znovu.</translation>
     </message>
 </context>
 <context>
@@ -18767,6 +18782,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}: hodnoty klíčů vybraných prvků se nepodařilo načíst z webové služby.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: klíč některých prvků, které se mají vypsat, se nepodařilo načíst. Vrstva zůstala beze změny.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>zachovává předchozí filtr</translation>
@@ -25703,6 +25723,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Výběr vrstvy „{0}“ neponechává žádný prvek: nic nebylo filtrováno.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: počet vybraných prvků, které nebylo možné přečíst: {1}. Filtr byl vytvořen bez nich.</translation>
     </message>
 </context>
 <context>

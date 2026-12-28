@@ -960,6 +960,31 @@ def test_whatever_is_moved_or_sized_no_tile_is_on_another_and_the_one_held_keeps
 
 
 @pytest.mark.parametrize("seed", range(20))
+def test_a_tile_given_its_corner_and_its_size_at_once_has_them_and_leaves_the_page_sound(seed):
+    """What the agent asks of a tile (set_module, ``dashboard``): any of the four parts of its cell, the others kept."""
+    rng = random.Random(5000 + seed)
+    page = grid.settled(a_page(rng, rng.randrange(1, 25)))
+    most = {"column": 11, "row": 60, "wide": 12, "high": 20}
+    for _step in range(30):
+        name = rng.choice(sorted(page))
+        asked = {part: rng.randrange(1, most[part] + 1) for part in grid.CELL if rng.random() < 0.6}
+        after = grid.put(page, name, asked)
+        was, got = (dict(zip(grid.CELL, cells[name])) for cells in (page, after))
+        cell = {**was, **asked}
+        wide, high = cell["wide"], cell["high"]
+        left = min(cell["column"], grid.COLUMNS - wide)  # wider than what is at its right: it goes to the left
+        if (cell["column"] if "column" in asked else left) == was["column"] and cell["row"] == was["row"]:
+            assert after == grid.sized(page, name, wide, high)  # its corner stays, as when its edge is dragged
+        else:
+            assert (got["wide"], got["high"], got["column"]) == (wide, high, left)
+        assert sorted(after) == sorted(page) and sound(after) and grid.settled(after) == after
+        assert grid.put(after, name, {}) == after and grid.put(after, "m9.w9", asked) == after
+        page = after
+    assert grid.put({"a": (0, 0, 6, 8)}, "a", {"wide": 1, "high": 1}, (4, 3)) == {"a": (0, 0, 4, 3)}
+    assert grid.put({"a": (0, 0, 9, 4), "b": (9, 0, 3, 4)}, "b", {"wide": 9}) == {"b": (3, 0, 9, 4), "a": (0, 4, 9, 4)}
+
+
+@pytest.mark.parametrize("seed", range(20))
 def test_in_a_narrow_page_too_a_tile_moved_or_sized_leaves_it_sound(seed):
     rng = random.Random(3000 + seed)
     columns = rng.choice((1, 6))

@@ -10326,9 +10326,24 @@ Auto gebruiken?</translation>
         <translation>{0}: deze laag heeft geen uniek sleutelveld en de objectidentificaties kunnen niet in het filter worden opgenomen (een virtuele laag heeft een unieke id-kolom nodig, de uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: de objecten van deze laag kunnen niet in het filter worden opgenomen. Het veld ‘FID’ verbergt het nummer van elk object. Hernoem dit veld en filter daarna opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: de objecten van deze laag kunnen niet in het filter worden opgenomen. Geen enkel veld onderscheidt ze van elkaar. Voeg een veld toe met een andere waarde voor elk object (bijvoorbeeld een getal met de naam ‘id’) en filter daarna opnieuw.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} geselecteerde objecten, meer dan de {2} die naar een webdienst worden gestuurd. Beperk de selectie of gebruik een attribuutfilter.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} geselecteerde objecten, meer dan de {2} die het filter van dit bestandsformaat kan opnemen. Zet de laag om naar GeoPackage en filter daarna opnieuw.</translation>
     </message>
 </context>
 <context>
@@ -18774,6 +18789,11 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <translation>{0}: de sleutelwaarden van de geselecteerde objecten konden niet van de webdienst worden gelezen.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: de sleutel van sommige op te nemen objecten kon niet worden gelezen. De laag blijft zoals ze was.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>behoudt zijn vorige filter</translation>
@@ -25710,6 +25730,11 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>De selectie van '{0}' behoudt geen enkel object: er is niets gefilterd.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} geselecteerd(e) object(en) kon(den) niet worden gelezen. Het filter is zonder deze objecten gemaakt.</translation>
     </message>
 </context>
 <context>

@@ -27,6 +27,10 @@ import os
 
 from ...infrastructure.logging import setup_logger
 from ...config.config import ENV_VARS
+try:
+    from ...filtermate_core.domain.cross_filter import quote_identifier
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.cross_filter import quote_identifier
 
 # Setup logger
 logger = setup_logger(
@@ -154,8 +158,8 @@ class SpatialQueryHandler:
             )
         # Minimal fallback
         if param_old_subset and param_combine_operator:
-            return f'"{primary_key_name}" IN ( {param_old_subset} {param_combine_operator} {param_expression} )'
-        return f'"{primary_key_name}" IN {param_expression}'
+            return f'{quote_identifier(primary_key_name)} IN ( {param_old_subset} {param_combine_operator} {param_expression} )'
+        return f'{quote_identifier(primary_key_name)} IN {param_expression}'
 
     def build_postgis_filter_expression(self, layer_props, param_postgis_sub_expression,
                                         sub_expression, param_old_subset, param_combine_operator):

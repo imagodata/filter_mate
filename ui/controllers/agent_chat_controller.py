@@ -4576,8 +4576,9 @@ class AgentChatController(QObject):
         memory = self._memory_part(read, query=getattr(self, "_last_request", ""))
         try:
             from ...adapters.agent.modules_tools import as_read
+            from ...adapters.modules.pages_store import read_pages
             from ...adapters.modules.store import read_modules
-            modules = modules_part(as_read(self._parent_widget, read_modules()))
+            modules = modules_part(as_read(self._parent_widget, read_modules()), read_pages())
         except Exception:
             modules = ""
         try:
@@ -4875,8 +4876,10 @@ class AgentChatController(QObject):
                                                            or args.get("widget_id", "")),
             "create_module": lambda: labelled(QCoreApplication.translate("Modules", "Custom panels"),
                                               args.get("title", "")),
-            "set_module": lambda: labelled(QCoreApplication.translate("Modules", "Custom panels"),
-                                           args.get("title") or args.get("module_id", "")),
+            "set_module": lambda: WORDS_SEPARATOR.join([
+                labelled(QCoreApplication.translate("Modules", "Custom panels"),
+                         args.get("title") or args.get("module_id", "")),
+                *card_texts.page_named(args.get("dashboard"))]),  # what is kept under a name is said by the step
             "remove_module": lambda: labelled(QCoreApplication.translate("Modules", "Delete this panel"),
                                               args.get("module_id", "")),
             "split_module": lambda: _tr("Panel {} split").format(args.get("module_id", "")),
@@ -5689,6 +5692,11 @@ class AgentChatController(QObject):
                 told.add("filter_source")
         if combined:
             parts.append(combined)
+        if call.name == "set_module":
+            for key, words in (("dashboard", card_texts.dashboard_words), ("margin", card_texts.margin_words)):
+                if isinstance(arguments.get(key), dict):  # an empty margin too: its choice is forgotten
+                    parts.append(words(arguments[key], _tr("Yes"), _tr("No")))
+                    told.add(key)
         rest = layer_names.named(arguments, call.name)
         if "source_layer" in rest:  # first of what is left: the area of the filter, never past the end of the line
             rest = {"source_layer": rest.pop("source_layer"), **rest}

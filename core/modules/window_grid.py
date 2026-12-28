@@ -47,6 +47,7 @@ ZONE_COLUMN = COLUMNS // MOST_TILES  # the columns of the page a column of the t
 # How the tile the user holds came where it is (``settled``): dropped there, kept at its row while it is made larger
 # or moved a column by the keys, or new on the page.
 DROPPED, KEPT, NEW = "dropped", "kept", "new"
+CELL = ("column", "row", "wide", "high")  # the parts of a cell, as the agent names them (``put``)
 
 # The size a tile takes with nothing set, and the least the user gives it: (wide, high), (least wide, least high).
 # Heights in whole thirds of the highest (12 rows): tiles side by side end on the same row.
@@ -302,6 +303,25 @@ def sized(items: Mapping[str, Cell], name: str, wide: int, high: int, least: Siz
     wide = max(least_wide, min(int(wide), columns - x))  # up to the right edge of the page, never under the least
     page[name] = _within((x, y, wide, max(int(high), int(least[1]), 1)), columns)
     return settled(page, name, columns, KEPT)
+
+
+def put(items: Mapping[str, Cell], name: str, asked: Mapping[str, int], least: Size = (1, 1),
+        columns: int = COLUMNS) -> Items:
+    """The page once the tile ``name`` has the parts of a cell ``asked`` names (``CELL``), the others as they are: its
+    corner and its size at once, as the agent gives them. Moved then sized, it would take a place of its old size, and
+    push there what its new one leaves alone. Made wider than what is at its right without a column asked, it goes to
+    the left."""
+    columns = max(1, int(columns))
+    page = settled(items, None, columns)
+    if name not in page:
+        return page
+    x, y, wide, high = (asked.get(part, was) for part, was in zip(CELL, page[name]))
+    if "column" not in asked:
+        x = max(0, min(x, columns - max(int(wide), int(least[0]))))
+    if (x, y) == page[name][:2]:
+        return sized(page, name, wide, high, least, columns)
+    page[name] = _within((x, y, max(int(wide), int(least[0])), max(int(high), int(least[1]))), columns)
+    return settled(page, name, columns, DROPPED)
 
 
 def stepped(items: Mapping[str, Cell], name: str, across: int = 0, down: int = 0, columns: int = COLUMNS) -> Items:

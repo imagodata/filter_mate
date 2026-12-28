@@ -35,13 +35,15 @@ def compose(parts: ContextParts) -> str:
 ON_THE_MAP = ("map_choice", "map_zone")
 
 
-def modules_part(modules):
+def modules_part(modules, pages=()):
+    """The custom panels as the request says them; ``pages``: the names of the dashboard pages the project keeps."""
     tabs = [{"id": tab["id"], "title": tab["title"], "place": tab["place"], "rows": [
         {key: row.get(key, True if key == "on" else "") for key in
          ("id", "kind", "title", "layer_name", "on")} for row in tab["rows"]
         if row.get("kind") not in ON_THE_MAP]} for tab in modules]
     return ("Custom tabs of the project (data, made with create_module and create_widget): "
-            + json.dumps(tabs, ensure_ascii=False)) if tabs else ""
+            + json.dumps(tabs, ensure_ascii=False)
+            + (". Dashboard pages kept: " + json.dumps(list(pages), ensure_ascii=False) if pages else "")) if tabs else ""
 
 
 def protected_part(names: Sequence[str]) -> str:
