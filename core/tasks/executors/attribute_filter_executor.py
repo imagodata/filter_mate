@@ -214,7 +214,10 @@ class AttributeFilterExecutor:
         refusal = self._compared_list_refusal(expression)
         if refusal:
             # Raised as a server's: before the ID-list fallback, which would list the same keys
-            from ....filtermate_core.filter.server_dialect import ServerFilterError
+            try:
+                from ....filtermate_core.filter.server_dialect import ServerFilterError
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.filter.server_dialect import ServerFilterError
             raise ServerFilterError(refusal)
 
         # Add leading space and check for field equality
