@@ -75,6 +75,12 @@ raise OSError(home + ": not a folder")
     assert "OSError: ~: not a folder" in answer["error"] and home not in str(answer)
 
 
+def test_the_secrets_of_an_address_do_not_leave_with_the_results(expert):
+    answer = expert.run_code("print('https://h/x?apikey=ABC123'); raise OSError('https://u:pa@ss@h/x')")
+    assert "ABC123" not in str(answer) and "pa@ss" not in answer["error"].split("OSError:")[1]
+    assert answer["printed"] == "https://h/x?apikey=***\n"
+
+
 def test_a_long_result_is_not_cut_in_the_middle_of_the_folder(expert):
     for cut in range(1, len(os.path.expanduser("~")) + 2):  # each place where the folder could be cut
         after = expert.MAX_OUTPUT_CHARS - cut

@@ -752,6 +752,14 @@ class TestInitializationHandler:
         from core.tasks.initialization_handler import InitializationHandler
         self.handler = InitializationHandler()
 
+    @pytest.fixture(autouse=True)
+    def qgis_log(self, monkeypatch):
+        """core/filter/test_result_processor_notifier.py leaves the class MagicMock as QgsMessageLog and Qgis, which
+        has no logMessage nor Info."""
+        import sys
+        for name in ("QgsMessageLog", "Qgis"):
+            monkeypatch.setattr(sys.modules["qgis.core"], name, MagicMock(), raising=False)
+
     # --- configure_metric_crs: core/geometry/crs_utils.metric_crs_for decides (2026-12-18) ---
 
     def _rule(self, monkeypatch, found):

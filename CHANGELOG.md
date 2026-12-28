@@ -11,6 +11,19 @@ All notable changes to FilterMate will be documented in this file.
   than yours; a skill whose instructions are only invisible characters is refused in your language; the search of the
   library is kept when you open a skill to change it and cancel.
 
+- The keys of more sources are masked before they reach AGENT or a log: headers of WMS and WFS sources, virtual layers,
+  XML, JSON. The signature favorites keep for a layer no longer holds a connection string; a favorite saved before
+  still finds its layer.
+- The install of onnxruntime takes it from PyPI alone: a mirror set in `pip.conf` or `PIP_INDEX_URL` is no longer used
+  for it.
+- The Python package (wheel and source archive) is no longer built nor published from a tree where the texts of the
+  agent are in words or that opens without an account of FilterMate Cloud. `build_wheel.sh --local` still makes a wheel
+  for this machine, with a version PyPI refuses.
+- A message of Processing, of GDAL or of an error no longer takes to AGENT the key or the token of an address
+  (`?token=`, `apikey=`, `sig=`), a header such as `Authorization`, the settings of a cloud library
+  (`AWS_SECRET_ACCESS_KEY=`) or the end of a password that holds an `@`. The log masks them too.
+- The error of a filter that failed no longer shows the password or the key of its source in the message bar nor in
+  the log panel of QGIS.
 - **A layer protected from AGENT is protected through the panels too**: AGENT could filter it by making, changing,
   splitting or removing a widget of a panel that filters directly, « Keep nearby » among them. Such a call is now refused
   in every mode, and the panel never filters a protected layer for AGENT at the end of its turn: AGENT is told, and no

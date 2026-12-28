@@ -7,7 +7,7 @@ from core.agent.messages import ToolCallPart
 from core.agent.permissions import ASK, REFUSE, RUN, PermissionPolicy
 from core.agent.postures import ACT
 from core.agent.tool_catalog import chat_tools
-from core.agent.tool_executor import ToolExecutor
+from core.agent.tool_executor import ToolExecutor, ToolFailure
 from filtermate_api.export_root import valid_subfolder
 
 pytestmark = pytest.mark.unit
@@ -111,3 +111,31 @@ def test_an_executor_without_checks_is_as_before():
     ("a/b/c/d/e", False), ("-x", False), ("a b", False), ("a\\b", False), ("x" * 65, False)))
 def test_the_subfolder_every_export_validates_first(subfolder, valid):
     assert valid_subfolder(subfolder) is valid
+
+
+def test_a_failure_is_told_to_the_model_without_its_secrets():
+    """Audit of 2026-12-27: GDAL or a server quote the address they could not open, its key with it."""
+    said = "the download failed: https://h/x.tif?sig=abc123 (Authorization: Bearer abcdef1234567890)"
+
+    def refuse(arguments):
+        raise ToolFailure(said)
+
+    masked = "the download failed: https://h/x.tif?sig=*** (Authorization: Bearer ***)"
+    executor = ToolExecutor(TOOLS, {"export_layers": refuse})
+    result = executor.execute(call())
+    assert result.is_error and result.content == masked
+    foretold = executor_with(said, [])
+    assert foretold.execute(call()).content == masked
+
+
+def test_the_report_of_an_operation_goes_without_its_secrets():
+    import types
+
+    from filtermate_api.accessors.qgis import INTERNAL_ERROR, _client_messages
+    report = types.SimpleNamespace(error="nothing was filtered: https://h/w?token=ABC123", details={},
+                                   failed={"A": "https://u:pa@ss@h/x refused", "B": "raw"})
+    error, failed = _client_messages(report)
+    assert error == "nothing was filtered: https://h/w?token=***"
+    assert failed == {"A": "https://u:***@h/x refused", "B": "raw"}
+    report.details = {"internal_error": True, "internal_failures": ["B"]}
+    assert _client_messages(report)[0] == INTERNAL_ERROR and _client_messages(report)[1]["B"] == INTERNAL_ERROR

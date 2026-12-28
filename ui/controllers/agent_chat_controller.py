@@ -2437,7 +2437,8 @@ class AgentChatController(QObject):
             try:
                 answer = add_basemap(dict(call.arguments))
             except ToolFailure as exc:
-                failure = str(exc)
+                from ...core.agent.tool_executor import _mask_for_model
+                failure = _mask_for_model()(str(exc))
             except Exception:  # noqa: BLE001 - told as any tool would tell it
                 logger.exception("Agent add_basemap failed")
                 failure = "Unexpected error in QGIS: see the FilterMate log."
