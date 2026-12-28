@@ -13,6 +13,19 @@ All notable changes to FilterMate will be documented in this file.
 - **OpenStreetMap tags written as a text run at once**: the agent sometimes wrote `highway`, or
   `building=school OR amenity=school`, where a list is expected, and lost a turn. A text that reads in one way only is
   read as that list.
+- **The last units of a period can be used**: when what is left does not cover a request, the panel no longer says that
+  the units are used up. It says how many this request needs and how many are left, takes the images and the long
+  results out of the conversation, and offers to send the request again: a lighter one asks for fewer. A new
+  conversation or Claude Haiku ask for less too. The units reserved for a request do not change.
+- **The skills name algorithms the agent can find**: searched in a French QGIS, « overlap analysis », « k-means » and
+  « join attributes by location with a summary » found nothing, and the agent cannot run « aggregate » nor the nearest
+  neighbour analysis in any language. The skills now give words that find them, the sums per larger area come from the
+  statistics by categories, and the nearest neighbour index is left to the user in the Processing toolbox.
+- **One field, one widget that filters it**: the skills of the custom panels say what the panel takes: in a panel, one
+  widget filters a field of a layer, and a chart, a figure or the results may show it too. The chart of a field of many
+  values beside the list that chooses it is no longer advised to be removed.
+- « What's new in FilterMate »: for who comes from before 5.2, the button that opens the page of what changed says
+  « See what changed in 5.2 »; it said « Open the user guide ».
 - **The agent stops asking the same thing again**: when it has made the same calls three turns in a row and got the same
   answers, all of them successes, it has to answer with what it has. Only the calls that failed ended the steps; a
   call that worked, asked again and again, went on to the limit of the turns, each one paid for. A state read again

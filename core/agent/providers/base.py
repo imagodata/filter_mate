@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Mapping, Optional, Protocol, Sequence
 from urllib.parse import urlsplit
 
+from ..cloud_usage import MOST_MICRO_USD
 from ..messages import (
     ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER, REASON_MODEL,
     REASON_NOT_FOUND, Message, ProviderError, StreamEvent,
@@ -171,6 +172,17 @@ def _error_code(body: bytes) -> str:
     return code[:_MAX_ERROR_CHARS] if isinstance(code, str) else ""
 
 
+def _error_amount(body: bytes, name: str) -> Optional[int]:
+    """The amount ``name`` of a refusal, in micro-USD; None without one, or for what is no amount."""
+    try:
+        data = json.loads(body.decode("utf-8", "replace"))
+    except (ValueError, RecursionError):
+        return None
+    error = data.get("error") if isinstance(data, dict) else None
+    value = error.get(name) if isinstance(error, dict) else None
+    return value if type(value) is int and 0 <= value <= MOST_MICRO_USD else None
+
+
 # What a service says of a model that is not there, and nothing else: ``The model `x` does not exist``, ``models/x is not
 # found``. Not another trouble with a model (``invalid API key for this model``).
 _MISSING_MODEL = re.compile(r"\bmodels?\b[^.\n]{0,80}?\b(not found|does not exist|not available)\b"
@@ -228,4 +240,5 @@ def error_from_response(status: int, body: bytes = b"", headers: Optional[Mappin
     if status == 404:
         reason = REASON_MODEL if names_missing_model(message) else REASON_NOT_FOUND
     return ProviderError(kind, message, status=status, retry_after=retry_after, reason=reason, code=_error_code(body),
-                         model=served_model(headers))
+                         model=served_model(headers), left_micro_usd=_error_amount(body, "left_micro_usd"),
+                         needed_micro_usd=_error_amount(body, "needed_micro_usd"))

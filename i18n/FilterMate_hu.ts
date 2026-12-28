@@ -1836,6 +1836,36 @@ Az eszközei a projektjéből csak azt látják, amit az ügynök küld nekik, �
         <translation>Az előfizetése jelenlegi időszakának egységei elfogytak.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>Egy új beszélgetés kevesebbet kér.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>Egy új beszélgetés vagy a Claude Haiku kevesebbet kér.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>A beszélgetés most könnyebb: próbálja újra. Egy új beszélgetés még kevesebbet kér.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>A beszélgetés most könnyebb: próbálja újra. Egy új beszélgetés vagy a Claude Haiku még kevesebbet kér.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>Ehhez a kéréshez több egység kell, mint amennyi a próbaidőszakból maradt (szükséges: {0}, maradt: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>Ehhez a kéréshez több egység kell, mint amennyi ebben az időszakban maradt (szükséges: {0}, maradt: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>A következő előfizetési időszakkal térnek vissza.</translation>
@@ -14259,6 +14289,11 @@ Első attribútum: {1}</translation>
         <location filename="../filter_mate.py" line="1782"/>
         <source>Open the user guide</source>
         <translation>A felhasználói útmutató megnyitása</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>Nézze meg, mi változott a(z) {0} verzióban</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>

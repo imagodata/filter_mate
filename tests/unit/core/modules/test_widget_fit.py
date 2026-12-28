@@ -183,3 +183,14 @@ def test_the_dashboards_of_the_plus_button_are_not_said_to_pile_counts():
     duos = ready_duos._family(a, [(b, "id")], b, "id")
     counts = [w for duo in duos for w in (*duo.above, *duo.below) if w["kind"] == "stat" and w["aggregate"] == "count"]
     assert 1 <= len(counts) < widget_fit.MANY_COUNTS
+
+
+@pytest.mark.parametrize("kind", ["pick", "values"])
+def test_the_chart_of_a_field_chosen_beside_it_is_not_advised_out(kind):
+    """A chart may show the field another widget filters (check of 28/12/2026): its many values are said, and it is
+    not told to go for that widget."""
+    row = chart("street", "bars")
+    there = dict(id="m1.w2", kind=kind, layer_id="L", field="street")
+    told = widget_fit.misfit(row, PLACES, [row, there])
+    assert "300 values" in told and "a field of fewer values." + widget_fit.AS_ASKED + widget_fit.CHANGE in told
+    assert "remove_widget" not in told and "(pick)" not in told

@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent.cloud_session import PAYMENT_DUE
+from ...core.agent.cloud_usage import MICRO_USD_PER_UNIT
 from ...core.agent.providers.base import without_credentials
 from ...core.agent.messages import (
     ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM,
@@ -108,13 +109,16 @@ def retry_words(error: ProviderError, seconds: int) -> str:
 
 
 def error_words(error: ProviderError, model: str = "", address: str = "", sales_closed: Optional[bool] = None,
-                subscription: str = "", offers_full: bool = False, first_payment: str = "") -> ErrorWords:
+                subscription: str = "", offers_full: bool = False, first_payment: str = "",
+                lighter: Optional[bool] = None) -> ErrorWords:
     """The words and the button for a failure of FilterMate Cloud.
 
     ``model``: the model chosen; ``address``: where the service is, as the settings hold it; ``sales_closed``: whether
     the service last said it has no plan to sell to this account, None when it never said; ``offers_full``: because none
     has a place left; ``subscription``: the state of the subscription of the account at its last reading, "" when it is
-    not known; ``first_payment``: what it said of a first payment then (``settings.account_first_payment``).
+    not known; ``first_payment``: what it said of a first payment then (``settings.account_first_payment``);
+    ``lighter``: whether the conversation refused lost some of its weight (``ChatOutcome.lightened``), None when what
+    was refused is no conversation (a dictation, a look at the map).
     """
     kind, reason = error.kind, error.reason
     model = (model or "").strip()
@@ -139,6 +143,8 @@ def error_words(error: ProviderError, model: str = "", address: str = "", sales_
             advice += " " + _tr("A new conversation may go through meanwhile.")
         return ErrorWords(_tr("FilterMate Cloud and this version of FilterMate do not match."), advice,
                           NEW if code == "agent_text_unknown" else NOTHING if code in CLOUD_MISMATCH else SETTINGS)
+    if error.short_of_units:
+        return _short_words(error, model, lighter)
     refused = _refusal_words(code, sales_closed, subscription, offers_full, first_payment)
     if refused is not None:
         return refused
@@ -188,6 +194,26 @@ def error_words(error: ProviderError, model: str = "", address: str = "", sales_
                               _tr("Send the request again, or choose another model in the settings."), RETRY, True)
     return ErrorWords(_tr("FilterMate Cloud reported a problem: {}").format(
         _named(error) if error.status else error.message), "", RETRY)
+
+
+def _short_words(error: ProviderError, model: str, lighter: Optional[bool]) -> ErrorWords:
+    """Units are left, and this request needs more of them than that."""
+    from ..widgets.agent_units_gauge import number_left, number_needed  # widgets, which these words do without else
+    said = _tr("This request needs more units than your trial has left (needed: {0}, left: {1}).") \
+        if error.code == "trial_exhausted" else \
+        _tr("This request needs more units than are left in this period (needed: {0}, left: {1}).")
+    title = said.format(number_needed(error.needed_micro_usd / MICRO_USD_PER_UNIT),
+                        number_left(error.left_micro_usd / MICRO_USD_PER_UNIT))
+    if lighter is None:
+        return ErrorWords(title, "", SETTINGS, tab=ACCOUNT_TAB)
+    # The trial has Claude Haiku only, and one who uses it already is not sent to it
+    haiku = error.code == "trial_exhausted" or "haiku" in model.lower()
+    if lighter:
+        advice = _tr("The conversation is now lighter: try again. A new conversation asks for even less.") if haiku \
+            else _tr("The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.")
+        return ErrorWords(title, advice, RETRY, True)
+    advice = _tr("A new conversation asks for less.") if haiku else _tr("A new conversation or Claude Haiku ask for less.")
+    return ErrorWords(title, advice, NEW)
 
 
 def _refusal_words(code: str, sales_closed: Optional[bool] = None, subscription: str = "", offers_full: bool = False,

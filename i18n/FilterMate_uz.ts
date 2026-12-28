@@ -1836,6 +1836,36 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
         <translation>Obunangizning ushbu davridagi birliklar tugagan.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>Yangi suhbat kamroq talab qiladi.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>Yangi suhbat yoki Claude Haiku kamroq talab qiladi.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>Suhbat endi yengilroq: qayta urinib ko‘ring. Yangi suhbat bundan ham kamroq talab qiladi.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>Suhbat endi yengilroq: qayta urinib ko‘ring. Yangi suhbat yoki Claude Haiku bundan ham kamroq talab qiladi.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>Bu so‘rovga sinov davrida qolganidan ko‘proq birlik kerak (kerak: {0}, qoldi: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>Bu so‘rovga ushbu davrda qolganidan ko‘proq birlik kerak (kerak: {0}, qoldi: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>Ular obunangizning keyingi davri bilan qaytadi.</translation>
@@ -14259,6 +14289,11 @@ Birinchi atribut: {1}</translation>
         <location filename="../filter_mate.py" line="1782"/>
         <source>Open the user guide</source>
         <translation>Foydalanuvchi qo'llanmasini ochish</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>{0} da nima oʻzgarganini koʻring</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>

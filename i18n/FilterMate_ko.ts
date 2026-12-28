@@ -1836,6 +1836,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>구독의 이번 기간 유닛을 모두 사용했습니다.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation asks for less.</source>
+        <translation>새 대화는 더 적게 필요합니다.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="215"/>
+        <source>A new conversation or Claude Haiku ask for less.</source>
+        <translation>새 대화나 Claude Haiku는 더 적게 필요합니다.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="212"/>
+        <source>The conversation is now lighter: try again. A new conversation asks for even less.</source>
+        <translation>대화가 이제 가벼워졌습니다. 다시 시도하세요. 새 대화는 더 적게 필요합니다.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="213"/>
+        <source>The conversation is now lighter: try again. A new conversation or Claude Haiku ask for even less.</source>
+        <translation>대화가 이제 가벼워졌습니다. 다시 시도하세요. 새 대화나 Claude Haiku는 더 적게 필요합니다.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="202"/>
+        <source>This request needs more units than your trial has left (needed: {0}, left: {1}).</source>
+        <translation>이 요청에는 체험에 남은 것보다 많은 유닛이 필요합니다(필요: {0}, 남음: {1}).</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/agent_error_texts.py" line="204"/>
+        <source>This request needs more units than are left in this period (needed: {0}, left: {1}).</source>
+        <translation>이 요청에는 이번 기간에 남은 것보다 많은 유닛이 필요합니다(필요: {0}, 남음: {1}).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="156"/>
         <source>They come back with the next period of your subscription.</source>
         <translation>유닛은 구독의 다음 기간에 다시 채워집니다.</translation>
@@ -14259,6 +14289,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1782"/>
         <source>Open the user guide</source>
         <translation>사용자 가이드 열기</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>See what changed in {0}</source>
+        <translation>{0}에서 바뀐 점 보기</translation>
     </message>
     <message>
         <location filename="../adapters/qgis/async_query.py" line="409"/>

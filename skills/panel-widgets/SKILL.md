@@ -55,5 +55,6 @@ mean_length minority majority; dates count distinct missing min max range. Witho
 ## What never to do
 
 - Counts, charts, lists and cards need a vector layer: never ask one of a raster or a point cloud.
-- At most 12 widgets per panel, and one widget that filters a field of a layer per panel. Never stack widgets the user
-  did not ask for.
+- At most 12 widgets per panel. In a panel, one widget filters a field of a layer; a chart, a figure or the results
+  may show it too.
+- Never stack widgets the user did not ask for.

@@ -163,6 +163,12 @@ Rules worth keeping:
 - **A request too large for the service** (2,000,000 bytes) does not leave: its oldest images of the map are taken out of
   the conversation, one after the other, until it fits, and the thread says so (`AgentSession._build`). The reasoning
   written after an image taken out goes with it: the service takes it back only behind the very messages it followed.
+- **The last units of a period**: FilterMate Cloud reserves the whole of what a request reads before it answers, so
+  a long conversation may ask for more than is left. Its refusal (402) then says both numbers (`left_micro_usd`,
+  `needed_micro_usd`). The conversation loses its images and long results, as after a 413, whether the request is kept
+  for what it changed or forgotten; the thread gives the two numbers in units and offers to send the request again,
+  never by itself. With nothing to leave out, it offers a new conversation. Without the two numbers, the units are said
+  to be used up, as before.
 - **A request that breaks off keeps what it changed** (`AgentSession.interrupt_request`): after a failure, Stop or a
   refusal, when a tool that changes something ran, the conversation is cut after the last tool results, so every
   call kept has its result (a call that Stop left unrun in its turn is answered "not run"), and a note in that
