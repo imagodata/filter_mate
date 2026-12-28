@@ -12147,6 +12147,11 @@ Auto를 사용하시겠습니까?</translation>
         <translation>{count}개 해당</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>대략적인 거리: {0}에서 잰 100m는 이곳에서 지상 {1}m입니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count}개 표시됨</translation>
@@ -14337,6 +14342,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0}개의 고아 즐겨찾기 복구됨: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>다른 프로젝트가 {0}에 덮어써졌습니다. 원래 있던 프로젝트의 FilterMate 설정과 즐겨찾기는 사라졌습니다.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18848,6 +18858,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>필터되지 않은 상태로 남습니다</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>이전 필터가 표시하던 피처만 검색했습니다. 이 레이어는 그 필터 없이 읽을 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>

@@ -12147,6 +12147,11 @@ Auto ይጠቀም?</translation>
         <translation>{count} የሚዛመዱ</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>ግምታዊ ርቀት፦ እዚህ በ{0} የተለኩ 100 ሜ በመሬት ላይ {1} ሜ ናቸው።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} ይታያሉ</translation>
@@ -14337,6 +14342,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0} ወላጅ-አልባ ተወዳጅ(ዎች) ተመልሰዋል: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>ሌላ ፕሮጀክት በ{0} ላይ ተቀምጧል፦ በውስጡ የነበረው ፕሮጀክት የFilterMate ቅንብሮች እና ተወዳጆች ጠፍተዋል።</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18848,6 +18858,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>ያለ ማጣሪያ ይቀራል</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>የተፈለገው ቀዳሚው ማጣሪያ ባሳያቸው ገጽታዎች ውስጥ ብቻ ነው፦ ይህ ንብርብር ያለ ማጣሪያው ሊነበብ አይችልም።</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
