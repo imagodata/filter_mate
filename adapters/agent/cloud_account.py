@@ -15,9 +15,10 @@ from qgis.PyQt.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QTre
 
 from ...core.agent import sign_in_page
 from ...core.agent.cloud_session import (
-    DEFAULT_URL, PAYMENT_DUE, SIGN_IN_SECONDS, SUBSCRIBED, Discovery, Login, Session, SignInRefused, service_url, trial_units,
+    DEFAULT_URL, PAYMENT_DUE, SIGN_IN_SECONDS, SUBSCRIBED, Discovery, Login, Session, SignInRefused, opens_no_agent,
+    service_url, trial_units,
 )
-from ...core.agent.cloud_usage import MICRO_USD_PER_UNIT, balance
+from ...core.agent.cloud_usage import MICRO_USD_PER_UNIT, balance, offers_full
 from .bounded_http import HttpFailure, _qgis_proxy_factory, fetch, fetch_later, on_abort, owned_by
 from .settings import (
     KeyStoreError, cloud_ref, delete_own_key, key_in_reach, key_store_open, read_key, remember_service, set_cloud_ref,
@@ -28,6 +29,9 @@ logger = logging.getLogger("FilterMate.agent")
 MAX_CALLERS = 16  # the connections to the local callback whose request is waited for at once
 CALLER_SECONDS = 10  # how long each has to send it: a browser sends it whole, at once
 HELD_MS = 500  # how often a sign-in held back asks whether it can end
+RENEWED_ELSEWHERE_MS = 1000  # what another QGIS of the profile has to keep the session it renewed at the same time
+SUSPENDED = ('account_suspended', 'account_closing')  # the refusals the support answers for
+ON_THE_SITE = SUSPENDED + ('another_checkout_is_pending',)  # those whose way out is in the account on the site
 
 
 def _tr(text):
@@ -36,6 +40,7 @@ def _tr(text):
 
 class CloudAccountError(ValueError):
     cloud_public = True
+    code = ''  # the refusal of the service, when it is one
 
 
 class ReconnectRequired(CloudAccountError):
@@ -59,24 +64,73 @@ def _stored_session(secret, origin):
         raise ReconnectRequired(_tr('Your Cloud session expired. Sign in again.')) from None
 
 
-def _json(reply):
+def _sales_closed_words(status=None):
+    """No plan is for sale: what the account opens all the same (account_gate.py) is said with it. ``status``: the profile
+    read, whose plans may all be there and have no place left."""
+    return '{} {}'.format(_tr('The offers are full for now. Try again later.') if offers_full(status)
+                          else _tr('New subscriptions are currently closed.'),
+                          _tr('Your account already opens the recipes and the Processing algorithms of FilterMate.'))
+
+
+def _refusal_words(status, code, path=''):
+    """What the service refuses for the account, its billing or its library (``path``: the route asked), in words: the same
+    for the codes that ask for the same thing. "" for the others."""
+    if code == 'library_version_conflict':
+        return _tr('This item changed on another device. Refresh the library before updating it.')
+    if code in ('library_limit_reached', 'library_plan_required'):
+        return _tr('Your current plan has no space for this item.')
+    if code == 'library_item_missing':
+        return _tr('This item is no longer in your Cloud library. Refresh the library.')
+    if code == 'invalid_library_content' or status == 413:
+        return _tr('This item exceeds the library limits or uses unsupported content.')
+    if status == 422 and not code and path.startswith('/v1/library'):
+        # Refused for its form, before the library looks at it: only a name can be
+        return _tr('The Cloud library does not take this name. Give the item a shorter one, on one line and without '
+                   'invisible characters (some emoji hold some), then send it again.')
+    if code == 'sales_not_open':
+        return _sales_closed_words()
+    if code == 'sales_full':  # this offer only: another may be for sale
+        return _tr('This offer has no place left for now. Try again later.')
+    if code in SUSPENDED:  # the first is said of an account being closed as well
+        return '{} {}\n{}'.format(
+            QCoreApplication.translate('AgentChat', 'This FilterMate Cloud account is suspended or being closed.'),
+            QCoreApplication.translate('AgentChat', 'If you did not ask to close it, contact support.'),
+            _tr('This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.'))
+    if code == 'another_checkout_is_pending':
+        return _tr('The payment of another offer is still open. Finish it or give it up in your account on the '
+                   'FilterMate Cloud site, then try again.')
+    if code == 'checkout_payment_pending':
+        return _tr('Payment is being confirmed. Refresh your account after Checkout.')
+    if code == 'use_billing_portal_for_existing_subscription':
+        return _tr('This account already has a subscription. Refresh your account, then open “{}”.').format(
+            _tr('Manage billing'))
+    if code == 'billing_portal_not_available':
+        return _tr('This account has no billing page yet.')
+    if code == 'billing_customer_missing':  # erased at Stripe
+        return _tr('This account no longer has a billing page: there is nothing to manage there. A new subscription opens '
+                   'another one.')
+    if code in ('customer_mismatch', 'checkout_changed', 'checkout_expired', 'plan_change_in_progress',
+                'plan_change_not_available'):
+        return _tr('The billing of this account is changing. Wait a moment, refresh your account, then try again.')
+    if status == 429:
+        return QCoreApplication.translate('AgentChat', 'Too many requests for now: try again in a moment.')
+    return ''
+
+
+def _json(reply, path=''):
     if reply.status != 200:
         try:
             code = json.loads(reply.content)['error']['code']
         except (ValueError, KeyError, TypeError, RecursionError):
             code = None
-        if code == 'library_version_conflict':
-            raise CloudAccountError(_tr('This item changed on another device. Refresh the library before updating it.'))
-        if code == 'library_limit_reached' or code == 'library_plan_required':
-            raise CloudAccountError(_tr('Your current plan has no space for this item.'))
-        if code == 'invalid_library_content':
-            raise CloudAccountError(_tr('This item exceeds the library limits or uses unsupported content.'))
+        code = code if isinstance(code, str) else ''
         if reply.status == 401:
             raise ReconnectRequired(_tr('Your Cloud session expired. Sign in again.'))
-        if code == 'sales_not_open':
-            raise CloudAccountError(_tr('New subscriptions are currently closed.'))
-        if code == 'account_suspended':
-            raise CloudAccountError(_tr('This Cloud account has been suspended. Contact support.'))
+        words = _refusal_words(reply.status, code, path)
+        if words:
+            refusal = CloudAccountError(words)
+            refusal.code = code
+            raise refusal
         if reply.status >= 500:  # the account has nothing to do with it
             raise CloudAccountError('{} {}'.format(
                 QCoreApplication.translate('AgentChat', 'FilterMate Cloud has a problem on its side (error {}).').format(
@@ -118,7 +172,11 @@ class _Renewal:
             self.under_way.pop(values.authcfg, None)
             raise
 
-    def _answered(self, outcome):
+    def _answered(self, outcome, waited=False):
+        if getattr(outcome, 'status', 0) in (400, 401) and not waited:
+            # Another QGIS of the profile may have renewed it at the same time, and not kept its session yet
+            QTimer.singleShot(RENEWED_ELSEWHERE_MS, lambda: self._answered(outcome, True))
+            return
         try:
             self._renewed = self._keep(outcome)
         except Exception as exc:  # whatever it is, each who waits raises it: none may be left waiting
@@ -133,7 +191,7 @@ class _Renewal:
         if cloud_ref(values.target) != values.authcfg:
             raise ReconnectRequired(_tr('Your Cloud session changed. Sign in again.'))
         kept = read_key(values.authcfg)
-        if kept != self._secret:  # signed in again to the same account meanwhile: that session is the one to use
+        if kept != self._secret:  # signed in again to the same account, or renewed by another QGIS: the one to use
             return kept
         if isinstance(outcome, HttpFailure):
             raise _Unreachable(_tr('The identity service did not answer.'))
@@ -162,12 +220,19 @@ class _Renewal:
         return self._renewed
 
 
-def refreshed_secret(values, secret):
-    """Refresh before a paid turn and persist rotated credentials in QgsAuthManager; a renewal under way is waited for."""
+def refreshed_secret(values, secret, refused=''):
+    """Refresh before a paid turn and persist rotated credentials in QgsAuthManager; a renewal under way is waited for.
+
+    ``refused``: the access token the service has just refused, though its dates are good (a clock that is wrong, a key of
+    the service changed). It is renewed as one that expired, unless another has taken its place in QGIS since: another
+    QGIS of this profile, or the account page, renewed it first."""
     session = _stored_session(secret, values.target)
-    if not session.expired():
-        return secret
-    return (_Renewal.under_way.get(values.authcfg) or _Renewal(values, secret, session)).wait()
+    renewal = _Renewal.under_way.get(values.authcfg)  # begun for a token that ended, or was refused: whoever asks has it
+    if renewal is None:
+        if not session.expired() and session.access_token != refused:
+            return secret
+        renewal = _Renewal(values, secret, session)
+    return renewal.wait()
 
 
 def _logout(session):
@@ -176,12 +241,8 @@ def _logout(session):
     }).encode(), 'headers': _FORM, 'max_bytes': 100_000, 'timeout_ms': 5000}
 
 
-def logout_secret(secret, origin):
-    return fetch(**_logout(Session.load(secret, origin))).status in (200, 204)
-
-
 def _logout_later(session):
-    """``logout_secret`` nobody waits for: without a network the session ends by itself at the service."""
+    """A sign-out nobody waits for: without a network the session ends by itself at the service."""
     with owned_by(''):
         fetch_later(lambda outcome: logger.debug("Agent: the former session was closed (%s)",
                                                  getattr(outcome, 'status', outcome)), **_logout(session))
@@ -202,11 +263,15 @@ def _close_unkept(session):
 
 
 def access_token_source(values):
-    """Refresh each model step, including long tool loops and reused conversations."""
-    def current():
+    """Refresh each model step, including long tool loops and reused conversations; ``refused``: see ``refreshed_secret``."""
+    def current(refused=''):
         if cloud_ref(values.target) != values.authcfg:
             raise ReconnectRequired(_tr('Your Cloud session changed. Sign in again.'))
-        return _stored_session(refreshed_secret(values, read_key(values.authcfg)), values.target).access_token
+        try:
+            secret = refreshed_secret(values, read_key(values.authcfg), refused)
+        except KeyStoreError as exc:  # the master password of QGIS refused: asked again with the next request
+            raise CloudAccountError(str(exc)) from exc
+        return _stored_session(secret, values.target).access_token
     return current
 
 
@@ -215,11 +280,15 @@ class CloudLogin(QObject):
     failed = pyqtSignal(str)
     cancelled = pyqtSignal()
     held = pyqtSignal()  # signed in in the browser; ``completed`` comes once ``hold`` no longer holds the session back
+    page_opened = pyqtSignal()  # in the browser, or to open by hand (``address``); or that address is over
 
-    def __init__(self, parent=None, browser=None, hold=None):
+    def __init__(self, parent=None, browser=None, hold=None, confirm=None):
+        """``confirm(creates)``: asked before the browser opens when an account created now could not use the agent
+        (``opens_no_agent``), with whether one is about to be; False gives the sign-in up."""
         super().__init__(parent)
         self.browser = browser or QDesktopServices.openUrl
         self.hold = hold or (lambda session: False)
+        self.confirm = confirm or (lambda creates: True)
         self.manager = QNetworkAccessManager(self)
         self.proxy = _qgis_proxy_factory()
         self.manager.setProxyFactory(self.proxy)
@@ -239,6 +308,7 @@ class CloudLogin(QObject):
         self.reply = None
         self.active = False
         self.flow = None
+        self.address = ''  # the page of the sign-in, while it waits to be opened by hand
         self.session = None  # held back: opened, not given yet
         self.unkept = []  # the sessions opened for a sign-in given up meanwhile, to close at the service
         self.buffers = {}
@@ -266,8 +336,16 @@ class CloudLogin(QObject):
         if self.prompt == 'create':  # the account may have been created since: its sign-in leads to the form as well
             self.prompt = ''
         self.flow.opened_again()
+        self._open_page()
+        return True
+
+    def _open_page(self):
+        """Without a browser to open (a container, a remote session) the sign-in waits all the same: its page can be
+        opened by hand, in a browser of this computer."""
         self.timer.start(SIGN_IN_SECONDS * 1000)
-        return bool(self.browser(QUrl(self.flow.authorization_url(self.prompt))))
+        address = self.flow.authorization_url(self.prompt)
+        self.address = '' if self.browser(QUrl(address)) else address
+        self.page_opened.emit()
 
     def cancel(self):
         self._end()
@@ -278,6 +356,7 @@ class CloudLogin(QObject):
         """Nothing is listened to nor waited for any more; the browser that came back still waits for its page."""
         self.active = False
         self.flow = None
+        self.address = ''
         self.timer.stop()
         self.recheck.stop()
         self.deadline.stop()
@@ -360,13 +439,22 @@ class CloudLogin(QObject):
         discovery = Discovery.read(value, self.origin)
         self.trial_units = trial_units(value)
         remember_service(self.origin, value)
+        if self.prompt != 'login' and opens_no_agent(value):  # said before an account is created, not after
+            try:
+                goes_on = self.confirm(self.prompt == 'create')
+            except RuntimeError:  # the window it was asked over is gone, and the question with it
+                goes_on = False
+            if not self.active:  # the page of the account closed while it was asked
+                return
+            if not goes_on:
+                self.cancel()
+                self.cancelled.emit()
+                return
         if not self.server.listen(QHostAddress('127.0.0.1'), 0):
             self._fail(_tr('The local sign-in callback could not start.'))
             return
         self.flow = Login(discovery, self.server.serverPort())
-        self.timer.start(SIGN_IN_SECONDS * 1000)
-        if not self.browser(QUrl(self.flow.authorization_url(self.prompt))):
-            self._fail(_tr('The browser could not be opened.'))
+        self._open_page()
 
     def _connections(self):
         while self.server.hasPendingConnections():
@@ -430,6 +518,9 @@ class CloudLogin(QObject):
             self.cancelled.emit()
             return
         self._exchange(self.flow, form)
+        if self.address:  # opened by hand: there is nothing to open any more
+            self.address = ''
+            self.page_opened.emit()
 
     def _exchange(self, flow, form):
         """The code for a session. « Cancel » does not cut it: the service may have opened the session already, which is
@@ -491,11 +582,11 @@ class CloudAccountWidget(QWidget):
         """``before_change(origin)``: another account is about to be used there, False when it cannot be;
         ``in_use(origin)``: the agent works under the account kept there, and another one waits for its end."""
         super().__init__(parent)
+        from ...ui.widgets.address_row import AddressRow
         self._origin = origin
         self._before_change = before_change
         self._in_use = in_use or (lambda _origin: False)
-        self._status = {}
-        self._expired = False
+        self._forget()
         self._read = False
         self._detached = False
         self._put_away = False  # taken back from the settings, which closed
@@ -504,7 +595,8 @@ class CloudAccountWidget(QWidget):
         self._prompt = QTimer(self)
         self._prompt.setSingleShot(True)
         self._prompt.timeout.connect(self._to_finish_in_qgis)
-        self.login = CloudLogin(self, hold=self._must_wait)
+        self.login = CloudLogin(self, hold=self._must_wait, confirm=self._goes_on)
+        self.login.page_opened.connect(self._page_opened)
         self.login.held.connect(self._waits)
         self.login.completed.connect(self._connected)
         self.login.failed.connect(self._failed)
@@ -527,6 +619,8 @@ class CloudAccountWidget(QWidget):
         self.note.setWordWrap(True)
         self.note.setTextFormat(Qt.TextFormat.PlainText)
         layout.addWidget(self.note)
+        self.address = AddressRow(self)
+        layout.addWidget(self.address)
         offers = QHBoxLayout()
         self.essential_button = QPushButton(self)
         self.pro_button = QPushButton(self)
@@ -548,6 +642,7 @@ class CloudAccountWidget(QWidget):
         self.profile_button = QPushButton(_tr('Manage my profile'), self)
         self.reference_button = QPushButton(_tr('Copy support reference'), self)
         self.support_button = QPushButton(_tr('Account support…'), self)
+        self.site_button = QPushButton(_tr('My account on the site'), self)
         self.library_button = QPushButton(_tr('Cloud library…'), self)
         self.library_button.hide()
         self.library_button.clicked.connect(lambda: self._library(*self._library_of))
@@ -556,14 +651,20 @@ class CloudAccountWidget(QWidget):
         account_tools.addWidget(self.library_button)
         account_tools.addWidget(self.reference_button)
         account_tools.addWidget(self.support_button)
+        account_tools.addWidget(self.site_button)
         account_tools.addStretch()
         layout.addLayout(account_tools)
         self.profile_button.clicked.connect(self._profile)
         self.reference_button.clicked.connect(self._copy_reference)
         self.support_button.clicked.connect(self._support)
+        self.site_button.clicked.connect(self._site)
         self.usage_button.clicked.connect(self._usage)
         layout.addStretch()
         self._actions()
+
+    def _forget(self):
+        """What the service last said of the account: its profile, that its session is over, why it refused a request."""
+        self._status, self._expired, self._refused = {}, False, ''
 
     def enable_library(self, favorites, recipes_changed):
         self.library_button.show()
@@ -607,20 +708,21 @@ class CloudAccountWidget(QWidget):
         destination = self._origin()
         if destination != getattr(self, '_shown_origin', None):
             self._shown_origin = destination
-            self._status, self._expired = {}, False
+            self._forget()
             self.cancel()
             self._initial_note()
 
     def _actions(self):
-        has_session, over = bool(cloud_ref(self._origin())), self._over()
+        has_session, over = self.signed_in, self._over()
         renewable = has_session and not self._expired and not self.login.active
         available = renewable and not over
-        self.connect_button.setText(_tr('Reconnect') if self._expired or over else _tr('Change account') if has_session
+        self.connect_button.setText(_tr('Reconnect') if self.expired else _tr('Change account') if has_session
                                     else _tr('Connect FilterMate'))
         self.connect_button.setEnabled(not self.login.active and not self._busy)
         self.register_button.setVisible(not has_session)
         self.register_button.setEnabled(not self.login.active and not self._busy)
         self.cancel_button.setVisible(self.login.active)
+        self.address.set_address(self.login.address)
         # Its dates alone say it is over, and the clock of this computer may have been put right since: the service knows
         self.refresh_button.setEnabled(renewable and not self._busy)
         for button in (self.profile_button, self.usage_button, self.library_button):
@@ -628,19 +730,23 @@ class CloudAccountWidget(QWidget):
         self.remove_button.setEnabled(has_session and not self._busy and not self.login.active)
         self.manage_button.setEnabled(available and self._status.get('portal_available') is True and not self._busy)
         self.reference_button.setVisible(bool(self._status.get('account_reference')))
-        self.support_button.setVisible(self._status.get('support_available') is True)
+        self.support_button.setVisible(self._status.get('support_available') is True or self._refused in SUSPENDED)
+        self.site_button.setVisible(self._refused in ON_THE_SITE or self._unfinished(self._status))
         self.reference_button.setEnabled(available and not self._busy)
-        offers = {item['code']: item for item in self._status.get('plans', []) if isinstance(item, dict) and 'code' in item}
+        offers = {item['code']: item for item in self._status.get('plans', [])}
         for code, button in self.checkout_buttons.items():
             label = offers.get(code)
             visible = bool(label and self._status.get('checkout_available') is True)
+            full = visible and label.get('full') is True  # no place left: said in its place, and not offered
             button.setVisible(visible)
-            button.setEnabled(available and not self._busy)
+            button.setEnabled(available and not self._busy and not full)
+            button.setToolTip(_tr('This offer has no place left for now. Try again later.') if full else '')
             if visible:
                 try:
-                    button.setText(_tr('{} · €{}/month excl. tax').format(
-                        str(label['name'])[:32],
-                        QLocale().toString(int(label['monthly_eur_cents_ex_tax']) / 100, 'f', 2)))
+                    name = str(label['name'])[:32]
+                    button.setText(_tr('{} · full for now').format(name) if full else _tr(
+                        '{} · €{}/month excl. tax').format(
+                            name, QLocale().toString(int(label['monthly_eur_cents_ex_tax']) / 100, 'f', 2)))
                 except (KeyError, ValueError, TypeError, OverflowError):  # OverflowError: a price no float holds
                     button.hide()
 
@@ -663,8 +769,8 @@ class CloudAccountWidget(QWidget):
 
     @property
     def expired(self):
-        """The session is over, by its own dates or as the service said: sign in again."""
-        return self._expired or self._over()
+        """The session kept is over, by its own dates or as the service said: sign in again."""
+        return self._expired and self.signed_in or self._over()
 
     @property
     def status(self):
@@ -687,7 +793,8 @@ class CloudAccountWidget(QWidget):
         FilterMate Cloud set up meanwhile is taken as ``destination_changed`` takes it."""
         self.destination_changed()
         if not self.login.active:
-            self._status, self._expired, self._read = {}, False, False
+            self._forget()
+            self._read = False
 
     def sign_in(self):
         """Connect FilterMate: the sign-in in the browser, the session kept in the QGIS authentication database."""
@@ -700,12 +807,40 @@ class CloudAccountWidget(QWidget):
 
     def _connect(self, prompt=''):
         self._read = False
+        self.note.setText(self._waiting_words(prompt))
+        self.login.start(self._origin(), prompt)
+        self._actions()
+
+    @staticmethod
+    def _waiting_words(prompt):
         words = _tr('Finish signing in in your browser, then return to QGIS.')
         if prompt != 'login':  # an account may be created: the link of its e-mail comes back here from this browser only
             words += '\n' + _tr('Did you confirm your e-mail on another device? Cancel, then connect again.')
-        self.note.setText(words)
-        self.login.start(self._origin(), prompt)
+        return words
+
+    def _page_opened(self):
+        """The browser opened, or there is none: the address of the page is then shown, to open by hand, until it came
+        back."""
         self._actions()
+        self.note.setText('{} {}\n{}'.format(
+            _tr('The browser could not be opened.'),
+            _tr('Open this address in a browser of this computer to sign in, then return to QGIS.'),
+            _tr('If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.'))
+            if self.login.address else self._waiting_words(self.login.prompt))
+
+    @staticmethod
+    def _goes_on(creates):
+        """Whether to go on to the browser, once it is said that an account created now does not open the agent. Who
+        connects may have one already, for whom nothing changes: it is said first, and Yes is the default. No word of
+        why nothing is sold: the public document does not say whether the sales are closed or the offers full."""
+        from ...ui.widgets.agent_panel import ask_plain
+        lines = [] if creates else [_tr('If you already have an account, sign in as usual.')]
+        lines += ['{} {}'.format(
+            _tr('FilterMate Cloud takes no new subscription for now.'),
+            _tr('An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.')),
+            _tr('Go on to the sign-in page?')]
+        return ask_plain(QApplication.activeWindow(), _tr('Create an account') if creates else _tr('Connect FilterMate'),
+                         '\n\n'.join(lines), yes=not creates)
 
     def _must_wait(self, session):
         """Another account waits for the end of what the agent does under the one in use, whose conversation closes with
@@ -758,7 +893,7 @@ class CloudAccountWidget(QWidget):
         self._call_user()
         if before is not None and session.apart_from(before):
             _logout_later(before)
-        self._status, self._expired = {}, False
+        self._forget()
         self.account_changed.emit()
         self._actions()
         self.note.setText(_tr('Cloud session saved. Refresh your account.'))
@@ -797,30 +932,40 @@ class CloudAccountWidget(QWidget):
         if not self._in_use(self._origin()):  # the line under the thread is then the one of the request, and says nothing
             self._call_user()
 
-    def _session(self):
+    def _session(self, refused=''):
         from .settings import AgentSettings
         origin = self._origin()
         ref = cloud_ref(origin)
         values = AgentSettings(base_url=origin, authcfg=ref)
-        return Session.load(refreshed_secret(values, read_key(ref)), origin)
+        try:
+            return Session.load(refreshed_secret(values, read_key(ref), refused), origin)
+        except KeyStoreError as exc:  # the master password of QGIS refused: nothing is wrong with the account
+            raise CloudAccountError(str(exc)) from exc
 
     def _account_request(self, path, body=None):
         if self._busy:
             raise ValueError('Account operation in progress')
-        self._busy = True
+        self._busy, self._refused = True, ''
         self._actions()
         try:
-            session = self._session()
-            data = json.dumps(body).encode() if body is not None else None
-            reply = fetch(session.origin + path, body=data, headers={
-                'Authorization': 'Bearer ' + session.access_token, 'Content-Type': 'application/json'
-            }, max_bytes=100_000, timeout_ms=15000)
-            if self._detached or session.origin != self._origin():
-                raise CloudAccountError(_tr('The Cloud account page was closed.'))
-            return _json(reply)
+            data, refused = json.dumps(body).encode() if body is not None else None, ''
+            for _ in range(2):  # refused at the door (401) though its dates are good, the session is renewed: once
+                session = self._session(refused)
+                reply = fetch(session.origin + path, body=data, headers={
+                    'Authorization': 'Bearer ' + session.access_token, 'Content-Type': 'application/json'
+                }, max_bytes=100_000, timeout_ms=15000)
+                if self._detached or session.origin != self._origin():
+                    raise CloudAccountError(_tr('The Cloud account page was closed.'))
+                if reply.status != 401:
+                    break
+                refused = session.access_token
+            return _json(reply, path)
         except ReconnectRequired:
             self._expired = True
             self._status = {}
+            raise
+        except CloudAccountError as exc:
+            self._refused = exc.code
             raise
         except (HttpFailure, _Unreachable):
             raise CloudAccountError(_tr('FilterMate Cloud could not be reached. Check your connection, then try again.')) from None
@@ -843,26 +988,43 @@ class CloudAccountWidget(QWidget):
             return
         origin = self._origin()
         authcfg = cloud_ref(origin)
+        session, reached = None, True
+        try:
+            session = self._kept(authcfg, origin)
+        except KeyStoreError as exc:  # out of reach, it stays open at the service, and in QGIS under no name: only if asked
+            reached = False
+            if not self._leaves_it_open(str(exc)):
+                self._failed(str(exc))
+                return
         if self._before_change and self._before_change(origin) is False:
             self._failed(_tr('The current conversation could not be closed. Try again.'))
             return
         set_cloud_ref(origin, '')
-        self._status, self._expired = {}, False
+        self._forget()
         self.account_changed.emit()
         self._actions()
         remote = False
         self._busy = True
         self._actions()
         try:
-            remote = logout_secret(read_key(authcfg), origin)
-        except (ValueError, KeyStoreError, HttpFailure):
+            remote = session is not None and fetch(**_logout(session)).status in (200, 204)
+        except (ValueError, HttpFailure):
             pass
         finally:
-            self._discard(authcfg, origin)
+            if reached:  # else its master password would be asked for again
+                self._discard(authcfg, origin)
             self._busy = False
             self._actions()
         self.note.setText(_tr('Signed out of FilterMate Cloud.') if remote else
                           _tr('Signed out of QGIS. Check active sessions in the browser if needed.'))
+
+    def _leaves_it_open(self, why):
+        """Whether to sign out of QGIS alone: ``why`` its authentication database is closed, for good when its master
+        password is forgotten."""
+        from ...ui.widgets.agent_panel import ask_plain
+        return ask_plain(self, _tr('Sign out'), '{}\n\n{}'.format(why, _tr(
+            'Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the '
+            'site.')))
 
     @staticmethod
     def _discard(ref, origin):
@@ -880,10 +1042,15 @@ class CloudAccountWidget(QWidget):
         ref = cloud_ref(self._origin())
         try:
             value = self._account_request('/v1/me')
+            plans = value.get('plans')
+            value['plans'] = [plan for plan in plans if isinstance(plan, dict) and isinstance(plan.get('code'), str)] \
+                if isinstance(plans, list) else []  # what the page reads of them again and again
             self._status, self._expired = value, False
             remember_service(self._origin(), value, ref)
             state, left = value.get('subscription_status'), balance(value)
-            if state in SUBSCRIBED and value.get('plan'):
+            if value.get('withdrawn') is True:  # whatever Stripe still says of it
+                words = self._withdrawn_words()
+            elif state in SUBSCRIBED and value.get('plan'):
                 words = _tr('Subscription: {} · {} units remaining').format(
                     self._plan_name(value), number_left(float(value['remaining_units'])))
                 if value.get('cancel_at_period_end'):
@@ -894,6 +1061,11 @@ class CloudAccountWidget(QWidget):
                     words += '\n' + self._renewal_words()
             elif state in SUBSCRIBED:  # the period is not paid yet: no plan, and none to sell to it
                 words = self._unpaid_words()
+            elif self._unfinished(value):
+                words = _tr('The first payment of your subscription is not finished. Go on with it or give it up in your '
+                            'account on the FilterMate Cloud site.')
+            elif value.get('checkout_processing') is True:
+                words = _tr('Payment is being confirmed. Refresh your account after Checkout.')
             elif state in PAYMENT_DUE:
                 words = _tr('Check your payment in the billing portal.')
             elif left is not None:
@@ -903,7 +1075,7 @@ class CloudAccountWidget(QWidget):
             elif value.get('checkout_available'):
                 words = _tr('Connected. Choose an offer to activate the hosted agent.')
             else:
-                words = _tr('New subscriptions are currently closed.')
+                words = _sales_closed_words(value)
             email = value.get('email')
             if value.get('checkout_available') and value.get('billing_test_mode'):
                 words += '\n' + _tr('Test billing. No real payment is collected.')
@@ -931,7 +1103,9 @@ class CloudAccountWidget(QWidget):
             session = Session.load(read_key(cloud_ref(self._origin())), self._origin())
             if not QDesktopServices.openUrl(QUrl(session.issuer + '/account/')):
                 raise ValueError()
-        except (ValueError, KeyStoreError):
+        except KeyStoreError as exc:
+            self.note.setText(str(exc))
+        except ValueError:
             self.note.setText(_tr('The account profile could not be opened.'))
 
     def _copy_reference(self):
@@ -941,12 +1115,22 @@ class CloudAccountWidget(QWidget):
             self.note.setText(_tr('Support reference copied.'))
 
     def _support(self):
-        if self._status.get('support_available') is True:
+        if self._status.get('support_available') is True or self._refused in SUSPENDED:
             QDesktopServices.openUrl(QUrl(service_url(self._origin()) + '/account/help'))
+
+    def _site(self):
+        """The account on the site: what is paid, given up or closed there, which QGIS has no button for."""
+        address = service_url(self._origin()) + '/compte'
+        if not QDesktopServices.openUrl(QUrl(address)):
+            self.address.set_address(address)
+            self.note.setText(_tr('The browser could not be opened.'))
 
     def _library(self, favorites, recipes_changed):
         try:
             Session.load(read_key(cloud_ref(self._origin())), self._origin())
+        except KeyStoreError as exc:
+            self.note.setText(str(exc))
+            return
         except (ValueError, RuntimeError):
             self.note.setText(_tr('Connect to your account, then refresh it.'))
             return
@@ -977,10 +1161,11 @@ class CloudAccountWidget(QWidget):
         if left.left <= 0:
             words = QCoreApplication.translate('AgentChat', 'The trial credit of this account is used up.')
             after = (_tr('Choose a plan to go on with the agent.') if for_sale
-                     else _tr('New subscriptions are currently closed.'))
+                     else _sales_closed_words(status))
         else:
             words = _tr('Trial: {} units left of {}.').format(number_left(left.left), number(left.limit))
             after = (_tr('Once they are used, the agent stops until you choose a plan.') if for_sale
+                     else _tr('Once they are used, the agent stops until an offer has a place left.') if offers_full(status)
                      else _tr('Once they are used, the agent stops until new subscriptions open.'))
             if status.get('trial_paused') is True:
                 after = QCoreApplication.translate(
@@ -994,6 +1179,16 @@ class CloudAccountWidget(QWidget):
                 QCoreApplication.translate('AgentChat', 'The agent of FilterMate Cloud is out of service for now.'),
                 QCoreApplication.translate('AgentChat', 'Nothing is wrong on your side. Try again later.'))
         return words + '\n' + after
+
+    @staticmethod
+    def _unfinished(status):
+        """A first payment refused, or that waits for the bank: its page is still open."""
+        return status.get('subscription_status') == 'incomplete' and bool(status.get('checkout_pending'))
+
+    @staticmethod
+    def _withdrawn_words():
+        """The customer withdrew from the contract: the subscription is over for the service, before Stripe says so."""
+        return _tr('You withdrew from this subscription: the agent no longer answers for it.')
 
     @staticmethod
     def _unpaid_words():
@@ -1036,6 +1231,8 @@ class CloudAccountWidget(QWidget):
                     words += '\n' + _tr('You have used at least 90% of your quota.')
                 elif spent >= limit * 0.7:
                     words += '\n' + _tr('You have used at least 70% of your quota.')
+            elif usage.get('withdrawn') is True:
+                words = self._withdrawn_words()
             elif usage.get('subscription_status') in SUBSCRIBED and not usage.get('plan'):
                 words = self._unpaid_words()
             elif left is not None:
@@ -1071,6 +1268,8 @@ class CloudAccountWidget(QWidget):
         try:
             path = '/v1/billing/checkout' if plan else '/v1/billing/portal'
             value = self._asked_here(path, {'plan': plan} if plan else {})
+            if not isinstance(value['url'], str):
+                raise ValueError()
             url = urlsplit(value['url'])
             host = 'checkout.stripe.com' if plan else 'billing.stripe.com'
             if url.scheme != 'https' or url.hostname != host or url.username or url.password:
@@ -1079,5 +1278,7 @@ class CloudAccountWidget(QWidget):
                 raise ValueError()
             self.note.setText(_tr('Complete the operation in Stripe, then refresh your account.'))
         except (ValueError, KeyStoreError, KeyError, TypeError) as exc:
+            if getattr(exc, 'code', '') == 'sales_full' and self.refresh() and not self._status.get('checkout_available'):
+                return  # the last place went between the reading and the click: all are full, and the account says so
             self.note.setText(str(exc) if getattr(exc, 'cloud_public', False) else
                               _tr('The billing page could not open. Connect and check your subscription.'))

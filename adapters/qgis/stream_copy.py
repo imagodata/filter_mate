@@ -28,9 +28,11 @@ from qgis.core import QgsTask
 try:
     from ...filtermate_core.domain import stream_copy as rules
     from ...filtermate_core.domain.source_capability import extent_expression, extent_subset_in, split_extent_subset
+    from ...filtermate_core.filter.expression_combiner import closable
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain import stream_copy as rules
     from filtermate_core.domain.source_capability import extent_expression, extent_subset_in, split_extent_subset
+    from filtermate_core.filter.expression_combiner import closable
 from ..agent import data_store
 
 logger = logging.getLogger(__name__)
@@ -416,7 +418,7 @@ def plan_copy(layer, extent=None, extent_crs=None, screen_width: int = 0, projec
             # One layer holds one area: the one asked now.
             plan.work_area = extent_expression(area.xMinimum(), area.yMinimum(), area.xMaximum(), area.yMaximum()) or ''
             if plan.work_area:
-                plan.subset = f"({rest}) AND {plan.work_area}" if rest else plan.work_area
+                plan.subset = f"({closable(rest)}) AND {plan.work_area}" if rest else plan.work_area
                 clip = None
         if clip is not None:
             from qgis.core import QgsRectangle as _Rect
@@ -1097,7 +1099,7 @@ def for_service(layer, record: rules.LocalCopy, subset: str) -> str:
         cut = cut_of_service(layer)
     if not cut:
         return subset
-    return f"({subset}) AND {cut}" if subset else cut
+    return f"({closable(subset)}) AND {cut}" if subset else cut
 
 
 def switch_to_stream(layer, keep_record: bool = False) -> List[str]:

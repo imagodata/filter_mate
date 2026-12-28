@@ -3,10 +3,10 @@
 offers.
 
 A fake service (the one of check_agent_chat.py) answers each case: a model slow to say its first word (beyond the
-60 s QGIS gives a request by default), a model it does not know, a session refused, a server that refuses the
-connection, an unknown host, a 5xx, an answer cut, a silence, a first send that had arrived, a minute with too many
-steps, a request too large, too many images of the map. The chat is the real one: the checks read the card of the thread
-and click its button. Run inside a qgis/qgis image, on a writable copy of the repository (as check_agent_chat.py):
+60 s QGIS gives a request by default), a model it does not know, a session refused, then one the identity service renews,
+a server that refuses the connection, an unknown host, a 5xx, an answer cut, a silence, a first send that had arrived, a
+minute with too many steps, a request too large, too many images of the map. The chat is the real one: the checks read the
+card of the thread and click its button. Run inside a qgis/qgis image, on a writable copy of the repository (as check_agent_chat.py):
 
     docker run --rm --network none -v "$PWD:/src:ro" -e FM_REPO=/tmp/copy qgis/qgis:ltr bash -c \\
         'mkdir /tmp/copy; cp -r /src/. /tmp/copy; python3 /tmp/copy/tests/qgis_headless/check_agent_provider_errors.py'
@@ -14,6 +14,7 @@ and click its button. Run inside a qgis/qgis image, on a writable copy of the re
 ``FM_SLOW_SECONDS`` (default 65) is the delay of the slow model; ``FM_SHOTS=<folder>`` writes a picture of each card
 (380 px wide, light theme). Prints one PASS / FAIL line per check; exits with 1 when one failed.
 """
+import json
 import os
 import sys
 import tempfile
@@ -178,7 +179,20 @@ def main():
     panel.settings_tab_requested.disconnect(tabs.append)
     check("and its button opens the account", tabs == ["cloud"] and opened == ["cloud"], (tabs, opened))
     check("the request is back in the line", panel.input.text() == "la question", panel.input.text())
+    check("asked once to renew it, the identity service said no", provider.renewals == 1, provider.renewals)
     panel.input.clear()
+
+    settings()
+    over, provider.identity = provider.identity, (200, json.dumps({
+        "token_type": "Bearer", "expires_in": 300, "access_token": "bench-renewed", "refresh_token": "bench-next"}).encode())
+    provider.reset((401, {}, b'{"detail":"Session expired or invalid"}'), (200, {}, text_turn("Je reprends.")))
+    ask()
+    sent = [(request["headers"].get("authorization"), request["headers"].get("x-request-id")) for request in provider.requests]
+    check("a session refused though its dates are good: renewed once, and the same request goes on",
+          "Je reprends." in panel.thread.toPlainText() and last_error(panel) is None and provider.renewals == 2
+          and [token for token, _ in sent] == ["Bearer " + cloud_fixture.TOKEN, "Bearer bench-renewed"]
+          and sent[0][1] == sent[1][1], (sent, provider.renewals, last_error(panel)))
+    provider.identity = over
 
     found = error_after("error_refused", url="http://127.0.0.1:9")
     title, detail, buttons = found[0]

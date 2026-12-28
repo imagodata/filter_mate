@@ -992,5 +992,6 @@ class ModuleTools:
         if place:
             self.turn["panel"] = module_id  # the next widgets of the request without a panel go there too
             if new_panel:
+                self.turn["made"] = module_id  # the last panel create_widget made by itself
                 self._show(module_id)
         return answer

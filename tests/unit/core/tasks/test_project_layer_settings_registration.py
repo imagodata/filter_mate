@@ -222,7 +222,7 @@ def test_a_value_the_panel_wrote_after_the_queue_wins(vector, monkeypatch):
 
 def test_an_empty_value_read_back_as_none_is_empty_again(vector):
     """An empty text, or an empty list stored as such, comes back from a .qgz as None (QGIS 3.44 and 4.3)."""
-    sqlite = {"infos": {}, "exploring": {}, "filtering": {"has_buffer_value": False}}
+    sqlite = {"infos": {"primary_key_name": "fid"}, "exploring": {}, "filtering": {"has_buffer_value": False}}
     task = _registering(sqlite, {"filtering": {"buffer_value_expression": None, "layers_to_filter": None}})
     task._load_existing_layer_properties = MagicMock(return_value={g: dict(v) for g, v in sqlite.items()})
     assert task.add_project_layer(_vector_layer("parcelles_1", "parcelles")) is True
@@ -277,12 +277,13 @@ def test_the_project_wins_only_for_the_layers_this_version_wrote(vector):
 
 
 def test_a_layer_to_filter_the_project_does_not_have_is_left_out_in_memory_only(vector):
-    task = _registering({"infos": {}, "exploring": {}, "filtering": {}},
+    task = _registering({"infos": {"primary_key_name": "fid"}, "exploring": {}, "filtering": {}},
                         {"filtering": {"layers_to_filter": '["routes_1", "rivers_of_another"]'}})
     task._project_layer_ids = {"parcelles_1", "routes_1"}
     task._load_existing_layer_properties = MagicMock(side_effect=lambda layer: _queued_from_sqlite(task, layer))
     saved = []
-    task._load_existing_layer_properties = MagicMock(return_value={"infos": {}, "exploring": {}, "filtering": {}})
+    task._load_existing_layer_properties = MagicMock(
+        return_value={"infos": {"primary_key_name": "fid"}, "exploring": {}, "filtering": {}})
     task.insert_properties_to_spatialite = MagicMock(
         side_effect=lambda layer_id, props: saved.append(json.loads(json.dumps(props))))
     assert task.add_project_layer(_vector_layer("parcelles_1", "parcelles")) is True
@@ -365,7 +366,7 @@ def test_the_legacy_infos_rows_are_written_with_their_id_and_date(vector, tmp_pa
 def test_a_difference_of_layers_is_asked_as_the_panel_holds_them(vector):
     """C (review of 2026-11-24): the panel leaves out the layers the project does not have; a difference that is
     only such a layer, or the order, is no difference, and the one asked keeps the layers of the project only."""
-    sqlite = {"infos": {}, "exploring": {},
+    sqlite = {"infos": {"primary_key_name": "fid"}, "exploring": {},
               "filtering": {"layers_to_filter": ["routes_1", "gone"], "centroid_layers": ["routes_1", "rivers_1"]}}
     project = {"filtering": {"layers_to_filter": '["rivers_1", "gone_too"]',
                              "centroid_layers": '["rivers_1", "routes_1", "gone"]'}}

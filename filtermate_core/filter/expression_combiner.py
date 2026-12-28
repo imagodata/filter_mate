@@ -105,11 +105,12 @@ def wrap_combination(old_subset: str, combine_operator: str, new_expression: str
     subquery, or a value) and re-joined it unparenthesized, so
     ``a IN (SELECT .. WHERE ..) OR b`` AND ``c`` was evaluated
     ``a OR (b AND c)``, and a space was inserted into values such as
-    ``'WHERE x'``.
+    ``'WHERE x'``. 2026-12-27: a side that ends with a ``--`` comment ends
+    its line, or the comment took the closing parenthesis.
     """
     return (
-        f'( {_drop_excess_closing_parens(old_subset)} ) {combine_operator} '
-        f'( {_strip_where_prefix(new_expression)} )'
+        f'( {closable(_drop_excess_closing_parens(old_subset))} ) {combine_operator} '
+        f'( {closable(_strip_where_prefix(new_expression))} )'
     )
 
 
@@ -420,14 +421,21 @@ def combine_target_subset(old_subset: str, combine_operator: str, new_expression
             if body and matching_close(body, 0) == len(body) - 1 \
                     and _same_expression(unmask_quoted(body, parts), new_expression):
                 return old_subset
-    return f"({_closable(old_subset)}) {combine_operator} ({_closable(new_expression)})"
+    return f"({closable(old_subset)}) {combine_operator} ({closable(new_expression)})"
 
 
-def _closable(expression: str) -> str:
-    """``expression``, its line ended when a ``--`` comment ends it: the comment would take what closes it."""
+def closable(expression: str) -> str:
+    """``expression`` as it goes between parentheses: a comment that ends it is ended too, or it would take the closing one.
+
+    For ``--`` its line, for a ``/*`` left open its ``*/``.
+    """
     _, parts = mask_quoted(expression)
-    ends_in_comment = bool(parts) and parts[-1].startswith('--') and not parts[-1].endswith('\n')
-    return f"{expression}\n" if ends_in_comment else expression
+    last = parts[-1] if parts else ''
+    if last.startswith('--') and not last.endswith('\n'):
+        return f"{expression}\n"
+    if last.startswith('/*') and not (last.endswith('*/') and len(last) > 3):
+        return f"{expression} */"
+    return expression
 
 
 def adapt_exists_for_nested_context(
@@ -927,4 +935,4 @@ def combine_with_old_filter(
         logger.info("No combine operator (combination off) - replacing the old subset")
         return new_expression
 
-    return f"({old_subset}) {combine_operator} ({new_expression})"
+    return f"({closable(old_subset)}) {combine_operator} ({closable(new_expression)})"

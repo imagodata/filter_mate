@@ -772,6 +772,45 @@ def test_a_layer_in_edit_mode_refuses_the_pass(env):
     assert (zones.writes, buildings.writes, done.engine.launched) == ([], [], [])
 
 
+# --- the layers protected from the agent (27/12/2026) ------------------------------------------------------------
+
+def test_a_pass_of_the_agent_that_would_filter_a_protected_layer_writes_nothing(env):
+    """A target, the source of a spatial filter that filters it too, the layer of a range, one the panel holds."""
+    refused = env.panel_pass.PROTECTED
+    for rows, applied, name in (([_spatial(env, "Z", "B")], None, "B"), ([_spatial(env, "B", "Z")], None, "B"),
+                                ([_range(env, 20, 100, layer="B")], None, "B"),
+                                ([_range(env, 20, 100, layer="Z")], {"B": dict(print="", conditions=[])}, "B")):
+        zones, buildings = Layer("Z", subset=USER), Layer("B", subset=USER)
+        done = _run(env, _panel(env, *rows, applied=applied), Project(zones, buildings), protected={"B"})
+        report, = done.reports
+        assert done.started and report.reason == (refused, name) and name in report.error
+        assert not zones.writes and not buildings.writes and not done.engine.launched
+        assert not env.runner._ACTIVE, "FilterMate is not left busy"
+
+
+def test_a_pass_of_the_user_filters_a_layer_protected_from_the_agent(env):
+    buildings = Layer("B")
+    done = _run(env, _panel(env, _range(env, 20, 100, layer="B")), Project(buildings))
+    assert not done.reports[0].error and "20" in buildings.subset
+
+
+def test_a_pass_of_the_agent_reads_a_protected_source_it_leaves_as_it_is(env):
+    zones, buildings = Layer("Z", subset=USER), Layer("B")
+    done = _run(env, _panel(env, _spatial(env, "Z", "B", filter_source=False)), Project(zones, buildings),
+                protected={"Z"})
+    assert not done.reports[0].error and buildings.subset and zones.subset == USER
+
+
+def test_a_pass_of_the_agent_leaves_a_protected_layer_linked_to_its_choices_and_filters_the_others(env):
+    places, visits, cables = Layer("L"), Layer("V", subset='"year" = 2026'), Layer("C")
+    links = [_field_step("V", '"place" IN (1, 2)'), _field_step("C", '"place" IN (1, 2)')]
+    done = _run(env, _panel(env, _range(env, 20, 100)), Project(places, visits, cables), links=links, protected={"V"})
+    report, = done.reports
+    assert not report.error and "20" in places.subset and cables.subset == '"place" IN (1, 2)'
+    assert visits.subset == '"year" = 2026' and not visits.writes and "V" not in report.applied
+    assert report.skipped == {"V": env.panel_pass.LINKED_PROTECTED}
+
+
 def test_a_layer_gone_is_named_and_its_step_left_out(env):
     zones, buildings = Layer("Z"), Layer("B")
     project = Project(zones, buildings)

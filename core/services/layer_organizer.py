@@ -16,13 +16,16 @@ Created: January 2026 (EPIC-1 Phase 14.3)
 """
 
 import logging
+import sqlite3
 from typing import Dict, List, Any, Optional, Tuple, Callable
 from dataclasses import dataclass, field
 
 try:
     from ...filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from ...filtermate_core.sql.spatialite.expression_builder import gpkg_geometry_column
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from filtermate_core.sql.spatialite.expression_builder import gpkg_geometry_column
 
 logger = logging.getLogger('FilterMate.Core.Services.LayerOrganizer')
 
@@ -246,9 +249,17 @@ class LayerOrganizer:
                 logger.info(f"  → Correcting to actual geometry column: '{detected_geom}'")
             layer_props["layer_geometry_field"] = detected_geom
         elif not stored_geom_field or stored_geom_field in ('NULL', 'None', '', None):
-            # Only use fallback if no stored value AND detection failed
-            layer_props["layer_geometry_field"] = 'geometry' if is_memory_layer else 'geom'
-            logger.warning(f"  ⚠️ Using fallback geometry column '{layer_props['layer_geometry_field']}' for {layer_name}")
+            # A GeoPackage another program held when the layer was registered is read now (2026-12-28)
+            column = ''
+            try:
+                column = gpkg_geometry_column(source_of(layer))
+            except (sqlite3.Error, OSError) as e:
+                logger.warning(f"  ⚠️ Geometry column of {layer_name} still not read: {e}")
+            layer_props["layer_geometry_field"] = column
+            if not column:
+                # Only use fallback if no stored value AND detection failed
+                layer_props["layer_geometry_field"] = 'geometry' if is_memory_layer else 'geom'
+                logger.warning(f"  ⚠️ Using fallback geometry column '{layer_props['layer_geometry_field']}' for {layer_name}")
         # else: keep stored value if detection failed but stored value exists
 
         logger.info(f"  📐 Final geometry column for {layer_name}: '{layer_props.get('layer_geometry_field')}'")

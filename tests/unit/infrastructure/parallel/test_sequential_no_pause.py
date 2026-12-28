@@ -124,3 +124,26 @@ class TestSequentialCascade:
         assert mod._is_sqlite_lock_message("Database Is Locked")
         assert not mod._is_sqlite_lock_message("syntax error near IN")
         assert not mod._is_sqlite_lock_message(None)
+
+
+@pytest.mark.unit
+def test_a_canceled_run_drops_the_layers_that_wait(monkeypatch):
+    """2026-12-27: ``shutdown(cancel_futures=True)`` is of Python 3.9, it raised TypeError under 3.8 (QGIS 3.22)."""
+    mod = _load()
+
+    class Pool(mod.ThreadPoolExecutor):
+        def shutdown(self, wait=True):  # the signature of Python 3.8
+            super().shutdown(wait=wait)
+
+    monkeypatch.setattr(mod, "ThreadPoolExecutor", Pool)
+    executor = mod.ParallelFilterExecutor(max_workers=2)
+    layers = [(_layer(f"l{i}", f"host=db table=l{i}"), {"_effective_provider_type": "postgresql"}) for i in range(12)]
+    ran = []
+
+    def filter_func(provider_type, layer, props):
+        ran.append(layer.name())
+        mod.time.sleep(0.05)
+        return True
+
+    executor.filter_layers_parallel(layers, filter_func, {}, cancel_check=lambda: True)
+    assert 0 < len(ran) < 12

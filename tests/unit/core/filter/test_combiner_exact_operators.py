@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 from core.filter.expression_builder import build_combined_filter_expression
+from filtermate_core.domain.cross_filter import combine_subset
 from filtermate_core.filter.expression_combiner import combine_with_old_filter, combine_with_old_subset
 from filtermate_core.tasks.builders.subset_string_builder import SubsetStringBuilder
 
@@ -179,3 +180,21 @@ def test_the_cross_filter_combiner_survives_a_trailing_comment(table):
     from filtermate_core.domain.cross_filter import combine_subset
     combined = combine_subset("", '"a" = 1 -- the note of a user', "AND NOT")
     assert _fids(table, combined) == _fids(table, "1 = 1") - _fids(table, '"a" = 1')
+
+
+@pytest.mark.parametrize("combine", COMBINERS + [
+    pytest.param(lambda new, old, op: combine_with_old_filter(new, old, op), id="combine_with_old_filter"),
+    pytest.param(lambda new, old, op: combine_subset(old, new, op), id="cross_filter"),
+])
+@pytest.mark.parametrize("operator", ["AND", "OR", "AND NOT"])
+@pytest.mark.parametrize("old, new", [
+    ('"a" = 1 -- the note of a user', '"b" = 2'),
+    ('"a" = 1', '"b" = 2 -- the note of a user'),
+    ('"a" = 1 -- one\n', '"b" = 2 -- two'),
+    ('"a" = 1 -- one\n OR "a" = 1', '"b" = 2'),
+])
+def test_a_filter_that_ends_with_a_comment_is_combined(table, combine, operator, old, new):
+    """2026-12-27: ``( x -- note ) AND ( y )`` commented out the parenthesis that closes x: the provider refused it."""
+    a, b, everything = _fids(table, '"a" = 1'), _fids(table, '"b" = 2'), _fids(table, "1 = 1")
+    expected = {"AND": a & b, "OR": a | b, "AND NOT": a & (everything - b)}[operator]
+    assert _fids(table, combine(new, old, operator)) == expected

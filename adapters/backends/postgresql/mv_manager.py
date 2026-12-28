@@ -21,7 +21,6 @@ Date: January 2026
 """
 
 import logging
-import hashlib
 from typing import Optional, Dict, List, Tuple, Any
 from dataclasses import dataclass
 from datetime import datetime
@@ -31,6 +30,7 @@ from ....infrastructure.constants import DEFAULT_TEMP_SCHEMA, TABLE_PREFIX_MATER
 
 # Import port interface
 try:
+    from ....filtermate_core.digest import md5
     from ....filtermate_core.ports.materialized_view_port import (
         MaterializedViewPort,
         ViewType,
@@ -38,6 +38,7 @@ try:
         ViewConfig
     )
 except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.digest import md5
     from filtermate_core.ports.materialized_view_port import (
         MaterializedViewPort,
         ViewType,
@@ -721,7 +722,7 @@ class MaterializedViewManager(MaterializedViewPort):
 
     def _generate_mv_name(self, query: str, session_scoped: bool) -> str:
         """Generate unique MV name from query hash."""
-        query_hash = hashlib.md5(query.encode(), usedforsecurity=False).hexdigest()[:12]
+        query_hash = md5(query.encode()).hexdigest()[:12]
 
         if session_scoped:
             return f"{self.MV_PREFIX}{self.SESSION_PREFIX}{self._session_id}_{query_hash}"

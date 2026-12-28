@@ -35,6 +35,55 @@ def test_exports_add_file_and_containing_folder_links(output_ui):
     host._record.assert_called_once_with('output', 'export/résultat.gpkg', detail=str(file), count='')
 
 
+def test_a_file_written_by_an_export_is_known_until_something_else_changes_it(output_ui):
+    """What an export may replace without a question in Auto: the files of this conversation, as it left them."""
+    _, outputs, host, root = output_ui
+    folder = root / 'export'
+    folder.mkdir()
+    ours, theirs = folder / 'ours.gpkg', folder / 'theirs.gpkg'
+    ours.write_bytes(b'data')
+    theirs.write_bytes(b'data')
+    outputs.from_result(SimpleNamespace(name='export_layers', arguments={}),
+                        SimpleNamespace(is_error=False, content=json.dumps({'outputs': {'A': ours.name}})))
+    assert outputs.wrote(str(ours)) and not outputs.wrote(str(theirs))
+    outputs.show(str(theirs))  # a file the user chose is shown in the thread, not written by an export
+    assert not outputs.wrote(str(theirs))
+    ours.write_bytes(b'changed by the user')
+    assert not outputs.wrote(str(ours))
+    ours.unlink()
+    assert not outputs.wrote(str(ours))
+
+
+@pytest.mark.parametrize("name, companion, changes", [
+    ("roads.shp", "roads.dbf", True), ("roads.shp", "roads.prj", True), ("roads.shp", "roads.qml", False),
+    ("roads.gpkg", "roads.gpkg-wal", True), ("roads.gpkg", "roads.dbf", False)])
+def test_a_file_changes_with_those_that_hold_a_part_of_it(output_ui, name, companion, changes):
+    """28/12/2026: the attributes of a Shapefile corrected elsewhere, in its .dbf alone, were replaced unasked."""
+    _, outputs, host, root = output_ui
+    folder = root / 'export'
+    folder.mkdir()
+    main, beside = folder / name, folder / companion
+    main.write_bytes(b'geometry')
+    beside.write_bytes(b'')
+    outputs.from_result(SimpleNamespace(name='export_layers', arguments={}),
+                        SimpleNamespace(is_error=False, content=json.dumps({'outputs': {'A': name}})))
+    assert outputs.wrote(str(main))
+    beside.write_bytes(b'corrected')
+    assert outputs.wrote(str(main)) is not changes
+
+
+def test_a_geopackage_only_opened_since_is_still_the_one_written(output_ui):
+    _, outputs, host, root = output_ui
+    folder = root / 'export'
+    folder.mkdir()
+    main = folder / 'roads.gpkg'
+    main.write_bytes(b'data')
+    outputs.from_result(SimpleNamespace(name='export_layers', arguments={}),
+                        SimpleNamespace(is_error=False, content=json.dumps({'outputs': {'A': main.name}})))
+    (folder / 'roads.gpkg-wal').write_bytes(b'')
+    assert outputs.wrote(str(main))
+
+
 def test_a_zip_links_the_archive_instead_of_old_files_named_like_its_members(output_ui):
     _, outputs, host, root = output_ui
     folder = root / 'export'
