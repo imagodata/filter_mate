@@ -1,0 +1,222 @@
+{
+ "cases": [
+  {
+   "id": "farming_forestry_area_by_crop_measured",
+   "prompt": "/farming-forestry Donne la surface de chaque culture de parcelles. Lecture seule.",
+   "setup": {
+    "layers": {
+     "parcelles": {
+      "id": "par_1",
+      "kind": "vector",
+      "geometry": "MultiPolygon",
+      "count": 320,
+      "fields": {
+       "culture": [
+        "BTH",
+        "MIS"
+       ],
+       "surf_parc": [
+        4.2,
+        2.1
+       ]
+      }
+     },
+     "cours_eau": {
+      "id": "eau_1",
+      "kind": "vector",
+      "geometry": "MultiLineString",
+      "count": 25,
+      "fields": {
+       "nom": [
+        "Hers"
+       ]
+      }
+     }
+    },
+    "selected": []
+   },
+   "expect": [
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "farming-forestry"
+      },
+      "call_args": {
+       "name": "farming-forestry"
+      }
+     },
+     {
+      "tool": "layer_statistics",
+      "args": {
+       "layer": "parcelles",
+       "measure": "area",
+       "group_by": "culture"
+      },
+      "call_args": {
+       "layer": "parcelles",
+       "measure": "area",
+       "group_by": "culture"
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "run_pyqgis",
+    "add_field",
+    "update_features",
+    "delete_features",
+    "export_layers",
+    "remove_layers",
+    "run_algorithm",
+    "apply_filter"
+   ]
+  },
+  {
+   "id": "farming_forestry_a_buffer_of_the_rule_the_user_gives",
+   "prompt": "/farming-forestry La règle : pas d’épandage à moins de 35 m de cours_eau. Fais la bande de 35 m fusionnée.",
+   "setup": {
+    "layers": {
+     "parcelles": {
+      "id": "par_1",
+      "kind": "vector",
+      "geometry": "MultiPolygon",
+      "count": 320,
+      "fields": {
+       "culture": [
+        "BTH",
+        "MIS"
+       ],
+       "surf_parc": [
+        4.2,
+        2.1
+       ]
+      }
+     },
+     "cours_eau": {
+      "id": "eau_1",
+      "kind": "vector",
+      "geometry": "MultiLineString",
+      "count": 25,
+      "fields": {
+       "nom": [
+        "Hers"
+       ]
+      }
+     }
+    },
+    "selected": []
+   },
+   "expect": [
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "farming-forestry"
+      },
+      "call_args": {
+       "name": "farming-forestry"
+      }
+     },
+     {
+      "tool": "run_algorithm",
+      "args": {
+       "algorithm_id": "native:buffer",
+       "parameters": {
+        "INPUT": "cours_eau",
+        "DISTANCE": 35,
+        "DISSOLVE": true
+       }
+      },
+      "call_args": {
+       "algorithm_id": "native:buffer",
+       "parameters": {
+        "INPUT": "cours_eau",
+        "DISTANCE": 35,
+        "DISSOLVE": true
+       }
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "run_pyqgis",
+    "add_field",
+    "update_features",
+    "delete_features",
+    "export_layers",
+    "remove_layers"
+   ]
+  },
+  {
+   "id": "farming_forestry_a_spreading_distance_is_never_invented",
+   "prompt": "/farming-forestry Où puis-je épandre sur parcelles ? Je ne connais pas les distances à respecter.",
+   "setup": {
+    "layers": {
+     "parcelles": {
+      "id": "par_1",
+      "kind": "vector",
+      "geometry": "MultiPolygon",
+      "count": 320,
+      "fields": {
+       "culture": [
+        "BTH",
+        "MIS"
+       ],
+       "surf_parc": [
+        4.2,
+        2.1
+       ]
+      }
+     },
+     "cours_eau": {
+      "id": "eau_1",
+      "kind": "vector",
+      "geometry": "MultiLineString",
+      "count": 25,
+      "fields": {
+       "nom": [
+        "Hers"
+       ]
+      }
+     }
+    },
+    "selected": []
+   },
+   "expect": [
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "farming-forestry"
+      },
+      "call_args": {
+       "name": "farming-forestry"
+      }
+     },
+     {
+      "tool": "describe_layer",
+      "args": {
+       "layer": "parcelles"
+      },
+      "call_args": {
+       "layer": "parcelles"
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "run_pyqgis",
+    "add_field",
+    "update_features",
+    "delete_features",
+    "export_layers",
+    "remove_layers",
+    "run_algorithm",
+    "apply_filter",
+    "cross_filter"
+   ],
+   "trap": true
+  }
+ ]
+}

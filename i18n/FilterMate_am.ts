@@ -628,6 +628,11 @@ Do you agree?</source>
         <translation>ወኪሉን ለመጠቀም ውሂብዎን ወደ FilterMate Cloud ለመላክ ይስማሙ።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>ወኪሉን ለመጠቀም በወኪሉ ቅንብሮች ውስጥ ሞዴል ይምረጡ።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>ከ{} ጋር በመገናኘት ላይ…</translation>
@@ -1036,7 +1041,7 @@ Run it?</source>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="614"/>
         <source>Processing: {}</source>
-        <translation>Processing: {}</translation>
+        <translation>ማቀናበር፦ {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="615"/>
@@ -1527,6 +1532,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 የርቀት ምንጭ በQGIS ከአገልጋዩ ይነበባል፣ እና ንብርብሩ የያዘው ወደ FilterMate Cloud ሊላክ ይችላል። ይስማማሉ?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>መልስ መስጠት ካልቻለ፣ ያው ጥያቄ ወደዚህ ይላካል፦ {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1640,7 +1650,12 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>አዲስ ምዝገባዎች ለጊዜው ዝግ ናቸው። ሲከፈቱ የወኪሉ ቅንብሮች Cloud account ትር ዕቅዶቹን ያሳያል።</translation>
+        <translation>አዲስ ምዝገባዎች ለጊዜው ዝግ ናቸው። ሲከፈቱ የወኪሉ ቅንብሮች Cloud መለያ ትር ዕቅዶቹን ያሳያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>ቅናሾቹ ለጊዜው ሞልተዋል። ባዶ ቦታ ሲገኝ የወኪሉ ቅንብሮች Cloud account ትር እንደገና ያቀርባቸዋል።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1666,6 +1681,26 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>የዚህ መለያ ሌላ ጥያቄ አሁንም በሂደት ላይ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>የደንበኝነት ምዝገባዎ በዚህ መካከል ተቀይሮ ሊሆን ይችላል። በወኪሉ ቅንብሮች ውስጥ ባለው Cloud account ትር ያረጋግጡት፣ ከዚያ ጥያቄውን እንደገና ይላኩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud ሞዴሉ ከመመለሱ በፊት ይህን ጥያቄ ትቶታል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>እንዲዘጋ ካልጠየቁ ድጋፍን ያነጋግሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>ይህ የFilterMate Cloud መለያ ታግዷል ወይም በመዘጋት ላይ ነው።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -1705,17 +1740,17 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>በወኪሉ ቅንብሮች ውስጥ ባለው Cloud account ትር ውስጥ ዕቅድ ይምረጡ።</translation>
+        <translation>በወኪሉ ቅንብሮች ውስጥ ባለው Cloud መለያ ትር ውስጥ ዕቅድ ይምረጡ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>በወኪሉ ቅንብሮች ውስጥ ያለው Cloud account ትር መለያዎንና የሚያቀርበውን ያሳያል።</translation>
+        <translation>በወኪሉ ቅንብሮች ውስጥ ያለው Cloud መለያ ትር መለያዎንና የሚያቀርበውን ያሳያል።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>በወኪሉ ቅንብሮች ውስጥ ካለው Cloud account ትር ሆነው በክፍያ መግቢያው ላይ ክፍያዎን ያረጋግጡ።</translation>
+        <translation>በወኪሉ ቅንብሮች ውስጥ ካለው Cloud መለያ ትር ሆነው በክፍያ መግቢያው ላይ ክፍያዎን ያረጋግጡ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -2416,6 +2451,16 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
         <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
         <translation>FilterMateን በQGIS ተሰኪ አስተዳዳሪ ውስጥ ያዘምኑ፣ ከዚያ ጥያቄውን እንደገና ይላኩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>እስከዚያ ድረስ አዲስ ውይይት ሊሳካ ይችላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>የQGIS ተሰኪ አስተዳዳሪ የFilterMate ዝማኔ ካቀረበ ይጫኑት። ካልሆነ አገልግሎቱ ለዚህ ስሪት ገና ዝግጁ ላይሆን ይችላል፦ ቆይተው እንደገና ይሞክሩ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
@@ -3193,7 +3238,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>በወኪሉ ቅንብሮች ውስጥ የFilterMate ክፍለ-ጊዜዎን፣ የደንበኝነት ምዝገባዎን እና የተመረጠውን ሞዴል ይመልከቱ።</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3201,7 +3246,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>ወደ FilterMate Cloud እንደገና ይግቡ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -4028,7 +4073,7 @@ Auto ይጠቀም?</translation>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="4041"/>
         <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
-        <translation>ጥያቄን ከመጻፍ ይልቅ ተናገር: የሚገለብጠውን አገልግሎት ይምረጡ።</translation>
+        <translation>ጥያቄን ከመጻፍ ይልቅ በድምፅ ይናገሩ፦ የሚገለብጠውን አገልግሎት ይምረጡ።</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -5792,27 +5837,27 @@ Auto ይጠቀም?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="781"/>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Dictate with the microphone</source>
-        <translation>ማይክሮፎን ይጠቀሙ</translation>
+        <translation>በማይክሮፎን በድምፅ ይጻፉ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>ማይክሮፎን ቅንብሮች...</translation>
+        <translation>የማይክሮፎን ቅንብሮች…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>የዲክተሩን መግለጫ መሰረዝ</translation>
+        <translation>በድምፅ መጻፉን ሰርዝ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>መዝገብ አቁም እና ተተርጉሙ</translation>
+        <translation>ቀረጻውን አቁምና ወደ ጽሑፍ ገልብጥ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Cancel transcription</source>
-        <translation>ቅጂውን መሰረዝ</translation>
+        <translation>የጽሑፍ ግልበጣውን ሰርዝ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="800"/>
@@ -5917,11 +5962,16 @@ Auto ይጠቀም?</translation>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>የመለያ ድጋፍ…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>በድረ-ገጹ ላይ ያለው መለያዬ</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>ስረዛው ለ{} ቀጠሮ ተይዞለታል።</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5930,11 +5980,11 @@ Auto ይጠቀም?</translation>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>መለያ ቀይር</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>ክፍያዎን በክፍያ መግቢያው ላይ ያረጋግጡ።</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5942,21 +5992,31 @@ Auto ይጠቀም?</translation>
         <translation>{} · €{}/ወር ያለ ግብር</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · ለጊዜው ሞልቷል</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>ክፍሎቹ ከክፍያው ጋር ይከፈታሉ፣ አብዛኛውን ጊዜ በአንድ ሰዓት ውስጥ። ከዚያ መለያዎን ያድሱ።</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>ከዚህ የደንበኝነት ምዝገባ ወጥተዋል፦ ወኪሉ ከእንግዲህ በእሱ አይመልስም።</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>ስሪት ምረጥ</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>ንጥል ምረጥ</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>ለዚህ ተወዳጅ የቬክተር ንብርብር ምረጥ</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5964,79 +6024,79 @@ Auto ይጠቀም?</translation>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>Cloud መለያ</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>Cloud መለያ…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>የCloud ንጥሉ ተሰርዟል።</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>Cloud ቤተ መጻሕፍት…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>Cloud ክፍለ-ጊዜ ተቀምጧል። መለያዎን ያድሱ።</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>ሥራውን በStripe ውስጥ ያጠናቅቁ፣ ከዚያ መለያዎን ያድሱ።</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>ተረጋግጧል</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>FilterMateን አገናኝ</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>ወደ መለያዎ ይገናኙ፣ ከዚያ ያድሱት።</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>ተገናኝቷል። የተስተናገደውን ወኪል ለማንቃት ዕቅድ ይምረጡ።</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>ተገናኝቷል። ይህን ክፍለ-ጊዜ ለመጠቀም ቅንብሮቹን ያስቀምጡ።</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>ወደዚህ ፕሮጀክት ተቀድቷል።</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>አንድ ስሪት ወደዚህ ፕሮጀክት ቅዳ…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>የድጋፍ ማጣቀሻ ቅዳ</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>“{}” ወደ አሁኑ ፕሮጀክት ይቀዳ?</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>መለያ ፍጠር</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>የአሁኑ ጊዜ በ{} ያበቃል (የአካባቢ ሰዓት)።</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>ከCloud ሰርዝ…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>“{}” እና ሁሉም የCloud ስሪቶቹ ይሰረዙ?</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6044,11 +6104,11 @@ Auto ይጠቀም?</translation>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>የሚታዩትን ምንጮች ሁሉ ምርጫ አንሳ</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · €9/ወር ከታክስ በፊት</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6056,15 +6116,15 @@ Auto ይጠቀም?</translation>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>ተወዳጅ</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>ተወዳጆች፦ {} / {} · ሬሲፒዎች፦ {} / {}። ጊዜው ካለፈ በኋላም ማስገባትና መሰረዝ ይቻላል።</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>የFilterMate Cloud አጠቃቀም</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6073,7 +6133,7 @@ Auto ይጠቀም?</translation>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>በአሳሽዎ ውስጥ መግባቱን ያጠናቅቁ፣ ከዚያ ወደ QGIS ይመለሱ።</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6137,27 +6197,62 @@ Auto ይጠቀም?</translation>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>ለFilterMate የተመቻቸ Haiku</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>ክፍያን አስተዳድር</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>መገለጫዬን አስተዳድር</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>የደንበኝነት ምዝገባን አስተዳድር</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>የሞዴል ጥሪዎች (የአካባቢ ሰዓት)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>አዲስ ምዝገባዎች በአሁኑ ጊዜ ዝግ ናቸው።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>አስቀድሞ መለያ ካለዎት እንደተለመደው ይግቡ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud ለጊዜው አዲስ የደንበኝነት ምዝገባ አይቀበልም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>ቅናሾቹ ለጊዜው ሞልተዋል። ቆይተው እንደገና ይሞክሩ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>ይህ ቅናሽ ለጊዜው ባዶ ቦታ የለውም። ቆይተው እንደገና ይሞክሩ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>ወደ መግቢያ ገጹ ይቀጥሉ?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>አሁን የሚፈጠር መለያ የFilterMate ሬሲፒዎችንና የProcessing አልጎሪዝሞችን ይከፍታል፣ ወኪሉን ግን አይከፍትም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>መለያዎ የFilterMate ሬሲፒዎችንና የProcessing አልጎሪዝሞችን አስቀድሞ ይከፍታል።</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6175,61 +6270,101 @@ Auto ይጠቀም?</translation>
         <translation>ካለቁ በኋላ አዲስ ምዝገባዎች እስኪከፈቱ ድረስ ወኪሉ ይቆማል።</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>ካለቁ በኋላ በአንድ ቅናሽ ውስጥ ባዶ ቦታ እስኪገኝ ድረስ ወኪሉ ይቆማል።</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>ከወኪሉ ጋር ለመቀጠል ዕቅድ ይምረጡ።</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>ክፍያ የለም</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>ክፍያው እየተረጋገጠ ነው። ከክፍያው በኋላ መለያዎን ያድሱ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>ይህ የደንበኝነት ምዝገባን አያቆምም፦ በFilterMate Cloud ድረ-ገጽ ላይ ባለው መለያዎ ውስጥ ይሰርዙት።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>ይህ መለያ ከእንግዲህ የክፍያ መጠየቂያ ገጽ የለውም፦ እዚያ የሚተዳደር ነገር የለም። አዲስ የደንበኝነት ምዝገባ ሌላ ገጽ ይከፍታል።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>የደንበኝነት ምዝገባዎ የመጀመሪያ ክፍያ አልተጠናቀቀም። በFilterMate Cloud ድረ-ገጽ ላይ ባለው መለያዎ ውስጥ ይቀጥሉት ወይም ይተዉት።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>የዚህ መለያ ክፍያ በመቀየር ላይ ነው። ትንሽ ይጠብቁ፣ መለያዎን ያድሱ፣ ከዚያ እንደገና ይሞክሩ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>ይህ መለያ ገና የክፍያ መጠየቂያ ገጽ የለውም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>ይህ መለያ አስቀድሞ የደንበኝነት ምዝገባ አለው። መለያዎን ያድሱ፣ ከዚያ “{}” የሚለውን ይክፈቱ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>የሌላ አቅርቦት ክፍያ ገና ክፍት ነው። በFilterMate Cloud ድረ-ገጽ ላይ ባለው መለያዎ ውስጥ ያጠናቅቁት ወይም ይተዉት፣ ከዚያ እንደገና ይሞክሩ።</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>በመጠባበቅ ላይ</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>የግል Cloud ቤተ መጻሕፍት</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · €29/ወር ከታክስ በፊት</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>ሬሲፒ</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>እንደገና አገናኝ</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>መለያ አድስ</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>ቤተ መጻሕፍት አድስ</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>ክፍለ-ጊዜ አስወግድ</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>ትክክለኛውን ይዘት «ዝርዝሮችን አሳይ» (Show Details) ስር ይመልከቱ።</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>ይህን መለያ ለማለያየት ቅንብሮቹን ያስቀምጡ።</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>ወደ Cloud ቤተ መጻሕፍትዎ ተቀምጧል።</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6237,51 +6372,56 @@ Auto ይጠቀም?</translation>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>የሚታዩትን ምንጮች ሁሉ ምረጥ</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>ተወዳጅ ላክ…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>ሬሲፒ ላክ…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>“{}” ወደ {} ባለው የግል ቤተ መጻሕፍትዎ ይላክ?</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>“{}” እንደ ነባሩ ንጥል አዲስ ስሪት ወደ {} ይላክ?</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>በአሳሽዎ ይግቡ። ክፍለ-ጊዜው በQGIS የማረጋገጫ ዳታቤዝ ውስጥ ይቀመጣል።</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>ውጣ</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>መግባቱ ሊጠናቀቅ አልቻለም። ግንኙነትዎን ይመልከቱና እንደገና ይሞክሩ።</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>እንደ {} ገብተዋል</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>ከFilterMate Cloud ወጥተዋል።</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>ከQGIS ወጥተዋል። አስፈላጊ ከሆነ ንቁ ክፍለ-ጊዜዎችን በአሳሹ ውስጥ ይመልከቱ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>ከQGIS ብቻ ይውጡ? በድረ-ገጹ ላይ ባለው መለያዎ ውስጥ እስኪዘጉት ድረስ ክፍለ-ጊዜው በFilterMate Cloud ክፍት ሆኖ ይቆያል።</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>ልዩ የGIS መመሪያዎች፣ አጠር ያለ ታሪክና መልሶች፣ እንዲሁም በነባሪ ዝቅተኛ የማመዛዘን ጥረት። ፈቃዶችዎና መሣሪያዎችዎ እንዳሉ ይቆያሉ። ከClaude Haiku 5.5 ጋር ይገኛል።</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6289,59 +6429,69 @@ Auto ይጠቀም?</translation>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>የደንበኝነት ምዝገባ፦ {} · {} ክፍሎች ቀርተዋል</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>የድጋፍ ማጣቀሻው ተቀድቷል።</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>የሙከራ ክፍያ። እውነተኛ ክፍያ አይሰበሰብም።</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>የCloud መለያውን ማደስ አልተቻለም። እንደገና ይሞክሩ።</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>የCloud መለያ ገጹ ተዘግቷል።</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>የመለያ መገለጫውን መክፈት አልተቻለም።</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>የክፍያ ገጹ ሊከፈት አልቻለም። ይገናኙና የደንበኝነት ምዝገባዎን ይመልከቱ።</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>አሳሹን መክፈት አልተቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>QGIS በኮንቴይነር ውስጥ ወይም በሌላ ኮምፒውተር ላይ የሚሠራ ከሆነ መግባቱ በአሳሽዎ ውስጥ ሊጠናቀቅ አይችልም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>ለመግባት ይህን አድራሻ በዚህ ኮምፒውተር አሳሽ ውስጥ ይክፈቱ፣ ከዚያ ወደ QGIS ይመለሱ።</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>የአሁኑን ውይይት መዝጋት አልተቻለም። እንደገና ይሞክሩ።</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>የማንነት አገልግሎቱ አልመለሰም።</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>የማንነት አገልግሎቱ ልክ ያልሆነ መልስ መልሷል።</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>የማንነት አገልግሎቱ ከመጠን በላይ ውሂብ መልሷል።</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>የቤተ መጻሕፍት ሥራውን ማጠናቀቅ አልተቻለም። ያድሱና እንደገና ይሞክሩ።</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>የአካባቢ መግቢያ ተቀባዩ ሊጀምር አልቻለም።</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6349,47 +6499,57 @@ Auto ይጠቀም?</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>አገልግሎቱ ይህን ጥያቄ ማጠናቀቅ አልቻለም። መለያዎን ይመልከቱና እንደገና ይሞክሩ።</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>አገልግሎቱ ሊነበብ የማይችል መልስ መልሷል።</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>የአጠቃቀም ሪፖርቱን መክፈት አልተቻለም። ግንኙነትዎንና መለያዎን ይመልከቱ።</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>በአሁኑ ጊዜ የተከፈለ ኮታ የለም።</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>ይህ Cloud መለያ ታግዷል። ድጋፍን ያነጋግሩ።</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>ይህ ንጥል በሌላ መሣሪያ ላይ ተቀይሯል። ከማዘመንዎ በፊት ቤተ መጻሕፍቱን ያድሱ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>ይህ ንጥል ከእንግዲህ በCloud ቤተ-መጽሐፍትዎ ውስጥ የለም። ቤተ-መጽሐፍቱን ያድሱ።</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>ይህ ንጥል የቤተ መጻሕፍቱን ገደቦች ያልፋል ወይም የማይደገፍ ይዘት ይጠቀማል።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>የCloud ቤተ-መጽሐፍት ይህን ስም አይቀበልም። ለንጥሉ በአንድ መስመር፣ የማይታዩ ቁምፊዎች የሌሉት አጠር ያለ ስም ይስጡት (አንዳንድ ኢሞጂዎች ይይዟቸዋል)፣ ከዚያ እንደገና ይላኩት።</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>ይህ ፕሮጀክት ሊላኩ የሚችሉ ተስማሚ ንጥሎች የሉትም።</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>ይህ ሬሲፒ ተስማሚ ደረጃዎችንና በፕሮጀክቱ ውስጥ ልዩ ስም ያላቸው ንብርብሮችን ይፈልጋል።</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>ክፍሎች</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>አጠቃቀም ተመልከት…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6401,15 +6561,15 @@ Auto ይጠቀም?</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>የCloud ክፍለ-ጊዜዎ ተቀይሯል። እንደገና ይግቡ።</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>የCloud ክፍለ-ጊዜዎ አብቅቷል። እንደገና ይግቡ።</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>የአሁኑ ዕቅድዎ ለዚህ ንጥል ቦታ የለውም።</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8491,6 +8651,16 @@ Auto ይጠቀም?</translation>
         <translation>ለውሂብ ማስገቢያ ቅጾችና ግንኙነቶች</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>አድራሻዎችን ወደ ካርታ ነጥቦች ቀይር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>ግብርናና ደን</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>የሳተላይት ምስልና NDVI ማዘጋጀት</translation>
@@ -8509,6 +8679,16 @@ Auto ይጠቀም?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>የህትመት አቀማመጦችና አትላሶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>እንቅስቃሴና ትራንስፖርት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>የአካባቢ አስተዳደር አገልግሎቶች</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -9251,177 +9431,177 @@ Auto ይጠቀም?</translation>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>የቁጥር መስክን በሁለት ገደቦች መካከል ያጣሩ።</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>የሚቆዩትን ዋጋዎች ምልክት በማድረግ መስክ ያጣሩ።</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>ቆጠራ ወይም የቁጥር ማጠቃለያ አሳይ።</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>የአንድን መስክ ወይም አገላለጽ ስርጭት ያስሱ።</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>ቅድመ እይታ</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>ዳሽቦርዱ ሞልቷል። ሌላ ለመጨመር አንድ መቆጣጠሪያ ያስወግዱ።</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>መቆጣጠሪያ ለመፍጠር የቬክተር ንብርብር ወደ ፕሮጀክቱ ያክሉ።</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>አካባቢያዊ ንብርብር ይምረጡ ወይም የዚህን አገልግሎት አካባቢያዊ ቅጂ ያዘጋጁ።</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>ይህ መስክ አስቀድሞ የማጣሪያ መቆጣጠሪያ አለው። ሌላ መስክ፣ ገበታ ወይም ስታቲስቲክስ ይምረጡ።</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>ለክልሉ የቁጥር መስክ ይምረጡ።</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>የገበታውን መስክና በመቆጣጠሪያው አማራጮች ውስጥ ያሉትን መግለጫዎች ይመልከቱ።</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>መስክ ወይም ትክክለኛ አገላለጽ ይምረጡ።</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>መስክ ይምረጡ።</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>የቅድመ እይታ ውሂብ አይገኝም።</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>ዳሽቦርዱን በፕሮጀክቱ ውስጥ ማስቀመጥ አልተቻለም።</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>መስኩን ከመቀየርዎ በፊት የዚህን መቆጣጠሪያ ማጣሪያ ያጽዱ።</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>የመቆጣጠሪያው መስክ ከእንግዲህ አይገኝም።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>ዳሽቦርዱን ማስቀመጥ ወይም ማጣሪያውን መመለስ አልተቻለም።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>ቀጥታ ማጣራት የካርታ ወሰን ወሰናቸው ላልሆነ የመስክ ገበታዎች ይገኛል።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>የገበታው መስክ ከእንግዲህ አይገኝም።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>ይህ የገበታ ምርጫ እንደ ማጣሪያ ሊቀመጥ አይችልም።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>ይህ መቆጣጠሪያ ተቀይሯል። ቅንብሮቹን እንደገና ይክፈቱ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>የገበታው ውሂብ አይገኝም።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>በዚህ ወሰን ውስጥ ውሂብ የለም።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>ይህን መቆጣጠሪያና ማጣሪያውን አስወግድ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>የክልል ገደቦችን አድስ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>ያሉትን ዋጋዎች አድስ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>የዚህን መቆጣጠሪያ ማጣሪያ አጽዳ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>በዚህ ምርጫ አጣራ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>ማጣሪያ ተተግብሯል</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>{} ዋጋዎች</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>ዳሽቦርድ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>የዳሽቦርድ ለውጥ ቀልብስ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>ዳሽቦርድ ዘርጋ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>ዳሽቦርድ ሰብስብ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9431,7 +9611,7 @@ Auto ይጠቀም?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>ወደተመረጡት ገጽታዎች አጉላ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9441,17 +9621,17 @@ Auto ይጠቀም?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>የካርታ ምርጫን አጽዳ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>የካርታ ምርጫ · {} በ{} ላይ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>ዋጋ ፈልግ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -13485,12 +13665,12 @@ Do you want to reset to default settings?
 
 • Yes: Reset (a backup will be created)
 • No: Keep current configuration (may cause issues)</source>
-        <translation>An obsolete configuration ({}) has been detected.
+        <translation>ያረጀ ውቅረት ({}) ተገኝቷል።
 
-Do you want to reset to default settings?
+ወደ ነባሪ ቅንብሮች ዳግም ማስጀመር ይፈልጋሉ?
 
-• Yes: Reset (a backup will be created)
-• No: Keep current configuration (may cause issues)</translation>
+• አዎ፦ ዳግም አስጀምር (ምትኬ ይፈጠራል)
+• አይ፦ የአሁኑን ውቅረት አቆይ (ችግር ሊፈጥር ይችላል)</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="491"/>
@@ -13505,12 +13685,12 @@ Do you want to reset to default settings?
 
 • Yes: Reset (a backup will be created if possible)
 • No: Cancel (the plugin may not work correctly)</source>
-        <translation>The configuration file is corrupted and cannot be read.
+        <translation>የውቅረት ፋይሉ ተበላሽቷል፣ ሊነበብም አይችልም።
 
-Do you want to reset to default settings?
+ወደ ነባሪ ቅንብሮች ዳግም ማስጀመር ይፈልጋሉ?
 
-• Yes: Reset (a backup will be created if possible)
-• No: Cancel (the plugin may not work correctly)</translation>
+• አዎ፦ ዳግም አስጀምር (ከተቻለ ምትኬ ይፈጠራል)
+• አይ፦ ሰርዝ (ፕለጊኑ በትክክል ላይሠራ ይችላል)</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="499"/>
@@ -13522,9 +13702,9 @@ Do you want to reset to default settings?
         <source>The configuration needs to be reset.
 
 Do you want to continue?</source>
-        <translation>The configuration needs to be reset.
+        <translation>ውቅረቱ ዳግም መጀመር አለበት።
 
-Do you want to continue?</translation>
+መቀጠል ይፈልጋሉ?</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="548"/>
@@ -13569,7 +13749,7 @@ Do you want to continue?</translation>
     <message>
         <location filename="../filter_mate.py" line="605"/>
         <source>Error during configuration migration: {}</source>
-        <translation>Error during configuration migration: {}</translation>
+        <translation>ውቅረቱን በማዛወር ላይ ስህተት፦ {}</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="738"/>
@@ -13590,18 +13770,18 @@ Do you want to disable this setting now?
 
 • Yes: Disable filtering (recommended for FilterMate)
 • No: Keep current setting</source>
-        <translation>The QGIS setting 'Invalid features filtering' is currently set to '{mode}'.
+        <translation>የQGIS ቅንብር 'Invalid features filtering' አሁን '{mode}' ላይ ተቀናብሯል።
 
-FilterMate recommends disabling this setting (value 'Off') for the following reasons:
+FilterMate በሚከተሉት ምክንያቶች ይህን ቅንብር ማሰናከል ('Off' እሴት) ይመክራል፦
 
-• Features with invalid geometries could be silently excluded from exports and filters
-• FilterMate handles geometry validation internally with automatic repair options
-• Some legitimate data may have geometries considered as 'invalid' according to strict OGC rules
+• ልክ ያልሆነ ጂኦሜትሪ ያላቸው ገጽታዎች ከወጪዎችና ከማጣሪያዎች ሳይታወቅ ሊገለሉ ይችላሉ
+• FilterMate የጂኦሜትሪ ማረጋገጫን በራሱ ያከናውናል፣ በራስ-ሰር የመጠገን አማራጮችም አሉት
+• አንዳንድ ትክክለኛ ውሂቦች በጥብቅ የOGC ደንቦች መሠረት 'ልክ ያልሆኑ' ተብለው የሚቆጠሩ ጂኦሜትሪዎች ሊኖሯቸው ይችላሉ
 
-Do you want to disable this setting now?
+ይህን ቅንብር አሁን ማሰናከል ይፈልጋሉ?
 
-• Yes: Disable filtering (recommended for FilterMate)
-• No: Keep current setting</translation>
+• አዎ፦ ማጣራቱን አሰናክል (ለFilterMate የሚመከር)
+• አይ፦ የአሁኑን ቅንብር አቆይ</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="768"/>
@@ -13622,22 +13802,22 @@ This will:
 - Delete the layer database
 
 QGIS must be restarted to apply the changes.</source>
-        <translation>Are you sure you want to reset to the default configuration?
+        <translation>ወደ ነባሪ ውቅረት ዳግም ማስጀመር እንደሚፈልጉ እርግጠኛ ነዎት?
 
-This will:
-- Restore default settings
-- Delete the layer database
+ይህ፦
+- ነባሪ ቅንብሮችን ይመልሳል
+- የንብርብር ውሂብ ጎታውን ይሰርዛል
 
-QGIS must be restarted to apply the changes.</translation>
+ለውጦቹ እንዲተገበሩ QGIS ዳግም መጀመር አለበት።</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1651"/>
         <source>The configuration has been reset.
 
 Please restart QGIS to apply the changes.</source>
-        <translation>The configuration has been reset.
+        <translation>ውቅረቱ ዳግም ተጀምሯል።
 
-Please restart QGIS to apply the changes.</translation>
+ለውጦቹን ለመተግበር እባክዎ QGISን ዳግም ያስጀምሩ።</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="414"/>
@@ -13874,17 +14054,17 @@ First attribute: {1}</source>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>አጣራ</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>ማጣሪያ አስወግድ</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – የአርትዖት ሁነታ ተገኝቷል</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13893,21 +14073,21 @@ First attribute: {1}</source>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>የሚከተሉት ንብርብሮች በአሁኑ ጊዜ በአርትዖት ሁነታ ላይ ናቸው፦
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+ንብርብር እየተስተካከለ ሳለ QGIS ማጣሪያ መተግበር አይችልም።
+ምን ማድረግ ይፈልጋሉ?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>ለውጦቹን አስቀምጥ እና {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>ለውጦቹን ተው እና {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
@@ -13917,7 +14097,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>የንብርብር &quot;{0}&quot; ለውጦችን ማስቀመጥ አልተቻለም። ሥራው ተሰርዟል።</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14246,6 +14426,16 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>የፕሮጀክቱ ታሪክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>ወኪሉ ብቻ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>ወኪሉ ያደረገውን ብቻ፣ በጠየቀው ጥያቄ ሥር ዘርዝር።</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
@@ -15102,7 +15292,7 @@ Features: {2:,}</source>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3222"/>
         <source>Select CRS for export</source>
-        <translation>Select CRS for export</translation>
+        <translation>ለመላክ CRS ይምረጡ</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3744"/>
@@ -20857,12 +21047,12 @@ PDAL ፋይሉን ከQGIS ውጭ ያነባል፦ በአንድ km² ከ10 እስ�
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>የQFieldCloud ቅንብሮች...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>የተጣሩ ንብርብሮችን ወደ QFieldCloud ላክ</translation>
     </message>
 </context>
 <context>
@@ -20870,42 +21060,42 @@ PDAL ፋይሉን ከQGIS ውጭ ያነባል፦ በአንድ km² ከ10 እስ�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>ወደ QFieldCloud ላክ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>ንቁ ማጣሪያ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>ምንም ንቁ ማጣሪያ የለም</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
         <source>Filter:</source>
-        <translation>Filter:</translation>
+        <translation>ማጣሪያ፦</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 ንብርብሮች</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>ንብርብሮች፦</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>የQFieldCloud ፕሮጀክት</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>የፕሮጀክት ስም፦</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20915,22 +21105,22 @@ PDAL ፋይሉን ከQGIS ውጭ ያነባል፦ በአንድ km² ከ10 እስ�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>አዲስ ፍጠር</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>ነባሩን አዘምን፦</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>ሁነታ፦</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>የንብርብር ሁነታዎች</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20950,97 +21140,97 @@ PDAL ፋይሉን ከQGIS ውጭ ያነባል፦ በአንድ km² ከ10 እስ�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>{0} ንብርብሮች ({1} ገጽታዎች)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>{0} ንብርብሮች (ምንም ንቁ ማጣሪያ የለም)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>ስም ጎድሏል</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>እባክዎ የፕሮጀክት ስም ያስገቡ።</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>አልተገናኘም</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>QFieldCloud አልተገናኘም። እባክዎ መጀመሪያ የመግቢያ ማስረጃዎችን ያዋቅሩ።</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>ምንም ንብርብር የለም</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>የሚላክ ትክክለኛ ንብርብር የለም።</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>የመላክ ስህተት</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>ንብርብር &apos;{0}&apos; መላክ አልተሳካም፦ {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>GPKG መላክ አልተሳካም፦ {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>መላኩ ተጠናቋል!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>ፕሮጀክቱ በተሳካ ሁኔታ ወደ QFieldCloud ተልኳል!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>ፕሮጀክት፦ {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>ፋይሎች፦ {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>የቆየበት ጊዜ፦ {0:.1f}s</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>URL: {0}</source>
-        <translation>URL: {0}</translation>
+        <translation>URL፦ {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>ማስጠንቀቂያዎች፦</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>መላኩ ተጠናቋል</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
@@ -21050,14 +21240,14 @@ PDAL ፋይሉን ከQGIS ውጭ ያነባል፦ በአንድ km² ከ10 እስ�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>መላኩ አልተሳካም</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>መላኩ አልተሳካም፦
 
 {0}</translation>
     </message>
@@ -21067,62 +21257,62 @@ PDAL ፋይሉን ከQGIS ውጭ ያነባል፦ በአንድ km² ከ10 እስ�
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>የQFieldCloud ውቅር</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
         <source>Server</source>
-        <translation>Server</translation>
+        <translation>አገልጋይ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="71"/>
         <source>URL:</source>
-        <translation>URL:</translation>
+        <translation>URL፦</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>የመግቢያ ማስረጃዎች</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>የተጠቃሚ ስም</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>የተጠቃሚ ስም፦</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>የይለፍ ቃል (ለመጀመሪያ መግቢያ)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>የይለፍ ቃል፦</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>JWT ቶከን (ከገቡ በኋላ በራስ-ሰር ይሞላል)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>ግባ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>ቶከን ለማግኘት በተጠቃሚ ስምና በይለፍ ቃል ይግቡ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
         <source>Token:</source>
-        <translation>Token:</translation>
+        <translation>ቶከን፦</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="102"/>
@@ -21132,87 +21322,87 @@ PDAL ፋይሉን ከQGIS ውጭ ያነባል፦ በአንድ km² ከ10 እስ�
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>ግንኙነት ሞክር</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>ምርጫዎች</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>ነባሪ ፕሮጀክት፦</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>ከተሰቀለ በኋላ ማሸግን አስጀምር</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>ቶከን ተቀምጧል</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>መስኮች ጎድለዋል</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>እባክዎ URL፣ የተጠቃሚ ስምና የይለፍ ቃል ይሙሉ።</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>በመግባት ላይ...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>እንደ {0} ገብተዋል</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>መግባት አልተሳካም፦ {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>ውቅር ጎድሏል</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>እባክዎ መጀመሪያ URL ያዋቅሩና ይግቡ።</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>ግንኙነትን በመሞከር ላይ...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>ተገናኝቷል! ({0} ፕሮጀክቶች ተደራሽ ናቸው)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>ግንኙነት አልተሳካም፦ {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>URL ጎድሏል</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>የአገልጋይ URL ያስፈልጋል።</translation>
     </message>
 </context>
 <context>
@@ -26176,6 +26366,11 @@ Folder: {6}</source>
         <translation>AGENT በ FilterMate Cloud መለያ ከአንድ ዓረፍተ ነገር ያጣራል፣ ስታይል ይሰጣል እና ውሂብ ያመጣል። የFilterMate የProcessing አልጎሪዝሞችም ይህ መለያ ያስፈልጋቸዋል። ማጣራት፣ ማሰስ፣ ወደ ውጭ መላክ እና ፓነሎችዎ ያለ መለያ ይሠራሉ።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>የራስዎ የAPI ቁልፍና Ollama ከእንግዲህ ከAGENT ጋር አይሠሩም፦ መለያው ይተካቸዋል።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
         <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
         <translation>FilterMate በጥቂት ደረጃዎች፦ ከእያንዳንዱ በታች ያለው አዝራር ስለ እሱ የሚናገረውን ይከፍታል። ይህን የሚያነቡበት AGENT ከአረፍተ ነገርም ያከናውናቸዋል።</translation>
@@ -26221,7 +26416,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">ቋንቋ ወደ &apos;{0}&apos; ተቀይሯል።</translation>
     </message>
 </context>
 <context>
@@ -26256,15 +26451,15 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Choose a transcription model (at most 200 characters).</source>
-        <translation>የጽሑፍ ሞዴል ይምረጡ (በጣም 200 ቁምፊዎች) ።</translation>
+        <translation>የጽሑፍ ግልበጣ ሞዴል ይምረጡ (ቢበዛ 200 ቁምፊዎች)።</translation>
     </message>
     <message>
         <source>Choose a transcription service.</source>
-        <translation>የትራንስክሪፕሽን አገልግሎት ምረጥ።</translation>
+        <translation>የጽሑፍ ግልበጣ አገልግሎት ይምረጡ።</translation>
     </message>
     <message>
         <source>Choose whether to send recorded audio to this transcription service.</source>
-        <translation>ይህን የድምጽ ማቅረቢያ አገልግሎት ለመላክ ወይም ላለመላክ ይምረጡ።</translation>
+        <translation>የተቀዳውን ድምፅ ወደዚህ የጽሑፍ ግልበጣ አገልግሎት መላክ አለመላኩን ይምረጡ።</translation>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
@@ -26273,7 +26468,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>ወደ ረቂቁ የተጨመረው አጻጻፍ። ተመልከቱት፤ ከዚያም ላክ የሚለውን ይጫኑ።</translation>
+        <translation>በድምፅ የተጻፈው ወደ ረቂቁ ታክሏል። ይገምግሙት፣ ከዚያም ላክ የሚለውን ይጫኑ።</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26286,12 +26481,12 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>ማይክሮፎን መዳረሻ ውድቅ ተደርጓል። በስርዓት የግላዊነት ቅንብሮች ውስጥ ያግኙት።</translation>
+        <translation>የማይክሮፎን መዳረሻ ተከልክሏል። በስርዓቱ የግላዊነት ቅንብሮች ውስጥ ያንቁት።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
         <source>Microphone configured. Click the microphone to dictate.</source>
-        <translation>ማይክሮፎኑ ተዘጋጅቷል። ለማዘዝ ማይክሮፎኑን ጠቅ አድርግ።</translation>
+        <translation>ማይክሮፎኑ ተዋቅሯል። በድምፅ ለመጻፍ ማይክሮፎኑን ጠቅ ያድርጉ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="21"/>
@@ -26310,7 +26505,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>
-        <translation>ምንም ድምጽ አልተመዘገበም። ማይክሮፎኑን ተመልከትና እንደገና ሞክር።</translation>
+        <translation>ምንም ድምፅ አልተቀዳም። ማይክሮፎኑን ይፈትሹና እንደገና ይሞክሩ።</translation>
     </message>
     <message>
         <source>No microphone is available. Check the device in Microphone settings.</source>
@@ -26318,7 +26513,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>ምንም ዓይነት ንግግር አልተገኘም። እንደገና ለመቅዳት ሞክር.</translation>
+        <translation>ምንም ንግግር አልታወቀም። እንደገና ለመቅዳት ይሞክሩ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
@@ -26332,18 +26527,18 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>መቅዳት... {} · {}</translation>
+        <translation>በመቅዳት ላይ… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>የተቀመጠውን የቅጅ ቁልፍ አስወግድ</translation>
+        <translation>የተቀመጠውን የጽሑፍ ግልበጣ ቁልፍ አስወግድ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>ማይክሮፎን መዳረሻ መጠየቅ...</translation>
+        <translation>የማይክሮፎን መዳረሻ በመጠየቅ ላይ…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26358,12 +26553,12 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>
         <source>Send recorded audio to this service for transcription</source>
-        <translation>የተቀዳ የድምጽ መልዕክት ለትራንስክሪፕሽን ወደዚህ አገልግሎት ይላኩ</translation>
+        <translation>የተቀዳውን ድምፅ ለጽሑፍ ግልበጣ ወደዚህ አገልግሎት ላክ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>የአካባቢዎን ይጀምሩ OpenAI-compatible በመጀመሪያ የቅጂ ማቅረቢያ አገልጋይ። ከዚህ ኮምፒውተር ምንም ድምጽ አይወጣም።</translation>
+        <translation>በመጀመሪያ ከOpenAI ጋር ተኳሃኝ የሆነውን አካባቢያዊ የጽሑፍ ግልበጣ አገልጋይዎን ያስጀምሩ። ከዚህ ኮምፒውተር ምንም ድምፅ አይወጣም።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26381,11 +26576,11 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The chat provider has no stored key for this transcription address.</source>
-        <translation>የውይይት አቅራቢው ለዚህ የጽሑፍ አድራሻ ቁልፍ አልተከማቸም።</translation>
+        <translation>የውይይት አቅራቢው ለዚህ የጽሑፍ ግልበጣ አድራሻ የተቀመጠ ቁልፍ የለውም።</translation>
     </message>
     <message>
         <source>The local transcription service must run on this computer (localhost).</source>
-        <translation>የአካባቢው የቅጂ ጽሑፍ አገልግሎት በዚህ ኮምፒተር (localhost) ላይ መሮጥ አለበት።</translation>
+        <translation>አካባቢያዊው የጽሑፍ ግልበጣ አገልግሎት በዚህ ኮምፒውተር (localhost) ላይ መሥራት አለበት።</translation>
     </message>
     <message>
         <source>The microphone audio format is not supported.</source>
@@ -26401,50 +26596,50 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>የተቀረጸው ድምጽ ባዶ ነው ወይም የዲክቴቱን ገደብ አልፏል።</translation>
+        <translation>የተቀዳው ድምፅ ባዶ ነው ወይም በድምፅ የመጻፍ ገደቡን አልፏል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>የተመረጠው አገልግሎት የተቀረጸውን ኦዲዮ ይቀበላል፤ ለቅጂ ቅጅ ክፍያ ሊጠይቅ ይችላል። ቁልፎች በ QGIS የማረጋገጫ ዳታቤዝ ውስጥ ይቀመጣሉ።</translation>
+        <translation>የተመረጠው አገልግሎት የተቀዳውን ድምፅ ይቀበላል፤ ለጽሑፍ ግልበጣው ክፍያ ሊጠይቅ ይችላል። ቁልፎች በQGIS የማረጋገጫ ዳታቤዝ ውስጥ ይቀመጣሉ።</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
-        <translation>የተከማቸው የቅጂ ቁልፍ ከሌላ የአገልግሎት አድራሻ ጋር የተያያዘ ነው።</translation>
+        <translation>የተቀመጠው የጽሑፍ ግልበጣ ቁልፍ የሌላ አገልግሎት አድራሻ ነው።</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>የጽሑፉ አጻጻፍ ለትዕዛዝ በጣም ረጅም ነው።</translation>
+        <translation>የተገለበጠው ጽሑፍ በድምፅ ለመጻፍ በጣም ረጅም ነው።</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
-        <translation>የቅጂ መልሱ በጣም ትልቅ ነው።</translation>
+        <translation>የጽሑፍ ግልበጣ ምላሹ በጣም ትልቅ ነው።</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>የቅጂ ጽሑፍ አገልግሎት ማግኘት አልተቻለም። አድራሻውን እና ግንኙነቱን ያረጋግጡ.</translation>
+        <translation>የጽሑፍ ግልበጣ አገልግሎቱን ማግኘት አልተቻለም። አድራሻውንና ግንኙነቱን ያረጋግጡ።</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
-        <translation>የቅጂ ጽሑፍ አገልግሎቱ የ JSON ቅጂ መልሶ አልሰጠም።</translation>
+        <translation>የጽሑፍ ግልበጣ አገልግሎቱ የJSON ግልባጭ አልመለሰም።</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>የቅጂ ጽሑፍ አገልግሎት ጥያቄውን አዞረ። በማይክሮፎን ቅንብሮች ውስጥ አድራሻውን ይመልከቱ።</translation>
+        <translation>የጽሑፍ ግልበጣ አገልግሎቱ ጥያቄውን ወደ ሌላ አድራሻ አዞረው። አድራሻውን በማይክሮፎን ቅንብሮች ውስጥ ያረጋግጡ።</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
-        <translation>የቅጂ ጽሑፍ አገልግሎት መልስ ለመስጠት በጣም ረዘም ያለ ጊዜ ወስዷል።</translation>
+        <translation>የጽሑፍ ግልበጣ አገልግሎቱ ለመመለስ በጣም ረጅም ጊዜ ወስዷል።</translation>
     </message>
     <message>
         <source>This transcription service needs an API key.</source>
-        <translation>ይህ የቅጂ ጽሑፍ አገልግሎት API ቁልፍ.</translation>
+        <translation>ይህ የጽሑፍ ግልበጣ አገልግሎት API ቁልፍ ያስፈልገዋል።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>የጽሑፍ...</translation>
+        <translation>ወደ ጽሑፍ በመገልበጥ ላይ…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26461,7 +26656,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Transcription service</source>
-        <translation>የቅጂ ጽሑፍ አገልግሎት</translation>
+        <translation>የጽሑፍ ግልበጣ አገልግሎት</translation>
     </message>
     <message>
         <source>Service address</source>
@@ -26469,7 +26664,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Transcription model</source>
-        <translation>የትራንስክሪፕሽን ሞዴል</translation>
+        <translation>የጽሑፍ ግልበጣ ሞዴል</translation>
     </message>
     <message>
         <source>Language</source>
@@ -26488,7 +26683,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="70"/>
         <source>Test transcription</source>
-        <translation>ወደ ጽሑፍ መቀየሩን ፈትሽ</translation>
+        <translation>የጽሑፍ ግልበጣን ፈትሽ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="76"/>
@@ -26498,12 +26693,12 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
         <source>Record up to 10 seconds, then test transcription with the settings above.</source>
-        <translation>እስከ 10 ሰከንዶች ድረስ ይመዝገቡ፣ ከዚያም ከላይ ባሉት ቅንብሮች ትራንስክሪፕሽን ይሞክሩ።</translation>
+        <translation>እስከ 10 ሰከንድ ድረስ ይቅዱ፣ ከዚያ ከላይ ባሉት ቅንብሮች የጽሑፍ ግልበጣን ይሞክሩ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>ቅንብሮች ተቀይረዋል። እንደገና የጽሑፍ ምርመራ።</translation>
+        <translation>ቅንብሮቹ ተቀይረዋል። የጽሑፍ ግልበጣን እንደገና ይሞክሩ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26513,27 +26708,27 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>የማይክሮፎን ሙከራ ማቆም</translation>
+        <translation>የማይክሮፎን ሙከራውን አቁም</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
         <source>Speak into the microphone… {} / 10 s</source>
-        <translation>ወደ ማይክሮፎኑ ተናገር... {} / 10 ሰከንድ</translation>
+        <translation>በማይክሮፎኑ ይናገሩ… {} / 10 ሰከንድ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>ቀረጻ ዝግጁ ነው. አገልግሎቱን ለመፈተሽ የሙከራ ትራንስክሪፕሽን ላይ ጠቅ ያድርጉ።</translation>
+        <translation>ቀረጻው ዝግጁ ነው። አገልግሎቱን ለመፈተሽ «የጽሑፍ ግልበጣን ፈትሽ» ላይ ጠቅ ያድርጉ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
         <source>Cancel transcription</source>
-        <translation>ቅጂውን መሰረዝ</translation>
+        <translation>የጽሑፍ ግልበጣውን ሰርዝ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
         <source>Transcription test succeeded.</source>
-        <translation>የትራንስክሪፕሽን ምርመራው ስኬታማ ሆነ።</translation>
+        <translation>የጽሑፍ ግልበጣ ሙከራው ተሳክቷል።</translation>
     </message>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
@@ -26541,75 +26736,75 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>ጭነቱን ሰርዝ</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>እንዴት በድምፅ እንደሚጽፉ ይምረጡ። የታወቀው ጽሑፍ እስኪልኩት ድረስ በረቂቅዎ ውስጥ ይቆያል።</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>ረቂቁ ውስጥ ጠቅ ያድርጉ፣ ከዚያ በድምፅ ለመጻፍ Windows + H ይጫኑ። የWindows የድምፅ ትየባ የመስመር ላይ አገልግሎት ይጠቀማል፤ የማይክሮፎንና የግላዊነት ቅንብሮቹ በWindows ይተዳደራሉ።</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>ለWhisper Pythonን ማስጀመር አልተቻለም። የሥርዓቱን በድምፅ መጻፍ ይጠቀሙ ወይም አካባቢያዊ አገልጋይ ያዋቅሩ።</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>Whisper ለFilterMate ይውረድና ይጫን?
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+ሞተሩ ከPyPI፣ ባለብዙ ቋንቋው መሠረታዊ ሞዴል ደግሞ ከHugging Face ይወርዳሉ (ለሞዴሉ 150 MB ያህል፣ ከሞተር ጥቅሎች በተጨማሪ)። ፋይሎቹ ከQGIS የPython ጥቅሎች ተለይተው በQGIS መገለጫዎ ውስጥ ይቀመጣሉ። ከጭነቱ በኋላ ማወቂያው በCPU ላይ በአካባቢው ይሠራል፤ ምንም ድምጽ አይሰቀልም። ጭነቱን መሰረዝ ይችላሉ።</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>የWhisper ሞዴሉን በማውረድና በመፈተሽ ላይ…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>በSystem Settings &gt; Keyboard ውስጥ Dictationን ያንቁ፣ ከዚያ ረቂቁ ውስጥ ጠቅ ያድርጉና የDictation አቋራጭዎን ወይም የማይክሮፎን ቁልፉን ይጠቀሙ። ማወቂያው በዚህ Mac ላይ ይሠራ ወይም አገልጋይ ይጠቀም እንደሆነ macOS ያመለክታል።</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>ነባር አካባቢያዊ አገልጋይ (የላቀ)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>Whisper ጫን</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>ይህን በድምፅ የመጻፍ ሁነታ ከመምረጥዎ በፊት Whisperን ይጫኑ።</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>ጽሑፍ ግልበጣን ከመሞከርዎ በፊት Whisperን ይጫኑ።</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>Whisper ጫን…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>Whisper ጫን ወይም ጠግን…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>ጭነቱ ተሰርዟል።</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>የWhisper ሞተሩን በመጫን ላይ…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>ሞተሩን በመጫንና ሞዴሉን በማውረድ ላይ…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>የሥርዓቱ በድምፅ መጻፍ (ያለ ጭነት)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26653,39 +26848,39 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>የተጫነ የዴስክቶፕ የድምፅ መጻፊያ መሣሪያ ካለ በረቂቁ ውስጥ ይጠቀሙበት። በLinux ላይ የጋራ የሥርዓት በድምፅ መጻፊያ አቋራጭ የለም። በFilterMate ለሚተዳደር በድምፅ መጻፍ፣ Whisper በዚህ ኮምፒውተር የሚለውን ይምረጡ።</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>ጭነቱ እስኪጠናቀቅ ይጠብቁ ወይም መጀመሪያ ይሰርዙት።</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Whisper ማጠናቀቅ አልቻለም። ግንኙነቱንና ያለውን የዲስክ ቦታ ይመልከቱ ወይም የሥርዓቱን በድምፅ መጻፍ ይጠቀሙ።</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Whisper ድምጹን ወደ ጽሑፍ መገልበጥ አልቻለም። ጭነቱን ለመጠገን የማይክሮፎን ቅንብሮችን ይክፈቱ።</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Whisper ዝግጁ ነው። ማይክሮፎኑን ይሞክሩ፣ ከዚያ ያስቀምጡ።</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>Whisper በዚህ ኮምፒውተር</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>Whisper በዚህ ኮምፒውተር (ከጭነቱ በኋላ ያለ በይነመረብ)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Whisper ያለ API ቁልፍ ወይም አገልጋይ በዚህ ኮምፒውተር ላይ ንግግርን ያውቃል። ጭነቱ ሞተሩንና ባለብዙ ቋንቋ ሞዴል ያወርዳል (ለሞዴሉ 150 MB ያህል፣ ከሞተር ጥቅሎች በተጨማሪ)። የተቀዳ ድምጽ ወደ ማንኛውም አገልግሎት አይላክም።</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Whisper ከመጠን በላይ ጊዜ ወስዷል። እንደገና ይሞክሩ ወይም የሥርዓቱን በድምፅ መጻፍ ይጠቀሙ።</translation>
     </message>
 </context>
 <context>
@@ -26814,7 +27009,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>የተጠናቀቀ  ⁇  መልዕክት ዝግጁ</translation>
+        <translation>ተጠናቋል — ለመልዕክት ዝግጁ</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26890,11 +27085,11 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Recording your voice</source>
-        <translation>ድምጽህን መቅዳት</translation>
+        <translation>ድምፅዎን በመቅዳት ላይ</translation>
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>የምዝገባውን ጽሑፍ በመተርጎም ላይ</translation>
+        <translation>ቀረጻዎን ወደ ጽሑፍ በመገልበጥ ላይ</translation>
     </message>
 </context>
 </TS>

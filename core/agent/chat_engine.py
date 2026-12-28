@@ -400,7 +400,16 @@ class ChatEngine:
         Only while nothing of the turn was shown: sent again, its text would show twice. Its tool calls come with the
         end of the turn only, so none was taken yet. A Stop during the wait makes the new try stale.
         """
-        if self._streamed or self._tries >= len(RETRY_WAITS) or not worth_retrying(error):
+        if self._streamed:
+            return False
+        renewing = getattr(self._session, "renewing", None)
+        if renewing is not None and renewing(error) is True:  # a session refused: nothing to wait for, nor to tell
+            self._generation += 1
+            renewed = self._generation
+            logger.info("Agent session refused by the provider: renewed, then the turn is asked again")
+            self._defer(lambda: self._request_model(renewed))
+            return True
+        if self._tries >= len(RETRY_WAITS) or not worth_retrying(error):
             return False
         allowed = getattr(self._session, "retrying", None)
         if allowed is not None and not allowed(error):  # a provider that bills its requests: see its retry_request

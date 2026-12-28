@@ -299,8 +299,8 @@ class SpeechSettingsDialog(QDialog):
                 if generation != self._test_generation:  # cancelled meanwhile: nothing is sent
                     return
                 self._cloud_answered()
-                request = cloud_transcription_request(origin, self._test_wav, bearer, values.language)
-                describe = cloud_refusal
+                build = partial(cloud_transcription_request, origin, self._test_wav, language=values.language)
+                request, describe, renewed = build(bearer), cloud_refusal, lambda: build(token(bearer))
             else:
                 request = transcription_request(values, self._test_wav)
             factory = self._request_factory
@@ -313,8 +313,8 @@ class SpeechSettingsDialog(QDialog):
             self.test_microphone.setText(_tr('Cancel transcription'))
             self.test_status.setText(_tr('Transcribing…'))
             done = lambda text, error: self._test_done(generation, text, error)  # noqa: E731
-            self._test_request = (factory(request, done, self, describe=describe) if describe is not None
-                                  else factory(request, done, self))
+            self._test_request = (factory(request, done, self, describe=describe, renewed=renewed)
+                                  if describe is not None else factory(request, done, self))
         except (ValueError, RuntimeError, ImportError) as exc:
             if generation != self._test_generation:  # cancelled meanwhile: nothing to say
                 return

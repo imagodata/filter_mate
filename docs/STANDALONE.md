@@ -136,6 +136,9 @@ docker run --rm -p 127.0.0.1:6080:6080 -v "$PWD:/data" -v filtermate-home:/filte
 - `FILTERMATE_SIZE` (default `1600x1000`) is the size of the screen; `FILTERMATE_PASSWORD` asks a
   password in the browser. Without it, publish the port on `127.0.0.1` only, or behind a proxy that
   authenticates: whoever reaches the page uses the application.
+- The image has no browser: AGENT shows the address of its sign-in page, to copy. That page then goes back to
+  `127.0.0.1` of the container, which a browser of your computer does not reach: the sign-in to FilterMate Cloud, which
+  AGENT needs, does not end there. The other sections work without an account.
 - The container ends when the application is closed.
 
 ## Automation

@@ -13,6 +13,7 @@ allowed, the test red since 2026-11-27), 2,616 once the summaries of the six ski
 their words as the others are. A skill more costs about 100: the bound is set just above, so that one more is weighed.
 3,073 on 2026-12-26 with nine skills more (46), the five trades of a territory sharing one line as the networks do;
 3,141 the same day with the review of a panel (47), the bound raised by its 68.
+3,216 on 2026-12-27 with four skills more (135): three trades in the line of the territory and the geocoding.
 """
 import importlib.util
 import json
@@ -29,7 +30,7 @@ pytestmark = pytest.mark.unit
 
 ROOT = Path(__file__).resolve().parents[3]
 MAX_TOOL = 2000
-LARGER = {"cross_filter": 3530, "set_layer_style": 3200, "load_skill": 3168}
+LARGER = {"cross_filter": 3530, "set_layer_style": 3200, "load_skill": 3303}
 
 
 def weight_of(tool) -> int:
@@ -101,7 +102,7 @@ def test_a_source_ticked_leaves_the_paragraph():
     assert "find_place" not in paragraph and "add_basemap" not in paragraph and "add_elevation" in paragraph
 
 
-def test_the_fixed_part_is_under_23000(bench):
+def test_the_fixed_part_is_under_23150(bench):
     """Instructions with the index, and the tools of the core, as the default settings send them."""
     instructions, tools, _held = bench.default_setup()
     fixed = len(instructions) + sum(weight_of(tool) for tool in tools)
@@ -131,4 +132,7 @@ def test_the_fixed_part_is_under_23000(bench):
     # arrives placed and styled, and that the layers of the user are not restyled unasked (+255): 22,096.
     # 2026-11-29 (skills and context, 2 of 2): the list of load_skill, one line of at most 66 characters for each skill:
     # 21,297 before, 20,750 (-547).
-    assert fixed < 23000, fixed
+    # 2026-12-27 (four skills more): 22,993 on main, +135 for local authority services, mobility, farming and
+    # forestry and the geocoding, each listed as shortly as can be: 23,128, the bound raised to 23,150. The next
+    # saving is still to take a skill out of the list.
+    assert fixed < 23150, fixed
