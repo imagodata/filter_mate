@@ -528,7 +528,7 @@ Oletteko samaa mieltä?</translation>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Skill: {}</source>
-        <translation>Skill: {}</translation>
+        <translation>Skilli: {}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="5364"/>
@@ -626,6 +626,11 @@ Oletteko samaa mieltä?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Hyväksy tietojesi lähettäminen FilterMate Cloudiin käyttääksesi agenttia.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Valitse malli agentin asetuksissa käyttääksesi agenttia.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
@@ -1527,6 +1532,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 QGIS lukee etälähteen sen palvelimelta, ja tason sisältö voidaan lähettää FilterMate Cloud -palveluun. Hyväksytkö?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>Jos se ei voi vastata, sama pyyntö lähetetään: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1613,6 +1623,16 @@ Sen työkalut näkevät projektistasi vain sen, minkä agentti niille lähettä�
         <translation>Lyhennä sitä tai pyydä vähemmän kerralla: vähemmän kartan kuvia, vähemmän rivejä.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Malli ei ottanut tätä pyyntöä vastaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>Se voi olla mallille liian pitkä tai sisältää kuvan, jota malli ei pysty lukemaan. Pyydä vähemmän kerralla tai aloita uusi keskustelu.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud ei voinut lukea tätä pyyntöä ({}).</translation>
@@ -1630,7 +1650,12 @@ Sen työkalut näkevät projektistasi vain sen, minkä agentti niille lähettä�
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>Uudet tilaukset ovat toistaiseksi suljettuina. Agentin asetusten Cloud account -välilehti näyttää tilausvaihtoehdot, kun ne avautuvat.</translation>
+        <translation>Uudet tilaukset ovat toistaiseksi suljettuina. Agentin asetusten Cloud-tili -välilehti näyttää tilausvaihtoehdot, kun ne avautuvat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>Tarjoukset ovat juuri nyt täynnä. Agentin asetusten Cloud account -välilehti tarjoaa niitä taas, kun paikka vapautuu.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1656,6 +1681,26 @@ Sen työkalut näkevät projektistasi vain sen, minkä agentti niille lähettä�
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>Tämän tilin toinen pyyntö on vielä käynnissä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Tilauksesi on ehkä muuttunut sillä välin. Tarkista se agentin asetusten Cloud account -välilehdeltä ja lähetä sitten pyyntö uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud luopui tästä pyynnöstä ennen kuin malli vastasi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Jos et ole pyytänyt tilin sulkemista, ota yhteyttä tukeen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>Tämä FilterMate Cloud -tili on jäädytetty tai sitä ollaan sulkemassa.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -1695,17 +1740,17 @@ Sen työkalut näkevät projektistasi vain sen, minkä agentti niille lähettä�
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>Valitse tilausvaihtoehto agentin asetusten Cloud account -välilehdeltä.</translation>
+        <translation>Valitse tilausvaihtoehto agentin asetusten Cloud-tili -välilehdeltä.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>Agentin asetusten Cloud account -välilehti näyttää tilisi ja mitä se tarjoaa.</translation>
+        <translation>Agentin asetusten Cloud-tili -välilehti näyttää tilisi ja mitä se tarjoaa.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>Tarkista maksusi laskutusportaalissa agentin asetusten Cloud account -välilehdeltä.</translation>
+        <translation>Tarkista maksusi laskutusportaalissa agentin asetusten Cloud-tili -välilehdeltä.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -2406,6 +2451,16 @@ Hyväksytkö?</translation>
         <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
         <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
         <translation>Päivitä FilterMate QGISin liitännäisten hallinnassa ja lähetä sitten pyyntö uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>Uusi keskustelu voi sillä välin onnistua.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>Asenna FilterMaten päivitys, jos QGISin liitännäisten hallinta tarjoaa sellaista. Muussa tapauksessa palvelu ei ehkä ole vielä valmis tälle versiolle: yritä myöhemmin uudelleen.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
@@ -3183,7 +3238,7 @@ Hyväksytkö ne kaikki? Ei suorittaa ei yhtään niistä.</translation>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>Tarkista FilterMate-istuntosi, tilauksesi ja valittu malli agentin asetuksista.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3191,7 +3246,7 @@ Hyväksytkö ne kaikki? Ei suorittaa ei yhtään niistä.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>Kirjaudu uudelleen FilterMate Cloud -palveluun</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -4178,7 +4233,7 @@ Käytetäänkö Autoa?</translation>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1614"/>
         <source>live</source>
-        <translation>live</translation>
+        <translation>elävä</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1622"/>
@@ -5782,27 +5837,27 @@ Käytetäänkö Autoa?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="781"/>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Dictate with the microphone</source>
-        <translation>Diktaattakaa mikrofonin avulla</translation>
+        <translation>Sanele mikrofonilla</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>Mikrofonin asetukset...</translation>
+        <translation>Mikrofonin asetukset…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>Peruuta diktaatio</translation>
+        <translation>Peruuta sanelu</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>Lopeta tallentaminen ja transkribointi</translation>
+        <translation>Lopeta tallennus ja litteroi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Cancel transcription</source>
-        <translation>Ilmoitusta peruutetaan</translation>
+        <translation>Peruuta litterointi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="800"/>
@@ -5907,11 +5962,16 @@ Käytetäänkö Autoa?</translation>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>Tilituki…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Oma tilini sivustolla</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>Tilaus päättyy {}.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5920,11 +5980,11 @@ Käytetäänkö Autoa?</translation>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>Vaihda tiliä</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>Tarkista maksusi laskutusportaalissa.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5932,21 +5992,31 @@ Käytetäänkö Autoa?</translation>
         <translation>{} · €{}/kk, veroton</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · täynnä juuri nyt</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>Sen yksiköt avautuvat maksun myötä, yleensä tunnin kuluessa. Päivitä tili silloin.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>Olet perunut tämän tilauksen: agentti ei enää vastaa sen perusteella.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>Valitse versio</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>Valitse kohde</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>Valitse tämän suosikin vektoritaso</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5954,79 +6024,79 @@ Käytetäänkö Autoa?</translation>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>Cloud-tili</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>Cloud-tili…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>Cloud-kohde poistettu.</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>Cloud-kirjasto…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>Cloud-istunto tallennettu. Päivitä tilisi.</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>Suorita toiminto loppuun Stripessä ja päivitä sitten tilisi.</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>Vahvistettu</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>Yhdistä FilterMate</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>Yhdistä tiliisi ja päivitä se sitten.</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>Yhdistetty. Ota isännöity agentti käyttöön valitsemalla tilausvaihtoehto.</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>Yhdistetty. Ota tämä istunto käyttöön tallentamalla asetukset.</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>Kopioitu tähän projektiin.</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>Kopioi versio tähän projektiin…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>Kopioi tukiviite</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>Kopioidaanko ”{}” nykyiseen projektiin?</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>Luo tili</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>Nykyinen jakso päättyy {} (paikallista aikaa).</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>Poista Cloudista…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>Poistetaanko ”{}” ja kaikki sen Cloud-versiot?</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6034,11 +6104,11 @@ Käytetäänkö Autoa?</translation>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>Poista näkyvien valinnat</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · 9 €/kk (alv 0 %)</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6046,15 +6116,15 @@ Käytetäänkö Autoa?</translation>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>Suosikki</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>Suosikit: {} / {} · Reseptit: {} / {}. Tuonti ja poistaminen ovat käytettävissä myös vanhenemisen jälkeen.</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>FilterMate Cloud -käyttö</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6063,7 +6133,7 @@ Käytetäänkö Autoa?</translation>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>Viimeistele kirjautuminen selaimessa ja palaa sitten QGISiin.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6127,27 +6197,62 @@ Käytetäänkö Autoa?</translation>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>FilterMatelle optimoitu Haiku</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>Hallitse laskutusta</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>Hallitse profiiliani</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>Hallitse tilausta</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>Mallikutsut (paikallista aikaa)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>Uusia tilauksia ei tällä hetkellä oteta vastaan.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Jos sinulla on jo tili, kirjaudu sisään tavalliseen tapaan.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud ei ota juuri nyt vastaan uusia tilauksia.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>Tarjoukset ovat juuri nyt täynnä. Yritä myöhemmin uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>Tässä tarjouksessa ei ole juuri nyt vapaita paikkoja. Yritä myöhemmin uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Jatketaanko kirjautumissivulle?</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>Nyt luotu tili avaa FilterMaten reseptit ja Processing-algoritmit, mutta ei agenttia.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>Tilisi avaa jo FilterMaten reseptit ja Processing-algoritmit.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6165,61 +6270,101 @@ Käytetäänkö Autoa?</translation>
         <translation>Kun ne on käytetty, agentti pysähtyy, kunnes uudet tilaukset avautuvat.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>Kun ne on käytetty, agentti pysähtyy, kunnes jossakin tarjouksessa on taas vapaa paikka.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>Valitse tilausvaihtoehto jatkaaksesi agentin kanssa.</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>Ei veloitusta</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>Maksua vahvistetaan. Päivitä tilisi maksun jälkeen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>Tämä ei lopeta tilausta: irtisano se tililläsi FilterMate Cloudin sivustolla.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>Tällä tilillä ei ole enää laskutussivua: siellä ei ole mitään hallittavaa. Uusi tilaus avaa toisen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>Tilauksesi ensimmäinen maksu on kesken. Jatka sitä tai peru se tililläsi FilterMate Cloudin sivustolla.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>Tämän tilin laskutus on muuttumassa. Odota hetki, päivitä tilisi ja yritä sitten uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>Tällä tilillä ei ole vielä laskutussivua.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>Tällä tilillä on jo tilaus. Päivitä tilisi ja avaa sitten ”{}”.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>Toisen tarjouksen maksu on vielä kesken. Suorita se loppuun tai peru se tililläsi FilterMate Cloudin sivustolla ja yritä sitten uudelleen.</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>Odottaa</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>Henkilökohtainen Cloud-kirjasto</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · 29 €/kk (alv 0 %)</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>Resepti</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>Yhdistä uudelleen</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>Päivitä tili</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>Päivitä kirjasto</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>Poista istunto</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>Tarkista tarkka sisältö kohdasta ”Näytä yksityiskohdat”.</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>Katkaise yhteys tähän tiliin tallentamalla asetukset.</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>Tallennettu Cloud-kirjastoosi.</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6227,51 +6372,56 @@ Käytetäänkö Autoa?</translation>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>Valitse kaikki näkyvät</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>Lähetä suosikki…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>Lähetä resepti…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>Lähetetäänkö ”{}” yksityiseen kirjastoosi tilillä {}?</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>Lähetetäänkö ”{}” tilille {} olemassa olevan kohteen uutena versiona?</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>Kirjaudu sisään selaimessa. Istunto säilytetään QGISin todennustietokannassa.</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>Kirjaudu ulos</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>Kirjautumista ei voitu viedä loppuun. Tarkista yhteys ja yritä uudelleen.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>Kirjautunut käyttäjänä {}</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>Olet kirjautunut ulos FilterMate Cloud -palvelusta.</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>Olet kirjautunut ulos QGISissä. Tarkista tarvittaessa aktiiviset istunnot selaimessa.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Kirjaudutaanko ulos vain QGISistä? Istunto pysyy avoinna FilterMate Cloudissa, kunnes suljet sen tililläsi sivustolla.</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>Erikoistuneet paikkatieto-ohjeet, lyhyempi historia ja lyhyemmät vastaukset sekä oletuksena vähäinen päättelypanos. Käyttöoikeutesi ja työkalusi pysyvät samoina. Saatavilla Claude Haiku 5.5 -mallilla.</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6279,59 +6429,69 @@ Käytetäänkö Autoa?</translation>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>Tilaus: {} · {} yksikköä jäljellä</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>Tukiviite kopioitu.</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>Testilaskutus. Oikeaa maksua ei veloiteta.</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>Cloud-tiliä ei voitu päivittää. Yritä uudelleen.</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>Cloud-tilin sivu suljettiin.</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>Tilin profiilia ei voitu avata.</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>Laskutussivua ei voitu avata. Muodosta yhteys ja tarkista tilauksesi.</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>Selainta ei voitu avata.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>Jos QGIS toimii säiliössä tai toisessa tietokoneessa, kirjautuminen ei voi päättyä selaimessasi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Kirjaudu sisään avaamalla tämä osoite tämän tietokoneen selaimessa ja palaa sitten QGISiin.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>Nykyistä keskustelua ei voitu sulkea. Yritä uudelleen.</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>Tunnistuspalvelu ei vastannut.</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>Tunnistuspalvelu palautti virheellisen vastauksen.</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>Tunnistuspalvelu palautti liikaa tietoja.</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>Kirjaston toimintoa ei voitu suorittaa. Päivitä ja yritä uudelleen.</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>Kirjautumisen paikallista vastaanottoa ei voitu käynnistää.</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6339,47 +6499,57 @@ Käytetäänkö Autoa?</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>Palvelu ei voinut suorittaa tätä pyyntöä. Tarkista tilisi ja yritä uudelleen.</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>Palvelu palautti lukukelvottoman vastauksen.</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>Käyttöraporttia ei voitu avata. Tarkista yhteys ja tili.</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>Voimassa olevaa maksettua kiintiötä ei ole.</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>Tämä Cloud-tili on jäädytetty. Ota yhteyttä tukeen.</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>Tämä kohde on muuttunut toisella laitteella. Päivitä kirjasto ennen kuin muokkaat sitä.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Tämä kohde ei ole enää Cloud-kirjastossasi. Päivitä kirjasto.</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>Tämä kohde ylittää kirjaston rajat tai sisältää sisältöä, jota ei tueta.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>Cloud-kirjasto ei hyväksy tätä nimeä. Anna kohteelle lyhyempi, yhdelle riville mahtuva nimi ilman näkymättömiä merkkejä (joissakin emojeissa on niitä) ja lähetä se uudelleen.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>Tässä projektissa ei ole lähetettäviä yhteensopivia kohteita.</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>Tämä resepti vaatii yhteensopivat vaiheet ja projektissa yksilöllisesti nimetyt tasot.</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>Yksiköt</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>Näytä käyttö…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6391,15 +6561,15 @@ Käytetäänkö Autoa?</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>Cloud-istuntosi on muuttunut. Kirjaudu uudelleen.</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>Cloud-istuntosi on vanhentunut. Kirjaudu uudelleen.</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>Nykyisessä tilauksessasi ei ole tilaa tälle kohteelle.</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8481,6 +8651,16 @@ Käytetäänkö Autoa?</translation>
         <translation>Lomakkeet ja relaatiot tietojen syöttöön</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>Geokoodaa osoitteita</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>Maa- ja metsätalous</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>Valmistele satelliittikuvat ja NDVI</translation>
@@ -8499,6 +8679,16 @@ Käytetäänkö Autoa?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Tulostusasettelut ja atlakset</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>Liikkuminen ja liikenne</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>Kuntien palvelut</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -9241,177 +9431,177 @@ Käytetäänkö Autoa?</translation>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>Suodata numeerista kenttää kahden rajan välillä.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>Suodata kenttää rastittamalla säilytettävät arvot.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>Näytä lukumäärä tai numeerinen yhteenveto.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>Tarkastele kentän tai lausekkeen arvojen jakaumaa.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>Esikatselu</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>Koontinäyttö on täynnä. Poista widget, niin voit lisätä uuden.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>Luo widget lisäämällä ensin vektoritaso projektiin.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>Valitse paikallinen taso tai tee tästä palvelusta paikallinen kopio.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>Tällä kentällä on jo suodatinwidget. Valitse toinen kenttä, kaavio tai tilasto.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>Valitse vaihteluvälille numeerinen kenttä.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>Tarkista kaavion kenttä ja mahdolliset lausekkeet widgetin asetuksista.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>Valitse kenttä tai kelvollinen lauseke.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>Valitse kenttä.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>Esikatselun tiedot eivät ole saatavilla.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>Koontinäyttöä ei voitu tallentaa projektiin.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>Poista tämän widgetin suodatin ennen kentän vaihtamista.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>Widgetin kenttä ei ole enää käytettävissä.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>Koontinäyttöä ei voitu tallentaa tai sen suodatinta palauttaa.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>Suora suodatus on käytettävissä kenttäkaavioissa, kun rajauksena ei ole kartan laajuus.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>Kaavion kenttä ei ole enää käytettävissä.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>Tätä kaaviovalintaa ei voi tallentaa suodattimeksi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>Tämä widget on muuttunut. Avaa sen asetukset uudelleen.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>Kaavion tiedot eivät ole saatavilla.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>Tällä rajauksella ei ole tietoja.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>Poista tämä widget ja sen suodatin</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>Päivitä vaihteluvälin rajat</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>Päivitä käytettävissä olevat arvot</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>Poista tämän widgetin suodatin</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>Suodata tämä valinta</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>Suodatin käytössä</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>{} arvoa</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>Koontinäyttö</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>Kumoa koontinäytön muutos</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>Laajenna koontinäyttö</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>Kutista koontinäyttö</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9421,7 +9611,7 @@ Käytetäänkö Autoa?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>Tarkenna valittuihin kohteisiin</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9431,17 +9621,17 @@ Käytetäänkö Autoa?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>Tyhjennä karttavalinta</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>Karttavalinta · {} / {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>Etsi arvoa</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -13590,18 +13780,18 @@ Do you want to disable this setting now?
 
 • Yes: Disable filtering (recommended for FilterMate)
 • No: Keep current setting</source>
-        <translation>The QGIS setting 'Invalid features filtering' is currently set to '{mode}'.
+        <translation>QGIS-asetuksen 'Virheellisten kohteiden suodatus' arvo on tällä hetkellä '{mode}'.
 
-FilterMate recommends disabling this setting (value 'Off') for the following reasons:
+FilterMate suosittelee asetuksen poistamista käytöstä (arvo 'Pois päältä') seuraavista syistä:
 
-• Features with invalid geometries could be silently excluded from exports and filters
-• FilterMate handles geometry validation internally with automatic repair options
-• Some legitimate data may have geometries considered as 'invalid' according to strict OGC rules
+• Kohteet, joiden geometria on virheellinen, voivat jäädä huomaamatta pois vienneistä ja suodattimista
+• FilterMate tarkistaa geometriat itse ja tarjoaa automaattiset korjausvaihtoehdot
+• Joissakin kelvollisissa aineistoissa voi olla geometrioita, joita pidetään tiukkojen OGC-sääntöjen mukaan 'virheellisinä'
 
-Do you want to disable this setting now?
+Haluatko poistaa tämän asetuksen käytöstä nyt?
 
-• Yes: Disable filtering (recommended for FilterMate)
-• No: Keep current setting</translation>
+• Kyllä: Poista suodatus käytöstä (suositellaan FilterMatelle)
+• Ei: Säilytä nykyinen asetus</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1573"/>
@@ -13864,17 +14054,17 @@ Ensimmainen attribuutti: {1}</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>suodata</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>poista suodatus</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – Muokkaustila havaittu</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13883,21 +14073,21 @@ Ensimmainen attribuutti: {1}</translation>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>Seuraavat tasot ovat parhaillaan muokkaustilassa:
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+QGIS ei voi käyttää suodattimia, kun tasoa muokataan.
+Mitä haluat tehdä?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>Tallenna muutokset ja {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>Hylkää muutokset ja {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
@@ -13907,7 +14097,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>Tason &quot;{0}&quot; muutoksia ei voitu tallentaa. Toiminto peruutettu.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14236,6 +14426,16 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>Projektin historia</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>Vain agentti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>Näytä vain agentin tekemät asiat, ne pyytäneen pyynnön alla.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
@@ -20847,12 +21047,12 @@ PDAL lukee tiedoston QGISin ulkopuolella: 10–30 s km²:ltä ja ilman luokkia j
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>QFieldCloud-asetukset...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>Vie suodatetut tasot QFieldCloudiin</translation>
     </message>
 </context>
 <context>
@@ -20860,42 +21060,42 @@ PDAL lukee tiedoston QGISin ulkopuolella: 10–30 s km²:ltä ja ilman luokkia j
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>Vie QFieldCloudiin</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>Aktiivinen suodatin</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>Ei aktiivista suodatinta</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
         <source>Filter:</source>
-        <translation>Filter:</translation>
+        <translation>Suodatin:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 tasoa</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>Tasot:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>QFieldCloud-projekti</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>Projektin nimi:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20905,22 +21105,22 @@ PDAL lukee tiedoston QGISin ulkopuolella: 10–30 s km²:ltä ja ilman luokkia j
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>Luo uusi</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>Päivitä olemassa oleva:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>Tila:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>Tasojen tilat</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20940,82 +21140,82 @@ PDAL lukee tiedoston QGISin ulkopuolella: 10–30 s km²:ltä ja ilman luokkia j
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>{0} tasoa ({1} kohdetta)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>{0} tasoa (ei aktiivista suodatinta)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>Nimi puuttuu</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>Anna projektin nimi.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>Ei yhteyttä</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>QFieldCloudiin ei ole yhteyttä. Määritä ensin tunnistetiedot.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>Ei tasoja</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>Ei vietäviä kelvollisia tasoja.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>Vientivirhe</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>Tason ”{0}” vienti epäonnistui: {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>GPKG-vienti epäonnistui: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>Lähetys valmis!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>Projekti lähetettiin QFieldCloudiin!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>Projekti: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>Tiedostot: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>Kesto: {0:.1f}s</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21025,12 +21225,12 @@ PDAL lukee tiedoston QGISin ulkopuolella: 10–30 s km²:ltä ja ilman luokkia j
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>Varoitukset:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>Lähetys valmis</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
@@ -21040,14 +21240,14 @@ PDAL lukee tiedoston QGISin ulkopuolella: 10–30 s km²:ltä ja ilman luokkia j
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>Lähetys epäonnistui</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>Lähetys epäonnistui:
 
 {0}</translation>
     </message>
@@ -21057,12 +21257,12 @@ PDAL lukee tiedoston QGISin ulkopuolella: 10–30 s km²:ltä ja ilman luokkia j
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>QFieldCloudin määritys</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
         <source>Server</source>
-        <translation>Server</translation>
+        <translation>Palvelin</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="71"/>
@@ -21072,47 +21272,47 @@ PDAL lukee tiedoston QGISin ulkopuolella: 10–30 s km²:ltä ja ilman luokkia j
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>Tunnistetiedot</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>käyttäjätunnus</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>Käyttäjätunnus:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>salasana (ensimmäistä kirjautumista varten)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>Salasana:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>JWT-tunniste (täytetään automaattisesti kirjautumisen jälkeen)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>Kirjaudu</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>Hae tunniste kirjautumalla käyttäjätunnuksella ja salasanalla</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
         <source>Token:</source>
-        <translation>Token:</translation>
+        <translation>Tunniste:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="102"/>
@@ -21122,87 +21322,87 @@ PDAL lukee tiedoston QGISin ulkopuolella: 10–30 s km²:ltä ja ilman luokkia j
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>Testaa yhteys</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>Asetukset</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>Oletusprojekti:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>Käynnistä paketointi lähetyksen jälkeen</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>Tunniste tallennettu</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>Kenttiä puuttuu</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>Täytä URL, käyttäjätunnus ja salasana.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>Kirjaudutaan...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>Kirjautunut käyttäjänä {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>Kirjautuminen epäonnistui: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>Määritys puuttuu</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>Määritä ensin URL ja kirjaudu sisään.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>Testataan yhteyttä...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>Yhdistetty! ({0} projektia käytettävissä)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>Yhteys epäonnistui: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>URL puuttuu</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>Palvelimen URL vaaditaan.</translation>
     </message>
 </context>
 <context>
@@ -23481,7 +23681,7 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>Koontinäyttö</translation>
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
@@ -26166,6 +26366,11 @@ Kansio: {6}</translation>
         <translation>AGENT suodattaa, tyylittelee ja tuo tietoja lauseesta FilterMate Cloud -tilillä. Myös FilterMaten Processing-algoritmit vaativat sen. Suodatus, tutkiminen, vienti ja omat paneelisi toimivat ilman tiliä.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>Oma API-avain ja Ollama eivät enää toimi AGENTissa: tili korvaa ne.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
         <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
         <translation>FilterMate muutamassa vaiheessa: kunkin alla oleva painike avaa sen, mistä vaihe kertoo. AGENT, jossa luet tätä, tekee ne myös lauseen perusteella.</translation>
@@ -26211,7 +26416,7 @@ Kansio: {6}</translation>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">Kieli vaihdettu: ”{0}”.</translation>
     </message>
 </context>
 <context>
@@ -26246,24 +26451,24 @@ Kansio: {6}</translation>
     </message>
     <message>
         <source>Choose a transcription model (at most 200 characters).</source>
-        <translation>Valitse transkriptiomalli (enintään 200 merkkiä).</translation>
+        <translation>Valitse litterointimalli (enintään 200 merkkiä).</translation>
     </message>
     <message>
         <source>Choose a transcription service.</source>
-        <translation>Valitse transkriptiopalvelu.</translation>
+        <translation>Valitse litterointipalvelu.</translation>
     </message>
     <message>
         <source>Choose whether to send recorded audio to this transcription service.</source>
-        <translation>Valitse, lähetätkö nauhoitettu ääntä tähän transkriptiopalveluun.</translation>
+        <translation>Valitse, lähetetäänkö nauhoitettu ääni tähän litterointipalveluun.</translation>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
-        <translation>Laita mikrofonin käyttöön ennen kuvausta.</translation>
+        <translation>Määritä mikrofonipalvelu ennen tallentamista.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>Käsikirjoitus lisättiin luonnokselle. Tarkista se ja paina Lähetä.</translation>
+        <translation>Sanelu lisättiin luonnokseen. Tarkista se ja paina Lähetä.</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26276,12 +26481,12 @@ Kansio: {6}</translation>
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>Mikrofonin käyttö kiellettiin. Aktivoi sen järjestelmän yksityisyysasetuksissa.</translation>
+        <translation>Mikrofonin käyttö estettiin. Salli se järjestelmän tietosuoja-asetuksissa.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
         <source>Microphone configured. Click the microphone to dictate.</source>
-        <translation>Mikrofooni on määritetty. Klikkaa mikrofonia diktoimaan.</translation>
+        <translation>Mikrofoni on määritetty. Sanele napsauttamalla mikrofonia.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="21"/>
@@ -26291,7 +26496,7 @@ Kansio: {6}</translation>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
-        <translation>Mikrofooni: {}</translation>
+        <translation>Mikrofoni: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="222"/>
@@ -26300,7 +26505,7 @@ Kansio: {6}</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>
-        <translation>Ei ääntä. Tarkista mikrofonin ja yritä uudestaan.</translation>
+        <translation>Ääntä ei tallentunut. Tarkista mikrofoni ja yritä uudelleen.</translation>
     </message>
     <message>
         <source>No microphone is available. Check the device in Microphone settings.</source>
@@ -26308,7 +26513,7 @@ Kansio: {6}</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>Puheet eivät tunnistettu. Yritä nauhoittaa uudestaan.</translation>
+        <translation>Puhetta ei tunnistettu. Yritä nauhoittaa uudelleen.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
@@ -26322,18 +26527,18 @@ Kansio: {6}</translation>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>Kuvaa... {} · {}</translation>
+        <translation>Tallennetaan… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>Poista tallennettu transkripti avain</translation>
+        <translation>Poista tallennettu litterointiavain</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>Pyydän mikrofonin pääsyä...</translation>
+        <translation>Pyydetään mikrofonin käyttöoikeutta…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26348,12 +26553,12 @@ Kansio: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>
         <source>Send recorded audio to this service for transcription</source>
-        <translation>Lähetä äänitetty ääni tästä palvelusta transkriptiota varten</translation>
+        <translation>Lähetä nauhoitettu ääni tähän palveluun litteroitavaksi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>Aloita paikallinen OpenAI-compatible Ensin transkriptioserveri. Tämä tietokone ei saa äänen.</translation>
+        <translation>Käynnistä ensin paikallinen OpenAI-yhteensopiva litterointipalvelin. Ääni ei poistu tästä tietokoneesta.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26363,7 +26568,7 @@ Kansio: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="43"/>
         <source>System default microphone</source>
-        <translation>Järjestelmän oletusarvoinen mikrofonin</translation>
+        <translation>Järjestelmän oletusmikrofoni</translation>
     </message>
     <message>
         <source>The API key contains an invalid character.</source>
@@ -26371,15 +26576,15 @@ Kansio: {6}</translation>
     </message>
     <message>
         <source>The chat provider has no stored key for this transcription address.</source>
-        <translation>Chat-palvelun tarjoajalla ei ole tallennettu avainta tähän transkriptiosoitteeseen.</translation>
+        <translation>Chat-palvelun tarjoajalla ei ole tallennettua avainta tälle litterointiosoitteelle.</translation>
     </message>
     <message>
         <source>The local transcription service must run on this computer (localhost).</source>
-        <translation>Paikallisen transkriptiotalouden on suoritettava tällä tietokoneella (localhost).</translation>
+        <translation>Paikallisen litterointipalvelun on toimittava tällä tietokoneella (localhost).</translation>
     </message>
     <message>
         <source>The microphone audio format is not supported.</source>
-        <translation>Mikrofonin äänimuotoisuus ei tueta.</translation>
+        <translation>Mikrofonin äänimuotoa ei tueta.</translation>
     </message>
     <message>
         <source>The microphone could not be started. Check permissions and audio input settings.</source>
@@ -26387,54 +26592,54 @@ Kansio: {6}</translation>
     </message>
     <message>
         <source>The microphone stopped unexpectedly. Check the selected input device.</source>
-        <translation>Mikrofooni pysähtyi odottamatta. Tarkista valitu sisäänkäyntilaite.</translation>
+        <translation>Mikrofoni pysähtyi odottamatta. Tarkista valittu syöttölaite.</translation>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>Nauhoitettu ääni on tyhjä tai ylittää diktaation rajan.</translation>
+        <translation>Nauhoitettu ääni on tyhjä tai ylittää sanelun enimmäisrajan.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>Valitu palvelu saa tallennettu äänen ja voi veloittaa transkriptiota. Avaimet tallennetaan QGIS-tunnistustietokannassa.</translation>
+        <translation>Valittu palvelu vastaanottaa nauhoitetun äänen ja voi veloittaa litteroinnista. Avaimet tallennetaan QGISin todennustietokantaan.</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
-        <translation>Säilytetty transkriptiohjaus kuuluu toiseen palvelukohteeseen.</translation>
+        <translation>Tallennettu litterointiavain kuuluu toiseen palveluosoitteeseen.</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>Kirjoitukset ovat liian pitkiä diktaatiolle.</translation>
+        <translation>Litteroitu teksti on liian pitkä saneluun.</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
-        <translation>Transkriptiotason vastaus on liian suuri.</translation>
+        <translation>Litterointivastaus on liian suuri.</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>Kirjoituspalveluun ei päässyt. Tarkista sen osoite ja yhteys.</translation>
+        <translation>Litterointipalveluun ei saatu yhteyttä. Tarkista sen osoite ja yhteys.</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
-        <translation>Transkriptiopalvelu ei palauttanut JSON-transkriptiä.</translation>
+        <translation>Litterointipalvelu ei palauttanut JSON-muotoista litterointia.</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>Transkriptipalvelu ohjasi pyynnön. Tarkista sen osoite mikrofonin asetuksissa.</translation>
+        <translation>Litterointipalvelu ohjasi pyynnön muualle. Tarkista sen osoite mikrofonin asetuksissa.</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
-        <translation>Kirjoituspalvelun vastaus kesti liian kauan.</translation>
+        <translation>Litterointipalvelun vastaus kesti liian kauan.</translation>
     </message>
     <message>
         <source>This transcription service needs an API key.</source>
-        <translation>Tämä transkriptioturva tarvitsee API- avaimen.</translation>
+        <translation>Tämä litterointipalvelu tarvitsee API-avaimen.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>Kirjoittelen...</translation>
+        <translation>Litteroidaan…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26451,7 +26656,7 @@ Kansio: {6}</translation>
     </message>
     <message>
         <source>Transcription service</source>
-        <translation>Kirjoituspalvelu</translation>
+        <translation>Litterointipalvelu</translation>
     </message>
     <message>
         <source>Service address</source>
@@ -26459,7 +26664,7 @@ Kansio: {6}</translation>
     </message>
     <message>
         <source>Transcription model</source>
-        <translation>Transkriptiomalli</translation>
+        <translation>Litterointimalli</translation>
     </message>
     <message>
         <source>Language</source>
@@ -26467,7 +26672,7 @@ Kansio: {6}</translation>
     </message>
     <message>
         <source>Microphone</source>
-        <translation>Mikrofooni</translation>
+        <translation>Mikrofoni</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>
@@ -26488,12 +26693,12 @@ Kansio: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
         <source>Record up to 10 seconds, then test transcription with the settings above.</source>
-        <translation>Nauhoitetaan 10 sekuntia ja testataan sitten transkriptio yllä mainituilla asetuksilla.</translation>
+        <translation>Nauhoita enintään 10 sekuntia ja testaa sitten litterointia yllä olevilla asetuksilla.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>Asetukset muuttuivat. Kokeile uudelleen.</translation>
+        <translation>Asetukset muuttuivat. Testaa litterointi uudelleen.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26503,27 +26708,27 @@ Kansio: {6}</translation>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>Mikrofonin pysäyttäminen</translation>
+        <translation>Lopeta mikrofonitesti</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
         <source>Speak into the microphone… {} / 10 s</source>
-        <translation>Puhu mikrofonille. {} / 10 sekuntia</translation>
+        <translation>Puhu mikrofoniin… {} / 10 s</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>Kuvaa valmiina. Klikkaa Test transkriptiota tarkistamaan palvelua.</translation>
+        <translation>Tallenne on valmis. Tarkista palvelu napsauttamalla Testaa litterointi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
         <source>Cancel transcription</source>
-        <translation>Ilmoitusta peruutetaan</translation>
+        <translation>Peruuta litterointi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
         <source>Transcription test succeeded.</source>
-        <translation>Transkriptiotesti onnistui.</translation>
+        <translation>Litterointitesti onnistui.</translation>
     </message>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
@@ -26531,75 +26736,75 @@ Kansio: {6}</translation>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>Peruuta asennus</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>Valitse sanelutapa. Tunnistettu teksti pysyy luonnoksessa, kunnes lähetät sen.</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>Napsauta luonnosta ja sanele painamalla Windows + H. Windowsin puhekirjoitus käyttää verkkopalvelua; mikrofonia ja tietosuojaa hallitaan Windowsin asetuksissa.</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>Pythonia ei voitu käynnistää Whisperiä varten. Käytä järjestelmän sanelua tai määritä paikallinen palvelin.</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>Ladataanko ja asennetaanko Whisper FilterMatelle?
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+Moottori ladataan PyPI:stä ja monikielinen base-malli Hugging Facesta (malli noin 150 Mt, lisäksi moottorin paketit). Tiedostot säilytetään QGIS-profiilissasi erillään QGISin Python-paketeista. Asennuksen jälkeen tunnistus tehdään paikallisesti suorittimella, eikä ääntä lähetetä mihinkään. Voit peruuttaa asennuksen.</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>Ladataan ja tarkistetaan Whisper-mallia…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>Ota Sanelu käyttöön kohdassa Järjestelmäasetukset &gt; Näppäimistö, napsauta sitten luonnosta ja käytä sanelun pikanäppäintä tai mikrofonipainiketta. macOS ilmoittaa, tehdäänkö tunnistus tällä Macilla vai käytetäänkö palvelinta.</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>Olemassa oleva paikallinen palvelin (lisäasetus)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>Asenna Whisper</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>Asenna Whisper ennen tämän sanelutilan valitsemista.</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>Asenna Whisper ennen litteroinnin testaamista.</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>Asenna Whisper…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>Asenna tai korjaa Whisper…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>Asennus peruutettu.</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>Asennetaan Whisper-moottoria…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>Asennetaan moottoria ja ladataan mallia…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>Järjestelmän sanelu (ei asennusta)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26643,39 +26848,39 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>Käytä luonnoksessa työpöytäsi sanelutyökalua, jos sellainen on asennettu. Linuxissa ei ole yhteistä järjestelmän sanelun pikanäppäintä. Jos haluat FilterMaten hallinnoiman sanelun, valitse Whisper tällä tietokoneella.</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>Odota asennuksen valmistumista tai peruuta se ensin.</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Whisper ei voinut suorittaa toimintoa loppuun. Tarkista yhteys ja vapaa levytila tai käytä järjestelmän sanelua.</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Whisper ei voinut litteroida. Korjaa asennus avaamalla mikrofonin asetukset.</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Whisper on valmis. Testaa mikrofoni ja tallenna sitten.</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>Whisper tällä tietokoneella</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>Whisper tällä tietokoneella (toimii asennuksen jälkeen ilman verkkoa)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Whisper tunnistaa puheen tällä tietokoneella ilman API-avainta tai palvelinta. Asennus lataa moottorin ja monikielisen mallin (malli noin 150 Mt, lisäksi moottorin paketit). Äänitallenteita ei lähetetä mihinkään palveluun.</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Whisperillä kesti liian kauan. Yritä uudelleen tai käytä järjestelmän sanelua.</translation>
     </message>
 </context>
 <context>
@@ -26804,7 +27009,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>Valmistettu  ⁇  valmiina viestiin</translation>
+        <translation>Valmis — voit lähettää viestin</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26880,11 +27085,11 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Recording your voice</source>
-        <translation>Kuvaa ääntäsi</translation>
+        <translation>Tallennetaan ääntäsi</translation>
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>Kirjoituksesi.</translation>
+        <translation>Litteroidaan tallennettasi</translation>
     </message>
 </context>
 </TS>

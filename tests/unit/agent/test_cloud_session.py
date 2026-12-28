@@ -330,6 +330,74 @@ def test_a_session_that_cannot_be_used_says_so_instead_of_request_not_sent(raise
     assert (error.kind, error.reason, error.message) == (kind, reason, str(raised))
 
 
+def _refused(status=401):
+    from core.agent.messages import ProviderError
+    return ProviderError('auth', 'Session expired or invalid', status=status)
+
+
+def test_a_session_the_service_refuses_is_renewed_once_for_a_request_of_the_user():
+    """The clock of the computer put back after the sign-in: the token was over for the service and good for QGIS, which
+    asked to sign in again while the session could be renewed (audit of 27/12/2026)."""
+    provider, session = _cloud_session()
+    asked = []
+
+    def source(*refused):
+        asked.append(refused)
+        return 'renewed' if refused else 'token'
+    provider.set_access_token_source(source)
+    first = session.next_request()
+    assert session.renewing(_refused()) is True
+    second = session.next_request()
+    assert asked == [(), ('token',)] and second.headers['Authorization'] == 'Bearer renewed'
+    assert second.headers['X-Request-ID'] == first.headers['X-Request-ID']  # refused at the door: it was not taken
+    session.next_request()
+    assert asked[-1] == ()  # what was refused is renewed once, not at each turn that follows
+    assert session.renewing(_refused()) is False  # the same request: no loop
+    session.add_user_text('Another question')
+    session.next_request()
+    assert session.renewing(_refused()) is True
+
+
+def test_a_request_stopped_while_its_session_is_renewed_says_nothing_of_the_next_one():
+    """Stop, then another request, before the session of the first one is renewed: the first try ended last, and its token
+    passed for the one just refused, so that a good one was renewed (review of 28/12/2026)."""
+    provider, session = _cloud_session()
+    asked = []
+
+    def source(*refused):
+        asked.append(refused)
+        if refused == ('token',) and len(asked) == 2:  # its answer waited for in an event loop, where the user goes on
+            session.add_user_text('Another question')
+            session.next_request()
+            return 'renewed'
+        return 'token'
+    provider.set_access_token_source(source)
+    session.next_request()
+    assert session.renewing(_refused()) is True
+    session.next_request()
+    assert session.renewing(_refused()) is True  # the refusal of the other question, sent with ``token``
+    session.next_request()
+    assert asked == [(), ('token',), (), ('token',)]
+
+
+@pytest.mark.parametrize('status', [None, 403, 429, 502])
+def test_only_a_refusal_of_the_session_renews_it(status):
+    provider, session = _cloud_session()
+    provider.set_access_token_source(lambda *_refused: 'token')
+    session.next_request()
+    assert session.renewing(_refused(status)) is False
+
+
+def test_a_provider_without_a_session_to_renew_renews_nothing():
+    from core.agent.session import AgentSession
+    session = AgentSession(AnthropicProvider(ProviderConfig('m', api_key='k')), [], 'prompt')
+    session.add_user_text('hello')
+    assert session.renewing(_refused()) is False
+    _, cloud = _cloud_session()  # the token given with its configuration, and nothing to renew it with
+    cloud.next_request()
+    assert cloud.renewing(_refused()) is False
+
+
 def test_an_unexpected_failure_of_the_token_source_is_not_dressed_as_a_session_problem():
     provider, session = _cloud_session()
 
@@ -349,6 +417,19 @@ def test_an_unexpected_failure_of_the_token_source_is_not_dressed_as_a_session_p
 def test_a_trial_is_offered_only_by_a_finite_number_above_zero(value, units):
     from core.agent.cloud_session import trial_units
     assert trial_units(value) == units
+
+
+@pytest.mark.parametrize('document, closed', [
+    ({'sales_open': False}, True), ({'sales_open': False, 'trial_units': 0}, True),
+    ({'sales_open': False, 'trial_units': 25}, False),  # its trial opens the agent
+    ({'sales_open': True}, False), ({'sales_open': True, 'trial_units': 0}, False),
+    ({}, False), ({'trial_units': 0}, False),  # a service that does not say: nothing is said
+    ({'sales_open': None}, False), ({'sales_open': 0}, False), ({'sales_open': 'false'}, False),
+    (None, False), (['sales_open'], False),
+])
+def test_an_account_opens_no_agent_only_where_the_service_says_so(document, closed):
+    from core.agent.cloud_session import opens_no_agent
+    assert opens_no_agent(document) is closed
 
 
 @pytest.mark.parametrize('status, usable', [

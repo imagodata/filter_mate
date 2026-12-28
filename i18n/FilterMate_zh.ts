@@ -628,6 +628,11 @@ Do you agree?</source>
         <translation>请同意将数据发送到 FilterMate Cloud，以使用智能体。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>请在代理设置中选择一个模型，以使用智能体。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>正在连接 {}…</translation>
@@ -1527,6 +1532,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 远程来源由 QGIS 从其服务器读取，图层所含内容可能会发送给 FilterMate Cloud。是否同意？</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>如果它无法应答，同一请求将发送到：{}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1613,6 +1623,16 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>请缩短请求，或一次少要求一些：减少地图图像，减少行数。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>模型没有接受此请求。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>请求对模型来说可能太长，或包含模型无法读取的图像。请一次少要求一些，或开始新的对话。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud 无法读取此请求 ({})。</translation>
@@ -1630,7 +1650,12 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>目前暂不开放新订阅。开放后，代理设置的 Cloud account 选项卡会显示套餐。</translation>
+        <translation>目前暂不开放新订阅。开放后，代理设置的 Cloud 账户 选项卡会显示套餐。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>各套餐目前均已满额。有空余名额后，代理设置的 Cloud account 选项卡会重新提供这些套餐。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1656,6 +1681,26 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>此账户的另一个请求仍在运行。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>您的订阅可能在此期间发生了变化。请在代理设置的 Cloud account 选项卡中查看，然后重新发送请求。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>FilterMate Cloud 在模型回答之前放弃了此请求。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>如果您没有要求关闭账户，请联系支持人员。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>此 FilterMate Cloud 账户已被暂停或正在关闭。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -1695,17 +1740,17 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>请在智能体设置的 Cloud account 选项卡中选择套餐。</translation>
+        <translation>请在智能体设置的 Cloud 账户 选项卡中选择套餐。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>代理设置中的 Cloud account 选项卡显示您的账户及其提供的内容。</translation>
+        <translation>代理设置中的 Cloud 账户 选项卡显示您的账户及其提供的内容。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>请在代理设置的 Cloud account 选项卡中打开账单门户，检查您的付款。</translation>
+        <translation>请在代理设置的 Cloud 账户 选项卡中打开账单门户，检查您的付款。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -2408,6 +2453,16 @@ Do you agree?</source>
         <translation>请在 QGIS 的插件管理器中更新 FilterMate，然后重新发送请求。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>在此期间，新对话可能可以通过。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>如果 QGIS 的插件管理器提供 FilterMate 的更新，请安装。否则，服务可能尚未支持此版本：请稍后重试。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
         <source>Check the address in the settings, and the date and time of this computer.</source>
         <translation>请在设置中检查地址，以及这台电脑的日期和时间。</translation>
@@ -3017,7 +3072,7 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1500"/>
         <source>Wait for the current request to finish before changing the export folder.</source>
-        <translation>在更改出口文件 ⁇ 之前,等当前请求完成.</translation>
+        <translation>更改导出文件夹之前，请等待当前请求完成。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1170"/>
@@ -3102,12 +3157,12 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
-        <translation>默认出口文件 ⁇ : {}</translation>
+        <translation>默认导出文件夹：{}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1519"/>
         <source>Export cancelled. Choose a default export folder from the agent menu to export.</source>
-        <translation>出口取消. 在代理菜单中选择出口的默认文件 ⁇ .</translation>
+        <translation>导出已取消。请在智能体菜单中选择默认导出文件夹后再导出。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3461"/>
@@ -3183,7 +3238,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>请在智能体设置中检查您的 FilterMate 会话、订阅和所选模型。</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3191,7 +3246,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>重新登录 FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -4018,7 +4073,7 @@ Use Auto?</source>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="4041"/>
         <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
-        <translation>口述请求而不是输入：选择转写它的服务。</translation>
+        <translation>口述请求而不是输入：选择转录它的服务。</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -5628,7 +5683,7 @@ Use Auto?</source>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="798"/>
         <source>Default export folder…</source>
-        <translation>默认出口文件 ⁇ ...</translation>
+        <translation>默认导出文件夹…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="749"/>
@@ -5740,7 +5795,7 @@ Use Auto?</source>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2222"/>
         <source>Enter guides the running request. Ctrl+Shift+Enter queues a follow-up.</source>
-        <translation>输入指导运行请求. 按 ⁇ Ctrl+Shift+Enter排队一个后续.</translation>
+        <translation>按 Enter 引导正在运行的请求。按 Ctrl+Shift+Enter 将后续请求加入队列。</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -5782,22 +5837,22 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="781"/>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Dictate with the microphone</source>
-        <translation>用麦克风进行命令</translation>
+        <translation>使用麦克风听写</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>麦克风设置...</translation>
+        <translation>麦克风设置…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>取消命令</translation>
+        <translation>取消听写</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>停止录音和转载</translation>
+        <translation>停止录音并转录</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
@@ -5907,11 +5962,16 @@ Use Auto?</source>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>账户支持…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>我在网站上的账户</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>已安排于 {} 取消订阅。</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5920,11 +5980,11 @@ Use Auto?</source>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>更换账户</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>请在账单门户中检查您的付款。</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5932,21 +5992,31 @@ Use Auto?</source>
         <translation>{} · €{}/月（不含税）</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · 目前已满</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>付款后即可使用相应单元，通常在一小时内。届时请刷新您的账户。</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>您已撤销此订阅：智能体不再凭此订阅回答。</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>选择版本</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>选择一个项目</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>为此收藏选择矢量图层</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5954,79 +6024,79 @@ Use Auto?</source>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>Cloud 账户</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>Cloud 账户…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>已删除 Cloud 项目。</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>Cloud 资料库…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>Cloud 会话已保存。请刷新账户。</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>请在 Stripe 中完成操作，然后刷新账户。</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>已确认</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>连接 FilterMate</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>请连接到您的账户，然后刷新。</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>已连接。选择一个套餐以启用托管智能体。</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>已连接。保存设置即可使用此会话。</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>已复制到此工程。</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>将某个版本复制到此工程…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>复制支持参考号</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>将“{}”复制到当前工程？</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>创建账户</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>当前周期于 {} 结束（本地时间）。</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>从 Cloud 删除…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>删除“{}”及其所有 Cloud 版本？</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6034,11 +6104,11 @@ Use Auto?</source>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>取消全选可见项</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · €9/月（不含税）</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6046,15 +6116,15 @@ Use Auto?</source>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>收藏</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>收藏：{} / {} · 配方：{} / {}。到期后仍可导入和删除。</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>FilterMate Cloud 用量</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6063,7 +6133,7 @@ Use Auto?</source>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>请在浏览器中完成登录，然后返回 QGIS。</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6127,27 +6197,62 @@ Use Auto?</source>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>为 FilterMate 优化的 Haiku</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>管理账单</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>管理我的个人资料</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>管理订阅</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>模型调用（本地时间）</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>目前暂不接受新订阅。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>如果您已有账户，请照常登录。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>FilterMate Cloud 目前不接受新订阅。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>各套餐目前均已满额。请稍后再试。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>该套餐目前没有名额了。请稍后再试。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>继续前往登录页面吗？</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>现在创建的账户可以使用 FilterMate 的配方和 Processing 算法，但不能使用代理。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>您的账户已经可以使用 FilterMate 的配方和 Processing 算法。</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6165,61 +6270,101 @@ Use Auto?</source>
         <translation>用完后，智能体将停止，直到开放新订阅。</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>用完后，智能体将停止，直到某个套餐有空余名额。</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>请选择套餐以继续使用智能体。</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>不扣费</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>正在确认付款。请在完成 Checkout 后刷新账户。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>这不会停止订阅：请在 FilterMate Cloud 网站上您的账户中取消订阅。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>此账户已不再有账单页面：那里没有可管理的内容。新订阅会打开另一个账单页面。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>您的订阅的首次付款尚未完成。请在 FilterMate Cloud 网站上您的账户中继续或放弃付款。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>此账户的账单正在变更。请稍候，刷新您的账户，然后重试。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>此账户还没有账单页面。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>此账户已有订阅。请刷新您的账户，然后打开“{}”。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>另一个方案的付款仍未结束。请在 FilterMate Cloud 网站上您的账户中完成或放弃付款，然后重试。</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>处理中</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>个人 Cloud 资料库</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · €29/月（不含税）</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>配方</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>重新连接</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>刷新账户</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>刷新资料库</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>移除会话</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>请在“显示详细信息”中核对确切内容。</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>保存设置以断开此账户的连接。</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>已保存到您的 Cloud 资料库。</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6227,51 +6372,56 @@ Use Auto?</source>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>全选可见项</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>发送收藏…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>发送配方…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>将“{}”发送到您在 {} 上的私人资料库？</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>将“{}”作为现有项目的新版本发送到 {}？</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>请在浏览器中登录。会话保存在 QGIS 认证数据库中。</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>退出登录</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>无法完成登录。请检查网络连接后重试。</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>已以 {} 身份登录</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>已退出 FilterMate Cloud。</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>已在 QGIS 中退出登录。如有需要，请在浏览器中查看活动会话。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>仅从 QGIS 退出登录？在您于网站上的账户中关闭会话之前，该会话在 FilterMate Cloud 仍保持打开。</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>专门的 GIS 指令、更短的历史记录和回答，默认使用较低的推理强度。您的权限和工具保持不变。适用于 Claude Haiku 5.5。</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6279,59 +6429,69 @@ Use Auto?</source>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>订阅：{} · 剩余 {} 个单位</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>已复制支持参考号。</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>测试计费。不会实际扣款。</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>无法刷新 Cloud 账户。请重试。</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>Cloud 账户页面已关闭。</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>无法打开账户资料。</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>无法打开账单页面。请连接并检查您的订阅。</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>无法打开浏览器。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>如果 QGIS 在容器中或另一台计算机上运行，则无法在您的浏览器中完成登录。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>请在这台计算机的浏览器中打开此地址进行登录，然后返回 QGIS。</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>无法关闭当前对话。请重试。</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>登录服务没有响应。</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>登录服务返回了无效的响应。</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>登录服务返回的数据过多。</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>无法完成资料库操作。请刷新后重试。</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>无法启动本地登录回调。</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6339,47 +6499,57 @@ Use Auto?</source>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>服务无法完成此请求。请检查账户后重试。</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>服务返回了无法读取的响应。</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>无法打开用量报告。请检查网络连接和账户。</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>当前没有付费配额。</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>此 Cloud 账户已被暂停。请联系支持团队。</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>此项目已在其他设备上更改。请先刷新资料库，再进行更新。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>此项目已不在您的 Cloud 库中。请刷新该库。</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>此项目超出资料库限制或包含不支持的内容。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>Cloud 库不接受此名称。请为该项目取一个更短的单行名称，且不含不可见字符（某些表情符号中含有），然后重新发送。</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>此工程没有可发送的兼容项目。</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>此配方要求步骤兼容，且工程中的图层名称唯一。</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>单位</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>查看用量…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6391,15 +6561,15 @@ Use Auto?</source>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>您的 Cloud 会话已更改。请重新登录。</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>您的 Cloud 会话已过期。请重新登录。</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>您当前的套餐没有空间存放此项目。</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8481,6 +8651,16 @@ Use Auto?</source>
         <translation>用于录入数据的表单和关系</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>地址地理编码</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>农业与林业</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>准备卫星影像和 NDVI</translation>
@@ -8499,6 +8679,16 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>打印布局与地图册</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>出行与交通</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>地方政府事务</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -9241,177 +9431,177 @@ Use Auto?</source>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>在两个界限之间过滤数值字段。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>勾选要保留的值来过滤字段。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>显示计数或数值汇总。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>查看字段或表达式的值分布。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>预览</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>仪表板已满。请移除一个控件后再添加。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>向工程中添加矢量图层即可创建控件。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>请选择本地图层，或为此服务创建本地副本。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>此字段已有过滤控件。请选择其他字段，或改用图表或统计。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>请为范围选择数值字段。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>请在控件选项中检查图表字段和表达式。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>请选择字段或有效的表达式。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>请选择字段。</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>预览数据不可用。</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>无法将仪表板保存到工程中。</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>更改字段前，请先清除此控件的过滤。</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>控件字段已不可用。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>无法保存仪表板或恢复其过滤。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>仅当字段图表的数据范围不是地图范围时，才能直接过滤。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>图表字段已不可用。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>无法将此图表选项保存为过滤器。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>此控件已更改。请重新打开其设置。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>图表数据不可用。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>此范围内没有数据。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>移除此控件及其过滤</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>刷新范围界限</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>刷新可用值</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>清除此控件的过滤</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>按此选项过滤</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>已应用过滤</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>{} 个值</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>仪表板</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>撤销仪表板更改</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>展开仪表板</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>收起仪表板</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9421,7 +9611,7 @@ Use Auto?</source>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>缩放到所选要素</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9431,17 +9621,17 @@ Use Auto?</source>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>清除地图选择</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>地图选择 · {}（{}）</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>查找值</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -13590,18 +13780,18 @@ Do you want to disable this setting now?
 
 • Yes: Disable filtering (recommended for FilterMate)
 • No: Keep current setting</source>
-        <translation>The QGIS setting 'Invalid features filtering' is currently set to '{mode}'.
+        <translation>QGIS 设置“无效要素过滤”当前为“{mode}”。
 
-FilterMate recommends disabling this setting (value 'Off') for the following reasons:
+FilterMate 建议禁用此设置（值为“Off”），原因如下：
 
-• Features with invalid geometries could be silently excluded from exports and filters
-• FilterMate handles geometry validation internally with automatic repair options
-• Some legitimate data may have geometries considered as 'invalid' according to strict OGC rules
+• 几何无效的要素可能会在没有任何提示的情况下从导出和过滤中排除
+• FilterMate 在内部处理几何验证，并提供自动修复选项
+• 按照严格的 OGC 规则，某些正常数据的几何可能被视为“无效”
 
-Do you want to disable this setting now?
+现在要禁用此设置吗？
 
-• Yes: Disable filtering (recommended for FilterMate)
-• No: Keep current setting</translation>
+• 是：禁用过滤（建议用于 FilterMate）
+• 否：保留当前设置</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1573"/>
@@ -13864,17 +14054,17 @@ First attribute: {1}</source>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>过滤</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>取消过滤</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – 检测到编辑模式</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13883,21 +14073,21 @@ First attribute: {1}</source>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>以下图层正处于编辑模式：
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+图层编辑期间，QGIS 无法应用过滤。
+您想怎么做？</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>保存更改并{0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>放弃更改并{0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
@@ -13907,7 +14097,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>无法保存图层“{0}”的更改。操作已取消。</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14236,6 +14426,16 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>项目的历史记录</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>仅智能体</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>仅列出智能体所做的操作，归在提出要求的请求之下。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
@@ -20847,12 +21047,12 @@ PDAL 在 QGIS 之外读取文件：每 km² 10 到 30 秒，无类别时最多�
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>QFieldCloud 设置...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>将过滤后的图层导出到 QFieldCloud</translation>
     </message>
 </context>
 <context>
@@ -20860,42 +21060,42 @@ PDAL 在 QGIS 之外读取文件：每 km² 10 到 30 秒，无类别时最多�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>导出到 QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>当前过滤</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>没有启用的过滤</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
         <source>Filter:</source>
-        <translation>Filter:</translation>
+        <translation>过滤：</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 个图层</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>图层：</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>QFieldCloud 工程</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>工程名称：</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20905,22 +21105,22 @@ PDAL 在 QGIS 之外读取文件：每 km² 10 到 30 秒，无类别时最多�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>新建</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>更新现有工程：</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>模式：</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>图层模式</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20940,114 +21140,114 @@ PDAL 在 QGIS 之外读取文件：每 km² 10 到 30 秒，无类别时最多�
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>{0} 个图层（{1} 个要素）</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>{0} 个图层（没有启用的过滤）</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>缺少名称</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>请输入工程名称。</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>未连接</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>未连接 QFieldCloud。请先配置凭据。</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>没有图层</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>没有可导出的有效图层。</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>导出错误</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>导出图层 &apos;{0}&apos; 失败：{1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>GPKG 导出失败：{0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>推送完成！</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>工程已成功推送到 QFieldCloud！</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>工程：{0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>文件：{0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>用时：{0:.1f} 秒</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>URL: {0}</source>
-        <translation>URL: {0}</translation>
+        <translation>URL：{0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>警告：</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>推送完成</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
         <source>Error: {0}</source>
-        <translation>Error: {0}</translation>
+        <translation>错误：{0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>推送失败</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>推送失败：
 
 {0}</translation>
     </message>
@@ -21057,62 +21257,62 @@ PDAL 在 QGIS 之外读取文件：每 km² 10 到 30 秒，无类别时最多�
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>QFieldCloud 配置</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
         <source>Server</source>
-        <translation>Server</translation>
+        <translation>服务器</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="71"/>
         <source>URL:</source>
-        <translation>URL:</translation>
+        <translation>URL：</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>凭据</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>用户名</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>用户名：</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>密码（用于首次登录）</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>密码：</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>JWT 令牌（登录后自动填写）</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>登录</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>使用用户名和密码登录以获取令牌</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
         <source>Token:</source>
-        <translation>Token:</translation>
+        <translation>令牌：</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="102"/>
@@ -21122,87 +21322,87 @@ PDAL 在 QGIS 之外读取文件：每 km² 10 到 30 秒，无类别时最多�
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>测试连接</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>首选项</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>默认工程：</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>上传后触发打包</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>令牌已保存</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>缺少必填项</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>请填写 URL、用户名和密码。</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>正在登录...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>已以 {0} 身份登录</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>登录失败：{0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>缺少配置</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>请先配置 URL 并登录。</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>正在测试连接...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>已连接！（可访问 {0} 个工程）</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>连接失败：{0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>缺少 URL</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>必须填写服务器 URL。</translation>
     </message>
 </context>
 <context>
@@ -21889,7 +22089,7 @@ PDAL 在 QGIS 之外读取文件：每 km² 10 到 30 秒，无类别时最多�
     <message>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1014"/>
         <source>RGB + NIR</source>
-        <translation>RGB + NIR</translation>
+        <translation>RGB + 近红外</translation>
     </message>
     <message>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1014"/>
@@ -21924,7 +22124,7 @@ PDAL 在 QGIS 之外读取文件：每 km² 10 到 30 秒，无类别时最多�
     <message>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1128"/>
         <source>NIR</source>
-        <translation>NIR</translation>
+        <translation>近红外</translation>
     </message>
     <message>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1131"/>
@@ -23481,7 +23681,7 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>仪表板</translation>
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
@@ -26166,6 +26366,11 @@ Folder: {6}</source>
         <translation>AGENT 使用 FilterMate Cloud 账户，根据一句话进行过滤、设置样式并引入数据。FilterMate 的 Processing 算法也需要该账户。过滤、浏览、导出和您的面板无需账户即可使用。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>您自己的 API 密钥和 Ollama 已不能再用于 AGENT：由账户取代。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
         <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
         <translation>几步了解 FilterMate：每一步下方的按钮会打开它所说的内容。您正在阅读的 AGENT 也能根据一句话完成这些操作。</translation>
@@ -26211,7 +26416,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">语言已更改为“{0}”。</translation>
     </message>
 </context>
 <context>
@@ -26237,7 +26442,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="279"/>
         <source>Audio stays in memory and is discarded after transcription. The text is inserted in the draft; you review it and press Send yourself.</source>
-        <translation>音频保存在内存中，转写后即被丢弃。识别文本会插入草稿；请检查后自行点击“发送”。</translation>
+        <translation>音频保存在内存中，转录后即被丢弃。识别出的文本会插入草稿；请检查后自行点击“发送”。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="41"/>
@@ -26246,24 +26451,24 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Choose a transcription model (at most 200 characters).</source>
-        <translation>选择一个转录模型 (最多是200个字符).</translation>
+        <translation>选择一个转录模型（最多 200 个字符）。</translation>
     </message>
     <message>
         <source>Choose a transcription service.</source>
-        <translation>选择一个转录服务.</translation>
+        <translation>选择一个转录服务。</translation>
     </message>
     <message>
         <source>Choose whether to send recorded audio to this transcription service.</source>
-        <translation>选择是否将录音发送到此转录服务.</translation>
+        <translation>请选择是否将录音发送到此转录服务。</translation>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
-        <translation>在录音之前设置麦克风服务.</translation>
+        <translation>录音前请先配置麦克风服务。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>在草案中添加了 ⁇ 言. 检查,然后按发送.</translation>
+        <translation>听写内容已添加到草稿。请检查后点击“发送”。</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26276,12 +26481,12 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>麦克风被拒绝使用. 在系统隐私设置中启用.</translation>
+        <translation>麦克风访问被拒绝。请在系统隐私设置中启用。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
         <source>Microphone configured. Click the microphone to dictate.</source>
-        <translation>麦克风设置. 在麦克风上点击.</translation>
+        <translation>麦克风已设置好。点击麦克风即可听写。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="21"/>
@@ -26300,20 +26505,20 @@ Folder: {6}</source>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>
-        <translation>没有录音. 检查麦克风,再试一次.</translation>
+        <translation>没有录到任何声音。请检查麦克风后重试。</translation>
     </message>
     <message>
         <source>No microphone is available. Check the device in Microphone settings.</source>
-        <translation>没有麦克风. 在麦克风设置中检查设备.</translation>
+        <translation>没有可用的麦克风。请在麦克风设置中检查设备。</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>没有被识别的言论. 再试录音.</translation>
+        <translation>未识别到任何语音。请重新录音。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
         <source>Previously selected microphone (unavailable)</source>
-        <translation>之前选择的麦克风 (不可使用)</translation>
+        <translation>之前选择的麦克风（不可用）</translation>
     </message>
     <message>
         <source>Qt Multimedia is unavailable in this QGIS installation.</source>
@@ -26322,18 +26527,18 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>录音... {} · {}</translation>
+        <translation>正在录音… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>删除存储的转录密钥</translation>
+        <translation>删除已存储的转录密钥</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>要求电话接入...</translation>
+        <translation>正在请求麦克风访问权限…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26348,12 +26553,12 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>
         <source>Send recorded audio to this service for transcription</source>
-        <translation>发送录制音频到本服务,用于转载</translation>
+        <translation>将录制的音频发送到此服务进行转录</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>开始你的地方 OpenAI-compatible 首先是转录服务器. 没有音频离开这个电脑.</translation>
+        <translation>请先启动兼容 OpenAI 的本地转录服务器。音频不会离开此计算机。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26371,70 +26576,70 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The chat provider has no stored key for this transcription address.</source>
-        <translation>聊天提供商没有存储这个转录地址的密钥.</translation>
+        <translation>聊天提供商没有为此转录地址存储密钥。</translation>
     </message>
     <message>
         <source>The local transcription service must run on this computer (localhost).</source>
-        <translation>在本机 (localhost) 上必须运行本地转录服务.</translation>
+        <translation>本地转录服务必须在本机 (localhost) 上运行。</translation>
     </message>
     <message>
         <source>The microphone audio format is not supported.</source>
-        <translation>麦克风音频格式不支持.</translation>
+        <translation>不支持麦克风的音频格式。</translation>
     </message>
     <message>
         <source>The microphone could not be started. Check permissions and audio input settings.</source>
-        <translation>麦克风无法启动. 检查权限和音频输入设置.</translation>
+        <translation>无法启动麦克风。请检查权限和音频输入设置。</translation>
     </message>
     <message>
         <source>The microphone stopped unexpectedly. Check the selected input device.</source>
-        <translation>麦克风突然停下来. 检查选定的输入设备.</translation>
+        <translation>麦克风意外停止。请检查所选的输入设备。</translation>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>录制的音频是空的或超过了命令限制.</translation>
+        <translation>录制的音频为空或超过了听写限制。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>选择的服务接收录制音频,并可能收取转录费用. 密钥存储在QGIS身份验证数据库中.</translation>
+        <translation>所选服务会接收录制的音频，并可能收取转录费用。密钥存储在 QGIS 身份验证数据库中。</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
-        <translation>存储的转录密钥属于另一个服务地址.</translation>
+        <translation>已存储的转录密钥属于另一个服务地址。</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>转录太长了,不能说.</translation>
+        <translation>转录文本对于一次听写来说过长。</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
-        <translation>转录反应太大了.</translation>
+        <translation>转录响应过大。</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>没有人能接触到转录服务. 检查其地址和连接.</translation>
+        <translation>无法连接到转录服务。请检查其地址和网络连接。</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
-        <translation>转录服务没有返回一个JSON转录.</translation>
+        <translation>转录服务未返回 JSON 格式的转录结果。</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>转录服务转移了请求. 在麦克风设置中查看其地址.</translation>
+        <translation>转录服务重定向了请求。请在麦克风设置中检查其地址。</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
-        <translation>转录服务需要太长时间来回答.</translation>
+        <translation>转录服务响应时间过长。</translation>
     </message>
     <message>
         <source>This transcription service needs an API key.</source>
-        <translation>这个转录服务需要一个API密钥.</translation>
+        <translation>此转录服务需要 API 密钥。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>转录了...</translation>
+        <translation>正在转录…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26478,22 +26683,22 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="70"/>
         <source>Test transcription</source>
-        <translation>测试转写</translation>
+        <translation>测试转录</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="76"/>
         <source>Microphone level: %p%</source>
-        <translation>麦克风水平: %p%</translation>
+        <translation>麦克风音量：%p%</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
         <source>Record up to 10 seconds, then test transcription with the settings above.</source>
-        <translation>记录10秒,然后使用上述设置测试转录.</translation>
+        <translation>录音最长 10 秒，然后使用上述设置测试转录。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>设置改变了. 再一次检查转录.</translation>
+        <translation>设置已更改。请重新测试转录。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26508,12 +26713,12 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
         <source>Speak into the microphone… {} / 10 s</source>
-        <translation>在麦克风中说话... {} / 10秒</translation>
+        <translation>对着麦克风说话… {} / 10 秒</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>录音准备好. 单击测试转录查看服务.</translation>
+        <translation>录音已就绪。点击“测试转录”检查服务。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
@@ -26523,7 +26728,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
         <source>Transcription test succeeded.</source>
-        <translation>转录测试成功.</translation>
+        <translation>转录测试成功。</translation>
     </message>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
@@ -26531,75 +26736,75 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>取消安装</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>选择听写方式。识别出的文字会保留在草稿中，直到您发送。</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>在草稿中单击，然后按 Windows + H 开始听写。Windows 语音输入使用在线服务；麦克风和隐私设置由 Windows 管理。</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>无法为 Whisper 启动 Python。请使用系统听写或配置本地服务器。</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>为 FilterMate 下载并安装 Whisper？
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+引擎从 PyPI 下载，多语言 base 模型从 Hugging Face 下载（模型约 150 MB，另加引擎软件包）。文件保存在您的 QGIS 配置文件中，与 QGIS 的 Python 软件包分开。安装后，识别在本机 CPU 上运行，不会上传任何音频。您可以取消安装。</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>正在下载并校验 Whisper 模型…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>请在“系统设置 &gt; 键盘”中启用“听写”，然后在草稿中单击，并使用听写快捷键或麦克风键。macOS 会说明识别是在此 Mac 上进行还是使用服务器。</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>现有本地服务器（高级）</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>安装 Whisper</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>请先安装 Whisper，再选择此听写模式。</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>请先安装 Whisper，再测试转录。</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>安装 Whisper…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>安装或修复 Whisper…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>安装已取消。</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>正在安装 Whisper 引擎…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>正在安装引擎并下载模型…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>系统听写（无需安装）</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26643,39 +26848,39 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>如果已安装桌面听写工具，请在草稿中使用它。Linux 上没有通用的系统听写快捷键。如需由 FilterMate 管理听写，请选择“本机上的 Whisper”。</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>请等待安装完成，或先取消安装。</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Whisper 未能完成。请检查网络连接和可用磁盘空间，或使用系统听写。</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Whisper 无法转录。请打开麦克风设置以修复安装。</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Whisper 已就绪。请测试麦克风，然后保存。</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>本机上的 Whisper</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>本机上的 Whisper（安装后可离线使用）</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Whisper 在本机识别语音，无需 API 密钥或服务器。安装时会下载引擎和一个多语言模型（模型约 150 MB，另加引擎软件包）。录制的音频不会发送给任何服务。</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Whisper 耗时过长。请重试或使用系统听写。</translation>
     </message>
 </context>
 <context>
@@ -26782,13 +26987,13 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     <message>
         <location filename="../ui/controllers/agent_exports.py" line="13"/>
         <source>Choose the default agent export folder</source>
-        <translation>选择默认代理出口文件 ⁇</translation>
+        <translation>选择智能体的默认导出文件夹</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_exports.py" line="20"/>
         <location filename="../ui/controllers/agent_exports.py" line="22"/>
         <source>Choose an existing folder outside the QGIS profiles.</source>
-        <translation>在QGIS个人资料之外,选择现有文件 ⁇ .</translation>
+        <translation>请选择 QGIS 配置文件夹之外的现有文件夹。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_exports.py" line="22"/>
@@ -26804,7 +27009,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>已完成  ⁇ 准备收到消息</translation>
+        <translation>已完成 — 可以接收消息</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26880,11 +27085,11 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Recording your voice</source>
-        <translation>记录你的声音</translation>
+        <translation>正在录制您的语音</translation>
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>转录你的录音</translation>
+        <translation>正在转录您的录音</translation>
     </message>
 </context>
 </TS>

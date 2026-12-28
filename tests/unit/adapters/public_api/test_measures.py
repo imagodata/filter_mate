@@ -66,6 +66,85 @@ def test_a_factor_written_another_way_is_not_applied_twice(text):
     assert measures.with_factors(text, FEET) == text
 
 
+HECTARES = {"area": "10000", "length": "", "perimeter": ""}
+KILOMETRES = {"area": "1000000", "length": "1000", "perimeter": "1000"}
+
+
+@pytest.mark.parametrize("factors, text, kept", [
+    # 27/12/2026: the factor read anywhere in the expression was taken for a conversion already made. A threshold in
+    # metres that is worth the factor (one hectare, one kilometre, one square kilometre) was kept as it was, and
+    # compared with a measure in the units of the project: false by the factor, without a word.
+    (HECTARES, "$area > 10000", "($area * 10000) > 10000"),
+    (HECTARES, "$area >= 10000 AND $area < 50000", "($area * 10000) >= 10000 AND ($area * 10000) < 50000"),
+    (HECTARES, "round($area / 10000, 2) || ' ha'", "round(($area * 10000) / 10000, 2) || ' ha'"),
+    (HECTARES, "$area > 5000", "($area * 10000) > 5000"),
+    (KILOMETRES, "$length > 1000", "($length * 1000) > 1000"),
+    (KILOMETRES, "$perimeter / 1000", "($perimeter * 1000) / 1000"),
+    (KILOMETRES, "$area >= 1000000", "($area * 1000000) >= 1000000"),
+    (KILOMETRES, "$area / 1000000 > 2 OR $length > 1000", "($area * 1000000) / 1000000 > 2 OR ($length * 1000) > 1000"),
+])
+def test_a_threshold_worth_the_factor_is_still_a_threshold_in_metres(factors, text, kept):
+    assert measures.with_factors(text, factors) == kept
+    # ... and what was kept, read back from the style and sent again, is not converted twice
+    assert measures.with_factors(kept, factors) == kept
+
+
+@pytest.mark.parametrize("factors, text", [
+    (HECTARES, "$area * 10000 > 5000"), (HECTARES, "$area*10000.0 > 5000"), (HECTARES, "10000 * $area > 5000"),
+    (HECTARES, "( $area ) * 1e4 > 5000"), (KILOMETRES, "round($length * 1000) || ' m'"),
+])
+def test_a_measure_multiplied_by_its_factor_is_already_in_metres(factors, text):
+    assert measures.with_factors(text, factors) == text
+
+
+ACRES = {"area": "4046.85642", "length": "", "perimeter": ""}
+US_FEET = {"area": "", "length": "0.30480061", "perimeter": "0.30480061"}  # 1200 / 3937, in nine digits
+
+
+@pytest.mark.parametrize("factors, text, kept", [
+    # The measure divides: the factor multiplies the quotient, not the measure (a density, a slope). The first one is
+    # the example of a formula the model is given, in a project in square kilometres.
+    (KILOMETRES, '"pop" / $area * 1000000 > 50', '"pop" / ($area * 1000000) * 1000000 > 50'),
+    (HECTARES, '"pop" / $area * 10000', '"pop" / ($area * 10000) * 10000'),
+    (HECTARES, '("pop" / $area) * 10000', '("pop" / ($area * 10000)) * 10000'),
+    (HECTARES, '"pop" / ($area) * 10000', '"pop" / (($area * 10000)) * 10000'),
+    (KILOMETRES, 'round("dz" / $length * 1000, 1)', 'round("dz" / ($length * 1000) * 1000, 1)'),
+    # ... or the number that multiplies it divides: a yield for each hectare, a cost for each kilometre
+    (HECTARES, '"t_ha" / 10000 * $area', '"t_ha" / 10000 * ($area * 10000)'),
+    (KILOMETRES, '"cost_km" / 1000 * $length', '"cost_km" / 1000 * ($length * 1000)'),
+    (HECTARES, '"a" % 10000 * $area', '"a" % 10000 * ($area * 10000)'),
+    # a number that only looks like the factor, a field named after it
+    (HECTARES, "$area * 100000", "($area * 10000) * 100000"),
+    (HECTARES, "$area * 10000.5", "($area * 10000) * 10000.5"),
+    (HECTARES, "c10000 * $area", "c10000 * ($area * 10000)"),
+    (HECTARES, '"c10000" * $area', '"c10000" * ($area * 10000)'),
+    # what a function gives is not the measure: converted, see the known limit of with_factors
+    (HECTARES, "round($area) * 10000", "round(($area * 10000)) * 10000"),
+    (HECTARES, "(5 + $area) * 10000", "(5 + ($area * 10000)) * 10000"),
+    (HECTARES, "10000 * ($area + 5)", "10000 * (($area * 10000) + 5)"),
+])
+def test_the_factor_beside_a_measure_it_does_not_multiply_says_nothing(factors, text, kept):
+    assert measures.with_factors(text, factors) == kept
+    assert measures.with_factors(kept, factors) == kept
+
+
+@pytest.mark.parametrize("factors, text", [
+    (HECTARES, '"pop" / ($area * 10000)'), (HECTARES, "10000 * ($area)"), (HECTARES, "10000 * ( ( $area ) )"),
+    (HECTARES, "(($area)) * 10000"), (HECTARES, "2 * 10000 * $area"), (HECTARES, "$area * 10000 / \"pop\""),
+    (HECTARES, '"name" IS NOT NULL AND ($area) * 10000 > 5'),
+    (ACRES, "$area * 4046.8564224 > 5"), (US_FEET, "$length * 0.3048006096 > 5"),
+])
+def test_a_measure_in_brackets_of_its_own_or_with_a_longer_factor_is_already_in_metres(factors, text):
+    assert measures.with_factors(text, factors) == text
+
+
+def test_each_measure_is_read_on_its_own():
+    assert measures.with_factors("($area * 10000) > 5000 AND $area < 10000", HECTARES) == (
+        "($area * 10000) > 5000 AND ($area * 10000) < 10000")
+    # the factor of the lengths beside an area says nothing of the area
+    assert measures.with_factors("$area * 1000 > 5", KILOMETRES) == "($area * 1000000) * 1000 > 5"
+
+
 def test_a_factor_between_quotes_is_only_a_text():
     assert measures.with_factors("'0.09290304' || $area", FEET) == "'0.09290304' || ($area * 0.09290304)"
 

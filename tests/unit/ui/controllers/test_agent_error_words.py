@@ -271,14 +271,26 @@ def test_a_refusal_of_the_cloud_service_names_its_code_not_its_json():
     assert "a new request" in answer.advice and answer.action == texts.RETRY
 
 
-@pytest.mark.parametrize("status, body", ((422, b'{"error": {"code": "agent_text_unknown"}}'),
-                                          (422, b'{"error": {"code": "agent_instructions_required"}}'),
-                                          (410, b'{"error": {"code": "plugin_update_required"}}'),
-                                          (404, b'{"detail": "Not Found"}')))
-def test_a_cloud_service_that_does_not_match_this_version_asks_for_an_update_not_a_new_try(status, body):
+def test_a_version_the_service_no_longer_takes_is_to_update():
+    answer = words(base.error_from_response(410, b'{"error": {"code": "plugin_update_required"}}'))
+    assert answer.title == "FilterMate Cloud and this version of FilterMate do not match."
+    assert answer.advice == "Update FilterMate in the plugin manager of QGIS, then send the request again."
+    assert answer.action == texts.SETTINGS
+
+
+@pytest.mark.parametrize("status, body, action", ((422, b'{"error": {"code": "agent_text_unknown"}}', texts.NEW),
+                                                  (422, b'{"error": {"code": "agent_instructions_required"}}', texts.NOTHING),
+                                                  (404, b'{"detail": "Not Found"}', texts.SETTINGS)))
+def test_a_service_that_may_be_behind_does_not_send_a_version_up_to_date_to_the_manager(status, body, action):
+    """« Update FilterMate in the plugin manager » was said to who had just done it, with nothing else to do (audit of
+    27/12/2026). The settings hold nothing to put right but the address, which a 404 may come from."""
     answer = words(base.error_from_response(status, body))
     assert answer.title == "FilterMate Cloud and this version of FilterMate do not match."
-    assert "Update FilterMate" in answer.advice and answer.action == texts.SETTINGS
+    advice = ("Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be "
+              "ready for this version yet: try again later.")
+    if action == texts.NEW:  # a skill this conversation read, for one: it goes with each of its requests
+        advice += " A new conversation may go through meanwhile."
+    assert (answer.advice, answer.action) == (advice, action)
 
 
 def test_a_sentence_of_the_provider_wins_over_a_bare_code():
@@ -300,7 +312,9 @@ def test_a_sentence_of_the_provider_wins_over_a_bare_code():
     (429, "account_busy", "Another request of this account is still running.", texts.RETRY),
     (413, "request_body_too_large", "This request is too large for FilterMate Cloud.", texts.RETRY),
     (413, "agent_request_too_large", "This request is too large for FilterMate Cloud.", texts.RETRY),
-    (403, "account_suspended", "This FilterMate Cloud account is suspended.", texts.SETTINGS)))
+    (403, "account_suspended", "This FilterMate Cloud account is suspended or being closed.", texts.SETTINGS),
+    (403, "request_no_longer_authorized", "FilterMate Cloud gave this request up before the model answered.",
+     texts.SETTINGS)))
 def test_a_refusal_of_the_cloud_for_the_account_or_the_month_says_which(status, code, title, action):
     """The body FilterMate Cloud sends (app.py: ``{"error": {"code": ...}}``, no sentence): before, a refusal for the
     plan read « check your session », and the monthly limit of the service « a problem on its side, send again »."""
@@ -319,6 +333,7 @@ def test_a_refusal_of_the_cloud_for_the_account_or_the_month_says_which(status, 
     (dict(kind="bad_request", message="x", code="quota_exhausted"), "cloud"),
     (dict(kind="bad_request", message="x", code="renewal_pending"), "cloud"),
     (dict(kind="bad_request", message="x", code="account_suspended"), "cloud"),
+    (dict(kind="auth", message="x", code="request_no_longer_authorized"), "cloud"),
     (dict(kind="bad_request", message="x", code="model_not_in_plan"), "provider"),
     (dict(kind="bad_request", message="x", reason="model"), "provider"),
     (dict(kind="auth", message="unsupported_model", status=403), "provider"),  # what the service answers, never a 404
@@ -350,6 +365,20 @@ def test_a_request_the_service_cannot_read_says_what_to_do_and_names_the_code_fo
     assert "start a new conversation" in answer.advice and answer.action == texts.RETRY
 
 
+def test_a_request_the_model_refuses_is_said_of_the_model_and_forgotten():
+    """27/12/2026: the service answered an outage (502) when the provider of the model refused the request itself, too
+    long for the model or with an image it cannot read. The plugin tried again twice, then kept the request in the
+    conversation, where every later one carried it. The service now answers 422 or 413 with a code of its own."""
+    refused = base.error_from_response(422, b'{"error": {"code": "inference_refused"}}')
+    answer = words(refused)
+    assert answer.title == "The model did not take this request." and answer.action == texts.RETRY
+    assert "new conversation" in answer.advice and "inference_refused" not in answer.title + answer.advice
+    assert refused.about_content  # forgotten: sent again with the next request, it would be refused again
+    too_long = base.error_from_response(413, b'{"error": {"code": "inference_refused"}}')
+    assert words(too_long).title == "This request is too large for FilterMate Cloud."
+    assert not too_long.about_content  # made shorter instead (AgentSession.shorten)
+
+
 @pytest.mark.parametrize("detail", ("Sign in to FilterMate", "Session expired or invalid"))
 def test_a_session_the_service_refuses_is_to_open_again(detail):
     """A 401 read « Check your FilterMate session, subscription and selected model »: it is the session, and nothing
@@ -369,6 +398,39 @@ def test_no_plan_is_advised_while_none_is_sold(status, code):
         assert (closed.advice, closed.action) == ("", texts.NOTHING)
     else:
         assert "closed for now" in closed.advice and (closed.action, closed.tab) == (texts.SETTINGS, texts.ACCOUNT_TAB)
+
+
+@pytest.mark.parametrize("code", ("subscription_required", "trial_exhausted"))
+def test_offers_that_are_full_are_not_said_closed(code):
+    answer = words(_refused(code), sales_closed=True, offers_full=True)
+    assert answer.advice == ("The offers are full for now. The Cloud account tab of the agent settings will offer them "
+                             "again once there is a place left.")
+    # A subscription, or sales nobody read: full or not, no plan is spoken of
+    assert "full" not in words(_refused(code), sales_closed=True, offers_full=True, subscription="active").advice
+    assert "full" not in words(_refused(code), sales_closed=None, offers_full=True).advice
+
+
+PAGE = b"<html><head><title>405</title></head><body><h1>Not Allowed</h1><hr>proxy.lan</body></html>"
+
+
+@pytest.mark.parametrize("status", (400, 405, 414, 418))
+def test_the_page_of_a_proxy_is_never_the_title_of_an_error(status):
+    """Up to 300 characters of HTML were shown there (review of 28/12/2026)."""
+    answer = words(base.error_from_response(status, PAGE))
+    assert f"HTTP {status}" in answer.title and "<" not in answer.title + answer.advice
+
+
+def test_a_body_nested_without_end_is_an_answer_like_another():
+    error = base.error_from_response(400, b'{"error":' + b"[" * 200_000)
+    assert error.code == "" and words(error).title == "FilterMate Cloud could not read this request (HTTP 400)."
+
+
+@pytest.mark.parametrize("consent, model, said", (
+    (False, "", "Agree to send your data to FilterMate Cloud to use the agent."),
+    (False, "m", "Agree to send your data to FilterMate Cloud to use the agent."),
+    (True, "", "Choose a model in the agent settings to use the agent."), (True, "m", "")))
+def test_what_the_agent_lacks_is_the_consent_then_a_model(consent, model, said):
+    assert texts.missing_words(types.SimpleNamespace(has_consent=consent, model=model)) == said
 
 
 @pytest.mark.parametrize("fields, said", (

@@ -628,6 +628,11 @@ Do you agree?</source>
         <translation>Αποδεχτείτε την αποστολή των δεδομένων σας στο FilterMate Cloud για να χρησιμοποιήσετε τον πράκτορα.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
+        <source>Choose a model in the agent settings to use the agent.</source>
+        <translation>Επιλέξτε ένα μοντέλο στις ρυθμίσεις του πράκτορα για να χρησιμοποιήσετε τον πράκτορα.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Σύνδεση με {}…</translation>
@@ -1527,6 +1532,11 @@ A remote source is read from its server by QGIS, and what the layer holds can be
 Μια απομακρυσμένη πηγή διαβάζεται από το QGIS στον διακομιστή της και το περιεχόμενο του επιπέδου μπορεί να σταλεί στο FilterMate Cloud. Συμφωνείτε;</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6075"/>
+        <source>If it cannot answer, the same request goes to: {}</source>
+        <translation>Αν δεν μπορεί να απαντήσει, το ίδιο αίτημα στέλνεται σε: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
         <source>The agent wants to export these layers to files:
 {}
@@ -1613,6 +1623,16 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Συντομεύστε το ή ζητήστε λιγότερα κάθε φορά: λιγότερες εικόνες του χάρτη, λιγότερες γραμμές.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Το μοντέλο δεν δέχτηκε αυτό το αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>Ίσως είναι πολύ μεγάλο για το μοντέλο ή περιέχει εικόνα που δεν μπορεί να διαβάσει. Ζητήστε λιγότερα κάθε φορά ή ξεκινήστε νέα συνομιλία.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>Το FilterMate Cloud δεν μπόρεσε να διαβάσει αυτό το αίτημα ({}).</translation>
@@ -1630,7 +1650,12 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>Οι νέες συνδρομές είναι προς το παρόν κλειστές. Η καρτέλα Cloud account στις ρυθμίσεις του πράκτορα θα δείξει τα προγράμματα μόλις ανοίξουν.</translation>
+        <translation>Οι νέες συνδρομές είναι προς το παρόν κλειστές. Η καρτέλα Λογαριασμός Cloud στις ρυθμίσεις του πράκτορα θα δείξει τα προγράμματα μόλις ανοίξουν.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="199"/>
+        <source>The offers are full for now. The Cloud account tab of the agent settings will offer them again once there is a place left.</source>
+        <translation>Οι προσφορές είναι πλήρεις προς το παρόν. Η καρτέλα Cloud account στις ρυθμίσεις του πράκτορα θα τις προτείνει ξανά μόλις υπάρξει ελεύθερη θέση.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1656,6 +1681,26 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
         <source>Another request of this account is still running.</source>
         <translation>Ένα άλλο αίτημα αυτού του λογαριασμού εκτελείται ακόμη.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="241"/>
+        <source>Your subscription may have changed meanwhile. Check it in the Cloud account tab of the agent settings, then send the request again.</source>
+        <translation>Η συνδρομή σας ίσως άλλαξε στο μεταξύ. Ελέγξτε την στην καρτέλα Cloud account των ρυθμίσεων του πράκτορα και μετά στείλτε ξανά το αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="240"/>
+        <source>FilterMate Cloud gave this request up before the model answered.</source>
+        <translation>Το FilterMate Cloud εγκατέλειψε αυτό το αίτημα πριν απαντήσει το μοντέλο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="238"/>
+        <source>If you did not ask to close it, contact support.</source>
+        <translation>Αν δεν ζητήσατε το κλείσιμό του, επικοινωνήστε με την υποστήριξη.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="237"/>
+        <source>This FilterMate Cloud account is suspended or being closed.</source>
+        <translation>Αυτός ο λογαριασμός FilterMate Cloud έχει ανασταλεί ή κλείνει.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
@@ -1695,17 +1740,17 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>Επιλέξτε ένα πακέτο στην καρτέλα Cloud account των ρυθμίσεων του πράκτορα.</translation>
+        <translation>Επιλέξτε ένα πακέτο στην καρτέλα Λογαριασμός Cloud των ρυθμίσεων του πράκτορα.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>Η καρτέλα Cloud account των ρυθμίσεων του πράκτορα δείχνει τον λογαριασμό σας και τι προσφέρει.</translation>
+        <translation>Η καρτέλα Λογαριασμός Cloud των ρυθμίσεων του πράκτορα δείχνει τον λογαριασμό σας και τι προσφέρει.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>Ελέγξτε την πληρωμή σας στην πύλη χρέωσης, από την καρτέλα Cloud account των ρυθμίσεων του πράκτορα.</translation>
+        <translation>Ελέγξτε την πληρωμή σας στην πύλη χρέωσης, από την καρτέλα Λογαριασμός Cloud των ρυθμίσεων του πράκτορα.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -2406,6 +2451,16 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
         <source>Update FilterMate in the plugin manager of QGIS, then send the request again.</source>
         <translation>Ενημερώστε το FilterMate στη διαχείριση προσθέτων του QGIS και μετά στείλτε ξανά το αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
+        <source>A new conversation may go through meanwhile.</source>
+        <translation>Στο μεταξύ, μια νέα συνομιλία μπορεί να πετύχει.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="135"/>
+        <source>Install the update of FilterMate if the plugin manager of QGIS offers one. Otherwise the service may not be ready for this version yet: try again later.</source>
+        <translation>Εγκαταστήστε την ενημέρωση του FilterMate, αν η διαχείριση προσθέτων του QGIS προσφέρει κάποια. Διαφορετικά, η υπηρεσία ίσως δεν είναι ακόμη έτοιμη για αυτή την έκδοση: δοκιμάστε ξανά αργότερα.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="141"/>
@@ -3183,7 +3238,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>Ελέγξτε στις ρυθμίσεις του πράκτορα τη συνεδρία σας στο FilterMate, τη συνδρομή σας και το επιλεγμένο μοντέλο.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3191,7 +3246,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>Συνδεθείτε ξανά στο FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -5782,27 +5837,27 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="781"/>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Dictate with the microphone</source>
-        <translation>Δικάστε με το μικρόφωνο</translation>
+        <translation>Υπαγορεύστε με το μικρόφωνο</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>Οι ρυθμίσεις του μικροφώνου...</translation>
+        <translation>Ρυθμίσεις μικροφώνου…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
         <source>Cancel dictation</source>
-        <translation>Ακύρωση δικτάσεως</translation>
+        <translation>Ακύρωση υπαγόρευσης</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>Σταματήστε την ηχογράφηση και μεταγραφείτε</translation>
+        <translation>Διακοπή ηχογράφησης και μεταγραφή</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Cancel transcription</source>
-        <translation>Ακύρωση της μετάγραφής</translation>
+        <translation>Ακύρωση μεταγραφής</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="800"/>
@@ -5907,11 +5962,16 @@ Use Auto?</source>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>Υποστήριξη λογαριασμού…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="645"/>
+        <source>My account on the site</source>
+        <translation>Ο λογαριασμός μου στον ιστότοπο</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>Η ακύρωση έχει προγραμματιστεί για {}.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5920,11 +5980,11 @@ Use Auto?</source>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>Αλλαγή λογαριασμού</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>Ελέγξτε την πληρωμή σας στην πύλη χρεώσεων.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5932,21 +5992,31 @@ Use Auto?</source>
         <translation>{} · €{}/μήνα χωρίς φόρο</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="747"/>
+        <source>{} · full for now</source>
+        <translation>{} · πλήρες προς το παρόν</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="1004"/>
         <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
         <translation>Οι μονάδες της ανοίγουν με την πληρωμή, συνήθως μέσα σε μία ώρα. Ανανεώστε τότε τον λογαριασμό σας.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1191"/>
+        <source>You withdrew from this subscription: the agent no longer answers for it.</source>
+        <translation>Υπαναχωρήσατε από αυτή τη συνδρομή: ο πράκτορας δεν απαντά πλέον με αυτήν.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>Επιλέξτε έκδοση</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>Επιλέξτε στοιχείο</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>Επιλέξτε το διανυσματικό επίπεδο για αυτό το αγαπημένο</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5954,79 +6024,79 @@ Use Auto?</source>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>Λογαριασμός Cloud</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>Λογαριασμός Cloud…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>Το στοιχείο Cloud διαγράφηκε.</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>Βιβλιοθήκη Cloud…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>Η συνεδρία Cloud αποθηκεύτηκε. Ανανεώστε τον λογαριασμό σας.</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>Ολοκληρώστε την ενέργεια στο Stripe και μετά ανανεώστε τον λογαριασμό σας.</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>Επιβεβαιώθηκε</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>Σύνδεση του FilterMate</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>Συνδεθείτε στον λογαριασμό σας και μετά ανανεώστε τον.</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>Συνδεθήκατε. Επιλέξτε μια προσφορά για να ενεργοποιήσετε τον φιλοξενούμενο πράκτορα.</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>Συνδεθήκατε. Αποθηκεύστε τις ρυθμίσεις για να χρησιμοποιήσετε αυτή τη συνεδρία.</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>Αντιγράφηκε σε αυτό το έργο.</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>Αντιγραφή έκδοσης σε αυτό το έργο…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>Αντιγραφή κωδικού αναφοράς υποστήριξης</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>Να αντιγραφεί το «{}» στο τρέχον έργο;</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>Δημιουργία λογαριασμού</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>Η τρέχουσα περίοδος λήγει στις {} (τοπική ώρα).</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>Διαγραφή από το Cloud…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>Να διαγραφεί το «{}» και όλες οι εκδόσεις του στο Cloud;</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6034,11 +6104,11 @@ Use Auto?</source>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>Αποεπιλογή όλων των ορατών</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · 9 €/μήνα χωρίς ΦΠΑ</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6046,15 +6116,15 @@ Use Auto?</source>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>Αγαπημένο</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>Αγαπημένα: {} / {} · Συνταγές: {} / {}. Η εισαγωγή και η διαγραφή παραμένουν διαθέσιμες μετά τη λήξη.</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>Κατανάλωση FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6063,7 +6133,7 @@ Use Auto?</source>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>Ολοκληρώστε τη σύνδεση στο πρόγραμμα περιήγησης και επιστρέψτε στο QGIS.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6127,27 +6197,62 @@ Use Auto?</source>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>Haiku βελτιστοποιημένο για το FilterMate</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>Διαχείριση χρεώσεων</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>Διαχείριση του προφίλ μου</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>Διαχείριση συνδρομής</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>Κλήσεις μοντέλου (τοπική ώρα)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>Οι νέες συνδρομές είναι προς το παρόν κλειστές.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="837"/>
+        <source>If you already have an account, sign in as usual.</source>
+        <translation>Αν έχετε ήδη λογαριασμό, συνδεθείτε όπως συνήθως.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="839"/>
+        <source>FilterMate Cloud takes no new subscription for now.</source>
+        <translation>Το FilterMate Cloud δεν δέχεται νέες συνδρομές προς το παρόν.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="70"/>
+        <source>The offers are full for now. Try again later.</source>
+        <translation>Οι προσφορές είναι πλήρεις προς το παρόν. Δοκιμάστε ξανά αργότερα.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="93"/>
+        <source>This offer has no place left for now. Try again later.</source>
+        <translation>Δεν υπάρχει ελεύθερη θέση σε αυτή την προσφορά προς το παρόν. Δοκιμάστε ξανά αργότερα.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="841"/>
+        <source>Go on to the sign-in page?</source>
+        <translation>Συνέχεια στη σελίδα σύνδεσης;</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="840"/>
+        <source>An account created now opens the recipes and the Processing algorithms of FilterMate, but not the agent.</source>
+        <translation>Ένας λογαριασμός που δημιουργείται τώρα ανοίγει τις συνταγές και τους αλγόριθμους Processing του FilterMate, αλλά όχι τον πράκτορα.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="72"/>
+        <source>Your account already opens the recipes and the Processing algorithms of FilterMate.</source>
+        <translation>Ο λογαριασμός σας ανοίγει ήδη τις συνταγές και τους αλγόριθμους Processing του FilterMate.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6165,61 +6270,101 @@ Use Auto?</source>
         <translation>Μόλις εξαντληθούν, ο πράκτορας σταματά μέχρι να ανοίξουν οι νέες συνδρομές.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1167"/>
+        <source>Once they are used, the agent stops until an offer has a place left.</source>
+        <translation>Μόλις εξαντληθούν, ο πράκτορας σταματά μέχρι να υπάρξει ελεύθερη θέση σε κάποια προσφορά.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="971"/>
         <source>Choose a plan to go on with the agent.</source>
         <translation>Επιλέξτε ένα πακέτο για να συνεχίσετε με τον πράκτορα.</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>Χωρίς χρέωση</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>Η πληρωμή επιβεβαιώνεται. Ανανεώστε τον λογαριασμό σας μετά την πληρωμή.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="98"/>
+        <source>This does not stop a subscription: cancel it in your account on the FilterMate Cloud site.</source>
+        <translation>Αυτό δεν σταματά μια συνδρομή: ακυρώστε την στον λογαριασμό σας στον ιστότοπο του FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="110"/>
+        <source>This account no longer has a billing page: there is nothing to manage there. A new subscription opens another one.</source>
+        <translation>Αυτός ο λογαριασμός δεν έχει πλέον σελίδα χρέωσης: δεν υπάρχει τίποτα να διαχειριστείτε εκεί. Μια νέα συνδρομή ανοίγει άλλη.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1065"/>
+        <source>The first payment of your subscription is not finished. Go on with it or give it up in your account on the FilterMate Cloud site.</source>
+        <translation>Η πρώτη πληρωμή της συνδρομής σας δεν έχει ολοκληρωθεί. Συνεχίστε την ή εγκαταλείψτε την στον λογαριασμό σας στον ιστότοπο του FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="114"/>
+        <source>The billing of this account is changing. Wait a moment, refresh your account, then try again.</source>
+        <translation>Η χρέωση αυτού του λογαριασμού αλλάζει αυτή τη στιγμή. Περιμένετε λίγο, ανανεώστε τον λογαριασμό σας και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="108"/>
+        <source>This account has no billing page yet.</source>
+        <translation>Αυτός ο λογαριασμός δεν έχει ακόμη σελίδα χρέωσης.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="105"/>
+        <source>This account already has a subscription. Refresh your account, then open “{}”.</source>
+        <translation>Αυτός ο λογαριασμός έχει ήδη συνδρομή. Ανανεώστε τον λογαριασμό σας και ανοίξτε το «{}».</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="100"/>
+        <source>The payment of another offer is still open. Finish it or give it up in your account on the FilterMate Cloud site, then try again.</source>
+        <translation>Η πληρωμή μιας άλλης προσφοράς είναι ακόμη ανοιχτή. Ολοκληρώστε την ή εγκαταλείψτε την στον λογαριασμό σας στον ιστότοπο του FilterMate Cloud και δοκιμάστε ξανά.</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>Σε εκκρεμότητα</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>Προσωπική βιβλιοθήκη Cloud</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · 29 €/μήνα χωρίς ΦΠΑ</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>Συνταγή</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>Επανασύνδεση</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>Ανανέωση λογαριασμού</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>Ανανέωση βιβλιοθήκης</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>Αφαίρεση συνεδρίας</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>Ελέγξτε το ακριβές περιεχόμενο στην «Εμφάνιση λεπτομερειών».</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>Αποθηκεύστε τις ρυθμίσεις για να αποσυνδέσετε αυτόν τον λογαριασμό.</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>Αποθηκεύτηκε στη βιβλιοθήκη σας στο Cloud.</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6227,51 +6372,56 @@ Use Auto?</source>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>Επιλογή όλων των ορατών</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>Αποστολή αγαπημένου…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>Αποστολή συνταγής…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>Να σταλεί το «{}» στην ιδιωτική σας βιβλιοθήκη στο {};</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>Να σταλεί το «{}» στο {} ως νέα έκδοση του υπάρχοντος στοιχείου;</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>Συνδεθείτε από το πρόγραμμα περιήγησης. Η συνεδρία φυλάσσεται στη βάση δεδομένων ταυτοποίησης του QGIS.</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>Αποσύνδεση</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>Η σύνδεση δεν ολοκληρώθηκε. Ελέγξτε τη σύνδεση δικτύου και δοκιμάστε ξανά.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>Συνδεθήκατε ως {}</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>Αποσυνδεθήκατε από το FilterMate Cloud.</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>Αποσυνδεθήκατε στο QGIS. Αν χρειάζεται, ελέγξτε τις ενεργές συνεδρίες στο πρόγραμμα περιήγησης.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1026"/>
+        <source>Sign out of QGIS only? The session stays open at FilterMate Cloud until you close it in your account on the site.</source>
+        <translation>Αποσύνδεση μόνο από το QGIS; Η συνεδρία μένει ανοιχτή στο FilterMate Cloud μέχρι να την κλείσετε στον λογαριασμό σας στον ιστότοπο.</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>Εξειδικευμένες οδηγίες GIS, συντομότερο ιστορικό και απαντήσεις και χαμηλή προσπάθεια συλλογισμού από προεπιλογή. Τα δικαιώματα και τα εργαλεία σας μένουν ίδια. Διαθέσιμο με το Claude Haiku 5.5.</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6279,59 +6429,69 @@ Use Auto?</source>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>Συνδρομή: {} · απομένουν {} μονάδες</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>Ο κωδικός αναφοράς υποστήριξης αντιγράφηκε.</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>Δοκιμαστική χρέωση. Δεν εισπράττεται πραγματική πληρωμή.</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>Δεν ήταν δυνατή η ανανέωση του λογαριασμού Cloud. Δοκιμάστε ξανά.</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>Η σελίδα του λογαριασμού Cloud έκλεισε.</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>Δεν ήταν δυνατό το άνοιγμα του προφίλ λογαριασμού.</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>Δεν ήταν δυνατό το άνοιγμα της σελίδας χρεώσεων. Συνδεθείτε και ελέγξτε τη συνδρομή σας.</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>Δεν ήταν δυνατό το άνοιγμα του προγράμματος περιήγησης.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="828"/>
+        <source>If QGIS runs in a container or on another computer, the sign-in cannot end in your browser.</source>
+        <translation>Αν το QGIS εκτελείται σε κοντέινερ ή σε άλλον υπολογιστή, η σύνδεση δεν μπορεί να ολοκληρωθεί στο πρόγραμμα περιήγησής σας.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="827"/>
+        <source>Open this address in a browser of this computer to sign in, then return to QGIS.</source>
+        <translation>Ανοίξτε αυτή τη διεύθυνση σε ένα πρόγραμμα περιήγησης αυτού του υπολογιστή για να συνδεθείτε και επιστρέψτε στο QGIS.</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>Δεν ήταν δυνατό το κλείσιμο της τρέχουσας συνομιλίας. Δοκιμάστε ξανά.</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>Η υπηρεσία ταυτοποίησης δεν απάντησε.</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>Η υπηρεσία ταυτοποίησης επέστρεψε μη έγκυρη απάντηση.</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>Η υπηρεσία ταυτοποίησης επέστρεψε υπερβολικά πολλά δεδομένα.</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>Η ενέργεια στη βιβλιοθήκη δεν ολοκληρώθηκε. Ανανεώστε και δοκιμάστε ξανά.</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>Δεν ήταν δυνατή η εκκίνηση της τοπικής λήψης της σύνδεσης.</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6339,47 +6499,57 @@ Use Auto?</source>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>Η υπηρεσία δεν μπόρεσε να ολοκληρώσει το αίτημα. Ελέγξτε τον λογαριασμό σας και δοκιμάστε ξανά.</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>Η υπηρεσία επέστρεψε μη αναγνώσιμη απάντηση.</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>Δεν ήταν δυνατό το άνοιγμα της αναφοράς κατανάλωσης. Ελέγξτε τη σύνδεση και τον λογαριασμό σας.</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>Δεν υπάρχει τρέχον πληρωμένο όριο.</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>Αυτός ο λογαριασμός Cloud έχει ανασταλεί. Επικοινωνήστε με την υποστήριξη.</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>Αυτό το στοιχείο άλλαξε σε άλλη συσκευή. Ανανεώστε τη βιβλιοθήκη πριν το ενημερώσετε.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="83"/>
+        <source>This item is no longer in your Cloud library. Refresh the library.</source>
+        <translation>Αυτό το στοιχείο δεν υπάρχει πια στη βιβλιοθήκη σας Cloud. Ανανεώστε τη βιβλιοθήκη.</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>Αυτό το στοιχείο υπερβαίνει τα όρια της βιβλιοθήκης ή περιέχει μη υποστηριζόμενο περιεχόμενο.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="88"/>
+        <source>The Cloud library does not take this name. Give the item a shorter one, on one line and without invisible characters (some emoji hold some), then send it again.</source>
+        <translation>Η βιβλιοθήκη Cloud δεν δέχεται αυτό το όνομα. Δώστε στο στοιχείο ένα πιο σύντομο, σε μία γραμμή και χωρίς αόρατους χαρακτήρες (ορισμένα emoji περιέχουν τέτοιους), και στείλτε το ξανά.</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>Αυτό το έργο δεν έχει συμβατά στοιχεία για αποστολή.</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>Αυτή η συνταγή χρειάζεται συμβατά βήματα και επίπεδα με μοναδικά ονόματα στο έργο.</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>Μονάδες</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>Προβολή κατανάλωσης…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6391,15 +6561,15 @@ Use Auto?</source>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>Η συνεδρία Cloud άλλαξε. Συνδεθείτε ξανά.</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>Η συνεδρία Cloud έληξε. Συνδεθείτε ξανά.</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>Το τρέχον πακέτο σας δεν έχει χώρο για αυτό το στοιχείο.</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8481,6 +8651,16 @@ Use Auto?</source>
         <translation>Φόρμες και σχέσεις για καταχώριση δεδομένων</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Geocode addresses</source>
+        <translation>Γεωκωδικοποίηση διευθύνσεων</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Farming and forestry</source>
+        <translation>Γεωργία και δασοκομία</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
         <source>Prepare satellite imagery and NDVI</source>
         <translation>Προετοιμασία δορυφορικών εικόνων και NDVI</translation>
@@ -8499,6 +8679,16 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Διατάξεις εκτύπωσης και άτλαντες</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Mobility and transport</source>
+        <translation>Κινητικότητα και μεταφορές</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Local authority services</source>
+        <translation>Υπηρεσίες τοπικής αυτοδιοίκησης</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
@@ -9241,177 +9431,177 @@ Use Auto?</source>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>Φιλτράρετε ένα αριθμητικό πεδίο ανάμεσα σε δύο όρια.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>Φιλτράρετε ένα πεδίο σημειώνοντας τις τιμές που θα διατηρηθούν.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>Εμφάνιση πλήθους ή αριθμητικής σύνοψης.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>Εξερευνήστε την κατανομή ενός πεδίου ή μιας έκφρασης.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>Προεπισκόπηση</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>Ο πίνακας ελέγχου είναι γεμάτος. Αφαιρέστε ένα γραφικό στοιχείο για να προσθέσετε άλλο.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>Προσθέστε ένα διανυσματικό επίπεδο στο έργο για να δημιουργήσετε γραφικό στοιχείο.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>Επιλέξτε ένα τοπικό επίπεδο ή δημιουργήστε τοπικό αντίγραφο αυτής της υπηρεσίας.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>Αυτό το πεδίο έχει ήδη γραφικό στοιχείο φίλτρου. Επιλέξτε άλλο πεδίο, διάγραμμα ή στατιστικό.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>Επιλέξτε ένα αριθμητικό πεδίο για το εύρος.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>Ελέγξτε το πεδίο του διαγράμματος και τυχόν εκφράσεις στις επιλογές του γραφικού στοιχείου.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>Επιλέξτε ένα πεδίο ή μια έγκυρη έκφραση.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>Επιλέξτε ένα πεδίο.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>Τα δεδομένα προεπισκόπησης δεν είναι διαθέσιμα.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>Δεν ήταν δυνατή η αποθήκευση του πίνακα ελέγχου στο έργο.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>Απαλείψτε το φίλτρο αυτού του γραφικού στοιχείου πριν αλλάξετε το πεδίο του.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>Το πεδίο του γραφικού στοιχείου δεν είναι πλέον διαθέσιμο.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>Δεν ήταν δυνατή η αποθήκευση του πίνακα ελέγχου ή η επαναφορά του φίλτρου του.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>Το άμεσο φιλτράρισμα είναι διαθέσιμο για διαγράμματα πεδίου με εύρος δεδομένων άλλο από την έκταση χάρτη.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>Το πεδίο του διαγράμματος δεν είναι πλέον διαθέσιμο.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>Αυτή η επιλογή διαγράμματος δεν μπορεί να αποθηκευτεί ως φίλτρο.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>Αυτό το γραφικό στοιχείο άλλαξε. Ανοίξτε ξανά τις ρυθμίσεις του.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>Τα δεδομένα του διαγράμματος δεν είναι διαθέσιμα.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>Δεν υπάρχουν δεδομένα σε αυτό το εύρος.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>Αφαίρεση αυτού του γραφικού στοιχείου και του φίλτρου του</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>Ανανέωση ορίων εύρους</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>Ανανέωση διαθέσιμων τιμών</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>Απαλοιφή του φίλτρου αυτού του γραφικού στοιχείου</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>Φιλτράρισμα αυτής της επιλογής</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>Το φίλτρο εφαρμόστηκε</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>{} τιμές</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>Πίνακας ελέγχου</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>Αναίρεση αλλαγής του πίνακα ελέγχου</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>Ανάπτυξη πίνακα ελέγχου</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>Σύμπτυξη πίνακα ελέγχου</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9421,7 +9611,7 @@ Use Auto?</source>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>Εστίαση στις επιλεγμένες οντότητες</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9431,17 +9621,17 @@ Use Auto?</source>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>Απαλοιφή επιλογής στον χάρτη</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>Επιλογή στον χάρτη · {} στο {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>Εύρεση τιμής</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -13864,17 +14054,17 @@ First attribute: {1}</source>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>φιλτράρισμα</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>αφαίρεση φίλτρου</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – Εντοπίστηκε λειτουργία επεξεργασίας</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13883,31 +14073,31 @@ First attribute: {1}</source>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>Τα ακόλουθα επίπεδα βρίσκονται σε λειτουργία επεξεργασίας:
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+Το QGIS δεν μπορεί να εφαρμόσει φίλτρα όσο ένα επίπεδο βρίσκεται σε επεξεργασία.
+Τι θέλετε να κάνετε;</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>Αποθήκευση αλλαγών και {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>Απόρριψη αλλαγών και {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
         <source>Cancel</source>
-        <translation>Cancel</translation>
+        <translation>Ακύρωση</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>Δεν ήταν δυνατή η αποθήκευση των αλλαγών στο επίπεδο &quot;{0}&quot;. Η ενέργεια ακυρώθηκε.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -14236,6 +14426,16 @@ What would you like to do?</translation>
         <location filename="../../ui/controllers/history_controller.py" line="100"/>
         <source>History of the project</source>
         <translation>Ιστορικό του έργου</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="195"/>
+        <source>Agent only</source>
+        <translation>Μόνο ο πράκτορας</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/history_controller.py" line="197"/>
+        <source>List only what the agent did, under the request that asked it.</source>
+        <translation>Εμφάνιση μόνο όσων έκανε ο πράκτορας, κάτω από το αίτημα που τα ζήτησε.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/history_controller.py" line="205"/>
@@ -15152,7 +15352,7 @@ Features: {2:,}</source>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="2034"/>
         <source>Buffer</source>
-        <translation>Buffer</translation>
+        <translation>Ζώνη επιρροής</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="2279"/>
@@ -16548,7 +16748,7 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     <message>
         <location filename="../ui/layout/widget_rows.py" line="13"/>
         <source>Buffer</source>
-        <translation>Buffer</translation>
+        <translation>Ζώνη επιρροής</translation>
     </message>
     <message>
         <location filename="../ui/layout/widget_rows.py" line="14"/>
@@ -19446,7 +19646,7 @@ Continue?</source>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="57"/>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="131"/>
         <source>Buffer</source>
-        <translation>Buffer</translation>
+        <translation>Ζώνη επιρροής</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="107"/>
@@ -20847,12 +21047,12 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>Ρυθμίσεις QFieldCloud...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>Εξαγωγή των φιλτραρισμένων επιπέδων στο QFieldCloud</translation>
     </message>
 </context>
 <context>
@@ -20860,42 +21060,42 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>Εξαγωγή στο QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>Ενεργό φίλτρο</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>Κανένα ενεργό φίλτρο</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
         <source>Filter:</source>
-        <translation>Filter:</translation>
+        <translation>Φίλτρο:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 επίπεδα</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>Επίπεδα:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>Έργο QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>Όνομα έργου:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20905,22 +21105,22 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>Δημιουργία νέου</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>Ενημέρωση υπάρχοντος:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>Λειτουργία:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>Λειτουργίες επιπέδων</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20940,82 +21140,82 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>{0} επίπεδα ({1} οντότητες)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>{0} επίπεδα (χωρίς ενεργό φίλτρο)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>Λείπει το όνομα</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>Εισαγάγετε ένα όνομα έργου.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>Χωρίς σύνδεση</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>Το QFieldCloud δεν είναι συνδεδεμένο. Ρυθμίστε πρώτα τα διαπιστευτήρια.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>Κανένα επίπεδο</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>Δεν υπάρχουν έγκυρα επίπεδα για εξαγωγή.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>Σφάλμα εξαγωγής</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>Η εξαγωγή του επιπέδου «{0}» απέτυχε: {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>Η εξαγωγή GPKG απέτυχε: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>Η αποστολή ολοκληρώθηκε!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>Το έργο στάλθηκε με επιτυχία στο QFieldCloud!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>Έργο: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>Αρχεία: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>Διάρκεια: {0:.1f}s</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21025,29 +21225,29 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>Προειδοποιήσεις:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>Η αποστολή ολοκληρώθηκε</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
         <source>Error: {0}</source>
-        <translation>Error: {0}</translation>
+        <translation>Σφάλμα: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>Η αποστολή απέτυχε</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>Η αποστολή απέτυχε:
 
 {0}</translation>
     </message>
@@ -21057,12 +21257,12 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>Διαμόρφωση QFieldCloud</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
         <source>Server</source>
-        <translation>Server</translation>
+        <translation>Διακομιστής</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="71"/>
@@ -21072,47 +21272,47 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>Διαπιστευτήρια</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>όνομα χρήστη</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>Όνομα χρήστη:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>κωδικός πρόσβασης (για την αρχική σύνδεση)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>Κωδικός πρόσβασης:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>Διακριτικό JWT (συμπληρώνεται αυτόματα μετά τη σύνδεση)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>Σύνδεση</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>Συνδεθείτε με όνομα χρήστη και κωδικό πρόσβασης για να λάβετε διακριτικό</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
         <source>Token:</source>
-        <translation>Token:</translation>
+        <translation>Διακριτικό:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="102"/>
@@ -21122,87 +21322,87 @@ PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>Δοκιμή σύνδεσης</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>Προτιμήσεις</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>Προεπιλεγμένο έργο:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>Εκκίνηση πακεταρίσματος μετά τη μεταφόρτωση</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>Το διακριτικό αποθηκεύτηκε</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>Λείπουν πεδία</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>Συμπληρώστε τη διεύθυνση URL, το όνομα χρήστη και τον κωδικό πρόσβασης.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>Γίνεται σύνδεση...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>Συνδεθήκατε ως {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>Η σύνδεση απέτυχε: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>Λείπει η διαμόρφωση</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>Ρυθμίστε πρώτα τη διεύθυνση URL και συνδεθείτε.</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>Δοκιμή σύνδεσης...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>Συνδεθήκατε! ({0} προσβάσιμα έργα)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>Η σύνδεση απέτυχε: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>Λείπει η διεύθυνση URL</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>Απαιτείται η διεύθυνση URL του διακομιστή.</translation>
     </message>
 </context>
 <context>
@@ -26166,6 +26366,11 @@ Folder: {6}</source>
         <translation>Το AGENT φιλτράρει, δίνει στυλ και φέρνει δεδομένα από μια πρόταση, με λογαριασμό FilterMate Cloud. Τον χρειάζονται και οι αλγόριθμοι Processing του FilterMate. Το φιλτράρισμα, η εξερεύνηση, η εξαγωγή και τα πάνελ σας λειτουργούν χωρίς λογαριασμό.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="74"/>
+        <source>An API key of your own and Ollama no longer work with AGENT: the account takes their place.</source>
+        <translation>Ένα δικό σας κλειδί API και το Ollama δεν λειτουργούν πια με το AGENT: τα αντικαθιστά ο λογαριασμός.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
         <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
         <translation>Το FilterMate σε λίγα βήματα: το κουμπί κάτω από το καθένα ανοίγει αυτό για το οποίο μιλά. Το AGENT, όπου διαβάζετε αυτό, τα κάνει και από μια πρόταση.</translation>
@@ -26211,7 +26416,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">Η γλώσσα άλλαξε σε «{0}».</translation>
     </message>
 </context>
 <context>
@@ -26246,7 +26451,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Choose a transcription model (at most 200 characters).</source>
-        <translation>Επιλέξτε ένα πρότυπο μετάγραφας (περισσότερο 200 χαρακτήρες).</translation>
+        <translation>Επιλέξτε ένα μοντέλο μεταγραφής (το πολύ 200 χαρακτήρες).</translation>
     </message>
     <message>
         <source>Choose a transcription service.</source>
@@ -26258,12 +26463,12 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
-        <translation>Προετοιμάστε τη λειτουργία του μικροφώνου πριν την ηχογράφηση.</translation>
+        <translation>Ρυθμίστε την υπηρεσία μικροφώνου πριν από την ηχογράφηση.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>Δικογραφία προσθέθηκε στο σχέδιο. Εξετάστε το, και μετά πατήστε το Στείλτε.</translation>
+        <translation>Η υπαγόρευση προστέθηκε στο πρόχειρο. Ελέγξτε το και μετά πατήστε Αποστολή.</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26276,12 +26481,12 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Microphone access was denied. Enable it in system privacy settings.</source>
-        <translation>Η πρόσβαση στο μικρόφωνο αρνήθηκε. Ενεργοποιήστε το στις ρυθμίσεις απορρήτου.</translation>
+        <translation>Δεν επιτράπηκε η πρόσβαση στο μικρόφωνο. Ενεργοποιήστε την στις ρυθμίσεις απορρήτου του συστήματος.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
         <source>Microphone configured. Click the microphone to dictate.</source>
-        <translation>Μικροφώνημα ρυθμισμένο. Κάντε κλικ στο μικρόφωνο για να υπαγορεύσετε.</translation>
+        <translation>Το μικρόφωνο ρυθμίστηκε. Κάντε κλικ στο μικρόφωνο για να υπαγορεύσετε.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="21"/>
@@ -26291,7 +26496,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
-        <translation>Μικροφώνημα: {}</translation>
+        <translation>Μικρόφωνο: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="222"/>
@@ -26304,11 +26509,11 @@ Folder: {6}</source>
     </message>
     <message>
         <source>No microphone is available. Check the device in Microphone settings.</source>
-        <translation>Δεν υπάρχει μικρόφωνο. Ελέγξτε την συσκευή στις ρυθμίσεις του μικροφώνου.</translation>
+        <translation>Δεν υπάρχει διαθέσιμο μικρόφωνο. Ελέγξτε τη συσκευή στις ρυθμίσεις μικροφώνου.</translation>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>Δεν αναγνωρίστηκαν λόγια. Δοκιμάστε πάλι την ηχογράφηση.</translation>
+        <translation>Δεν αναγνωρίστηκε ομιλία. Δοκιμάστε να ηχογραφήσετε ξανά.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
@@ -26322,7 +26527,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>Η ηχογράφηση... {} · {}</translation>
+        <translation>Ηχογράφηση… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
@@ -26333,7 +26538,7 @@ Folder: {6}</source>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>Ζητώ πρόσβαση στο μικρόφωνο...</translation>
+        <translation>Αίτηση πρόσβασης στο μικρόφωνο…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26353,7 +26558,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>Ξεκινήστε το τοπικό σας OpenAI-compatible Πρώτα ο διακομιστής μεταγραφής. Κανένα ήχο δεν φεύγει από τον υπολογιστή.</translation>
+        <translation>Ξεκινήστε πρώτα τον τοπικό σας διακομιστή μεταγραφής, συμβατό με OpenAI. Κανένας ήχος δεν φεύγει από αυτόν τον υπολογιστή.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26363,7 +26568,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="43"/>
         <source>System default microphone</source>
-        <translation>Μικροφώνημα προεπιλεγμένο του συστήματος</translation>
+        <translation>Προεπιλεγμένο μικρόφωνο του συστήματος</translation>
     </message>
     <message>
         <source>The API key contains an invalid character.</source>
@@ -26383,7 +26588,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The microphone could not be started. Check permissions and audio input settings.</source>
-        <translation>Το μικρόφωνο δεν μπορούσε να ξεκινήσει. Ελέγξτε τις άδειες και τις ρυθμίσεις εισαγωγής ήχου.</translation>
+        <translation>Δεν ήταν δυνατή η εκκίνηση του μικροφώνου. Ελέγξτε τα δικαιώματα και τις ρυθμίσεις εισόδου ήχου.</translation>
     </message>
     <message>
         <source>The microphone stopped unexpectedly. Check the selected input device.</source>
@@ -26391,12 +26596,12 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>Το ηχογραφημένο ήχο είναι κενό ή υπερβαίνει το όριο υπαγωγής.</translation>
+        <translation>Ο ηχογραφημένος ήχος είναι κενός ή υπερβαίνει το όριο υπαγόρευσης.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>Η επιλεγμένη υπηρεσία λαμβάνει το ηχογραφημένο ήχο και μπορεί να χρεώνει για την αναγραφή. Τα κλειδιά αποθηκεύονται στη βάση δεδομένων πιστοποίησης QGIS.</translation>
+        <translation>Η επιλεγμένη υπηρεσία λαμβάνει τον ηχογραφημένο ήχο και μπορεί να χρεώνει τη μεταγραφή. Τα κλειδιά αποθηκεύονται στη βάση δεδομένων ταυτοποίησης του QGIS.</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
@@ -26404,15 +26609,15 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>Η αναγραφή είναι πολύ μεγάλη για να υπαγορεύεται.</translation>
+        <translation>Η μεταγραφή είναι πολύ μεγάλη για υπαγόρευση.</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
-        <translation>Η ανταπόκριση είναι πολύ μεγάλη.</translation>
+        <translation>Η απάντηση της μεταγραφής είναι πολύ μεγάλη.</translation>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>Η υπηρεσία μεταγραφής δεν μπορούσε να προσεγγιστεί. Ελέγξτε τη διεύθυνση και την σύνδεση.</translation>
+        <translation>Δεν ήταν δυνατή η σύνδεση με την υπηρεσία μεταγραφής. Ελέγξτε τη διεύθυνσή της και τη σύνδεση.</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
@@ -26420,7 +26625,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>Η υπηρεσία μεταγραφής άλλαξε την αίτηση. Ελέγξτε τη διεύθυνσή του στις ρυθμίσεις του μικρόφωνα.</translation>
+        <translation>Η υπηρεσία μεταγραφής ανακατεύθυνε το αίτημα. Ελέγξτε τη διεύθυνσή της στις ρυθμίσεις μικροφώνου.</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
@@ -26434,7 +26639,7 @@ Folder: {6}</source>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>Μεταγραφές...</translation>
+        <translation>Μεταγραφή…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26459,7 +26664,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Transcription model</source>
-        <translation>Πρότυπο μεταγραφής</translation>
+        <translation>Μοντέλο μεταγραφής</translation>
     </message>
     <message>
         <source>Language</source>
@@ -26467,7 +26672,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Microphone</source>
-        <translation>Μικροφώνημα</translation>
+        <translation>Μικρόφωνο</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>
@@ -26488,12 +26693,12 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
         <source>Record up to 10 seconds, then test transcription with the settings above.</source>
-        <translation>Καταγράψτε μέχρι 10 δευτερόλεπτα, και μετά δοκιμάστε τη μετάφραση με τις ρυθμίσεις παραπάνω.</translation>
+        <translation>Ηχογραφήστε έως 10 δευτερόλεπτα και μετά δοκιμάστε τη μεταγραφή με τις παραπάνω ρυθμίσεις.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>Οι ρυθμίσεις άλλαξαν. Δοκιμάστε ξανά την μετάλλαξη.</translation>
+        <translation>Οι ρυθμίσεις άλλαξαν. Δοκιμάστε ξανά τη μεταγραφή.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26503,27 +26708,27 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>Έλεγχος σταθμού μικροφώνου</translation>
+        <translation>Διακοπή δοκιμής μικροφώνου</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
         <source>Speak into the microphone… {} / 10 s</source>
-        <translation>Μίλα στο μικρόφωνο... {} / 10 δευτερόλεπτα</translation>
+        <translation>Μιλήστε στο μικρόφωνο… {} / 10 s</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>Έτοιμη ηχογράφηση. Κάντε κλικ στην Αντικείμενο δοκιμής για να ελέγξετε την υπηρεσία.</translation>
+        <translation>Η ηχογράφηση είναι έτοιμη. Κάντε κλικ στο «Δοκιμή μεταγραφής» για να ελέγξετε την υπηρεσία.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
         <source>Cancel transcription</source>
-        <translation>Ακύρωση της μετάγραφής</translation>
+        <translation>Ακύρωση μεταγραφής</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
         <source>Transcription test succeeded.</source>
-        <translation>Η εξέταση της μετάγραφής πετύχει.</translation>
+        <translation>Η δοκιμή μεταγραφής πέτυχε.</translation>
     </message>
     <message>
         <source>Mistral requires a two-letter language code such as fr or en, or empty for automatic detection.</source>
@@ -26531,75 +26736,75 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>Ακύρωση εγκατάστασης</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>Επιλέξτε τρόπο υπαγόρευσης. Το κείμενο που αναγνωρίζεται μένει στο πρόχειρό σας μέχρι να το στείλετε.</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>Κάντε κλικ στο πρόχειρο και πατήστε Windows + H για υπαγόρευση. Η φωνητική πληκτρολόγηση των Windows χρησιμοποιεί διαδικτυακή υπηρεσία· τις ρυθμίσεις μικροφώνου και απορρήτου τις διαχειρίζονται τα Windows.</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>Δεν ήταν δυνατή η εκκίνηση της Python για το Whisper. Χρησιμοποιήστε την υπαγόρευση του συστήματος ή ρυθμίστε έναν τοπικό διακομιστή.</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>Λήψη και εγκατάσταση του Whisper για το FilterMate;
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+Η μηχανή λαμβάνεται από το PyPI και το πολύγλωσσο βασικό μοντέλο από το Hugging Face (περίπου 150 MB για το μοντέλο, συν τα πακέτα της μηχανής). Τα αρχεία φυλάσσονται στο προφίλ σας στο QGIS, χωριστά από τα πακέτα Python του QGIS. Μετά την εγκατάσταση, η αναγνώριση γίνεται τοπικά στη CPU και δεν μεταφορτώνεται ήχος. Μπορείτε να ακυρώσετε την εγκατάσταση.</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>Λήψη και έλεγχος του μοντέλου Whisper…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>Ενεργοποιήστε την Υπαγόρευση στις Ρυθμίσεις συστήματος &gt; Πληκτρολόγιο, κάντε κλικ στο πρόχειρο και χρησιμοποιήστε τη συντόμευση υπαγόρευσης ή το πλήκτρο μικροφώνου. Το macOS δείχνει αν η αναγνώριση γίνεται σε αυτό το Mac ή μέσω διακομιστή.</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>Υπάρχων τοπικός διακομιστής (για προχωρημένους)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>Εγκατάσταση του Whisper</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>Εγκαταστήστε το Whisper πριν επιλέξετε αυτή τη λειτουργία υπαγόρευσης.</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>Εγκαταστήστε το Whisper πριν δοκιμάσετε τη μεταγραφή.</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>Εγκατάσταση του Whisper…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>Εγκατάσταση ή επιδιόρθωση του Whisper…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>Η εγκατάσταση ακυρώθηκε.</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>Εγκατάσταση της μηχανής Whisper…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>Εγκατάσταση της μηχανής και λήψη του μοντέλου…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>Υπαγόρευση του συστήματος (χωρίς εγκατάσταση)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26614,7 +26819,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="333"/>
         <source>FilterMate Cloud receives the recording, has it transcribed and counts it in the units of your account, as it counts the requests of the agent.</source>
-        <translation>Το FilterMate Cloud λαμβάνει την εγγραφή, τη μεταγράφει και την υπολογίζει στις μονάδες του λογαριασμού σας, όπως υπολογίζει και τα αιτήματα του πράκτορα.</translation>
+        <translation>Το FilterMate Cloud λαμβάνει την ηχογράφηση, τη μεταγράφει και την υπολογίζει στις μονάδες του λογαριασμού σας, όπως υπολογίζει και τα αιτήματα του πράκτορα.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="336"/>
@@ -26643,39 +26848,39 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>Χρησιμοποιήστε στο πρόχειρο το εργαλείο υπαγόρευσης της επιφάνειας εργασίας σας, αν υπάρχει. Στο Linux δεν υπάρχει κοινή συντόμευση υπαγόρευσης συστήματος. Για υπαγόρευση που διαχειρίζεται το FilterMate, επιλέξτε Whisper σε αυτόν τον υπολογιστή.</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>Περιμένετε να τελειώσει η εγκατάσταση ή ακυρώστε την πρώτα.</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Το Whisper δεν μπόρεσε να ολοκληρώσει. Ελέγξτε τη σύνδεση και τον διαθέσιμο χώρο στον δίσκο ή χρησιμοποιήστε την υπαγόρευση του συστήματος.</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Το Whisper δεν μπόρεσε να μεταγράψει. Ανοίξτε τις ρυθμίσεις μικροφώνου για να επιδιορθώσετε την εγκατάσταση.</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Το Whisper είναι έτοιμο. Δοκιμάστε το μικρόφωνο και μετά αποθηκεύστε.</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>Whisper σε αυτόν τον υπολογιστή</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>Whisper σε αυτόν τον υπολογιστή (εκτός σύνδεσης μετά την εγκατάσταση)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Το Whisper αναγνωρίζει την ομιλία σε αυτόν τον υπολογιστή, χωρίς κλειδί API ή διακομιστή. Η εγκατάσταση κατεβάζει τη μηχανή και ένα πολύγλωσσο μοντέλο (περίπου 150 MB για το μοντέλο, συν τα πακέτα της μηχανής). Κανένας ηχογραφημένος ήχος δεν στέλνεται σε υπηρεσία.</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Το Whisper άργησε υπερβολικά. Δοκιμάστε ξανά ή χρησιμοποιήστε την υπαγόρευση του συστήματος.</translation>
     </message>
 </context>
 <context>
@@ -26804,7 +27009,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>Τελείωσε  ⁇  έτοιμο για μήνυμα</translation>
+        <translation>Τελείωσε — έτοιμο για μήνυμα</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26880,7 +27085,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Recording your voice</source>
-        <translation>Καταγράφω τη φωνή σου .</translation>
+        <translation>Ηχογράφηση της φωνής σας</translation>
     </message>
     <message>
         <source>Transcribing your recording</source>

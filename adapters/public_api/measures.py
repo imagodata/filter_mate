@@ -10,6 +10,7 @@ to append last, which overrides them, without touching the settings of the proje
 """
 from __future__ import annotations
 
+import math
 import re
 from typing import Any, Collection, Dict, Optional
 
@@ -107,19 +108,69 @@ def project_measure_problem(layer, text: str) -> str:
             "Measurements, or compute the value in a field first (add_field with a formula)")
 
 
+# A measure itself multiplied by a number, in its own brackets or not: ``$area * 10000``, ``($area) * 1e4``,
+# ``10000 * $area``. The number is compared as a number: 10000, 10000.0 and 1e4 are the same factor.
+_NUMBER = r'(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?'
+_TIMES_AFTER = re.compile(rf'(?P<closed>(?:\s*\))*)\s*\*\s*(?P<number>{_NUMBER})(?![\w.])')
+_TIMES_BEFORE = re.compile(rf'(?<![\w.])(?P<number>{_NUMBER})\s*\*(?P<opened>(?:\s*\()*)\s*$')
+
+
+def _divides(text: str, index: int) -> bool:
+    """True when what begins at ``index`` is divided into what comes before it (``/``, ``//``, ``%``)."""
+    before = text[:index].rstrip()
+    return before.endswith(('/', '%'))
+
+
+def _own_brackets(text: str, start: int, count: int) -> Optional[int]:
+    """Where the ``count`` brackets opened right before ``start`` begin; None when they are not there, or when one
+    is the bracket of a function (``round($area)``: what is multiplied then is what the function gives)."""
+    index = start
+    for _ in range(count):
+        index = len(text[:index].rstrip()) - 1
+        if index < 0 or text[index] != '(' or (index and (text[index - 1].isalnum() or text[index - 1] in '_"')):
+            return None
+    return index
+
+
+def _already_by(text: str, start: int, end: int, factor: str) -> bool:
+    """True when the measure at ``text[start:end]`` is itself multiplied by ``factor``: ``$area * F``, ``F * $area``,
+    with brackets of its own or not. Not one that divides (``"pop" / $area * F`` is a density by F), nor one
+    multiplied by a number that divides (``"price" / F * $area``)."""
+    wanted = float(factor)
+
+    def same(number: str) -> bool:
+        return math.isclose(float(number), wanted, rel_tol=1e-8)  # a factor is written with nine digits
+
+    after = _TIMES_AFTER.match(text, end)
+    if after and same(after.group('number')):
+        begins = _own_brackets(text, start, after.group('closed').count(')'))
+        if begins is not None and not _divides(text, begins):
+            return True
+    before = _TIMES_BEFORE.search(text[:start])
+    if before and same(before.group('number')) and not _divides(text, before.start('number')):
+        return re.match(r'(?:\s*\)){%d}' % before.group('opened').count('('), text[end:]) is not None
+    return False
+
+
 def with_factors(text: str, factors: Dict[str, str]) -> str:
     """``text`` with each measure of ``factors`` multiplied by its factor: ``$area`` becomes ``($area * 0.09290304)``.
 
-    A measure whose factor the expression already holds as a number is left as it is, however it is written
-    (``$area * 0.09290304 / 10000``): read back from a style and sent again, it must not be converted twice.
-    """
-    outside = _MEASURED.sub(lambda found: found.group(0) if found.group('measure') else ' ', text)
-    written = {factor for factor in factors.values()
-               if factor and re.search(rf'(?<![\d.]){re.escape(factor)}(?![\d.])', outside)}
+    A measure itself multiplied by its factor is left as it is, however it is written (``$area * 0.09290304 /
+    10000``, ``0.09290304 * $area``): read back from a style and sent again, it must not be converted twice.
 
+    The factor read anywhere else in the expression says nothing. From #289 to 27/12/2026 it was taken for a
+    conversion already made: in a project in hectares (factor 10000) ``$area > 10000`` and ``$area / 10000`` were kept
+    as they were, like ``$length > 1000`` in kilometres and ``$area >= 1000000`` in square kilometres, and the
+    threshold in metres was compared with a measure in the units of the project. So was a density,
+    ``"pop" / $area * 1000000`` in square kilometres: the factor multiplies the quotient there, not the measure.
+
+    Known limit: a conversion written by hand in another shape (``round($area, 2) * 10000``, ``($length + $perimeter)
+    * 1000``) is not recognised, and is converted again if its text is sent changed. An expression the layer already
+    holds, sent as it is, never is (:func:`kept_in_metres`).
+    """
     def one(found) -> str:
         factor = factors.get((found.group('measure') or '').lower())
-        if not factor or factor in written:
+        if not factor or _already_by(text, found.start(), found.end(), factor):
             return found.group(0)
         return f'({found.group(0)} * {factor})'
     return _MEASURED.sub(one, text)

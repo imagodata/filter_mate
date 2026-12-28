@@ -81,22 +81,23 @@ def test_the_cloud_without_a_session_says_so_before_recording(monkeypatch):
 def test_the_cloud_receives_the_recording_with_a_fresh_token_and_the_text_goes_to_the_draft(monkeypatch):
     sent = []
 
-    def factory(request, callback, _parent, describe=None):
-        sent.append((request, describe))
+    def factory(request, callback, _parent, describe=None, renewed=None):
+        sent.append((request, describe, renewed))
         return SimpleNamespace(abort=lambda: None, callback=callback)
 
     values = speech.SpeechSettings(service='cloud', accepted_target='cloud', language='fr')
     voice, panel, _capture = _voice(monkeypatch, values, signed_in=True, factory=factory)
-    tokens = iter(('first-token', 'second-token'))
-    monkeypatch.setattr(settings_module, 'cloud_account',
-                        lambda: ('https://api.filtermate.cloud', lambda: next(tokens)))
+    monkeypatch.setattr(settings_module, 'cloud_account', lambda: (
+        'https://api.filtermate.cloud', lambda refused='': 'second-token' if refused == 'first-token' else 'first-token'))
     voice.toggle()
     assert panel._speech_state == 'recording'
     voice.toggle()
-    request, describe = sent[0]
+    request, describe, renewed = sent[0]
     assert request.url == 'https://api.filtermate.cloud/v1/audio/transcriptions?language=fr'
     assert request.headers['Authorization'] == 'Bearer first-token' and request.body == WAV
     assert describe is controller.cloud_refusal
+    again = renewed()  # the session refused: the same recording, with another token in place of that one
+    assert (again.url, again.body, again.headers['Authorization']) == (request.url, WAV, 'Bearer second-token')
     voice._request.callback('Filtrer les communes', '')
     assert panel.input.toPlainText() == 'Filtrer les communes' and panel._speech_state == 'idle'
     panel.send_requested.assert_not_called()
