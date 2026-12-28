@@ -7,6 +7,7 @@ Loaded under a private package with ``qgis.PyQt`` pointing at the real Qt for th
 Qt for the other tests), and ``qgis.core`` mocked.
 """
 import base64
+import gc
 import http.client
 import http.server
 import importlib
@@ -1022,8 +1023,11 @@ def _dictate(cloud, renewed):
     answers = []
     request = lambda bearer: types.SimpleNamespace(  # noqa: E731
         url=cloud.service.origin + DICTATION, headers={"Authorization": "Bearer " + bearer}, body=WAV.encode())
-    speech_transport.SpeechRequest(request("anna"), lambda *answer: answers.append(answer),
+    # Given a parent, as its caller gives it one: nothing else held it, and a collection of the garbage during the wait
+    # ended the request with no answer (seen once in a whole run, 2026-12-28).
+    speech_transport.SpeechRequest(request("anna"), lambda *answer: answers.append(answer), _APP,
                                    describe=lambda error: f"refused: {error.status}", renewed=lambda: request(renewed()))
+    gc.collect()
     assert turn(lambda: answers)
     turn(seconds=0.05)
     return answers
