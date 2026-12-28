@@ -16,6 +16,7 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_kind import LayerKind
 from ..qgis.feature_count import exact_feature_count, features_to_read, note_trial
+from ..qgis.result_notes import result_note
 from .operations import _RUNNING, layer_kind, resolve_layer, running
 
 logger = logging.getLogger('FilterMate.Introspection')
@@ -397,8 +398,9 @@ def _vector_details(layer) -> Dict[str, Any]:
                **({'avoid': flaws[item.name()]} if item.name() in flaws else {})}
               for item in list(layer.fields())[:MAX_FIELDS]]
     count = _safe(lambda: exact_feature_count(layer))  # featureCount() of a filtered GeoPackage can ignore the filter
+    why = _safe(lambda: result_note(layer), '')  # its filter does not keep exactly what was asked (2026-12-28)
     return {'fields': fields, **({'widget_fields': fits} if fits else {}),
-            'feature_count': -1 if count is None else count,
+            'feature_count': -1 if count is None else count, **({'approximate': why} if why else {}),
             'subset': _safe(layer.subsetString, '') or '', 'sql_dialect': sql_dialect(layer),
             'geometry_type': _safe(lambda: QgsWkbTypes.displayString(layer.wkbType()), '') or ''}
 

@@ -1095,6 +1095,33 @@ Kjøre den?</translation>
         <translation>De eldste forespørslene i denne samtalen er nå oppsummert i noen få linjer for å holde den kort.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Adressen til dette laget fører til {}, et nettsted som ingen av kildene eller lagene dine kommer fra:
+{}
+
+Forespørselen går til det nettstedet. Innholdet i laget kan sendes til FilterMate Cloud. Agenten spør én gang for hvert nettsted. Godtar du det?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Den siste forespørselen kostet {}. Enheter igjen: {}. Den neste kan bruke en stor del av dem.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Agenten vil legge til et lag fra {}, et nettsted som ingen av kildene eller lagene dine kommer fra:
+{}
+
+Hele adressen sendes til det nettstedet, og den kan inneholde data fra prosjektet ditt. Innholdet i laget kan sendes til FilterMate Cloud. Agenten spør én gang for hvert nettsted. Godtar du det?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Notat lagret for dette prosjektet</translation>
@@ -4227,6 +4254,15 @@ Bruke Auto?</translation>
         <translation>Auto-modus</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto gjør alt uten å spørre: det leser fra nettet, skriver eksporter, fjerner lag og sletter objekter. Det spør fortsatt før det kjører kode, endrer innstillingene til FilterMate, bruker koblinger, sender en adresse til et nettsted det ikke kjenner, og erstatter en fil det ikke har skrevet.
+
+Bruke Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Tilbake til historikken</translation>
@@ -5702,6 +5738,11 @@ Bruke Auto?</translation>
         <translation>gjør det, med dataene fra kildene dine; spør før filer, fjerninger, slettinger og andre adresser</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>gjør alt; spør før kode, innstillinger, koblinger, nye nettsteder og filene dine</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5781,11 @@ Bruke Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>viser hver endring før den brukes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Hva agenten kan gjøre: Svar leser uten å endre noe. Foreslå viser hver endring før den brukes. Utfør endrer prosjektet og henter inn dataene fra kildene du har slått på; den spør før skrevne filer, fjernede lag, slettede objekter, enhver annen adresse, kode, innstillinger og koblinger. Auto spør bare før kode, innstillingene til FilterMate, koblinger, en adresse til et nytt nettsted og erstatning av en av filene dine.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -10326,9 +10372,24 @@ Bruke Auto?</translation>
         <translation>{0}: dette laget har ikke noe unikt nøkkelfelt, og objekt-ID-ene kan ikke listes opp i filteret (et virtuelt lag trenger en unik id-kolonne, uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: objektene i dette laget kan ikke listes opp i filteret. Feltet «FID» skjuler nummeret til hvert av dem. Gi dette feltet et nytt navn, og filtrer på nytt.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: objektene i dette laget kan ikke listes opp i filteret. Ingen felt skiller dem fra hverandre. Legg til et felt med en ulik verdi for hvert objekt (for eksempel et tall med navnet «id»), og filtrer på nytt.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} valgte objekter, flere enn de {2} som kan sendes til en nettjeneste. Begrens utvalget eller bruk et attributtfilter.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} valgte objekter, flere enn de {2} som filteret for dette filformatet kan liste opp. Konverter laget til GeoPackage, og filtrer på nytt.</translation>
     </message>
 </context>
 <context>
@@ -12084,6 +12145,11 @@ Bruke Auto?</translation>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} samsvarende</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Omtrentlig avstand: 100 m målt i {0} er her {1} m på bakken.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -14276,6 +14342,11 @@ Foerste attributt: {1}</translation>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0} foreldreloese favoritt(er) gjenopprettet: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>Et annet prosjekt ble lagret over {0}: FilterMate-innstillingene og favorittene til prosjektet som lå der, er borte.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18774,6 +18845,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY definert.</translation>
         <translation>{0}: nøkkelverdiene til de valgte objektene kunne ikke leses fra nettjenesten.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: nøkkelen til noen av objektene som skal listes opp, kunne ikke leses. Laget er uendret.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>beholder det forrige filteret</translation>
@@ -18782,6 +18858,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY definert.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>blir stående ufiltrert</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Bare objektene som det forrige filteret viste, ble gjennomsøkt: dette laget kan ikke leses uten det.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -25710,6 +25791,11 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Utvalget i '{0}' beholder ingen objekter: ingenting ble filtrert.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} valgte objekt(er) kunne ikke leses. Filteret ble laget uten dem.</translation>
     </message>
 </context>
 <context>

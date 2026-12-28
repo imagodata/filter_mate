@@ -24,8 +24,10 @@ from typing import Optional, Tuple, Callable
 from ...repositories.history_repository import HistoryRepository
 
 try:
+    from ....filtermate_core.domain.cross_filter import quote_identifier
     from ....filtermate_core.domain.layer_facts import id_of, name_of
 except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.cross_filter import quote_identifier
     from filtermate_core.domain.layer_facts import id_of, name_of
 
 logger = logging.getLogger('FilterMate.Adapters.Backends.PostgreSQL.FilterActions')
@@ -779,8 +781,8 @@ def execute_filter_action_postgresql_materialized(
     # Set subset string on layer using session-prefixed view name
     # THREAD SAFETY: Queue for application in finished()
     layer_subset_string = (
-        f'"{primary_key_name}" IN '
-        f'(SELECT "fm_temp_mv_{session_name}"."{primary_key_name}" FROM "{schema}"."fm_temp_mv_{session_name}")'  # nosec B608
+        f'{quote_identifier(primary_key_name)} IN '
+        f'(SELECT "fm_temp_mv_{session_name}".{quote_identifier(primary_key_name)} FROM "{schema}"."fm_temp_mv_{session_name}")'  # nosec B608
     )
     logger.debug(f"[PostgreSQL] Layer subset string: {layer_subset_string}")
     queue_subset_fn(layer, layer_subset_string)
@@ -974,8 +976,8 @@ def execute_unfilter_action_postgresql(
         logger.debug(f"[PostgreSQL] Materialized View Recreated - Schema: {schema} - Session: {session_name} - Previous filter restored")
 
         layer_subset_string = (
-            f'"{primary_key_name}" IN '
-            f'(SELECT "fm_temp_mv_{session_name}"."{primary_key_name}" FROM "{schema}"."fm_temp_mv_{session_name}")'  # nosec B608
+            f'{quote_identifier(primary_key_name)} IN '
+            f'(SELECT "fm_temp_mv_{session_name}".{quote_identifier(primary_key_name)} FROM "{schema}"."fm_temp_mv_{session_name}")'  # nosec B608
         )
         queue_subset_fn(layer, layer_subset_string)
         logger.info(f"[PostgreSQL] Unfilter Complete - Layer: {name_of(layer)} - Previous state restored")

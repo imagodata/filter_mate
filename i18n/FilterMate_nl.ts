@@ -1095,6 +1095,33 @@ Uitvoeren?</translation>
         <translation>De oudste verzoeken van dit gesprek zijn nu in een paar regels samengevat, om het kort te houden.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Het adres van deze laag leidt naar {}, een site waar geen van uw bronnen of lagen vandaan komt:
+{}
+
+Het verzoek gaat naar die site. De inhoud van de laag kan naar FilterMate Cloud worden gestuurd. De agent vraagt het één keer per site. Gaat u akkoord?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Het laatste verzoek kostte {}. Resterende eenheden: {}. Het volgende kan daar een groot deel van gebruiken.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>De agent wil een laag toevoegen van {}, een site waar geen van uw bronnen of lagen vandaan komt:
+{}
+
+Het hele adres wordt naar die site gestuurd en kan gegevens van uw project bevatten. De inhoud van de laag kan naar FilterMate Cloud worden gestuurd. De agent vraagt het één keer per site. Gaat u akkoord?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Notitie bewaard voor dit project</translation>
@@ -4227,6 +4254,15 @@ Auto gebruiken?</translation>
         <translation>Auto-modus</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto doet alles zonder te vragen: het leest van het web, schrijft exports, verwijdert lagen en wist objecten. Het vraagt nog wel om bevestiging voordat het code uitvoert, de instellingen van FilterMate wijzigt, connectoren gebruikt, een adres naar een onbekende site stuurt en een bestand vervangt dat het niet zelf heeft geschreven.
+
+Auto gebruiken?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Terug naar de geschiedenis</translation>
@@ -5702,6 +5738,11 @@ Auto gebruiken?</translation>
         <translation>doet het, met de gegevens van uw bronnen; vraagt vóór bestanden, verwijderen, wissen en andere adressen</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>doet alles; vraagt vóór code, instellingen, connectoren, nieuwe sites en uw bestanden</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5781,11 @@ Auto gebruiken?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>toont elke wijziging vóór het toepassen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Wat de agent mag doen: Antwoorden leest en wijzigt niets. Voorstellen toont elke wijziging vóór het toepassen. Uitvoeren wijzigt het project en haalt de gegevens op van de bronnen die u hebt ingeschakeld; het vraagt vóór geschreven bestanden, verwijderde lagen, gewiste objecten, elk ander adres, code, instellingen en connectors. Auto vraagt alleen vóór code, de instellingen van FilterMate, connectors, een adres voor een nieuwe site en het vervangen van een van uw bestanden.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -10326,9 +10372,24 @@ Auto gebruiken?</translation>
         <translation>{0}: deze laag heeft geen uniek sleutelveld en de objectidentificaties kunnen niet in het filter worden opgenomen (een virtuele laag heeft een unieke id-kolom nodig, de uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: de objecten van deze laag kunnen niet in het filter worden opgenomen. Het veld ‘FID’ verbergt het nummer van elk object. Hernoem dit veld en filter daarna opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: de objecten van deze laag kunnen niet in het filter worden opgenomen. Geen enkel veld onderscheidt ze van elkaar. Voeg een veld toe met een andere waarde voor elk object (bijvoorbeeld een getal met de naam ‘id’) en filter daarna opnieuw.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} geselecteerde objecten, meer dan de {2} die naar een webdienst worden gestuurd. Beperk de selectie of gebruik een attribuutfilter.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} geselecteerde objecten, meer dan de {2} die het filter van dit bestandsformaat kan opnemen. Zet de laag om naar GeoPackage en filter daarna opnieuw.</translation>
     </message>
 </context>
 <context>
@@ -12084,6 +12145,11 @@ Auto gebruiken?</translation>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} overeenkomend</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Afstand bij benadering: 100 m gemeten in {0} is hier {1} m op de grond.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -14276,6 +14342,11 @@ Eerste attribuut: {1}</translation>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0} verweesd(e) favoriet(en) hersteld: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>Een ander project is over {0} opgeslagen: de FilterMate-instellingen en favorieten van het project dat daar stond zijn weg.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18774,6 +18845,11 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <translation>{0}: de sleutelwaarden van de geselecteerde objecten konden niet van de webdienst worden gelezen.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: de sleutel van sommige op te nemen objecten kon niet worden gelezen. De laag blijft zoals ze was.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>behoudt zijn vorige filter</translation>
@@ -18782,6 +18858,11 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>blijft ongefilterd</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Alleen de objecten die het vorige filter toonde zijn doorzocht: deze laag kan niet zonder dat filter worden gelezen.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -25710,6 +25791,11 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>De selectie van '{0}' behoudt geen enkel object: er is niets gefilterd.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} geselecteerd(e) object(en) kon(den) niet worden gelezen. Het filter is zonder deze objecten gemaakt.</translation>
     </message>
 </context>
 <context>

@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>この会話の古い依頼は、短く保つために数行に要約されました。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>このレイヤーのアドレスは {} につながります。このサイトは、あなたのソースにもレイヤーにも含まれていません:
+{}
+
+リクエストはそのサイトに送られます。レイヤーの内容は FilterMate Cloud に送信されることがあります。エージェントはサイトごとに一度だけ確認します。同意しますか?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>前回のリクエストの消費: {}。残りユニット: {}。次のリクエストで残りの大部分を使う可能性があります。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>エージェントは {} からレイヤーを追加しようとしています。このサイトは、あなたのソースにもレイヤーにも含まれていません:
+{}
+
+アドレス全体がそのサイトに送信され、プロジェクトのデータが含まれる可能性があります。レイヤーの内容は FilterMate Cloud に送信されることがあります。エージェントはサイトごとに一度だけ確認します。同意しますか?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>このプロジェクトのメモを保存しました</translation>
@@ -4227,6 +4254,15 @@ Auto を使用しますか?</translation>
         <translation>Auto モード</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto は確認なしですべてを行います。Web の読み取り、エクスポートの書き込み、レイヤーの削除、フィーチャの削除を行います。コードの実行、FilterMate の設定の変更、コネクタの使用、知らないサイトへのアドレスの送信、自分で書いていないファイルの置き換えの前には、引き続き確認します。
+
+Auto を使用しますか?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>履歴に戻る</translation>
@@ -5702,6 +5738,11 @@ Auto を使用しますか?</translation>
         <translation>ソースのデータで実行し、ファイル・除去・削除・他のアドレスの前に確認します</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>すべて実行。コード、設定、コネクター、新しいサイト、あなたのファイルの前には確認</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>オート</translation>
@@ -5740,6 +5781,11 @@ Auto を使用しますか?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>適用前に各変更を表示する</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>エージェントができること：「回答する」は読み取りのみで何も変更しません。「提案」は適用前に各変更を表示します。「実行」はプロジェクトを変更し、有効にしたソースのデータを取り込みます。ファイルの書き込み、レイヤーの除去、地物の削除、その他のアドレス、コード、設定、コネクターの前には確認します。「自動」が確認するのは、コード、FilterMate の設定、コネクター、新しいサイトへのアドレス、あなたのファイルの置き換えの前だけです。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -10326,9 +10372,24 @@ Auto を使用しますか?</translation>
         <translation>{0}: このレイヤーには一意のキーフィールドがなく、フィルタ内でフィーチャ ID を列挙できません（仮想レイヤーには一意の ID 列、uid が必要です）。</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: このレイヤーの地物はフィルタ内で列挙できません。フィールド「FID」が各地物の番号を隠しています。このフィールドの名前を変更してから、もう一度フィルタしてください。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: このレイヤーの地物はフィルタ内で列挙できません。地物を区別できるフィールドがありません。地物ごとに異なる値を持つフィールド（たとえば「id」という名前の数値）を追加してから、もう一度フィルタしてください。</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: 選択した地物 {1} 件は、ウェブサービスに送信できる上限の {2} 件を超えています。選択を絞り込むか、属性フィルタを使用してください。</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: 選択した地物 {1} 件は、このファイル形式のフィルタで列挙できる上限の {2} 件を超えています。レイヤーを GeoPackage に変換してから、もう一度フィルタしてください。</translation>
     </message>
 </context>
 <context>
@@ -12084,6 +12145,11 @@ Auto を使用しますか?</translation>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} 件が該当</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>おおよその距離：{0} で測った 100 m は、ここでは地上の {1} m です。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -14276,6 +14342,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0}個の孤立お気に入りを回復: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>別のプロジェクトが {0} に上書き保存されました。元のプロジェクトの FilterMate の設定とお気に入りは失われました。</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18774,6 +18845,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>{0}: 選択した地物のキー値をウェブサービスから読み取れませんでした。</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: 列挙する地物の一部でキーを読み取れませんでした。レイヤーは元のままです。</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>は以前のフィルタを維持します</translation>
@@ -18782,6 +18858,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>はフィルタされないままです</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>以前のフィルタが表示していた地物だけを検索しました。このレイヤは、そのフィルタなしでは読み取れません。</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -25710,6 +25791,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>'{0}' の選択に残る地物がありません。何もフィルタされていません。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: 選択された地物のうち {1} 件を読み込めませんでした。フィルタはそれらを除いて作成されました。</translation>
     </message>
 </context>
 <context>

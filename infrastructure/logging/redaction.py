@@ -36,7 +36,7 @@ _KEY_EQUALS = re.compile(
 )
 # The names that say a secret is held, as a key of JSON, of a dict or of a list of pairs
 _SECRET_KEY = (r"[\w.\-]*(?:password|passwd|pwd|token|secret|api[_\-]?key|signature|secret[_\-]access[_\-]key"
-               r"|subscription[_\-]key)")
+               r"|subscription[_\-]key)")  # nosec B105 - a pattern of key names, not a secret
 # Logs: "password": "x" / 'token': 'x' (JSON, dict rendering). The key has to be quoted,
 # so that prose such as "Missing password: please configure" is left alone.
 _QUOTED_KEY_COLON = re.compile(
@@ -67,7 +67,7 @@ _URL_CREDENTIALS_ENCODED = re.compile(
     r"""((?:://|%3A%2F%2F)(?:(?!%3A|%40|%2F)[^\s/:@&'"])*%3A)((?:(?!%40|%2F)[^\s/&'"])+)(%40)""", re.IGNORECASE)
 
 # What follows is a secret up to the end of a parameter, of a header or of a quoted text
-_TOKEN = r"""[^\s&'"`<>,;)}\]]"""
+_TOKEN = r"""[^\s&'"`<>,;)}\]]"""  # nosec B105 - a pattern, not a secret
 # Not a secret: what a message says when there is none
 _NOTHING = r"(?!(?:none|null|true|false|yes|no|missing|undefined|required)(?![\w.\-])|<)"
 _PARAMETER_START = r"(?:[?&]|&amp;|%3F|%26)"

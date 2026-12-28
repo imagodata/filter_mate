@@ -217,3 +217,33 @@ def test_yes_for_this_conversation_says_what_it_covers(key, name, label, expecte
 def test_the_json_of_the_words_is_never_needed():
     for selection in ({"mode": "range", "derivative": "aspect", "minimum": 1}, {"mode": "classes", "classes": [1]}):
         assert json.dumps(selection) not in raster(selection)
+
+
+@pytest.mark.parametrize("dashboard, title, detail", (
+    ({"on": True}, [], "Dashboard: Yes"),
+    ({"on": False}, [], "Dashboard: Bring back to the dock"),
+    ({"on": True, "map": True, "save": "Meeting",
+      "tiles": {"m1.w2": {"column": 6, "row": 0, "wide": 6, "high": 10}, "map": {"row": 0}}},
+     ["Dashboard", "Kept: Meeting"], "Dashboard: Yes, Shown: Map, m1.w2 (column 6, row 0, wide 6, high 10), Map (row 0)"),
+    ({"map": False, "show": "relations"}, [], "Dashboard: Hidden: Map, Shown: Relations"),
+    ({"use": "Meeting"}, ["Dashboard", "Shown: Meeting"], ""),
+    ({"forget": "Meeting"}, ["Dashboard", "Forget: Meeting"], ""),
+    ({"rename": {"Meeting": "Committee"}}, ["Dashboard", "Meeting renamed Committee"], ""),
+    # a call the tool will refuse is shown as it is made
+    ({"save": True, "on": "yes", "tiles": "all"}, ["Dashboard", "Kept: Yes"], "Dashboard: on yes, tiles all"),
+    ({"rename": "Meeting"}, ["Dashboard", "Meeting"], ""),
+))
+def test_the_page_of_the_dashboard_in_words(dashboard, title, detail):
+    """27/12/2026: the card read ``dashboard {"use": "Meeting"}``, and the step done said the panel alone."""
+    assert texts.page_named(dashboard) == title and texts.dashboard_words(dashboard) == detail
+    assert "{" not in detail
+
+
+def test_the_buttons_of_a_margin_in_words_and_its_choice_forgotten(monkeypatch):
+    """An empty ``margin`` was not on the card at all: the user agreed to forget the buttons without knowing it."""
+    monkeypatch.setitem(sys.modules, f"{_PKG}.ui.controllers.panel_actions", types.SimpleNamespace(
+        _tool_word=lambda name: {"zoom": "Zoom", "follow": "Follow the choice", "flash": "Flash"}[name]))
+    assert texts.margin_words({"zoom": False, "flash": True, "follow": False}) == (
+        "Buttons of this panel: Shown: Flash, Hidden: Zoom, Follow the choice")
+    assert texts.margin_words({}) == "Buttons of this panel: As for every panel of its layers"
+    assert texts.margin_words({"zoom": "no"}) == "Buttons of this panel: zoom no"

@@ -1095,6 +1095,33 @@ Jo zaženem?</translation>
         <translation>Najstarejše zahteve tega pogovora so zdaj povzete v nekaj vrsticah, da ostane kratek.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Naslov te plasti vodi na {}, spletišče, s katerega ne prihaja noben vaš vir ali plast:
+{}
+
+Zahteva gre na to spletišče. Vsebina plasti se lahko pošlje v FilterMate Cloud. Agent vpraša enkrat za vsako spletišče. Se strinjate?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Zadnja zahteva je stala {}. Preostale enote: {}. Naslednja lahko porabi velik del teh enot.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Agent želi dodati plast s spletišča {}, s katerega ne prihaja noben vaš vir ali plast:
+{}
+
+Celoten naslov se pošlje temu spletišču in lahko vsebuje podatke vašega projekta. Vsebina plasti se lahko pošlje v FilterMate Cloud. Agent vpraša enkrat za vsako spletišče. Se strinjate?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Opomba shranjena za ta projekt</translation>
@@ -4227,6 +4254,15 @@ Uporabiti Auto?</translation>
         <translation>Način Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto naredi vse brez spraševanja: bere s spleta, zapisuje izvoze, odstranjuje plasti in briše elemente. Še vedno vpraša, preden zažene kodo, spremeni nastavitve FilterMate, uporabi priključke, pošlje naslov neznanemu spletišču in zamenja datoteko, ki je ni zapisal sam.
+
+Uporabiti Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Nazaj na zgodovino</translation>
@@ -5702,6 +5738,11 @@ Uporabiti Auto?</translation>
         <translation>to naredi, s podatki vaših virov; vpraša pred datotekami, odstranitvami, brisanji in drugimi naslovi</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>naredi vse; vpraša pred kodo, nastavitvami, povezovalniki, novimi spletišči in vašimi datotekami</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5781,11 @@ Uporabiti Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>prikaže vsako spremembo pred uveljavitvijo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Kaj agent sme storiti: Odgovori bere in ničesar ne spremeni. Predlagaj prikaže vsako spremembo pred uveljavitvijo. Izvedi spreminja projekt in prinese podatke virov, ki ste jih omogočili; vpraša pred zapisanimi datotekami, odstranjenimi plastmi, izbrisanimi objekti, katerim koli drugim naslovom, kodo, nastavitvami in povezovalniki. Auto vpraša samo pred kodo, nastavitvami FilterMate, povezovalniki, naslovom za novo spletišče in zamenjavo vaše datoteke.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -10326,9 +10372,24 @@ Uporabiti Auto?</translation>
         <translation>{0}: ta plast nima edinstvenega ključnega polja, ID-jev njenih objektov pa ni mogoče našteti v njenem filtru (navidezna plast potrebuje stolpec z edinstvenim ID-jem, uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: objektov te plasti ni mogoče našteti v njenem filtru. Njeno polje »FID« skriva številko vsakega od njih. Preimenujte to polje in nato znova filtrirajte.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: objektov te plasti ni mogoče našteti v njenem filtru. Nobeno polje jih ne razlikuje med seboj. Dodajte polje z različno vrednostjo za vsakega (na primer število z imenom »id«) in nato znova filtrirajte.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: izbranih {1} objektov, več kot {2}, kolikor jih je mogoče poslati spletni storitvi. Zožite izbor ali uporabite atributni filter.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: izbranih {1} objektov, več kot {2}, kolikor jih lahko našteje filter te oblike datoteke. Pretvorite plast v GeoPackage in nato znova filtrirajte.</translation>
     </message>
 </context>
 <context>
@@ -12084,6 +12145,11 @@ Uporabiti Auto?</translation>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} ustreznih</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Približna razdalja: 100 m, izmerjenih v {0}, je tukaj {1} m na tleh.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -14276,6 +14342,11 @@ Prvi atribut: {1}</translation>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>Obnovljenih {0} osirotelih priljubljenih: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>Drug projekt je bil shranjen čez {0}: nastavitve in priljubljene FilterMate prejšnjega projekta so izgubljene.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18774,6 +18845,11 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <translation>{0}: vrednosti ključev izbranih objektov ni bilo mogoče prebrati iz spletne storitve.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: ključa nekaterih objektov, ki jih je treba našteti, ni bilo mogoče prebrati. Plast ostaja, kakršna je bila.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>ohrani prejšnji filter</translation>
@@ -18782,6 +18858,11 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>ostane nefiltrirana</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Preiskani so bili samo elementi, ki jih je kazal prejšnji filter: tega sloja brez njega ni mogoče prebrati.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -25710,6 +25791,11 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Izbor sloja »{0}« ne ohrani nobenega elementa: nič ni bilo filtrirano.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: število izbranih elementov, ki jih ni bilo mogoče prebrati: {1}. Filter je bil narejen brez njih.</translation>
     </message>
 </context>
 <context>

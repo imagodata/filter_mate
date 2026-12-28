@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>Τα παλαιότερα αιτήματα αυτής της συζήτησης συνοψίζονται πλέον σε λίγες γραμμές, ώστε να μένει σύντομη.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Η διεύθυνση αυτού του επιπέδου οδηγεί στο {}, έναν ιστότοπο από τον οποίο δεν προέρχεται καμία πηγή ή επίπεδό σας:
+{}
+
+Το αίτημα πηγαίνει σε αυτόν τον ιστότοπο. Το περιεχόμενο του επιπέδου μπορεί να σταλεί στο FilterMate Cloud. Ο πράκτορας ρωτά μία φορά για κάθε ιστότοπο. Συμφωνείτε;</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Το τελευταίο αίτημα κόστισε {}. Μονάδες που απομένουν: {}. Το επόμενο μπορεί να καταναλώσει μεγάλο μέρος τους.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Ο πράκτορας θέλει να προσθέσει ένα επίπεδο από το {}, έναν ιστότοπο από τον οποίο δεν προέρχεται καμία πηγή ή επίπεδό σας:
+{}
+
+Ολόκληρη η διεύθυνση αποστέλλεται σε αυτόν τον ιστότοπο και μπορεί να περιέχει δεδομένα του έργου σας. Το περιεχόμενο του επιπέδου μπορεί να σταλεί στο FilterMate Cloud. Ο πράκτορας ρωτά μία φορά για κάθε ιστότοπο. Συμφωνείτε;</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Σημείωση που κρατήθηκε για αυτό το έργο</translation>
@@ -4227,6 +4254,15 @@ Use Auto?</source>
         <translation>Λειτουργία Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Το Auto τα κάνει όλα χωρίς να ρωτά: διαβάζει από τον ιστό, γράφει εξαγωγές, αφαιρεί επίπεδα και διαγράφει οντότητες. Ρωτά ακόμη πριν εκτελέσει κώδικα, αλλάξει τις ρυθμίσεις του FilterMate, χρησιμοποιήσει συνδέσμους, στείλει διεύθυνση σε άγνωστο ιστότοπο και αντικαταστήσει αρχείο που δεν έγραψε το ίδιο.
+
+Χρήση του Auto;</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Επιστροφή στο ιστορικό</translation>
@@ -5702,6 +5738,11 @@ Use Auto?</source>
         <translation>το κάνει, με τα δεδομένα των πηγών σας· ρωτά πριν από αρχεία, αφαιρέσεις, διαγραφές και άλλες διευθύνσεις</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>τα κάνει όλα· ρωτά πριν από κώδικα, ρυθμίσεις, συνδέτες, νέους ιστοτόπους και τα αρχεία σας</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Αυτόματο</translation>
@@ -5740,6 +5781,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>δείχνει κάθε αλλαγή πριν εφαρμοστεί</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Τι μπορεί να κάνει ο πράκτορας: η Απάντηση διαβάζει χωρίς αλλαγές. Η Πρόταση δείχνει κάθε αλλαγή πριν εφαρμοστεί. Η Ενέργεια αλλάζει το έργο και φέρνει τα δεδομένα των πηγών που ενεργοποιήσατε· ρωτά πριν από εγγραφή αρχείων, αφαίρεση επιπέδων, διαγραφή οντοτήτων, οποιαδήποτε άλλη διεύθυνση, κώδικα, ρυθμίσεις και συνδέτες. Το Auto ρωτά μόνο πριν από κώδικα, τις ρυθμίσεις του FilterMate, συνδέτες, διεύθυνση προς νέο ιστότοπο και αντικατάσταση δικού σας αρχείου.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -10326,9 +10372,24 @@ Use Auto?</source>
         <translation>{0}: αυτό το επίπεδο δεν έχει μοναδικό πεδίο κλειδιού και τα αναγνωριστικά των οντοτήτων του δεν μπορούν να απαριθμηθούν στο φίλτρο του (ένα εικονικό επίπεδο χρειάζεται στήλη μοναδικού id, το uid του).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: οι οντότητες αυτού του επιπέδου δεν μπορούν να απαριθμηθούν στο φίλτρο του. Το πεδίο του «FID» κρύβει τον αριθμό της καθεμιάς. Μετονομάστε αυτό το πεδίο και φιλτράρετε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: οι οντότητες αυτού του επιπέδου δεν μπορούν να απαριθμηθούν στο φίλτρο του. Κανένα πεδίο δεν τις ξεχωρίζει. Προσθέστε ένα πεδίο με διαφορετική τιμή για καθεμιά (για παράδειγμα, έναν αριθμό με όνομα «id») και φιλτράρετε ξανά.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} επιλεγμένες οντότητες, περισσότερες από τις {2} που στέλνονται σε διαδικτυακή υπηρεσία. Περιορίστε την επιλογή ή χρησιμοποιήστε φίλτρο χαρακτηριστικών.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} επιλεγμένες οντότητες, περισσότερες από τις {2} που μπορεί να απαριθμήσει το φίλτρο αυτής της μορφής αρχείου. Μετατρέψτε το επίπεδο σε GeoPackage και φιλτράρετε ξανά.</translation>
     </message>
 </context>
 <context>
@@ -12084,6 +12145,11 @@ Use Auto?</source>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} αντιστοιχούν</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Απόσταση κατά προσέγγιση: 100 m μετρημένα σε {0} είναι εδώ {1} m στο έδαφος.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -14276,6 +14342,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>Ανακτήθηκαν {0} ορφανό(-ά) αγαπημένο(-α): {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>Ένα άλλο έργο αποθηκεύτηκε πάνω στο {0}: οι ρυθμίσεις και τα αγαπημένα FilterMate του προηγούμενου έργου δεν υπάρχουν πια.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18774,6 +18845,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}: οι τιμές κλειδιών των επιλεγμένων οντοτήτων δεν ήταν δυνατό να διαβαστούν από τη διαδικτυακή υπηρεσία.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: το κλειδί ορισμένων οντοτήτων προς απαρίθμηση δεν ήταν δυνατό να διαβαστεί. Το επίπεδο έμεινε όπως ήταν.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>διατηρεί το προηγούμενο φίλτρο του</translation>
@@ -18782,6 +18858,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>μένει χωρίς φίλτρο</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Η αναζήτηση έγινε μόνο στα στοιχεία που έδειχνε το προηγούμενο φίλτρο: αυτό το επίπεδο δεν μπορεί να διαβαστεί χωρίς αυτό.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -25710,6 +25791,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Η επιλογή του «{0}» δεν κρατά κανένα στοιχείο: δεν φιλτραρίστηκε τίποτα.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: δεν ήταν δυνατή η ανάγνωση {1} επιλεγμένων στοιχείων. Το φίλτρο έγινε χωρίς αυτά.</translation>
     </message>
 </context>
 <context>

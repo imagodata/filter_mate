@@ -24,9 +24,11 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Optional
 
 try:
+    from ....filtermate_core.domain.cross_filter import quote_identifier
     from ....filtermate_core.domain.filter_options import BBOX, PREDICATES
     from ....filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.cross_filter import quote_identifier
     from filtermate_core.domain.filter_options import BBOX, PREDICATES
     from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
 
@@ -306,7 +308,7 @@ def build_ogr_simple_filter(
         return ""
 
     formatted_ids = format_ogr_pk_values(feature_ids, is_numeric)
-    return f'"{primary_key_name}" IN ({formatted_ids})'
+    return f'{quote_identifier(primary_key_name)} IN ({formatted_ids})'
 
 
 def apply_ogr_subset(
@@ -538,7 +540,8 @@ class OGRSourceContext:
 def validate_task_features(
     task_features: list,
     layer: Any = None,
-    cancel_check: Optional[Callable[[], bool]] = None
+    cancel_check: Optional[Callable[[], bool]] = None,
+    unread: Optional[list] = None
 ) -> tuple:
     """
     Validate QgsFeature objects from task parameters.
@@ -552,6 +555,8 @@ def validate_task_features(
         task_features: List of QgsFeature objects or feature-like objects
         layer: Source layer for FID recovery fallback
         cancel_check: Optional callback to check for cancellation (v4.2.8)
+        unread: Receives the features that could not be read (2026-12-27),
+            those without geometry left aside
 
     Returns:
         tuple: (valid_features: list, invalid_count: int, recovered_via_fids: bool)
@@ -568,9 +573,9 @@ def validate_task_features(
                 logger.info(f"[OGR] Feature validation canceled at {i}/{len(task_features)} features")
                 break
 
-        if f is None or f == "":
-            continue
         try:
+            if f is None or f == "":
+                continue
             if hasattr(f, 'hasGeometry') and hasattr(f, 'geometry'):
                 if f.hasGeometry():
                     geom = f.geometry()
@@ -587,6 +592,8 @@ def validate_task_features(
                 valid_features.append(f)
         except (RuntimeError, AttributeError) as e:
             invalid_count += 1
+            if unread is not None:
+                unread.append(f)
             logger.warning(f"[OGR]   ⚠️ Feature access error (thread-safety issue?): {e}")
 
     return valid_features, invalid_count, recovered_via_fids
@@ -625,6 +632,9 @@ def recover_features_from_fids(
         if remote:
             copied = copy_remote_source(layer, task_parameters, feedback, selected_fids=feature_fids)
             return list(copied.getFeatures())
+        from ..source_refusal import ids_may_change
+        if ids_may_change(layer):
+            return []
         from qgis.core import QgsFeatureRequest
         request = QgsFeatureRequest().setFilterFids(feature_fids)
         recovered_features = list(layer.getFeatures(request))
@@ -652,6 +662,11 @@ def determine_source_mode(
     Returns:
         tuple: (mode: str, features_or_none)
         Modes: "TASK_PARAMS", "SUBSET", "SELECTION", "FIELD_BASED", "EXPRESSION_FALLBACK", "DIRECT"
+
+    Raises:
+        SourceSelectionError: None of the selected features can be read, or
+            has a geometry (2026-12-27): never every feature of the layer in
+            their place.
     """
     layer = context.source_layer
     if not layer:
@@ -670,14 +685,32 @@ def determine_source_mode(
 
     # Check task features
     task_features_raw = context.task_parameters.get("task", {}).get("features", [])
-    valid_features, invalid_count, _ = validate_task_features(task_features_raw, layer)
+    unread = []
+    valid_features, invalid_count, _ = validate_task_features(task_features_raw, layer, unread=unread)
+    unread_count = len(unread)
+    feature_fids = context.task_parameters.get("task", {}).get("feature_fids", [])
+    if not feature_fids:
+        feature_fids = context.task_parameters.get("feature_fids", [])
 
     # FID recovery if all features invalid
     if len(valid_features) == 0 and len(task_features_raw) > 0 and invalid_count > 0:
-        feature_fids = context.task_parameters.get("task", {}).get("feature_fids", [])
-        if not feature_fids:
-            feature_fids = context.task_parameters.get("feature_fids", [])
         valid_features = recover_features_from_fids(layer, feature_fids, context.task_parameters, context.feedback)
+        if not valid_features:
+            from ..source_refusal import source_selection_refusal
+            raise source_selection_refusal(name_of(layer), unreadable=True)
+        unread_count = len(unread) and max(0, len(feature_fids) - len(valid_features))
+    elif unread:
+        # 2026-12-28: some of them only: read again too
+        from ..source_refusal import unread_feature_ids
+        again = recover_features_from_fids(layer, unread_feature_ids(task_features_raw, feature_fids),
+                                           context.task_parameters, context.feedback)
+        valid_features = valid_features + again
+        unread_count = max(0, len(unread) - len(again))
+
+    note_result = getattr(context.feedback, '_note_result', None)
+    if unread_count and note_result is not None:
+        from ..source_refusal import unread_features_warning
+        note_result(unread_features_warning(name_of(layer), unread_count), warn=True)
 
     # Determine mode
     if valid_features and len(valid_features) > 0:
@@ -694,6 +727,14 @@ def determine_source_mode(
         return "EXPRESSION_FALLBACK", context.param_source_new_subset
     else:
         return "DIRECT", None
+
+
+def _own_reading(layer: Any) -> Any:
+    """source_refusal.own_reading of a memory layer; any other is read as it is."""
+    if provider_key_of(layer) != 'memory':
+        return layer
+    from ..source_refusal import own_reading
+    return own_reading(layer)
 
 
 def _in_metres(authid: str) -> bool:
@@ -873,12 +914,12 @@ def prepare_ogr_source_geom(
     elif mode == "SUBSET":
         logger.info("[OGR]   Copying filtered layer to memory")
         if context.copy_filtered_layer_to_memory:
-            layer = context.copy_filtered_layer_to_memory(layer, "source_filtered")
+            layer = context.copy_filtered_layer_to_memory(_own_reading(layer), "source_filtered")
 
     elif mode == "FIELD_BASED":
         logger.info("[OGR]   Field-based mode: using all filtered features")
         if context.copy_filtered_layer_to_memory:
-            layer = context.copy_filtered_layer_to_memory(layer, "source_field_based")
+            layer = context.copy_filtered_layer_to_memory(_own_reading(layer), "source_field_based")
 
     elif mode == "EXPRESSION_FALLBACK":
         filter_to_use = mode_data
@@ -897,7 +938,8 @@ def prepare_ogr_source_geom(
             # the layer's variables: the QGIS text of a native subset may read @variables
             # (``layer`` is the source layer itself here, read on the main thread when the task was created)
             request = selection_request(expr, layer, (context.task_parameters or {}).get(SOURCE_CONTEXT_KEY))
-            filtered_features = list(layer.getFeatures(request))
+            read = _own_reading(layer)
+            filtered_features = list(read.getFeatures(request))
         except Exception as e:
             logger.error(f"[OGR]   Expression filtering failed: {e}")
             raise source_selection_refusal(name_of(layer), unreadable=True) from e
@@ -915,6 +957,7 @@ def prepare_ogr_source_geom(
 
     elif mode == "DIRECT":
         logger.info("[OGR]   Direct mode: using source layer as-is")
+        layer = _own_reading(layer)
         QgsMessageLog.logMessage(
             f"OGR DIRECT MODE: Using {layer.featureCount()} features",
             "FilterMate", Qgis.MessageLevel.Warning
@@ -1246,14 +1289,17 @@ def apply_remote_spatial_filter(builder, layer, source, names, buffer_value, buf
         if parent is not None and parent.isCanceled():
             return refuse('cancelled')
         from ...qgis.remote_materializer import mark_partial_result
+        # 2026-12-28: AND NOT with nothing to take out leaves the filter as it is, and a partial result stays one
+        kept = (combine_operator or '').strip().upper() == 'AND NOT' and bool(old_subset) and final == old_subset
         callback = builder.task_params.get('_subset_queue_callback') if builder.task_params else None
         if callback is not None:
             callback(layer, final)
-            mark_partial_result(layer, partial, final)
+            if not kept:
+                mark_partial_result(layer, partial, final)
             return True
         from ....infrastructure.database.sql_utils import safe_set_subset_string
         success = safe_set_subset_string(layer, final)
-        if success:
+        if success and not kept:
             mark_partial_result(layer, partial, final)
         return success
 
@@ -1297,7 +1343,7 @@ def apply_remote_spatial_filter(builder, layer, source, names, buffer_value, buf
     else:
         target = builder._unfiltered_target(layer, old_subset, combine_operator)
     if target is layer and layer.subsetString() and not (
-            combine_operator == 'AND' and layer.subsetString() == old_subset):
+            combine_operator in ('AND', 'AND NOT') and layer.subsetString() == old_subset):
         return refuse('read_error')
     if union.isEmpty():
         keys = ()

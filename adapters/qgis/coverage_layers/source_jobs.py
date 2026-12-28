@@ -49,6 +49,7 @@ class SourceJob:
         self.message = ''
         self.elapsed = 0.0
         self.details: dict = {}
+        self._drawn_in = None  # the UTM zone the distance was drawn in, when it was in one
         # Set by the task before compute(): receives the progress of the source geometry in percent.
         self.progress = None
 
@@ -85,10 +86,21 @@ class SourceJob:
                 return buffer_geometry(raw, request.buffer_value, request.buffer_segments, request.buffer_type)
         zone = min(60, max(1, int((center.x() + 180.0) / 6.0) + 1))
         metric = QgsCoordinateReferenceSystem(f"EPSG:{(32600 if center.y() >= 0 else 32700) + zone}")
+        self._drawn_in = metric
         context = QgsCoordinateTransformContext()
         projected = transform_geometry(raw, self.crs, metric, context)
         buffered = buffer_geometry(projected, request.buffer_value, request.buffer_segments, request.buffer_type)
         return transform_geometry(buffered, metric, self.crs, context)
+
+    def distance_note(self) -> str:
+        """Why the distance is not the one asked, around features that go far out of their UTM zone; "" when it is
+        (2026-12-28, result_notes.py)."""
+        if self._drawn_in is None:
+            return ''
+        from ....core.geometry.crs_utils import approximate_ground
+        from ..result_notes import approximate_distance_text
+        ground = approximate_ground(self._drawn_in, self.raw_geometry.boundingBox(), self.crs)
+        return approximate_distance_text(self._drawn_in, ground) if ground is not None else ''
 
     def _raw_geometry(self, is_canceled) -> QgsGeometry:
         raise NotImplementedError

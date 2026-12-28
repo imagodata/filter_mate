@@ -179,6 +179,8 @@ class FakeFeatureSource:
     def __init__(self, layer):
         self._features = layer.visible()
         self._provider = layer.providerType()
+        if hasattr(layer, 'fields'):
+            self.fields = layer.fields
 
     def _given(self, geometry, request):
         window = getattr(request, 'rect', None)
@@ -491,6 +493,74 @@ class _KeyField:
 
     def name(self):
         return self._name
+
+
+class _KeylessFile(FakeVectorLayer):
+    """A GeoJSON file with a field "FID": nothing in its filter reads the feature id (2026-12-27)."""
+
+    FIELDS = ['FID', 'zone_id']
+    REPEATED = ()  # the fields that hold the same value twice
+
+    def __init__(self, source='/data/zones.geojson', *args, **kwargs):
+        super().__init__(source, *args, **kwargs)
+        self.provider.storageType = lambda: 'GeoJSON'
+        _web_fields(self)
+        self._field_names = list(self.FIELDS)
+
+    def primaryKeyAttributes(self):
+        return []
+
+    def getFeatures(self, request=None):
+        return [{name: 7 if name in self.REPEATED else 100 + fid for name in self.FIELDS} for fid in sorted(self.features)]
+
+
+class TestAFileWhereNothingReadsTheFeatureId:
+    """2026-12-27: its key is looked for when the filter is computed; without one, the filter is refused."""
+
+    @pytest.fixture(autouse=True)
+    def probe(self, engine, monkeypatch):
+        probe = fk.load("adapters.qgis.source_capability_probe")
+        probe.clear_capability_cache()
+        monkeypatch.setattr(sys.modules['qgis.PyQt.QtCore'], 'QCoreApplication',
+                            types.SimpleNamespace(translate=lambda context, text: text))
+
+    def _job(self, engine, monkeypatch, repeated):
+        monkeypatch.setattr(_KeylessFile, 'REPEATED', repeated)
+        monkeypatch.setattr(engine, 'QgsVectorLayer', _KeylessFile)
+        features = {fid: _box(*box) for fid, (_, box) in ZONES.items()}
+        job = engine.VectorTargetJob(_KeylessFile(features=features), None)
+        job.compute(_box(*EAST_HALF), fk.FakeCrs('EPSG:2154'), None, _request(), lambda: False)
+        return job
+
+    def test_a_field_proven_unique_is_the_key(self, engine, monkeypatch):
+        job = self._job(engine, monkeypatch, repeated=('FID',))
+        assert job.outcome.success, job.outcome.message
+        assert job._pk == 'zone_id' and job._expression.startswith('"zone_id" IN (')
+
+    def test_its_verdict_is_kept_for_the_layer_of_the_project(self, engine, monkeypatch):
+        """2026-12-28: kept for the copy the worker opened, whose id is another: each filter read the file again."""
+        opened = []
+
+        class Copy(_KeylessFile):
+            def __init__(self, source, name, provider='ogr', options=None):
+                super().__init__(source, name, provider, options)
+                opened.append(provider)
+
+            def id(self):
+                return f'copy {id(self)}'
+
+        monkeypatch.setattr(engine, 'QgsVectorLayer', Copy)
+        layer = _KeylessFile(features={fid: _box(*box) for fid, (_, box) in ZONES.items()})
+        engine.VectorTargetJob(layer, None).compute(
+            _box(*EAST_HALF), fk.FakeCrs('EPSG:2154'), None, _request(), lambda: False)
+        probe = fk.load("adapters.qgis.source_capability_probe")
+        assert probe.key_field_is_unique(layer, 'FID', scan=False) is True
+        assert set(opened) == {'ogr'} and engine.VectorTargetJob(layer, None)._pk == 'FID'
+
+    def test_without_one_the_filter_is_refused(self, engine, monkeypatch):
+        job = self._job(engine, monkeypatch, repeated=('FID', 'zone_id'))
+        assert not job.outcome.success and job._expression == ''
+        assert 'FID' in job.outcome.message and 'Rename' in job.outcome.message
 
 
 class _WebLayer(FakeVectorLayer):

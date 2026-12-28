@@ -838,6 +838,23 @@ class Estimate(int):
     estimated = True
 
 
+class Approximate(Estimate):
+    """The features a layer shows, counted, when its filter does not keep exactly what was asked (result_notes.py): said
+    « ≈ » too. ``counted``: unlike what PostgreSQL estimates, it can be compared with another count of the layer."""
+
+    __slots__ = ()
+    counted = True
+
+
+def of_result(layer: Any, count: Optional[int]) -> Optional[int]:
+    """``count``, that of the features ``layer`` shows, as it is written for the user: ``Approximate`` when a note says
+    why its filter is not exactly the one asked (main thread, 2026-12-28)."""
+    from .result_notes import result_note
+    if count is None or isinstance(count, Estimate) or not result_note(layer):
+        return count
+    return Approximate(count)
+
+
 class EstimatedRatio(float):
     """A ratio computed from an ``Estimate``, said « ≈ » as it is (a figure « per » of the panels)."""
 

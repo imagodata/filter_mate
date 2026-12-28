@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>أقدم طلبات هذه المحادثة ملخّصة الآن في بضعة أسطر لإبقائها قصيرة.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>يؤدي عنوان هذه الطبقة إلى {}، وهو موقع لا يأتي منه أي من مصادرك أو طبقاتك:
+{}
+
+يُرسَل الطلب إلى ذلك الموقع. ويمكن إرسال ما تحتويه الطبقة إلى FilterMate Cloud. يسأل الوكيل مرة واحدة لكل موقع. هل توافق؟</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>كلّف الطلب الأخير {}. الوحدات المتبقية: {}. قد يستهلك الطلب التالي جزءاً كبيراً منها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>يريد الوكيل إضافة طبقة من {}، وهو موقع لا يأتي منه أي من مصادرك أو طبقاتك:
+{}
+
+يُرسَل العنوان كاملاً إلى ذلك الموقع، وقد يحمل بيانات من مشروعك. ويمكن إرسال ما تحتويه الطبقة إلى FilterMate Cloud. يسأل الوكيل مرة واحدة لكل موقع. هل توافق؟</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>ملاحظة محفوظة لهذا المشروع</translation>
@@ -4227,6 +4254,15 @@ Use Auto?</source>
         <translation>وضع Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>يفعل Auto كل شيء دون أن يسأل: يقرأ من الويب، ويكتب عمليات التصدير، ويزيل الطبقات، ويحذف العناصر. ويسأل مع ذلك قبل تشغيل الشيفرة، وتغيير إعدادات FilterMate، واستخدام الموصّلات، وإرسال عنوان إلى موقع لا يعرفه، واستبدال ملف لم يكتبه.
+
+هل تريد استخدام Auto؟</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>العودة إلى السجل</translation>
@@ -5702,6 +5738,11 @@ Use Auto?</source>
         <translation>ينفّذ ببيانات مصادرك؛ ويسأل قبل الملفات والإزالة والحذف والعناوين الأخرى</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>يفعل كل شيء؛ ويسأل قبل الشيفرة والإعدادات والموصّلات والمواقع الجديدة وملفاتك</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>تلقائي</translation>
@@ -5740,6 +5781,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>يعرض كل تغيير قبل تطبيقه</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>ما يمكن للوكيل فعله: «رد» يقرأ دون تغيير. «اقترح» يعرض كل تغيير قبل تطبيقه. «نفّذ» يغيّر المشروع ويجلب بيانات المصادر التي فعّلتها؛ ويسأل قبل كتابة الملفات وإزالة الطبقات وحذف المعالم وأي عنوان آخر والشيفرة والإعدادات والموصّلات. لا يسأل Auto إلا قبل الشيفرة، وإعدادات FilterMate، والموصّلات، وإرسال عنوان إلى موقع جديد، واستبدال ملف من ملفاتك.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -10326,9 +10372,24 @@ Use Auto?</source>
         <translation>{0}: ليس لهذه الطبقة حقل مفتاح فريد ولا يمكن إدراج معرّفات معالمها في عامل التصفية الخاص بها (تحتاج الطبقة الافتراضية إلى عمود معرّف فريد، uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: لا يمكن إدراج معالم هذه الطبقة في عامل التصفية الخاص بها. حقلها «FID» يخفي رقم كل معلم. أعد تسمية هذا الحقل، ثم أعد التصفية.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: لا يمكن إدراج معالم هذه الطبقة في عامل التصفية الخاص بها. لا يوجد حقل يميّز بعضها عن بعض. أضف حقلاً بقيمة مختلفة لكل معلم (رقم باسم «id» مثلاً)، ثم أعد التصفية.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} معلماً محدداً، أكثر من {2} المرسلة إلى خدمة ويب. ضيّق التحديد أو استخدم عامل تصفية بالخصائص.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} معلماً محدداً، أكثر من {2} التي يمكن لعامل تصفية هذا التنسيق من الملفات إدراجها. حوّل الطبقة إلى GeoPackage، ثم أعد التصفية.</translation>
     </message>
 </context>
 <context>
@@ -12084,6 +12145,11 @@ Use Auto?</source>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} مطابقة</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>مسافة تقريبية: 100 م مقيسة في {0} تساوي هنا {1} م على الأرض.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -14276,6 +14342,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>تم استرداد {0} مفضلة (مفضلات) يتيمة: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>تم حفظ مشروع آخر فوق {0}: لم تعد إعدادات FilterMate ومفضلات المشروع الذي كان فيه موجودة.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18774,6 +18845,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}: تعذّرت قراءة قيم المفاتيح للمعالم المحددة من خدمة الويب.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: تعذّرت قراءة مفتاح بعض المعالم المطلوب إدراجها. تُركت الطبقة كما كانت.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>تحتفظ بعامل التصفية السابق</translation>
@@ -18782,6 +18858,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>تبقى دون تصفية</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>تم البحث فقط في المعالم التي أظهرها عامل التصفية السابق: لا يمكن قراءة هذه الطبقة بدونه.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -25710,6 +25791,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>تحديد '{0}' لا يبقي أي معلم: لم تتم تصفية أي شيء.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: تعذّرت قراءة {1} من المعالم المحددة. تم إنشاء عامل التصفية بدونها.</translation>
     </message>
 </context>
 <context>

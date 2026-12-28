@@ -53,6 +53,9 @@ class _Layer:
     def isValid(self):
         return True
 
+    def crs(self):
+        return "EPSG:2154"
+
     def subsetString(self):
         return ''
 

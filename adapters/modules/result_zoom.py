@@ -11,7 +11,7 @@ from qgis.core import (
 )
 from qgis.utils import iface as default_iface
 
-from ...core.geometry.crs_utils import get_optimal_metric_crs, is_geographic_crs, is_metric_crs
+from ...core.geometry.crs_utils import metric_crs_for
 from ...core.modules.spatial import CUSTOM
 from ..native_filter.choice import key_expression
 from ..qgis.navigation import navigate_extent
@@ -37,7 +37,7 @@ def choice_extent(row, layer, project=None):
     """The extent of the features ``row`` chooses in ``layer``, grown by its buffer as the pass grows them.
 
     The buffer is in metres: the pass reads it in the CRS of the source when it is in metres, else in the metric CRS
-    it chooses for the source (its UTM zone: ``initialization_handler.configure_metric_crs``), where the extent is
+    it chooses for the source (a UTM zone: ``crs_utils.metric_crs_for``, given the same features), where the extent is
     grown too. A buffer by expression is read for each feature chosen.
 
     Args:
@@ -56,10 +56,6 @@ def choice_extent(row, layer, project=None):
     settings = row.get("settings") or {}
     by_expression = (settings.get("buffer_value_expression") or "").strip()
     value = _metres(settings.get("buffer_value") or 0)
-    crs, to_metric = layer.crs(), None
-    if (by_expression or value) and (is_geographic_crs(crs) or not is_metric_crs(crs)):
-        metric = get_optimal_metric_crs(QgsGeometry.fromRect(layer.extent()), crs)
-        to_metric, crs = QgsCoordinateTransform(layer.crs(), metric, project.transformContext()), metric
     request = QgsFeatureRequest().setFilterExpression(expression)
     buffer, context = None, None
     if by_expression:
@@ -69,18 +65,25 @@ def choice_extent(row, layer, project=None):
         request.setSubsetOfAttributes(buffer.referencedColumns(), layer.fields())
     else:
         request.setNoAttributes()
-    extent = None
+    chosen = []
     for feature in layer.getFeatures(request):
         if not feature.hasGeometry():
             continue
-        box = QgsRectangle(feature.geometry().boundingBox())
-        if to_metric is not None:
-            box = to_metric.transformBoundingBox(box)
         if buffer is not None:
             context.setFeature(feature)
-            grow = _metres(buffer.evaluate(context))
+            chosen.append((feature.geometry(), _metres(buffer.evaluate(context))))
         else:
-            grow = value
+            chosen.append((feature.geometry(), value))
+    crs, to_metric = layer.crs(), None
+    if by_expression or value:
+        metric = metric_crs_for(crs, layer, [shape for shape, _grow in chosen], 1.0 if by_expression else value)
+        if metric is not None:
+            to_metric, crs = QgsCoordinateTransform(crs, metric, project.transformContext()), metric
+    extent = None
+    for shape, grow in chosen:
+        box = QgsRectangle(shape.boundingBox())
+        if to_metric is not None:
+            box = to_metric.transformBoundingBox(box)
         if grow:
             box.grow(grow)
         if extent is None:

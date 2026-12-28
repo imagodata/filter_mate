@@ -1095,6 +1095,33 @@ Ishga tushirilsinmi?</translation>
         <translation>Ushbu suhbatning eng eski so'rovlari qisqa bo'lishi uchun endi bir necha qatorda umumlashtirildi.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Bu qatlam manzili {} saytiga olib boradi; manbalaringiz va qatlamlaringizning birortasi bu saytdan kelmagan:
+{}
+
+So'rov shu saytga boradi. Qatlam tarkibi FilterMate Cloud'ga yuborilishi mumkin. Agent har bir sayt uchun bir marta so'raydi. Rozimisiz?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Oxirgi so'rov {} sarfladi. Qolgan birliklar: {}. Keyingisi ularning katta qismini sarflashi mumkin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Agent {} saytidan qatlam qo'shmoqchi; manbalaringiz va qatlamlaringizning birortasi bu saytdan kelmagan:
+{}
+
+Manzil to'liq shu saytga yuboriladi va unda loyihangiz ma'lumotlari bo'lishi mumkin. Qatlam tarkibi FilterMate Cloud'ga yuborilishi mumkin. Agent har bir sayt uchun bir marta so'raydi. Rozimisiz?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Ushbu loyiha uchun eslatma saqlandi</translation>
@@ -4227,6 +4254,15 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Auto rejimi</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto hamma narsani so'ramasdan bajaradi: vebdan o'qiydi, eksportlarni yozadi, qatlamlarni olib tashlaydi va obyektlarni o'chiradi. U kodni bajarishdan, FilterMate sozlamalarini o'zgartirishdan, ulagichlardan foydalanishdan, notanish saytga manzil yuborishdan va o'zi yozmagan faylni almashtirishdan oldin baribir so'raydi.
+
+Auto rejimi ishlatilsinmi?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Tarixga qaytish</translation>
@@ -5702,6 +5738,11 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>bajaradi, manbalaringiz ma'lumotlari bilan; fayllar, olib tashlash, o'chirish va boshqa manzillardan oldin so'raydi</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>hammasini bajaradi; kod, sozlamalar, ulagichlar, yangi saytlar va fayllaringizdan oldin so'raydi</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Avto</translation>
@@ -5740,6 +5781,11 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>har bir o'zgarishni qo'llashdan oldin ko'rsatadi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Agent nima qila oladi: Javob berish o'qiydi va hech narsani o'zgartirmaydi. Taklif qilish har bir o'zgarishni qo'llashdan oldin ko'rsatadi. Bajarish loyihani o'zgartiradi va siz yoqqan manbalar ma'lumotlarini olib keladi; fayl yozish, qatlamni olib tashlash, obyektni o'chirish, boshqa har qanday manzil, kod, sozlamalar va konnektorlardan oldin so'raydi. Auto faqat kod, FilterMate sozlamalari, ulagichlar, yangi saytga manzil va faylingizni almashtirishdan oldin so'raydi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -10326,9 +10372,24 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>{0}: bu qatlamda noyob kalit maydoni yo'q va uning obyekt identifikatorlarini filtrida sanab bo'lmaydi (virtual qatlamga noyob id ustuni, uid kerak).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: bu qatlam obyektlarini uning filtrida sanab bo'lmaydi. Uning “FID” maydoni har bir obyekt raqamini yashiradi. Bu maydon nomini o'zgartiring, keyin qayta filtrlang.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: bu qatlam obyektlarini uning filtrida sanab bo'lmaydi. Hech bir maydon ularni bir-biridan ajratmaydi. Har bir obyekt uchun turli qiymatli maydon qo'shing (masalan, “id” nomli son), keyin qayta filtrlang.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} ta tanlangan obyekt, veb-xizmatga yuboriladigan {2} tadan ko'p. Tanlovni toraytiring yoki atribut filtrini ishlating.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} ta tanlangan obyekt, bu fayl formatining filtri sanab bera oladigan {2} tadan ko'p. Qatlamni GeoPackage formatiga o'tkazing, keyin qayta filtrlang.</translation>
     </message>
 </context>
 <context>
@@ -12084,6 +12145,11 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} ta mos</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Taxminiy masofa: {0} da oʻlchangan 100 m bu yerda yerdagi {1} m ga teng.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -14276,6 +14342,11 @@ Birinchi atribut: {1}</translation>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0} yetim sevimli tiklandi: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>{0} ustiga boshqa loyiha saqlandi: undagi avvalgi loyihaning FilterMate sozlamalari va sevimlilari yoʻqoldi.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18774,6 +18845,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>{0}: tanlangan obyektlarning kalit qiymatlarini veb-xizmatdan o'qib bo'lmadi.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: sanab o'tiladigan ayrim obyektlarning kalitini o'qib bo'lmadi. Qatlam avvalgidek qoldirildi.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>oldingi filtrini saqlab qoladi</translation>
@@ -18782,6 +18858,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>filtrsiz qoladi</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Faqat oldingi filtr koʻrsatgan obyektlar orasida qidirildi: bu qatlamni usiz oʻqib boʻlmaydi.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -25710,6 +25791,11 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>'{0}' tanlovida birorta ham obyekt qolmaydi: hech narsa filtrlanmadi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: tanlangan {1} ta obyektni o'qib bo'lmadi. Filtr ularsiz tuzildi.</translation>
     </message>
 </context>
 <context>

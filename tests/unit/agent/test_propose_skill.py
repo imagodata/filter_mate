@@ -228,7 +228,7 @@ def test_a_saved_skill_keeps_its_request(answer, kept, end):
         ROLE_ASSISTANT, STOP_TOOL_USE, Message, ProviderError, StreamFailure, ToolCallPart, TurnComplete)
     from core.agent.providers.anthropic_messages import AnthropicProvider
     from core.agent.providers.base import ProviderConfig
-    from core.agent.session import AgentSession
+    from core.agent.session import FORGOTTEN_NOTE, FORGOTTEN_SKILL, AgentSession
     from core.agent.tool_executor import ToolExecutor
     from tests.unit.agent import test_chat_engine as engine_of
 
@@ -247,4 +247,8 @@ def test_a_saved_skill_keeps_its_request(answer, kept, end):
         status = None if end == "refused content" else 413
         transport.emit(StreamFailure(ProviderError("bad_request", "x", status=status)))
     assert listener.outcomes[-1].kept_steps == kept
-    assert bool(session.messages) == (bool(kept) and end != "refused content")
+    if end == "refused content" and kept:  # forgotten, but for one note of what stands: the skill is in the profile
+        note, = session.messages
+        assert note.text == FORGOTTEN_NOTE.format(1, PROPOSE_SKILL) + FORGOTTEN_SKILL
+    else:
+        assert bool(session.messages) == bool(kept)

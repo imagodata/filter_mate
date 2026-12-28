@@ -7,6 +7,7 @@ drive it from signals. :func:`run_exchange` is the blocking way, for the evaluat
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import string
 import uuid
@@ -14,13 +15,14 @@ from dataclasses import dataclass, field, replace
 from typing import Callable, Collection, Dict, List, Optional, Protocol, Sequence, Tuple, Union
 
 from . import notes, served
-from .compaction import _size, compact, trim_results
+from .compaction import _size, compact, trim_read_results, trim_results
 from .filtered_zip import filtered_zip
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
 from .messages import (
     ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, OpaquePart, ProviderError,
     RequestNotSent, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
+from .permissions import CONNECTOR_DECLINED
 from .open_data import (
     catalogue_year_findings, file_availability_findings, layer_wfs_copy_findings,
     wfs_acquisition_findings, wfs_availability_findings,
@@ -36,7 +38,7 @@ from .source_search import qgis_plugin_findings
 from .tool_catalog import (
     CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, SEARCH_DATASETS, ToolSpec, documented_arguments,
 )
-from .tool_executor import ToolExecutor, skill_noted
+from .tool_executor import DECLINED, ToolExecutor, skill_noted
 from .tool_schema import for_model
 
 STATUS_DONE = "done"
@@ -99,6 +101,11 @@ MAX_IDLE_REQUESTS = 3
 CHAT_HISTORY_CHARS = 60_000
 # Leave room after rewriting: each rewrite loses the history cache and resends the full project context.
 REWRITE_TARGET = 0.7
+# Inside a request, the results read are shortened once that frees this share of the budget, not before: each time, the
+# cache of the request is written again from the first result shortened.
+LIVE_TRIM_SHARE = 0.25
+# ... and at least this many times what follows the first result shortened, which is written again.
+LIVE_TRIM_GAIN = 2
 
 
 def tool_weight(tool: ToolSpec) -> int:
@@ -170,6 +177,38 @@ def _holds_results(message: Message) -> bool:
     return message.role == ROLE_USER and any(isinstance(part, ToolResultPart) for part in message.parts)
 
 
+# Turns in which one tool failed the same way, with nothing succeeding in between, before the model has to answer:
+# more than the three identical batches, since each try was a new one.
+SIMILAR_FAILURES = 5
+
+
+def _values(argument) -> List[str]:
+    """The texts and numbers a call gives, however deep."""
+    if isinstance(argument, dict):
+        argument = list(argument.values())
+    if isinstance(argument, (list, tuple)):
+        return [value for item in argument for value in _values(item)]
+    if isinstance(argument, str) or type(argument) in (int, float):
+        return [str(argument)] if str(argument).strip() else []
+    return []
+
+
+def _error_shape(error: str, arguments: dict) -> str:
+    """An error without the values of its own call that it says back: what a new try changes."""
+    for value in sorted(_values(arguments), key=len, reverse=True):
+        error = re.sub(r"(?<!\w)" + re.escape(value) + r"(?!\w)", "?", error)
+    return error
+
+
+# What a No of the user answers: no failure of the tool.
+_REFUSALS = (DECLINED, CONNECTOR_DECLINED.split("{")[0])
+
+
+FORGOTTEN_NOTE = ("A request of the user was refused by the service and left this conversation; {} change(s) it made "
+                  "are still in place unless undone since ({}). Check before making them again.")
+FORGOTTEN_SKILL = " The skill saved with propose_skill is in the profile of the user: Undo does not remove it."
+
+
 def _failed_batch(asked: Message, answered: Message):
     calls = asked.tool_calls
     results = [part for part in answered.parts if isinstance(part, ToolResultPart)]
@@ -208,6 +247,8 @@ class AgentSession:
         self._turns = 0
         self._request_start = 0
         self._summary_only = False
+        # (tool, shape of the error) -> the turns of the request it failed in, since that tool last succeeded.
+        self._failures: Dict[Tuple[str, str], int] = {}
         self._zip_pending = False
         self._requested_reads: set[str] = set()
         # The project shows its measures in other units than metres: set by the host when it reads the project, before
@@ -233,9 +274,10 @@ class AgentSession:
         Only into a session that sent nothing yet: resuming never mixes two conversations. The next request carries
         the whole project state again (``rewritten``): the project may have changed while the conversation was kept.
         """
-        from .compaction import is_request
+        from .compaction import is_note, is_request
         kept = [message for message in messages if isinstance(message, Message) and message.parts]
-        if self._messages or not kept:
+        # The note of a forgotten request alone is no conversation: the recap of the thread tells more.
+        if self._messages or all(is_note(message) for message in kept):
             return False
         self._messages = list(kept)
         self.usage = usage if isinstance(usage, Usage) else Usage()
@@ -294,6 +336,7 @@ class AgentSession:
         self._restored = False
         self._turns = 0
         self._summary_only = False
+        self._failures = {}
         self._zip_pending = wants_filtered_zip(text)
         self._requested_reads = requested_read_tools(text)
         self.request_id = request_id or str(uuid.uuid4())
@@ -347,6 +390,7 @@ class AgentSession:
         """
         self._messages.append(Message(ROLE_USER, (TextPart(text),)))
         self._summary_only = False
+        self._failures = {}
         self._zip_pending = False
         self._requested_reads = requested_read_tools(text)
 
@@ -425,7 +469,10 @@ class AgentSession:
         del self._messages[end:]
         changes = self._changes_done()
         if forget or not changes:
+            done = self._changing_tools() if forget and changes else ()
             del self._messages[self._request_start:]
+            if done:
+                self._note_forgotten(changes, done)
             return changes
         # The note of the turns left, if any, is no longer true.
         results = tuple(part for part in self._messages[-1].parts if not isinstance(part, TextPart))
@@ -433,18 +480,31 @@ class AgentSession:
         self._messages.extend(followups)
         return changes
 
+    def _note_forgotten(self, changes: int, tools: Sequence[str]) -> None:
+        """A request forgotten for what it holds leaves one note, the names of the tools that changed something and
+        nothing else of it: without it the model would take the changes for the user's, or make them again."""
+        text = FORGOTTEN_NOTE.format(changes, ", ".join(tools)) + (FORGOTTEN_SKILL if "propose_skill" in tools else "")
+        self._restored = self._restored or not self._messages  # the state of the project left with it: sent whole
+        self._messages.append(Message(ROLE_USER, (TextPart(text),)))
+
     def _changes_done(self) -> int:
         """Calls of the current request that ran without an error, of tools that change something."""
+        return len(self._changed_by())
+
+    def _changing_tools(self) -> Tuple[str, ...]:
+        return tuple(dict.fromkeys(self._changed_by()))
+
+    def _changed_by(self) -> List[str]:
         reads = {tool.name for tool in self._tools if tool.read_only}
-        changes, calls = 0, ()
+        changes, calls = [], ()
         for message in self._messages[self._request_start:]:
             if message.role == ROLE_ASSISTANT:
                 calls = message.tool_calls
                 continue
             results = [part for part in message.parts if isinstance(part, ToolResultPart)]
             # By position: a result answers the call of the same rank in the turn before it.
-            changes += sum(1 for call, result in zip(calls, results)
-                           if not result.is_error and (call.name not in reads or _saved_by_the_user(call, result)))
+            changes += [call.name for call, result in zip(calls, results)
+                        if not result.is_error and (call.name not in reads or _saved_by_the_user(call, result))]
             calls = ()
         return changes
 
@@ -609,6 +669,39 @@ class AgentSession:
                 # Give the model chances to correct an error, then let it explain an unchanged failure.
                 if last == _failed_batch(*recent[:2]) == _failed_batch(*recent[2:4]):
                     self._summary_only = True
+        if self._keeps_failing(calls, results):
+            self._summary_only = True
+        self._shorten_read_results()
+
+    def _keeps_failing(self, calls: Sequence[ToolCallPart], results: Sequence[ToolResultPart]) -> bool:
+        """Whether a tool has now failed the same way in ``SIMILAR_FAILURES`` turns, whatever its arguments (the three
+        identical batches are caught before), with nothing succeeding in between: a call that works, of any tool, is
+        progress, and the count starts again. A No of the user is no failure."""
+        if any(not result.is_error for result in results):
+            self._failures = {}
+        failed = {(call.name, _error_shape(result.content, call.arguments)) for call, result in zip(calls, results)
+                  if result.is_error and not result.content.startswith(_REFUSALS)}
+        for key in failed:  # once a turn: several calls of one turn are one try
+            self._failures[key] = self._failures.get(key, 0) + 1
+        return any(self._failures[key] >= SIMILAR_FAILURES for key in failed)
+
+    def _shorten_read_results(self) -> None:
+        """A request under way longer than the history budget sends its old results as their line
+        (``trim_read_results``), in batches, and only when that frees twice what is then written again in the cache.
+        The messages before the first one changed are sent as they were; after it, the reasoning goes, which the provider
+        takes back only after the very messages it followed (``_without_thoughts``)."""
+        budget = self._limits.max_history_chars
+        # The requests before this one are not shortened here: they do not count.
+        if sum(_size(message) for message in self._messages[self._request_start:]) <= budget:
+            return
+        shortened, count = trim_read_results(self._messages, self._request_start, list(self._writers))
+        if not count:
+            return
+        first = next(index for index, (old, new) in enumerate(zip(self._messages, shortened)) if old != new)
+        freed = sum(map(_size, self._messages)) - sum(map(_size, shortened))
+        if freed < max(budget * LIVE_TRIM_SHARE, LIVE_TRIM_GAIN * sum(map(_size, shortened[first:]))):
+            return
+        self._messages = shortened[:first + 1] + _without_thoughts(shortened[first + 1:])
 
     def assistant_text(self) -> str:
         """Text of the last answer of the model."""

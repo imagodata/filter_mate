@@ -97,6 +97,9 @@ def setup(monkeypatch, registered):
     section_panels = importlib.import_module(PKG + ".ui.layout.section_panels")
     monkeypatch.setattr(section_panels, "_save", lambda _groups: None)
     monkeypatch.setattr(section_panels, "_saved", lambda: ())
+    project = types.SimpleNamespace(readEntry=lambda *_args: ("", False))  # it keeps no page under a name
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.modules.pages_store"), "QgsProject",
+                        types.SimpleNamespace(instance=lambda: project))
     main = QtWidgets.QMainWindow()
     main.resize(1200, 800)
     dock = QtWidgets.QDockWidget("FilterMate", main)

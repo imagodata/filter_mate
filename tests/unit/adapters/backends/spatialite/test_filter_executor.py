@@ -278,6 +278,54 @@ class _FakeSubsetLayer:
     def subsetString(self):
         return "ROWID IN (1, 2)"
 
+    def providerType(self):
+        return "ogr"
+
+
+def test_the_features_that_cannot_be_read_are_said(monkeypatch):
+    """2026-12-27: they were left out of the source with one line in the log."""
+    monkeypatch.setattr(sys.modules["qgis.PyQt.QtCore"], "QCoreApplication",
+                        types.SimpleNamespace(translate=lambda context, text: text))
+    name = "filter_mate.adapters.backends.source_refusal"
+    package = types.ModuleType("filter_mate.adapters.backends")
+    package.__path__ = []
+    monkeypatch.setitem(sys.modules, "filter_mate.adapters.backends", package)
+    spec = importlib.util.spec_from_file_location(
+        name, os.path.join(os.path.dirname(_executor_path), "..", "source_refusal.py"))
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, name, module)
+    spec.loader.exec_module(module)
+
+    readable, deleted, bare, layer, said = MagicMock(), MagicMock(), MagicMock(), MagicMock(), []
+    readable.geometry.return_value.isEmpty.return_value = False
+    readable.geometry.return_value.boundingBox.return_value = types.SimpleNamespace(
+        xMinimum=lambda: 0.0, yMinimum=lambda: 0.0, xMaximum=lambda: 1.0, yMaximum=lambda: 1.0)
+    deleted.hasGeometry.side_effect = RuntimeError("wrapped C/C++ object of type QgsFeature has been deleted")
+    bare.hasGeometry.return_value = False
+    layer.name.return_value = "communes"
+    context = SpatialiteSourceContext(source_layer=layer, task_parameters={},
+                                      note_result=lambda why, warn: said.append(why) if warn else None)
+
+    def resolve(features):
+        return _mod.resolve_spatialite_features(context, SourceMode.TASK_PARAMS, {"task_features": features})[0]
+    assert resolve([readable, bare]) == [readable] and said == []
+    assert resolve([readable, deleted]) == [readable]
+    assert len(said) == 1 and said[0].startswith("communes: 1 ") and "could not be read" in said[0]
+
+    # 2026-12-28: read again by its id, as for a target of OGR; some of them read again only: said too
+    readable.id.return_value = 4
+    deleted.id.side_effect = RuntimeError("deleted")
+    context.task_parameters["feature_fids"] = [4, 9]
+    layer.getFeatures.side_effect = lambda request: iter([readable])
+    del said[:]
+    assert resolve([readable, deleted]) == [readable, readable] and said == []
+    layer.selectedFeatureCount.return_value = 0
+    assert resolve([deleted, deleted]) == [readable]
+    assert len(said) == 1 and said[0].startswith("communes: 1 ")
+    monkeypatch.setattr(module, "ids_may_change", lambda layer: True)  # a view: its numbers are those of the answer
+    del said[:]
+    assert resolve([readable, deleted]) == [readable] and len(said) == 1
+
 
 class TestGeometryOnlyFeaturesRetry:
     def test_empty_first_answer_is_retried_with_plain_request(self):

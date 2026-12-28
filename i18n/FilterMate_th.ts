@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>คำขอที่เก่าที่สุดของการสนทนานี้ถูกสรุปเป็นไม่กี่บรรทัดแล้ว เพื่อให้สั้นลง</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>ที่อยู่ของเลเยอร์นี้นำไปยัง {} ซึ่งเป็นเว็บไซต์ที่ไม่ใช่ที่มาของแหล่งข้อมูลหรือเลเยอร์ใดของคุณ:
+{}
+
+คำขอจะไปยังเว็บไซต์นั้น เนื้อหาของเลเยอร์อาจถูกส่งไปยัง FilterMate Cloud เอเจนต์จะถามหนึ่งครั้งต่อเว็บไซต์ คุณยินยอมหรือไม่?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>คำขอล่าสุดใช้ไป {} หน่วยที่เหลือ: {} คำขอถัดไปอาจใช้ส่วนใหญ่ของจำนวนนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>เอเจนต์ต้องการเพิ่มเลเยอร์จาก {} ซึ่งเป็นเว็บไซต์ที่ไม่ใช่ที่มาของแหล่งข้อมูลหรือเลเยอร์ใดของคุณ:
+{}
+
+ที่อยู่ทั้งหมดจะถูกส่งไปยังเว็บไซต์นั้น และอาจมีข้อมูลโครงการของคุณ เนื้อหาของเลเยอร์อาจถูกส่งไปยัง FilterMate Cloud เอเจนต์จะถามหนึ่งครั้งต่อเว็บไซต์ คุณยินยอมหรือไม่?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>บันทึกโน้ตไว้สำหรับโครงการนี้</translation>
@@ -4227,6 +4254,15 @@ Use Auto?</source>
         <translation>โหมด Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto ทำทุกอย่างโดยไม่ถาม: อ่านข้อมูลจากเว็บ เขียนไฟล์ส่งออก ลบเลเยอร์ และลบฟีเจอร์ แต่ยังคงถามก่อนรันโค้ด เปลี่ยนการตั้งค่าของ FilterMate ใช้ตัวเชื่อมต่อ ส่งที่อยู่ไปยังเว็บไซต์ที่ไม่รู้จัก และแทนที่ไฟล์ที่ไม่ได้เขียนเอง
+
+ใช้ Auto หรือไม่?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>กลับไปที่ประวัติ</translation>
@@ -5702,6 +5738,11 @@ Use Auto?</source>
         <translation>ทำให้เลยด้วยข้อมูลจากแหล่งข้อมูลของคุณ ถามก่อนเรื่องไฟล์ การนำออก การลบ และที่อยู่อื่น</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>ทำทุกอย่าง โดยถามก่อนโค้ด การตั้งค่า คอนเนคเตอร์ เว็บไซต์ใหม่ และไฟล์ของคุณ</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>อัตโนมัติ</translation>
@@ -5740,6 +5781,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>แสดงการเปลี่ยนแปลงแต่ละรายการก่อนใช้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>สิ่งที่เอเจนต์ทำได้: “ตอบ” อ่านโดยไม่เปลี่ยนแปลงอะไร “เสนอ” แสดงการเปลี่ยนแปลงแต่ละรายการก่อนใช้ “ลงมือ” เปลี่ยนแปลงโปรเจกต์และนำข้อมูลจากแหล่งข้อมูลที่คุณเปิดใช้เข้ามา โดยจะถามก่อนเขียนไฟล์ นำเลเยอร์ออก ลบฟีเจอร์ ไปยังที่อยู่อื่นใด และก่อนเรื่องโค้ด การตั้งค่า และคอนเนคเตอร์ Auto ถามเฉพาะก่อนใช้โค้ด การตั้งค่าของ FilterMate คอนเนคเตอร์ การส่งที่อยู่ไปยังเว็บไซต์ใหม่ และการแทนที่ไฟล์ของคุณ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -10326,9 +10372,24 @@ Use Auto?</source>
         <translation>{0}: เลเยอร์นี้ไม่มีฟิลด์คีย์ที่ไม่ซ้ำกัน จึงไม่สามารถแสดงรายการ id ของฟีเจอร์ในตัวกรองได้ (เลเยอร์เสมือนต้องมีคอลัมน์ id ที่ไม่ซ้ำกัน คือ uid)</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: ไม่สามารถแสดงรายการฟีเจอร์ของเลเยอร์นี้ในตัวกรองได้ ฟิลด์ “FID” ของเลเยอร์นี้บังหมายเลขของแต่ละฟีเจอร์ เปลี่ยนชื่อฟิลด์นี้ แล้วกรองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: ไม่สามารถแสดงรายการฟีเจอร์ของเลเยอร์นี้ในตัวกรองได้ ไม่มีฟิลด์ใดที่แยกฟีเจอร์ออกจากกันได้ เพิ่มฟิลด์ที่มีค่าต่างกันสำหรับแต่ละฟีเจอร์ (เช่น ตัวเลขชื่อ “id”) แล้วกรองอีกครั้ง</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: เลือกฟีเจอร์ {1} รายการ มากกว่า {2} รายการที่ส่งไปยังเว็บเซอร์วิสได้ โปรดจำกัดการเลือกหรือใช้ตัวกรองแอตทริบิวต์</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: เลือกฟีเจอร์ {1} รายการ มากกว่า {2} รายการที่ตัวกรองของรูปแบบไฟล์นี้แสดงได้ แปลงเลเยอร์เป็น GeoPackage แล้วกรองอีกครั้ง</translation>
     </message>
 </context>
 <context>
@@ -12084,6 +12145,11 @@ Use Auto?</source>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>ตรงกัน {count} รายการ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>ระยะทางโดยประมาณ: 100 ม. ที่วัดใน {0} เท่ากับ {1} ม. บนพื้นดินที่นี่</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -14276,6 +14342,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>กู้คืน {0} รายการโปรดที่ไม่มีเจ้าของ: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>มีการบันทึกโครงการอื่นทับ {0}: การตั้งค่าและรายการโปรดของ FilterMate ของโครงการเดิมหายไปแล้ว</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18774,6 +18845,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}: ไม่สามารถอ่านค่าคีย์ของฟีเจอร์ที่เลือกจากเว็บเซอร์วิสได้</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: ไม่สามารถอ่านคีย์ของฟีเจอร์บางรายการที่ต้องแสดงได้ เลเยอร์ยังคงเป็นเหมือนเดิม</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>ยังคงใช้ตัวกรองก่อนหน้า</translation>
@@ -18782,6 +18858,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>ไม่ถูกกรอง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>ค้นหาเฉพาะฟีเจอร์ที่ตัวกรองก่อนหน้าแสดงเท่านั้น: ไม่สามารถอ่านชั้นข้อมูลนี้ได้หากไม่มีตัวกรองนั้น</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -25710,6 +25791,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>การเลือกของ '{0}' ไม่เหลือฟีเจอร์ใดเลย: ไม่มีการกรองสิ่งใด</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: อ่านฟีเจอร์ที่เลือกไว้ {1} รายการไม่ได้ ตัวกรองถูกสร้างโดยไม่มีฟีเจอร์เหล่านั้น</translation>
     </message>
 </context>
 <context>

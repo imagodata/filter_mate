@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>इस बातचीत के सबसे पुराने अनुरोध अब कुछ पंक्तियों में सारांशित हैं, ताकि यह छोटी रहे।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>इस परत का पता {} पर ले जाता है, इस साइट से आपका कोई स्रोत या परत नहीं आती:
+{}
+
+अनुरोध उस साइट को जाता है। परत की सामग्री FilterMate Cloud को भेजी जा सकती है। एजेंट हर साइट के लिए एक बार पूछता है। क्या आप सहमत हैं?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>पिछले अनुरोध की लागत {} थी। बची इकाइयाँ: {}। अगला अनुरोध इनका बड़ा हिस्सा ले सकता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>एजेंट {} से एक परत जोड़ना चाहता है, इस साइट से आपका कोई स्रोत या परत नहीं आती:
+{}
+
+पूरा पता उस साइट को भेजा जाता है, और उसमें आपकी परियोजना का डेटा हो सकता है। परत की सामग्री FilterMate Cloud को भेजी जा सकती है। एजेंट हर साइट के लिए एक बार पूछता है। क्या आप सहमत हैं?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>इस प्रोजेक्ट के लिए रखा गया नोट</translation>
@@ -4227,6 +4254,15 @@ Auto इस्तेमाल करें?</translation>
         <translation>Auto मोड</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto बिना पूछे सब कुछ करता है: यह वेब पढ़ता है, निर्यात लिखता है, परतें हटाता है और फ़ीचर मिटाता है। कोड चलाने, FilterMate की सेटिंग्स बदलने, कनेक्टर इस्तेमाल करने, अनजान साइट पर पता भेजने और ऐसी फ़ाइल बदलने से पहले, जिसे इसने नहीं लिखा, यह फिर भी पूछता है।
+
+Auto इस्तेमाल करें?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>इतिहास पर वापस जाएँ</translation>
@@ -5702,6 +5738,11 @@ Auto इस्तेमाल करें?</translation>
         <translation>आपके स्रोतों के डेटा से काम कर देता है; फ़ाइलों, हटाने, मिटाने और अन्य पतों से पहले पूछता है</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>सब कुछ करता है; कोड, सेटिंग्स, कनेक्टर, नई साइटों और आपकी फ़ाइलों से पहले पूछता है</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>स्वचालित</translation>
@@ -5740,6 +5781,11 @@ Auto इस्तेमाल करें?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>लागू करने से पहले हर बदलाव दिखाता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>एजेंट क्या कर सकता है: “उत्तर दें” केवल पढ़ता है और कुछ नहीं बदलता। “प्रस्ताव दें” लागू करने से पहले हर बदलाव दिखाता है। “करें” प्रोजेक्ट बदलता है और आपके चालू किए गए स्रोतों का डेटा लाता है; यह फ़ाइलें लिखने, परतें हटाने, फ़ीचर मिटाने, किसी भी अन्य पते, कोड, सेटिंग और कनेक्टर से पहले पूछता है। Auto केवल कोड, FilterMate की सेटिंग्स, कनेक्टर, नई साइट के पते और आपकी किसी फ़ाइल को बदलने से पहले पूछता है।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -10326,9 +10372,24 @@ Auto इस्तेमाल करें?</translation>
         <translation>{0}: इस परत में कोई अद्वितीय कुंजी फ़ील्ड नहीं है और इसके फ़िल्टर में इसकी फ़ीचर आईडी सूचीबद्ध नहीं की जा सकतीं (वर्चुअल परत को अद्वितीय आईडी कॉलम, यानी इसका uid, चाहिए)।</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: इस परत के फ़ीचर इसके फ़िल्टर में सूचीबद्ध नहीं किए जा सकते। इसका फ़ील्ड “FID” हर फ़ीचर की संख्या छिपा देता है। इस फ़ील्ड का नाम बदलें, फिर दोबारा फ़िल्टर करें।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: इस परत के फ़ीचर इसके फ़िल्टर में सूचीबद्ध नहीं किए जा सकते। कोई फ़ील्ड उन्हें एक-दूसरे से अलग नहीं करता। ऐसा फ़ील्ड जोड़ें जिसमें हर फ़ीचर का अलग मान हो (जैसे “id” नाम की संख्या), फिर दोबारा फ़िल्टर करें।</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} चयनित फ़ीचर, जो वेब सेवा को भेजे जाने वाले {2} से अधिक हैं। चयन सीमित करें या एट्रिब्यूट फ़िल्टर का उपयोग करें।</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} चयनित फ़ीचर, जो इस फ़ाइल फ़ॉर्मेट के फ़िल्टर में सूचीबद्ध हो सकने वाले {2} से अधिक हैं। परत को GeoPackage में बदलें, फिर दोबारा फ़िल्टर करें।</translation>
     </message>
 </context>
 <context>
@@ -12084,6 +12145,11 @@ Auto इस्तेमाल करें?</translation>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} मेल खाते</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>अनुमानित दूरी: {0} में मापे गए 100 मी यहाँ ज़मीन पर {1} मी हैं।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -14276,6 +14342,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0} अनाथ पसंदीदा पुनर्प्राप्त किए: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>{0} के ऊपर दूसरा प्रोजेक्ट सहेजा गया: उसमें जो प्रोजेक्ट था, उसकी FilterMate सेटिंग्स और पसंदीदा अब नहीं हैं।</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18774,6 +18845,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}: चयनित फ़ीचर के कुंजी मान वेब सेवा से पढ़े नहीं जा सके।</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: सूचीबद्ध किए जाने वाले कुछ फ़ीचर की कुंजी पढ़ी नहीं जा सकी। परत जैसी थी वैसी ही छोड़ी गई है।</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>अपना पिछला फ़िल्टर बनाए रखती है</translation>
@@ -18782,6 +18858,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>बिना फ़िल्टर के छोड़ दी गई है</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>केवल पिछले फ़िल्टर द्वारा दिखाए गए फ़ीचर खोजे गए: यह परत उसके बिना पढ़ी नहीं जा सकती।</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -25710,6 +25791,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>'{0}' का चयन कोई फ़ीचर नहीं रखता: कुछ भी फ़िल्टर नहीं किया गया।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} चयनित फ़ीचर पढ़े नहीं जा सके। फ़िल्टर उनके बिना बनाया गया।</translation>
     </message>
 </context>
 <context>

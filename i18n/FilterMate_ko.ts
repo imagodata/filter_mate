@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>이 대화의 가장 오래된 요청은 짧게 유지하기 위해 이제 몇 줄로 요약되었습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>이 레이어의 주소는 {}(으)로 연결됩니다. 내 소스나 레이어 중 어느 것도 이 사이트에서 온 것이 아닙니다:
+{}
+
+요청이 해당 사이트로 전송됩니다. 레이어의 내용은 FilterMate Cloud로 전송될 수 있습니다. 에이전트는 사이트마다 한 번 묻습니다. 동의하십니까?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>지난 요청은 {}를 사용했습니다. 남은 단위: {}. 다음 요청이 그중 큰 부분을 쓸 수 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>에이전트가 {}에서 레이어를 추가하려고 합니다. 내 소스나 레이어 중 어느 것도 이 사이트에서 온 것이 아닙니다:
+{}
+
+전체 주소가 해당 사이트로 전송되며, 프로젝트 데이터가 담길 수 있습니다. 레이어의 내용은 FilterMate Cloud로 전송될 수 있습니다. 에이전트는 사이트마다 한 번 묻습니다. 동의하십니까?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>이 프로젝트에 메모를 저장함</translation>
@@ -4227,6 +4254,15 @@ Auto를 사용하시겠습니까?</translation>
         <translation>Auto 모드</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto는 묻지 않고 모든 것을 수행합니다. 웹을 읽고, 내보내기를 기록하고, 레이어를 제거하고, 피처를 삭제합니다. 코드를 실행하거나, FilterMate 설정을 변경하거나, 커넥터를 사용하거나, 모르는 사이트로 주소를 보내거나, 직접 만들지 않은 파일을 바꾸기 전에는 여전히 묻습니다.
+
+Auto를 사용하시겠습니까?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>기록으로 돌아가기</translation>
@@ -5702,6 +5738,11 @@ Auto를 사용하시겠습니까?</translation>
         <translation>소스의 데이터로 바로 실행하며, 파일, 제거, 삭제, 다른 주소 전에는 묻습니다</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>모두 수행. 코드, 설정, 커넥터, 새 사이트, 내 파일 전에는 묻습니다</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>자동</translation>
@@ -5740,6 +5781,11 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>적용 전 각 변경 사항을 보여 줍니다</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>에이전트가 할 수 있는 작업: 답변은 읽기만 하고 아무것도 변경하지 않습니다. 제안은 적용 전 각 변경 사항을 보여 줍니다. 실행은 프로젝트를 변경하고 사용하도록 설정한 소스의 데이터를 가져오며, 파일 쓰기, 레이어 제거, 객체 삭제, 그 밖의 모든 주소, 코드, 설정, 커넥터 전에는 묻습니다. Auto는 코드, FilterMate 설정, 커넥터, 새 사이트로 보내는 주소, 내 파일 바꾸기 전에만 묻습니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -10326,9 +10372,24 @@ Auto를 사용하시겠습니까?</translation>
         <translation>{0}: 이 레이어에는 고유 키 필드가 없어 필터에서 피처 ID를 나열할 수 없습니다(가상 레이어에는 고유 ID 열인 uid가 필요합니다).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: 이 레이어의 피처는 필터에서 나열할 수 없습니다. “FID” 필드가 각 피처의 번호를 가립니다. 이 필드의 이름을 바꾼 다음 다시 필터링하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: 이 레이어의 피처는 필터에서 나열할 수 없습니다. 피처를 서로 구별하는 필드가 없습니다. 피처마다 값이 다른 필드(예: “id”라는 이름의 숫자)를 추가한 다음 다시 필터링하세요.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: 선택한 피처 {1}개가 웹 서비스로 보낼 수 있는 {2}개를 초과합니다. 선택 범위를 좁히거나 속성 필터를 사용하세요.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: 선택한 피처 {1}개가 이 파일 형식의 필터로 나열할 수 있는 {2}개를 초과합니다. 레이어를 GeoPackage로 변환한 다음 다시 필터링하세요.</translation>
     </message>
 </context>
 <context>
@@ -12084,6 +12145,11 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count}개 해당</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>대략적인 거리: {0}에서 잰 100m는 이곳에서 지상 {1}m입니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -14276,6 +14342,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0}개의 고아 즐겨찾기 복구됨: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>다른 프로젝트가 {0}에 덮어써졌습니다. 원래 있던 프로젝트의 FilterMate 설정과 즐겨찾기는 사라졌습니다.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18774,6 +18845,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>{0}: 선택한 피처의 키 값을 웹 서비스에서 읽을 수 없습니다.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: 나열할 피처 중 일부의 키를 읽을 수 없었습니다. 레이어는 그대로 두었습니다.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>이전 필터를 유지합니다</translation>
@@ -18782,6 +18858,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>필터되지 않은 상태로 남습니다</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>이전 필터가 표시하던 피처만 검색했습니다. 이 레이어는 그 필터 없이 읽을 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -25710,6 +25791,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>'{0}'의 선택에 남는 피처가 없습니다. 아무것도 필터링되지 않았습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: 선택한 피처 {1}개를 읽을 수 없었습니다. 필터는 해당 피처 없이 만들어졌습니다.</translation>
     </message>
 </context>
 <context>

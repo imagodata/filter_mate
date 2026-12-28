@@ -7,6 +7,7 @@ The methods of FilterEngineTask are extracted from filter_task.py with ast (the 
 imported), with the real history modules and a real sqlite file.
 """
 import ast
+import contextlib
 import importlib.util
 import sqlite3
 import sys
@@ -250,12 +251,13 @@ def test_run_discards_the_rows_of_a_panel_whether_the_task_ran_or_raised(env, mo
                  "name_of": lambda layer: "layer", "take_history_snapshot": lambda *_args: None,
                  "recording_history_inserts": repo.recording_history_inserts,
                  "discard_history_rows": _failing_discard if discard_fails else snapshot.discard_history_rows,
-                 "id_of": id_of}
+                 "id_of": id_of, "nullcontext": contextlib.nullcontext}
     exec(compile(ast.fix_missing_locations(ast.Module(body=[holder], type_ignores=[])), "filter_task.py", "exec"),
          namespace)
     task = namespace["_Run"]()
     task.task_parameters = {"_skip_history": True, "task": {}}
     task.task_action, task.layers_count, task.db_file_path, task.project_uuid = "filter", 1, env.db, "p"
+    task._layer_facts = None
     task._history_layer_ids = lambda _params: []
     task._release_worker_resources = MagicMock()
     for name in ("_initialize_source_layer", "_configure_metric_crs", "_organize_layers_to_filter",

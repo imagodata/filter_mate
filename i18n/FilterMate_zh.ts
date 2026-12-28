@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>为保持简短，本次对话中最早的请求现已概括为几行。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>此图层的地址指向 {}，您的数据源和图层都不是来自该网站：
+{}
+
+请求会发送到该网站。图层内容可能会发送到 FilterMate Cloud。智能体对每个网站询问一次。是否同意？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>上一个请求消耗了 {}。剩余单位：{}。下一个请求可能会用掉其中很大一部分。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>智能体想从 {} 添加图层，您的数据源和图层都不是来自该网站：
+{}
+
+完整地址会发送到该网站，其中可能包含您项目的数据。图层内容可能会发送到 FilterMate Cloud。智能体对每个网站询问一次。是否同意？</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>已为此项目保存备注</translation>
@@ -4227,6 +4254,15 @@ Use Auto?</source>
         <translation>Auto 模式</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto 会不经询问完成所有操作：读取网络数据、写入导出文件、移除图层、删除要素。在运行代码、更改 FilterMate 的设置、使用连接器、向不认识的网站发送地址以及替换并非由它写入的文件之前，它仍然会询问。
+
+使用 Auto 吗？</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>返回历史记录</translation>
@@ -5702,6 +5738,11 @@ Use Auto?</source>
         <translation>直接执行，使用您来源中的数据；涉及文件、移除、删除和其他地址时会询问</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>完成所有操作；仅在代码、设置、连接器、新网站和您的文件之前询问</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>自动</translation>
@@ -5740,6 +5781,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>在应用前显示每项更改</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>智能体可执行的操作：“回答”只读取而不更改。“建议”在应用前显示每项更改。“执行”会更改项目并引入您已启用来源的数据；在写入文件、移除图层、删除要素、访问任何其他地址，以及涉及代码、设置和连接器之前会询问。“自动”仅在涉及代码、FilterMate 设置、连接器、向新网站发送地址和替换您的文件时询问。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -10326,9 +10372,24 @@ Use Auto?</source>
         <translation>{0}：此图层没有唯一键字段，无法在其过滤器中列出要素 ID（虚拟图层需要唯一 ID 列，即 uid）。</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}：无法在此图层的过滤器中列出其要素。它的字段“FID”遮住了每个要素的编号。请重命名此字段，然后重新过滤。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}：无法在此图层的过滤器中列出其要素。没有字段可以区分它们。请添加一个对每个要素取值都不同的字段（例如名为“id”的数字），然后重新过滤。</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}：所选要素有 {1} 个，超过了可发送到 Web 服务的 {2} 个上限。请缩小选择范围或使用属性过滤。</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}：所选要素有 {1} 个，超过了此文件格式的过滤器可列出的 {2} 个上限。请将图层转换为 GeoPackage，然后重新过滤。</translation>
     </message>
 </context>
 <context>
@@ -12084,6 +12145,11 @@ Use Auto?</source>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} 个匹配</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>近似距离：以 {0} 量得的 100 米，在此处为地面上的 {1} 米。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -14276,6 +14342,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>已恢复 {0} 个孤立收藏：{1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>另一个项目已覆盖保存到 {0}：原项目的 FilterMate 设置和收藏已丢失。</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18774,6 +18845,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>{0}：无法从 Web 服务读取所选要素的键值。</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}：无法读取部分待列出要素的键。图层保持原样。</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>保留其先前的过滤器</translation>
@@ -18782,6 +18858,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>保持未过滤状态</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>仅在先前过滤器显示的要素中进行了搜索：没有该过滤器就无法读取此图层。</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -25710,6 +25791,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>“{0}”的选择未保留任何要素：未进行任何过滤。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}：无法读取 {1} 个所选要素。过滤器是在不含这些要素的情况下创建的。</translation>
     </message>
 </context>
 <context>

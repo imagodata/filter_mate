@@ -1602,6 +1602,33 @@ L'exécuter ?</translation>
         <translation>Les plus anciennes demandes de cette conversation sont maintenant résumées en quelques lignes, pour la garder courte.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>L'adresse de cette couche mène à {}, un site d'où ne vient aucune de vos sources ni de vos couches :
+{}
+
+La demande part vers ce site. Le contenu de la couche peut être envoyé à FilterMate Cloud. L'agent demande une fois par site. Acceptez-vous ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>La dernière demande a coûté {}. Unités restantes : {}. La suivante peut en prendre une grande partie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>L'agent veut ajouter une couche depuis {}, un site d'où ne vient aucune de vos sources ni de vos couches :
+{}
+
+L'adresse entière est envoyée à ce site, et elle peut contenir des données de votre projet. Le contenu de la couche peut être envoyé à FilterMate Cloud. L'agent demande une fois par site. Acceptez-vous ?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Note gardée pour ce projet</translation>
@@ -4177,6 +4204,11 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>montre chaque modification avant de l'appliquer</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Ce que l'agent peut faire : Répondre lit sans rien modifier. Proposer montre chaque modification avant de l'appliquer. Agir modifie le projet et apporte les données des sources que vous avez activées ; il demande avant tout fichier écrit, toute couche retirée, toute entité supprimée, toute autre adresse, le code, les réglages et les connecteurs. Auto ne demande qu'avant le code, les réglages de FilterMate, les connecteurs, une adresse pour un nouveau site et un de vos fichiers à remplacer.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="285"/>
         <source>The layers as they were before this step of the last request</source>
         <translation>Les couches telles qu'elles étaient avant cette étape de la dernière demande</translation>
@@ -4612,6 +4644,15 @@ Utiliser Auto ?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="2344"/>
         <source>Auto mode</source>
         <translation>Mode Auto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto fait tout sans demander : il lit le web, écrit des exports, retire des couches et supprime des entités. Il demande encore avant d’exécuter du code, de changer les réglages de FilterMate, d’utiliser des connecteurs, d’envoyer une adresse à un site qu’il ne connaît pas et de remplacer un fichier qu’il n’a pas écrit.
+
+Utiliser Auto ?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
@@ -6084,6 +6125,11 @@ Utiliser Auto ?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="963"/>
         <source>does it, with the data of your sources; asks before files, removals, deletions and other addresses</source>
         <translation>le fait, avec les données de vos sources ; demande avant les fichiers, retraits, suppressions et autres adresses</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>fait tout ; demande avant le code, les réglages, les connecteurs, les nouveaux sites et vos fichiers</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
@@ -10123,9 +10169,24 @@ Utiliser Auto ?</translation>
         <translation>{0} : cette couche n'a pas de champ clé unique et les identifiants de ses entités ne peuvent pas figurer dans son filtre (une couche virtuelle a besoin d'une colonne d'identifiant unique, son uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0} : les entités de cette couche ne peuvent pas être listées dans son filtre. Son champ « FID » cache le numéro de chacune. Renommez ce champ, puis filtrez à nouveau.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0} : les entités de cette couche ne peuvent pas être listées dans son filtre. Aucun champ ne les distingue. Ajoutez un champ avec une valeur différente pour chacune (un nombre nommé « id », par exemple), puis filtrez à nouveau.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0} : {1} entités sélectionnées, soit plus que les {2} envoyées à un service web. Réduisez la sélection ou utilisez un filtre attributaire.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0} : {1} entités sélectionnées, soit plus que les {2} que le filtre de ce format de fichier peut lister. Convertissez la couche en GeoPackage, puis filtrez à nouveau.</translation>
     </message>
 </context>
 <context>
@@ -11886,6 +11947,11 @@ Utiliser Auto ?</translation>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} entités</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Distance approximative : 100 m mesurés en {0} font ici {1} m sur le terrain.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -14078,6 +14144,11 @@ Premier attribut : {1}</translation>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0} favori(s) orphelin(s) récupéré(s) : {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>Un autre projet a été enregistré par-dessus {0} : les réglages et favoris FilterMate du projet qu'il contenait ont disparu.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18571,6 +18642,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <translation>{0} : les valeurs de clé des entités sélectionnées n'ont pas pu être lues depuis le service web.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0} : la clé de certaines entités à lister n'a pas pu être lue. La couche reste comme elle était.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>conserve son filtre précédent</translation>
@@ -18579,6 +18655,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>est laissée non filtrée</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Seules les entités montrées par le filtre précédent ont été examinées : cette couche ne peut pas être lue sans lui.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -25621,6 +25702,11 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>La sélection de « {0} » ne garde aucune entité : rien n'a été filtré.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0} : {1} entité(s) sélectionnée(s) n'ont pas pu être lues. Le filtre a été fait sans elles.</translation>
     </message>
 </context>
 <context>

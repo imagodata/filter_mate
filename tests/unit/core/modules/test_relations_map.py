@@ -48,6 +48,19 @@ def test_a_duo_is_a_band_its_upper_panel_first_and_a_panel_alone_keeps_its_side(
     assert found.node("m4", "m4.w1") is None and not found.duos[2][0].nodes  # a layer gone, a kind unknown: not drawn
 
 
+def test_the_agent_reads_the_map_in_facts_its_links_those_guessed_and_what_follows_each_choice():
+    guess = Link("P", "id", "T", "place")
+    trees = [*panels(), dict(id="m5", title="Trees", place=TOP, rows=[row(1, "values", "T", "kind", "m5")])]
+    found = build(trees, {"m1": "m2"}, NAMES, links_of, guessed_of=lambda _layers: [guess])
+    assert relations_map.facts(found, NAMES) == {
+        "links": ["Places.district holds Districts.id", "Visits.place holds Places.id"],
+        "guessed": ["Trees.place holds Places.id"],  # no panel follows it: nothing follows the trees, nor they a place
+        "follows": {"m1.w1": ["Places", "Visits"], "m2.w1": ["Visits"], "m2.w2": ["Visits"]}}
+    assert relations_map.facts(build([], {}, {}, links_of), {}) == {"links": []}
+    many = found._replace(links=tuple(Link("P", f"f{index}", "V", "place") for index in range(43)))
+    assert relations_map.facts(many, NAMES)["links"][-2:] == ["Visits.place holds Places.f39", "3 more"]
+
+
 def test_what_is_chosen_on_the_map_has_no_widget_and_no_row():
     found = build([dict(id="m1", title="A", place=TOP, rows=[
         row(1, "values", "P", "type"), dict(id="m1.w2", kind="map_choice", layer_id="P", field="id", chosen=[1, 2]),

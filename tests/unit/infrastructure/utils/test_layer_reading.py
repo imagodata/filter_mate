@@ -70,7 +70,8 @@ class _Layer:
 
     def __init__(self, layer_id="towns_1", fields=(), valid=True, provider=True):
         self.closed = False
-        geometry = types.SimpleNamespace(dataSourceUri=lambda: "uri", geometryColumnName=lambda: "geom")
+        geometry = types.SimpleNamespace(dataSourceUri=lambda: "uri", geometryColumnName=lambda: "geom",
+                                         storageType=lambda: "GPKG")
         self._answers = {
             "id": layer_id, "name": "towns", "providerType": "ogr", "source": "/data/towns.gpkg", "isValid": valid,
             "crs": "CRS", "isSpatial": True, "geometryType": 0, "subsetString": '"a" = 1', "displayExpression": '"nom"',
@@ -112,6 +113,7 @@ def test_the_features_come_from_the_independent_source(monkeypatch, source):
     layer.closed = True
     assert reading.getFeatures(["nom"]) is source.return_value.getFeatures.return_value
     assert (reading.dataProvider().dataSourceUri(), reading.dataProvider().geometryColumnName()) == ("uri", "geom")
+    assert reading.dataProvider().storageType() == "GPKG"  # 2026-12-27: what the key of a file is read by
     with pytest.raises(RuntimeError):  # its expression reads the project: not for a worker
         reading.getFeatures(["computed"])
 

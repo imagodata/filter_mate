@@ -10,7 +10,7 @@ roles keep alternating, as every provider wants.
 from __future__ import annotations
 
 import json
-from typing import Any, List, Mapping, Sequence, Tuple
+from typing import Any, Collection, List, Mapping, Sequence, Tuple
 
 from . import served
 from .messages import ROLE_ASSISTANT, ROLE_USER, Message, TextPart, ToolCallPart, ToolResultPart
@@ -41,7 +41,18 @@ def _size(message: Message) -> int:
 def is_request(message: Message) -> bool:
     """A request of the user, not the results of tools."""
     return message.role == ROLE_USER and bool(message.parts) and isinstance(message.parts[0], TextPart) \
-        and not any(isinstance(part, ToolResultPart) for part in message.parts)
+        and not any(isinstance(part, ToolResultPart) for part in message.parts) and not is_note(message)
+
+
+# How the note of a request refused for what it holds starts (session.FORGOTTEN_NOTE): the plugin wrote it, not the user.
+_NOTE_START = "A request of the user was refused"
+MAX_NOTE_CHARS = 400
+
+
+def is_note(message: Message) -> bool:
+    """The note a forgotten request leaves (``AgentSession.interrupt_request``): no request of the user."""
+    return message.role == ROLE_USER and bool(message.parts) and isinstance(message.parts[0], TextPart) \
+        and message.parts[0].text.startswith(_NOTE_START)
 
 
 def _cut(text: str, size: int) -> str:
@@ -82,7 +93,10 @@ def _line(exchange: Sequence[Message], writes: Sequence[str]) -> str:
     changes: List[str] = []
     skills: List[str] = []
     answer = ""
+    after = ""
     for message in exchange[1:]:
+        if is_note(message):
+            after = _cut(message.text, MAX_NOTE_CHARS)
         if message.role == ROLE_ASSISTANT:
             for call in message.tool_calls:
                 if call.name == "load_skill" and isinstance(call.arguments.get("name"), str):
@@ -101,6 +115,8 @@ def _line(exchange: Sequence[Message], writes: Sequence[str]) -> str:
         line += f" | answered: {_cut(answer, MAX_ANSWER_CHARS)}"
     if skills:
         line += f" | skills requested (reload if needed): {', '.join(dict.fromkeys(skills))}"
+    if after:
+        line += f" | then: {after}"
     return line
 
 
@@ -125,7 +141,8 @@ def compact(messages: Sequence[Message], budget: int, writes: Sequence[str] = ()
         keep_from, kept_size = start, kept_size + size
     if keep_from == starts[0]:
         return messages, 0
-    lines: List[str] = []
+    # A note that came before any request of the user goes with them into the summary.
+    lines: List[str] = [f"- {_cut(message.text, MAX_NOTE_CHARS)}" for message in messages[:starts[0]] if is_note(message)]
     dropped = [start for start in starts if start < keep_from]
     for position, start in enumerate(dropped):
         end = dropped[position + 1] if position + 1 < len(dropped) else keep_from
@@ -188,9 +205,41 @@ def trim_results(messages: Sequence[Message], keep: int = 2, writes: Sequence[st
     if len(starts) <= keep:
         return messages, 0
     limit = starts[-keep] if keep else len(messages)
+    return _shorten(messages, range(limit), writes, MIN_TRIMMED)
+
+
+# The same stage inside a request under way (28/12/2026: 24 turns sent every result of the turns before, each time).
+KEPT_RESULTS = 3  # the newest answers of tools stay whole: the one not read yet, and the two the model read last
+MIN_TRIMMED_LIVE = 1000  # a shorter result stays: the ids a change just made are in such answers
+
+
+def trim_read_results(messages: Sequence[Message], start: int,
+                      writes: Sequence[str] = ()) -> Tuple[List[Message], int]:
+    """The request under way, from ``start``: the long results the model read, but for the ``KEPT_RESULTS`` newest
+    answers, replaced by the line of ``trim_results``. Stay whole: an error, the answer of a tool that changes
+    something (the ids of what it made are nowhere else), and the answer of a call the model made again after its
+    result was taken out. Also the number of results taken out."""
+    messages = list(messages)
+    answered = [index for index in range(start, len(messages))
+                if any(isinstance(part, ToolResultPart) for part in messages[index].parts)]
+    again = set()
+    for index in answered:
+        calls = messages[index - 1].tool_calls if index and messages[index - 1].role == ROLE_ASSISTANT else ()
+        results = [part for part in messages[index].parts if isinstance(part, ToolResultPart)]
+        again.update(_same_call(call) for call, part in zip(calls, results) if part.content.startswith(_TRIMMED_START))
+    return _shorten(messages, answered[:-KEPT_RESULTS], writes, MIN_TRIMMED_LIVE, live=True, again=again)
+
+
+def _same_call(call: ToolCallPart) -> Tuple[str, str]:
+    return call.name, json.dumps(call.arguments, sort_keys=True, default=str)
+
+
+def _shorten(messages: List[Message], indexes: Sequence[int], writes: Sequence[str], minimum: int,
+             live: bool = False, again: Collection[Tuple[str, str]] = ()) -> Tuple[List[Message], int]:
+    """The results of the messages ``indexes`` longer than ``minimum`` replaced by their line, in ``messages``."""
     retained = {position for position, _key in list(loaded_skills(messages).values())[-MAX_ACTIVE_SKILLS:]}
     count = 0
-    for index in range(limit):
+    for index in indexes:
         message = messages[index]
         if message.role != ROLE_USER or not any(isinstance(part, ToolResultPart) for part in message.parts):
             continue
@@ -203,12 +252,14 @@ def trim_results(messages: Sequence[Message], keep: int = 2, writes: Sequence[st
         for position, part in enumerate(message.parts):
             if isinstance(part, ToolResultPart):
                 if ids.count(part.call_id) == 1:
-                    name = calls[ids.index(part.call_id)].name
+                    call = calls[ids.index(part.call_id)]
                 else:
-                    name = calls[rank].name if rank < len(calls) else "the tool"
+                    call = calls[rank] if rank < len(calls) else None
+                name = call.name if call is not None else "the tool"
                 rank += 1
+                spared = live and (part.is_error or name in writes or call is not None and _same_call(call) in again)
                 if (name != "ask_user" and (index, position) not in retained
-                        and served.length(part.content) > MIN_TRIMMED
+                        and served.length(part.content) > minimum and not spared
                         and not part.content.startswith(_TRIMMED_START)):
                     line = TRIMMED_DONE if name in writes and not part.is_error else TRIMMED
                     part = ToolResultPart(part.call_id, line.format(served.length(part.content), name), part.is_error)

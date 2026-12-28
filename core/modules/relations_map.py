@@ -33,6 +33,7 @@ CARD, CARD_LEAST, CARD_HEAD, FIELD, LEVEL_GAP, AISLE, LANE = 300, 160, 44, 26, 5
 # before.
 PILL, LABEL, SLOT, ARM, ARM_STEP, AROUND = 24, 170, 13, 6, 5, 12
 LEAST_WIDTH = 2 * (EDGE + SIDE + AISLE) + CARD_LEAST + 2 * LANE  # of a map with nothing to make it wider
+MOST_LINKS = 40  # those told to the agent, declared or guessed (``facts``)
 
 
 class Node(NamedTuple):
@@ -277,6 +278,20 @@ def carried(drawn: Map, node: Node) -> Set[Link]:
 def touched(drawn: Map, node: Node) -> List[str]:
     """The layers a widget has to do with, its own first: those it reads, and those its choice leads to."""
     return list(dict.fromkeys([node.layer, *node.also, *followed(drawn, node)]))
+
+
+def facts(drawn: Map, names: Mapping[str, str]) -> Dict[str, Any]:
+    """What the map shows beside the widgets themselves, in words for the agent: the ``links`` the panels follow, those
+    only ``guessed`` (drawn, never followed), and under each widget that chooses the layers that follow its choice
+    (``follows``); a widget that is not there leads to no other layer."""
+    def said(links: Sequence[Link]) -> List[str]:
+        return [f"{names.get(link.child, link.child)}.{link.child_field} holds "
+                f"{names.get(link.parent, link.parent)}.{link.parent_field}" for link in links[:MOST_LINKS]] + (
+                    [f"{len(links) - MOST_LINKS} more"] if len(links) > MOST_LINKS else [])
+    follows = {node.row: [names.get(layer, layer) for layer in found] for band in drawn.bands() for node in band.nodes
+               if (found := followed(drawn, node))}
+    return {"links": said(drawn.links), **({"guessed": said(drawn.guessed)} if drawn.guessed else {}),
+            **({"follows": follows} if follows else {})}
 
 
 class Wire(NamedTuple):

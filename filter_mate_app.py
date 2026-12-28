@@ -405,6 +405,9 @@ class FilterMateApp:
         if getattr(self, '_legend_counts', None) is not None:
             self._legend_counts.teardown()
             self._legend_counts = None
+        if getattr(self, '_key_verdicts', None) is not None:
+            self._key_verdicts.teardown()
+            self._key_verdicts = None
         self._stop_pending_layer_additions()
         self._safe_cancel_all_tasks()
         # A filter task just canceled ends later (its run() returns at the next check): its
@@ -583,6 +586,14 @@ class FilterMateApp:
             self._legend_counts = LegendCounts(lambda: self.iface.layerTreeView() if self.iface is not None else None)
         except Exception as e:  # the legend keeps the counts QGIS made
             logger.debug(f"FilterMate: legend counts not followed: {e}")
+
+        # A key proven unique is proven again once the data of its layer changed (adapters/qgis/key_verdicts.py)
+        self._key_verdicts = None
+        try:
+            from .adapters.qgis.key_verdicts import KeyVerdicts
+            self._key_verdicts = KeyVerdicts()
+        except Exception as e:  # the keys stay as they were proven
+            logger.warning(f"FilterMate: changes of the layers not followed for their keys: {e}")
 
         # v4.0.7: FavoritesMigrationService for orphan favorites handling
         self._favorites_migration_service = FavoritesMigrationService()
@@ -3415,7 +3426,19 @@ class FilterMateApp:
                         follows.follow_saved_file(*names)
                 except Exception as e:  # the rest follows
                     logger.warning(f"FilterMate: {type(follows).__name__} did not follow the project saved: {e}")
+        self._say_forgotten()
         return followed
+
+    def _say_forgotten(self):
+        """What FilterMate kept of a project went with its file, written over: QGIS has no backup of a .qgz, nor of a
+        file saved twice since (DatabaseManager.forgotten, 2026-12-28)."""
+        manager = self._database_manager
+        names, manager.forgotten = manager.forgotten, ()
+        if names:
+            show_info(QCoreApplication.translate(
+                "FilterMateApp",
+                "Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone."
+            ).format(", ".join(names)))
 
     def _follow_saved_before(self):
         """Projects were saved under another name before FilterMate was opened: each copy starts with what FilterMate
@@ -3436,6 +3459,7 @@ class FilterMateApp:
         now have what was kept of another one: what the settings of QGIS keep for each project follows."""
         try:
             followed = follow(self.favorites_manager.file_favorite_ids())
+            self._say_forgotten()
             if not followed:
                 return
             question = self._layer_settings_question_service()

@@ -1095,6 +1095,33 @@ Pentru ce: {}
         <translation>Cele mai vechi cereri din această conversație sunt acum rezumate în câteva rânduri, pentru a o păstra scurtă.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Adresa acestui strat duce la {}, un site de pe care nu provine niciuna dintre sursele sau straturile dvs.:
+{}
+
+Cererea merge la acel site. Conținutul stratului poate fi trimis la FilterMate Cloud. Agentul întreabă o singură dată pentru fiecare site. Sunteți de acord?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Ultima cerere a costat {}. Unități rămase: {}. Următoarea poate consuma o mare parte din ele.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Agentul vrea să adauge un strat de pe {}, un site de pe care nu provine niciuna dintre sursele sau straturile dvs.:
+{}
+
+Întreaga adresă este trimisă acelui site și poate conține date din proiectul dvs. Conținutul stratului poate fi trimis la FilterMate Cloud. Agentul întreabă o singură dată pentru fiecare site. Sunteți de acord?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Notă păstrată pentru acest proiect</translation>
@@ -4227,6 +4254,15 @@ Utilizați Auto?</translation>
         <translation>Modul Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto face totul fără să întrebe: citește de pe web, scrie exporturi, elimină straturi și șterge entități. Tot întreabă înainte de a rula cod, de a schimba setările FilterMate, de a folosi conectori, de a trimite o adresă unui site necunoscut și de a înlocui un fișier pe care nu l-a scris.
+
+Utilizați Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Înapoi la istoric</translation>
@@ -5702,6 +5738,11 @@ Utilizați Auto?</translation>
         <translation>o face, cu datele surselor dvs.; întreabă înainte de fișiere, eliminări, ștergeri și alte adrese</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>face totul; întreabă înainte de cod, setări, conectori, site-uri noi și fișierele dvs.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5781,11 @@ Utilizați Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>arată fiecare modificare înainte de aplicare</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Ce poate face agentul: Răspunde citește fără să schimbe nimic. Propune arată fiecare modificare înainte de aplicare. Acționează modifică proiectul și aduce datele surselor pe care le-ați activat; întreabă înainte de fișiere scrise, straturi eliminate, entități șterse, orice altă adresă, cod, setări și conectori. Auto întreabă doar înainte de cod, setările FilterMate, conectori, o adresă pentru un site nou și înlocuirea unui fișier al dvs.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -10326,9 +10372,24 @@ Utilizați Auto?</translation>
         <translation>{0}: acest strat nu are un câmp cheie unic, iar ID-urile entităților sale nu pot fi enumerate în filtrul său (un strat virtual necesită o coloană de ID unic, uid).</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="246"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. Its field “FID” hides the number of each one. Rename this field, then filter again.</source>
+        <translation>{0}: entitățile acestui strat nu pot fi enumerate în filtrul său. Câmpul său „FID” ascunde numărul fiecăreia. Redenumiți acest câmp, apoi filtrați din nou.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/source_capability_probe.py" line="251"/>
+        <source>{0}: the features of this layer cannot be listed in its filter. No field tells them apart. Add a field with a different value for each one (a number named “id”, for example), then filter again.</source>
+        <translation>{0}: entitățile acestui strat nu pot fi enumerate în filtrul său. Niciun câmp nu le deosebește. Adăugați un câmp cu o valoare diferită pentru fiecare (de exemplu, un număr numit „id”), apoi filtrați din nou.</translation>
+    </message>
+    <message>
         <location filename="../core/tasks/executors/attribute_filter_executor.py" line="391"/>
         <source>{0}: {1} selected features, more than the {2} sent to a web service. Narrow the selection or use an attribute filter.</source>
         <translation>{0}: {1} entități selectate, mai multe decât cele {2} trimise unui serviciu web. Restrângeți selecția sau folosiți un filtru de atribute.</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/executors/attribute_filter_executor.py" line="415"/>
+        <source>{0}: {1} selected features, more than the {2} the filter of this file format can list. Convert the layer to GeoPackage, then filter again.</source>
+        <translation>{0}: {1} entități selectate, mai multe decât cele {2} pe care le poate enumera filtrul acestui format de fișier. Convertiți stratul în GeoPackage, apoi filtrați din nou.</translation>
     </message>
 </context>
 <context>
@@ -12084,6 +12145,11 @@ Utilizați Auto?</translation>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} corespunzătoare</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Distanță aproximativă: 100 m măsurați în {0} sunt aici {1} m pe teren.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
@@ -14276,6 +14342,11 @@ Primul atribut: {1}</translation>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0} favorit(e) orfan(e) recuperat(e): {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>Alt proiect a fost salvat peste {0}: setările și favoritele FilterMate ale proiectului pe care îl conținea s-au pierdut.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18774,6 +18845,11 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <translation>{0}: valorile cheie ale entităților selectate nu au putut fi citite din serviciul web.</translation>
     </message>
     <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="842"/>
+        <source>{0}: the key of some features to list could not be read. The layer is left as it was.</source>
+        <translation>{0}: cheia unora dintre entitățile de enumerat nu a putut fi citită. Stratul a rămas cum era.</translation>
+    </message>
+    <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="803"/>
         <source>keeps its previous filter</source>
         <translation>își păstrează filtrul anterior</translation>
@@ -18782,6 +18858,11 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>rămâne nefiltrat</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Au fost căutate doar entitățile afișate de filtrul anterior: acest strat nu poate fi citit fără el.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>
@@ -25710,6 +25791,11 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <location filename="../adapters/backends/source_refusal.py" line="48"/>
         <source>The selection of &apos;{0}&apos; keeps no feature: nothing was filtered.</source>
         <translation>Selecția din „{0}” nu păstrează nicio entitate: nu a fost filtrat nimic.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/source_refusal.py" line="97"/>
+        <source>{0}: {1} selected feature(s) could not be read. The filter was made without them.</source>
+        <translation>{0}: {1} entitate/entități selectate nu au putut fi citite. Filtrul a fost făcut fără ele.</translation>
     </message>
 </context>
 <context>
