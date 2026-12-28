@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **The skills name algorithms the agent can find**: searched in a French QGIS, « overlap analysis », « k-means » and
+  « join attributes by location with a summary » found nothing, and the agent cannot run « aggregate » nor the nearest
+  neighbour analysis in any language. The skills now give words that find them, the sums per larger area come from the
+  statistics by categories, and the nearest neighbour index is left to the user in the Processing toolbox.
+- **One field, one widget that filters it**: the skills of the custom panels say what the panel takes: in a panel, one
+  widget filters a field of a layer, and a chart, a figure or the results may show it too. The chart of a field of many
+  values beside the list that chooses it is no longer advised to be removed.
 - « What's new in FilterMate »: for who comes from before 5.2, the button that opens the page of what changed says
   « See what changed in 5.2 »; it said « Open the user guide ».
 - **The agent stops asking the same thing again**: when it has made the same calls three turns in a row and got the same

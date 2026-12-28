@@ -85,8 +85,9 @@ and charts of the others follow. A split loses nothing, as long as:
 - a spatial list stays with the filters of its layers, its own and its targets: one pass chains them, two panels
   would not. FilterMate never proposes that cut; do not describe it in parts either. What only shows (numbers,
   charts) can go to another panel;
-- a field of a layer keeps one widget that filters it across the panels: two would both narrow the layer, and the
-  user would not see why.
+- in a panel, one widget filters a field of a layer; a chart, a figure or the results may show it too. Two panels
+  may each filter it: both conditions hold, so different choices can leave nothing. Give it to one panel unless the
+  user wants both.
 
 ## Splitting a panel
 
