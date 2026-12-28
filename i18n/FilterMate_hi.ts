@@ -1886,6 +1886,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>चुना गया मॉडल आपके प्लान में शामिल नहीं है।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>इस अनुरोध के लिए छोटे मॉडल से अधिक की ज़रूरत नहीं है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>यह अनुरोध ऐसे स्किल या टूल का उपयोग करता है जिसके लिए बड़ा मॉडल चाहिए।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>आपका चुना हुआ तर्क प्रयास मॉडल तय करता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>आपने इस अनुरोध के लिए अधिक शक्ति माँगी है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>छोटा मॉडल बार-बार विफल हो रहा था: बड़े मॉडल ने काम संभाल लिया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>बची हुई यूनिट, या इस महीने के लिए सेवा का बजट, बड़े मॉडल के लिए पर्याप्त नहीं हैं।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
         <source>FilterMate Cloud has reached its limit for this month.</source>
         <translation>FilterMate Cloud इस महीने की अपनी सीमा तक पहुँच गया है।</translation>
@@ -5558,6 +5588,16 @@ Auto इस्तेमाल करें?</translation>
         <translation>स्वचालित</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>अगले अनुरोध के लिए अधिक शक्ति</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>बड़ा मॉडल केवल आपके अगले अनुरोध का उत्तर देता है, जब तक आपकी यूनिट इसके लिए पर्याप्त हों।</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>अंतिम पूर्ववत किया गया टर्न दोहराएँ</translation>
@@ -5602,6 +5642,21 @@ Auto इस्तेमाल करें?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>अधिक प्रयास में ज़्यादा समय और टोकन लग सकते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>FilterMate Cloud हर अनुरोध के लिए मॉडल चुनता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>छोटा मॉडल उत्तर देता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>बड़ा मॉडल उत्तर देता है, जब तक आपकी यूनिट इसके लिए पर्याप्त हों।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>

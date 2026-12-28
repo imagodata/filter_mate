@@ -22,7 +22,7 @@ def refusal(messages, **fields):
 
 
 def outcome(error):
-    return types.SimpleNamespace(status="failed", error=error, kept_steps=0)
+    return types.SimpleNamespace(status="failed", error=error, kept_steps=0, unsent=False)
 
 
 def test_the_chat_says_a_first_payment_as_the_account_page_does(ctrl_module, controller, monkeypatch):  # noqa: F811
@@ -56,15 +56,15 @@ def ended(controller, monkeypatch):  # noqa: F811
 
 
 def test_the_model_a_refusal_names_is_said(ctrl_module, ended):  # noqa: F811
-    error = types.SimpleNamespace(model=SONNET, kind="quota", code="quota_exhausted")
+    error = types.SimpleNamespace(model=SONNET, model_why="level", kind="quota", code="quota_exhausted")
     ended.on_finished(outcome(error))
-    ended._answered_by.assert_called_once_with(SONNET)
+    ended._answered_by.assert_called_once_with(SONNET, "level")
     ended._engine.session.forget_thoughts.assert_not_called()
 
 
 def test_the_reasoning_of_another_model_leaves_the_conversation_once_the_request_is_over(ended):
     ended._other_model_answered = True
-    ended.on_finished(types.SimpleNamespace(status="done", error=None, kept_steps=0))
+    ended.on_finished(types.SimpleNamespace(status="done", error=None, kept_steps=0, unsent=False))
     ended._engine.session.forget_thoughts.assert_called_once_with()
     assert ended._other_model_answered is False
 

@@ -291,6 +291,11 @@ def chooses_model(values: AgentSettings) -> bool:
     return getattr(values, 'model_auto', False) is True and offers_automatic(values)
 
 
+def offers_more_power(values: AgentSettings) -> bool:
+    """Whether the user can ask for more power for one request: the service chooses the model, and said it takes it."""
+    return chooses_model(values) and _account_kept(values).get('power_more') is True
+
+
 def account_first_payment(values: AgentSettings) -> str:
     """A first payment at the last reading: "unfinished" (refused, or waiting for the bank: its page is open),
     "processing" (nothing left to do on it), "" otherwise."""

@@ -77,8 +77,18 @@ with Claude Haiku 5.5. Permissions and tool schemas remain enforced as before.
 
 When `GET /v1/me` says `model_by_request`, « Automatic » is offered: the requests carry `X-Agent-Model: auto` beside a
 real model name, a reasoning effort is sent only when the user chose one, and `X-FilterMate-Model` names the model that
-answered. `X-FilterMate-Effort` and `X-FilterMate-Max-Tokens` say what was asked of it; a level lowered for lack of units
-is said in the thread.
+answered, `X-FilterMate-Model-Why` the reason of the choice (`cloud_usage.MODEL_REASONS`; another word is ignored).
+`X-FilterMate-Effort` and `X-FilterMate-Max-Tokens` say what was asked of it; a level lowered for lack of units is said in
+the thread. Every request carries `X-Agent-Conversation`, a random identifier made with the provider, so with each
+conversation with the model: the service keeps to one level of effort along it. When the service also says `power_more`, a
+request of the user may ask for more power (`begin_request(more_power=True)`): all its calls carry `X-Agent-Power: more`,
+and the next request does not. « More power for the next request » of the models menu asks for it. The tick goes with the
+next request that leaves (`_on_send`), not with a message that waited already; a request of which the service took no call
+gives it back (`ChatOutcome.unsent`: a session to open again), and another conversation, project or account drops it
+(`_reset_view`). A request sent again after a failure, from its card or with Enter, keeps its identifier and its power. The
+service chooses at the first call of a request, so one sent without the tick, then ticked, opens another identifier. A
+request that goes on with a design whose skill is loaded already (« build it ») is chosen as an ordinary one: nothing joins
+the skill again, so nothing asks for the larger model, and the tick is how to ask for it.
 
 An adapter never touches the network. `build_request` gives URL, headers and body; `new_parser` turns the bytes of the
 response into events. The transport is the caller's: `QgsNetworkAccessManager` in the dock (it follows the proxy settings
@@ -91,7 +101,13 @@ QGIS, which the user can delete there: FilterMate no longer knows its identifier
 Rules worth keeping:
 
 - Reasoning blocks come back to the model that wrote them, unchanged, as `OpaquePart`. Without its signature a block
-  makes the next request invalid.
+  makes the next request invalid. The signature covers what came before the block: when the instructions or the tools are
+  not those of the request before, every block leaves the conversation (`AgentSession._open_with`). When a message sent
+  before changes (its image gone, its old results shortened, the first requests summed up), the blocks after it leave and
+  those before it stay (`add_user_text`, `_shorten_read_results`, `_leave_image_out`). A refusal that says
+  `because: "thinking"` takes them all out, and the turn is asked again without a word, twice a request at most
+  (`AgentSession.rethinking`); an `inference_refused` that says no reason (a service of before) takes them out too, and ends
+  the request.
 - A refused turn, or tool calls cut by `max_tokens`, stay out of the history: a call with no result breaks every later
   request.
 - Tools and system prompt are constant and serialized in a fixed order: a prompt cache needs identical bytes.

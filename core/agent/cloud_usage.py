@@ -16,12 +16,18 @@ WARNED, NEARLY_OUT = 0.7, 0.9
 # A request that cost this share of the units left is large: said before the next one of its conversation.
 LARGE_SHARE = 0.25
 # What is kept of an account from one reading to the next: what ``balance_kept`` and ``account_models`` read, and the state
-# of its subscription and of a first payment for the words of a refusal, and whether the service can choose the model.
+# of its subscription and of a first payment for the words of a refusal, whether the service can choose the model, and
+# whether it takes more power asked for one request.
 # docs/AI_AND_DATA.md says each (tests/unit/agent/test_what_leaves.py).
 KEPT = ("limit_micro_usd", "remaining_micro_usd", "trial_limit_micro_usd", "trial_remaining_micro_usd", "renewal_pending",
-        "period_ends_at", "models", "subscription_status", "checkout_pending", "checkout_processing", "model_by_request")
+        "period_ends_at", "models", "subscription_status", "checkout_pending", "checkout_processing", "model_by_request",
+        "power_more")
 # The choice of the model left to the service (``X-Agent-Model``), when the account says it can be (``model_by_request``).
 AUTOMATIC_MODEL = "auto"
+# Why it chose the one it names (``X-FilterMate-Model-Why``): nothing asks for more than the smaller model, a skill or a
+# tool of the request does, the level of effort or more power the user asked, the smaller one failing again and again, the
+# units or the budget of the month that do not cover the larger one.
+MODEL_REASONS = ("simple", "skill", "tool", "level", "more", "stuck", "balance", "budget")
 # A model the service still takes under its name of before, and the one it goes by now: never proposed beside it.
 RENAMED = {"claude-sonnet-5-5": "claude-sonnet-5-6"}
 

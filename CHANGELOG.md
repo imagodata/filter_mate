@@ -4,6 +4,19 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **Closing a project while a filter runs no longer crashes QGIS**: the filter still read a layer QGIS had just removed.
+  The filter is now stopped first, and QGIS waits for it, three seconds at most. A layer removed from the project during
+  a filter no longer does it either: the filter stops when it is its source, and goes on with the other targets otherwise.
+- **A request is no longer lost to the reasoning of the ones before it**: what the model thought came back to it with the
+  tools or the instructions of another request, or after an earlier answer had lost its image or been shortened, which the
+  newest Claude models refuse. That reasoning now leaves the conversation when what came before it changes, and a request
+  FilterMate Cloud says was refused for it is sent again without it.
+- **More power for one request**: when FilterMate Cloud says it takes it and « Automatic » is chosen, the menu of the
+  models has « More power for the next request »: the larger model answers that request, as long as your units cover it,
+  and the tick goes with it. « Send again » of the history then asks the same thing of the larger model. A request sent
+  again after a failure keeps it; one that could not leave, your session to be opened again, leaves the tick where it was,
+  and a new conversation, another project or another account takes it away. The levels of « Reasoning effort » say which
+  model they give, and the name of the model that answered says why, in their tooltips.
 - **Filtering on a joined or a virtual field no longer empties the layer**: Filter of a panel on such a field left no
   feature of a GeoPackage, a SpatiaLite or a memory layer, without a word (a Shapefile refused it), and so did
   FILTERING on a memory layer. The filter now lists the features QGIS keeps, so the layer shows the right ones; if it

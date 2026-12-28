@@ -96,3 +96,10 @@ def test_subset_applied_in_place_is_probed(monkeypatch):
     monkeypatch.setattr(orchestrator, "_has_any_feature", lambda layer: False)
     orchestrator._log_filter_success(_pg_layer(), "postgresql")
     assert orchestrator.empty_target_layers == ["pts"]
+
+
+def test_the_log_of_a_task_reads_nothing_of_the_layer():
+    """2026-12-28: a project cleared at that moment killed QGIS 4.5 in subsetString(), read for a debug line."""
+    layer = _pg_layer()
+    _orchestrator(MagicMock())._log_filter_success(layer, "postgresql")
+    assert {call[0] for call in layer.method_calls} <= {"name", "providerType"}  # what the facts answer in a task
