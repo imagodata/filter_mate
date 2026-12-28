@@ -350,6 +350,17 @@ Do you agree?</source>
 Quý vị có đồng ý không?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Tác tử muốn tắt những mục sau:
+{}
+
+Quý vị có đồng ý không?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>gửi những gì tác tử yêu cầu đến {}</translation>
@@ -1014,6 +1025,11 @@ Cài đặt nó vào hộp công cụ xử lý?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Hoàn tác xóa các lớp mà nó đã tạo, không xóa những gì mã của tập lệnh đã làm.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Hoàn tác không khôi phục điều này. Hãy đánh dấu lại các nguồn trong cài đặt của tác tử (thẻ Nguồn).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Bạn có đồng ý không?</translation>
         <translation>Các tệp này sẽ bị thay thế: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Việc thay thế tệp mà tác tử không ghi luôn được hỏi mỗi lần.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>Tệp zip không thay thế gì cả: nếu tên đã tồn tại, một số sẽ được thêm vào tên.</translation>
@@ -2724,6 +2745,11 @@ Bạn có đồng ý không?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>{} bước trước đó được giữ lại và có thể hoàn tác.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Tác tử đã quên yêu cầu này: chỉ yêu cầu những gì còn phải làm.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -16587,6 +16613,16 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <source>Exception: {0}</source>
         <translation>Ngoai le: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>Các lớp bị bỏ ngoài FilterMate: {0}. Dùng F5 để thử lại. Nguyên nhân: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>Không thể đọc '{0}': {1}. FilterMate đọc lại khi các lớp của nó được lọc.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17751,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <translation>Không được lọc cùng các lớp khác vì đang chỉnh sửa: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Không được lọc cùng các lớp khác vì được bảo vệ khỏi tác tử: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Danh sách không gian</translation>
@@ -17825,6 +17866,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <translation>Đã bị một bộ lọc sau của bảng này thay thế.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Không được đọc là một lựa chọn: bộ lọc bị bỏ qua. Hãy viết một phép so sánh, chẳng hạn regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Không được đọc là một lựa chọn: bộ lọc bị bỏ qua. Hãy viết một phép so sánh, chẳng hạn starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17848,6 +17894,16 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate chưa đọc lớp {}: hãy lọc lại sau giây lát.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Không thể đọc các lớp được bảo vệ khỏi tác tử. Nhấp vào Lọc để tự thực hiện.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Tác tử không thể lọc các lớp bạn đã bảo vệ khỏi nó: {}. Nhấp vào Lọc để tự thực hiện.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

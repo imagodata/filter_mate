@@ -350,6 +350,17 @@ Do you agree?</source>
 هل توافق؟</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>يريد الوكيل إيقاف ما يلي:
+{}
+
+هل توافق؟</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>يرسل ما يطلبه الوكيل إلى {}</translation>
@@ -1014,6 +1025,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ التراجع يزيل الطبقات التي أنشأها، لا ما فعلته شيفرة النص البرمجي.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ لا يعيده «التراجع». حدّد المصادر من جديد في إعدادات الوكيل (علامة التبويب «المصادر»).</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Do you agree?</source>
         <translation>تُستبدل هذه الملفات: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>يُطلب الإذن في كل مرة لاستبدال ملف لم يكتبه الوكيل.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>لا يستبدل ملف zip أي شيء: يُضاف رقم إلى اسمه إذا كان موجودًا.</translation>
@@ -2724,6 +2745,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>تبقى الخطوات {} السابقة ويمكن التراجع عنها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>نسي الوكيل هذا الطلب: اطلب فقط ما تبقّى إنجازه.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -16587,6 +16613,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Exception: {0}</source>
         <translation>استثناء: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>طبقات بقيت خارج FilterMate: {0}. استخدم F5 لإعادة المحاولة. السبب: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>تعذّرت قراءة '{0}': {1}. يعيد FilterMate قراءته عند تصفية طبقاته.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17751,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>لم تُصفَّ مع الأخرى لأنها قيد التحرير: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>لم تُصفَّ مع الأخرى لأنها محمية من الوكيل: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>قائمة مكانية</translation>
@@ -17825,6 +17866,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>استُبدل بمرشح لاحق في هذه اللوحة.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>لم يُقرأ كتحديد: تم تخطي المرشح. اكتب مقارنة، مثل regexp_match(&quot;name&quot;, '^A').</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>لم يُقرأ كتحديد: تم تخطي المرشح. اكتب مقارنة، مثل starts_with(&quot;name&quot;, 'A') = true.</translation>
@@ -17848,6 +17894,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>لم يقرأ FilterMate الطبقة {} بعد: أعد التصفية بعد لحظة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>تعذّرت قراءة الطبقات المحمية من الوكيل. انقر على «تصفية» للقيام بذلك بنفسك.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>لا يمكن للوكيل تصفية الطبقات التي قمت بحمايتها منه: {}. انقر على «تصفية» للقيام بذلك بنفسك.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

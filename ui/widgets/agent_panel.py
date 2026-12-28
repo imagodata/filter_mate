@@ -33,7 +33,7 @@ from qgis.PyQt.QtWidgets import (
     QTabBar, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from .agent_thread import DONE_COLOR, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
+from .agent_thread import DONE_COLOR, LONG_TEXT, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
 from .agent_units_gauge import UnitsGauge, cost_words
 from .agent_activity import AgentActivityIcon, phase_label
 from .agent_area_menu import AreaMenu
@@ -748,6 +748,8 @@ def leaving_texts() -> Tuple[str, ...]:
 def ask_plain(parent, title: str, text: str, yes: bool = False) -> bool:
     """A yes / no question whose text is never read as rich text: it quotes what a model wrote. ``yes``: Yes is the
     default, for what changes nothing."""
+    if len(text) > LONG_TEXT:  # a box does not scroll: its buttons would go off the screen
+        return ask_code(parent, title, "", text)
     box = QMessageBox(parent)
     box.setWindowTitle(title)
     box.setTextFormat(Qt.TextFormat.PlainText)
@@ -776,6 +778,7 @@ def ask_code(parent, title: str, text: str, code: str) -> bool:
     label.setTextFormat(Qt.TextFormat.PlainText)
     label.setWordWrap(True)
     label.setText(text)
+    label.setVisible(bool(text))
     view = QPlainTextEdit(dialog)
     view.setReadOnly(True)
     view.setPlainText(code)
@@ -805,7 +808,10 @@ ANSWER_NO, ANSWER_ONCE, ANSWER_CONVERSATION = "no", "once", "conversation"
 
 def ask_with_conversation(parent, title: str, text: str, scope: str = "") -> str:
     """Like ``ask_plain``, with a third answer: yes, and do not ask again in this conversation. ``scope``: what that
-    answer covers, in a sentence (the card of the thread writes it under its buttons too)."""
+    answer covers, in a sentence (the card of the thread writes it under its buttons too). A long text has the first
+    two alone."""
+    if len(text) > LONG_TEXT:
+        return ANSWER_ONCE if ask_plain(parent, title, text) else ANSWER_NO
     box = QMessageBox(parent)
     box.setWindowTitle(title)
     box.setTextFormat(Qt.TextFormat.PlainText)

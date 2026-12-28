@@ -350,6 +350,17 @@ Do you agree?</source>
 동의하십니까?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>에이전트가 다음을 끄려고 합니다:
+{}
+
+동의하십니까?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>에이전트가 요청하는 내용을 {}(으)로 보냅니다</translation>
@@ -1014,6 +1025,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ 실행 취소는 만든 레이어를 제거할 뿐, 스크립트 코드가 한 일은 되돌리지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ 실행 취소로는 되돌릴 수 없습니다. 에이전트 설정(소스 탭)에서 소스를 다시 선택하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Do you agree?</source>
         <translation>다음 파일이 대체됩니다: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>에이전트가 쓰지 않은 파일을 대체할 때는 매번 묻습니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>zip은 아무것도 덮어쓰지 않습니다: 같은 이름이 있으면 이름에 번호가 붙습니다.</translation>
@@ -2724,6 +2745,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>이전 {}단계는 유지되며 실행 취소할 수 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>에이전트가 이 요청을 잊었습니다. 아직 남은 작업만 요청하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -16587,6 +16613,16 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <source>Exception: {0}</source>
         <translation>예외: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>FilterMate에서 제외된 레이어: {0}. 다시 시도하려면 F5를 누르세요. 원인: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}'을(를) 읽을 수 없었습니다: {1}. 해당 레이어를 필터링할 때 FilterMate가 다시 읽습니다.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17751,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>편집 중이라 다른 레이어와 함께 필터링되지 않음: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>에이전트로부터 보호되어 다른 레이어와 함께 필터링되지 않음: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>공간 목록</translation>
@@ -17825,6 +17866,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>이 패널의 이후 필터가 대체했습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>선택으로 읽히지 않습니다. 필터를 건너뜁니다. regexp_match(&quot;name&quot;, '^A') 같은 비교를 작성하세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>선택으로 읽히지 않습니다. 필터를 건너뜁니다. starts_with(&quot;name&quot;, 'A') = true 같은 비교를 작성하세요.</translation>
@@ -17848,6 +17894,16 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate가 아직 레이어 {}을(를) 읽지 않았습니다. 잠시 후 다시 필터링하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>에이전트로부터 보호된 레이어를 읽을 수 없습니다. 직접 하려면 '필터'를 클릭하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>에이전트는 에이전트로부터 보호한 레이어를 필터링할 수 없습니다: {}. 직접 하려면 '필터'를 클릭하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

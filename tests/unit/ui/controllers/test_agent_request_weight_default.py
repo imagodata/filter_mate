@@ -79,6 +79,23 @@ def test_slash_discovery_uses_the_real_skill_catalogue_and_current_settings(plug
     assert Controller._skill_command_rows(host) == []
 
 
+def test_the_list_of_slash_does_not_say_a_tool_is_offered_to_the_conversation(plugin_tools, monkeypatch):
+    """27/12/2026: « / » typed after a WFS layer came in read the tools of a new conversation, and local_copy, taken
+    for one of this conversation, was never offered to it."""
+    host, web, offered = _Host(), [], []
+    host.tools_and_handlers = lambda values: Controller.tools_and_handlers(host, values)
+    host._engine = SimpleNamespace(offer_tools=lambda tools: offered.extend(tool.name for tool in tools))
+    host._tools = {"local_copy": SimpleNamespace(name="local_copy")}
+    host._copy_offered = False  # the conversation started with no layer of a web service
+    values = agent_settings.AgentSettings(model='test')
+    monkeypatch.setattr(chat_controller, 'load_settings', lambda: values)
+    monkeypatch.setattr(chat_controller, '_holds_web_service_layers', lambda: bool(web))
+    web.append("a WFS layer")
+    assert Controller._skill_command_rows(host)
+    Controller._offer_local_copy(host, values)
+    assert offered == ["local_copy"]
+
+
 @pytest.fixture(scope="module")
 def weight():
     spec = importlib.util.spec_from_file_location("agent_request_weight", _ROOT / "scripts" / "agent_request_weight.py")

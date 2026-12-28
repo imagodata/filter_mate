@@ -4,6 +4,26 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **A layer protected from AGENT is protected through the panels too**: AGENT could filter it by making, changing,
+  splitting or removing a widget of a panel that filters directly, « Keep nearby » among them. Such a call is now refused
+  in every mode, and the panel never filters a protected layer for AGENT at the end of its turn: AGENT is told, and no
+  longer announces a filter that is not there. What you do yourself on the panel filters as before.
+- The data of a layer protected from AGENT are protected too: AGENT could edit them through another layer opened on the
+  same file or table. It can still filter that other layer.
+- AGENT asks each time before an export of layers replaces a file it did not write itself in the conversation, in Auto
+  and whatever you allowed for the exports. It replaced any file of the same name without a word. The card names every
+  file replaced, style files included.
+- AGENT asks before it turns one of its sources off, except in Auto, and the card says that Undo does not take it back:
+  you tick the source again in the agent settings (Sources tab). It said « Undoable », and Undo left the source off.
+- When AGENT asks for several things at once, each one is written to its end: a long expression was cut at 300 characters
+  and approved without being seen whole. A very long one scrolls in the card. The question also says when an edit is for
+  the selected features only, and every setting of a style, of labels or of a layout.
+- A request the service refuses for what it holds no longer comes back in the line when some of its steps are already
+  done: sent again, it did them twice. AGENT says which steps stay, and to ask only for what is left.
+- « Build » on the card of a plan can no longer make the panels a second time after AGENT made them with their first
+  widget. A widget added to a panel you already had leaves the plan on its card.
+- Typing « / » after a web service was added no longer keeps AGENT from offering a local copy of it for the rest of the
+  conversation.
 - When FilterMate Cloud says that no subscription is for sale and gives no trial, it is said before you create an account,
   not after: what the account opens all the same (the recipes and the Processing algorithms of FilterMate) and that the
   agent does not come with it, then whether to go on. « Connect FilterMate » says first that an account you have signs in
@@ -65,6 +85,29 @@ All notable changes to FilterMate will be documented in this file.
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,
   no longer twice a second for ever.
+- A layer that cannot be read when a project opens costs itself only: the layers after it are known to FilterMate, and the
+  message bar names the one left out, which F5 tries again. A GeoPackage another program holds keeps its layers: FilterMate
+  says so, and reads the file again when they are filtered. While the database of FilterMate itself is held, the layers
+  are known for the session, without a minute of waiting for each. A project already known no longer asks that database
+  three times for each of its layers when it opens.
+- FilterMate starts under Python 3.8 (QGIS 3.22 on some systems), where it stopped with « takes at most 1 argument »
+  on a keyword of Python 3.9; the panels of a project open there too.
+- A filter that ends with a comment (`"type" = 2 -- main roads`) can be combined with another: the comment hid the
+  parenthesis that closes it, and the source refused the filter.
+- A field alone named `importance`, `origine`, `color` or `code_insee` is no longer taken for a filter because its name
+  holds IN, OR or AND, nor is a function because its own does (`min`, `to_int`, `format_date`), in EXPLORING as in the
+  panels. `regexp_match("name", '^A')`, `touches(…)`, `is_empty(…)` and `"id" IN(1,2)` without a space are filters, as
+  `intersects(…)` was. When such a function keeps no feature of the source, FilterMate says that nothing is selected.
+- The example a panel gives of an expression that selects is one QGIS reads, `regexp_match("name", '^A')`: it proposed
+  `starts_with`, a function QGIS does not have.
+- A value that ends with a backslash (`'C:\'`) no longer changes the value after it in the filter: the two spaces of
+  `'Saint  Jean'` became one, and the filter kept nothing.
+- A setting of a project that holds two quotes in a row (`coalesce("name", '')`) comes back as it was saved.
+- The help button of a profile made with 5.1.4 or earlier opens www.filtermate.cloud, no longer the former site. An address
+  of your own is kept, also when it does not end with `index.html`.
+- Unfilter or Reset started by a script, with no layer to filter ticked, clears the active layer only, and the log says
+  so. It cleared every filtered layer of the project, your own filters included. The message names the layer whose filter
+  is removed, no longer « All filters cleared » while other layers keep theirs.
 - **AGENT chooses the widgets of a panel from what a field holds**: a pie for a few values, bars for more, a histogram for
   a number, a list to search for names; what you choose with comes first, its figures right under it. When a widget it
   just made is not the one that shows its field best, FilterMate tells it, and it corrects it unless you named that

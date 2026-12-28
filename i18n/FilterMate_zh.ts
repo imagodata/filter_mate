@@ -350,6 +350,17 @@ Do you agree?</source>
 您是否同意？</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>智能体想要停用以下内容：
+{}
+
+您是否同意？</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>将智能体请求的内容发送到 {}</translation>
@@ -1014,6 +1025,11 @@ Install it in the Processing toolbox?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ 撤销会移除它创建的图层，但不会撤销脚本代码所做的事。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ “撤销”不会恢复此项。请在智能体设置（“来源”选项卡）中重新勾选这些来源。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Do you agree?</source>
         <translation>这些文件将被替换：{}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>替换并非由智能体写入的文件时，每次都会询问。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>zip 不会替换任何文件：若名称已存在，会在其后添加编号。</translation>
@@ -2724,6 +2745,11 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>之前的 {} 个步骤保留，并且可以撤销。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>智能体已忘记此请求：请只提出剩下要做的事。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -16587,6 +16613,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Exception: {0}</source>
         <translation>异常：{0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>未纳入 FilterMate 的图层：{0}。请按 F5 重试。原因：{1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>无法读取“{0}”：{1}。过滤其图层时，FilterMate 会重新读取它。</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17751,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>未与其他图层一同过滤，正在编辑中：{names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>未与其他图层一同过滤，受保护不让智能体更改：{names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>空间列表</translation>
@@ -17825,6 +17866,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>已被此面板的后续过滤器替换。</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>未被读作选择：已跳过该过滤器。请写一个比较，例如 regexp_match(&quot;name&quot;, '^A')。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>未被读作选择：已跳过该过滤器。请写一个比较，例如 starts_with(&quot;name&quot;, 'A') = true。</translation>
@@ -17848,6 +17894,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate 尚未读取图层 {}：请稍后再筛选。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>无法读取受保护不让智能体更改的图层。请点击“过滤”自行操作。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>智能体无法筛选您已对其设为保护的图层：{}。请点击“过滤”自行操作。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

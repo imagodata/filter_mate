@@ -19,12 +19,12 @@ Date: January 2026
 """
 
 import logging
-import hashlib
 import sqlite3
 import time
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
+from ...digest import md5
 from ...ports.materialized_view_port import (
     MaterializedViewPort,
     ViewType,
@@ -150,7 +150,7 @@ class SpatialiteTempTableManager(MaterializedViewPort):
 
     def _generate_table_name(self, query: str, session_scoped: bool) -> str:
         """Generate unique table name from query hash."""
-        query_hash = hashlib.md5(query.encode(), usedforsecurity=False).hexdigest()[:8]
+        query_hash = md5(query.encode()).hexdigest()[:8]
 
         if session_scoped:
             return f"{self.TABLE_PREFIX}{self.SESSION_PREFIX}{self._session_id[:8]}_{query_hash}"

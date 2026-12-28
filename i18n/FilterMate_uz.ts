@@ -350,6 +350,17 @@ Do you agree?</source>
 Rozimisiz?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2070"/>
+        <source>The agent wants to turn these off:
+{}
+
+Do you agree?</source>
+        <translation>Agent quyidagilarni o'chirmoqchi:
+{}
+
+Rozimisiz?</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>agent so'raganini {} manziliga yuboradi</translation>
@@ -1014,6 +1025,11 @@ Uni qayta ishlash asboblar qutisiga o'rnatamizmi?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5717"/>
         <source>⚠ Undo removes the layers it made, not what the code of the script did.</source>
         <translation>⚠ Bekor qilish u yaratgan qatlamlarni olib tashlaydi, skript kodi qilgan ishni emas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5879"/>
+        <source>⚠ Undo does not take it back. Tick the sources again in the agent settings (Sources tab).</source>
+        <translation>⚠ Bekor qilish buni qaytarmaydi. Manbalarni agent sozlamalarida (Manbalar yorlig'i) qayta belgilang.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="827"/>
@@ -2147,6 +2163,11 @@ Rozimisiz?</translation>
         <translation>Ushbu fayllar almashtiriladi: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6129"/>
+        <source>Replacing a file the agent did not write is asked each time.</source>
+        <translation>Agent yozmagan faylni almashtirish har safar so'raladi.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="276"/>
         <source>The zip replaces nothing: a number is added to its name when it exists.</source>
         <translation>Zip hech narsani almashtirmaydi: nom allaqachon mavjud bo'lsa, unga raqam qo'shiladi.</translation>
@@ -2724,6 +2745,11 @@ Rozimisiz?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>The {} steps before stay, and can be undone.</source>
         <translation>Oldingi {} qadam qoladi va bekor qilinishi mumkin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6332"/>
+        <source>The agent has forgotten this request: ask only for what is left to do.</source>
+        <translation>Agent bu so‘rovni unutdi: faqat qolgan ishni so‘rang.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
@@ -16587,6 +16613,16 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <source>Exception: {0}</source>
         <translation>Istisno: {0}</translation>
     </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="563"/>
+        <source>Layers left out of FilterMate: {0}. Use F5 to try again. Cause: {1}</source>
+        <translation>FilterMate'dan tashqarida qolgan qatlamlar: {0}. Qayta urinish uchun F5 tugmasini bosing. Sababi: {1}</translation>
+    </message>
+    <message>
+        <location filename="../core/tasks/layer_management_task.py" line="780"/>
+        <source>'{0}' could not be read: {1}. FilterMate reads it again when its layers are filtered.</source>
+        <translation>'{0}' faylini o'qib bo'lmadi: {1}. Qatlamlari filtrlanganda FilterMate uni qayta o'qiydi.</translation>
+    </message>
 </context>
 <context>
     <name>LayoutEditor</name>
@@ -17715,6 +17751,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Boshqalar bilan birga filtrlanmadi, tahrirlanmoqda: {names}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3023"/>
+        <source>Not filtered with the others, protected from the agent: {names}</source>
+        <translation>Boshqalar bilan birga filtrlanmadi, agentdan himoyalangan: {names}</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
         <source>Spatial list</source>
         <translation>Fazoviy ro‘yxat</translation>
@@ -17825,6 +17866,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Ushbu panelning keyingi filtri bilan almashtirildi.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="1570"/>
+        <source>Not read as a selection: the filter is skipped. Write a comparison, such as regexp_match(&quot;name&quot;, '^A').</source>
+        <translation>Tanlov sifatida o‘qilmadi: filtr o‘tkazib yuboriladi. regexp_match(&quot;name&quot;, '^A') kabi taqqoslash yozing.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="506"/>
         <source>Not read as a selection: the filter is skipped. Write a comparison, such as starts_with(&quot;name&quot;, 'A') = true.</source>
         <translation>Tanlov sifatida o‘qilmadi: filtr o‘tkazib yuboriladi. starts_with(&quot;name&quot;, 'A') = true kabi taqqoslash yozing.</translation>
@@ -17848,6 +17894,16 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/controllers/modules_controller.py" line="826"/>
         <source>FilterMate has not read the layer {} yet: filter again in a moment.</source>
         <translation>FilterMate {} qatlamini hali o‘qimagan: birozdan keyin qayta filtrlang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3105"/>
+        <source>The layers protected from the agent could not be read. Click Filter to do it yourself.</source>
+        <translation>Agentdan himoyalangan qatlamlarni o'qib bo'lmadi. Buni o'zingiz qilish uchun “Filtrlash” tugmasini bosing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="3064"/>
+        <source>The agent cannot filter the layers you protected from it: {}. Click Filter to do it yourself.</source>
+        <translation>Agent undan himoya qilgan qatlamlaringizni filtrlay olmaydi: {}. Buni o‘zingiz qilish uchun “Filtrlash” tugmasini bosing.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="829"/>

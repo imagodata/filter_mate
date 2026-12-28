@@ -148,12 +148,9 @@ def export_layers_facts(arguments: Mapping[str, Any], schema: Optional[Mapping[s
 def _export_layers_facts(arguments: Mapping[str, Any], schema: Optional[Mapping[str, Any]], root) -> Dict[str, Any]:
     """The folder, the formats and the files an export of layers would replace.
 
-    ``existing``: files of the folder the export would overwrite; ``predicted``: whether the names could be told
-    exactly (the layers are found and of distinct names, no zip, no single GeoPackage, no style file, no point cloud,
-    nothing skipped): otherwise the card says the rule, not a list that may be incomplete."""
+    ``existing``: files of the folder the export would overwrite (``replaced_files``); ``predicted``: whether they
+    could be told: without an export folder chosen, the card says the rule."""
     from ...adapters.public_api.operations import _NO_STYLE_FORMATS, _package_stem, layer_kind, resolve_layer
-    from ...adapters.qgis.coverage_layers.exporters import output_path
-    from ...core.domain.api_requests import VECTOR_EXPORT_FORMATS
     try:
         from ...filtermate_core.domain.layer_kind import LayerKind
     except ImportError:  # loaded outside the plugin package (unit tests)
@@ -169,8 +166,6 @@ def _export_layers_facts(arguments: Mapping[str, Any], schema: Optional[Mapping[
     zipped, single = bool(arg("zip")), bool(arg("single_file"))
     styles = str(arg("styles") or "none")
     kinds = set()
-    names: List[Tuple[str, str]] = []
-    complete = True
     for reference in arguments.get("layers") or ():
         layer = None
         try:
@@ -178,27 +173,13 @@ def _export_layers_facts(arguments: Mapping[str, Any], schema: Optional[Mapping[
         except Exception:
             logger.debug("Agent card: layer not read", exc_info=True)
         if layer is None:
-            complete = False
             kinds.add(LayerKind.VECTOR)  # not found: the format of a vector layer is the one told
             continue
         kind = layer_kind(layer)
         if kind is LayerKind.RASTER and _skipped_raster(layer):
-            complete = False  # a web basemap is not exported (operations.export_layers skips it)
-            continue
+            continue  # a web basemap is not exported (operations.export_layers skips it)
         kinds.add(kind)
-        if kind is LayerKind.VECTOR:
-            names.append((layer.name(), VECTOR_EXPORT_FORMATS.get(vector_format, ("", ""))[1]))
-        elif kind is LayerKind.RASTER:
-            names.append((layer.name(), ".tif"))
-        else:
-            complete = False
-    stems = [os.path.basename(output_path("", name, extension)).lower() for name, extension in names]
-    predicted = (bool(folder) and complete and not zipped and not single and bool(names) and styles == "none"
-                 and len(set(stems)) == len(stems))
-    existing: List[str] = []
-    if folder and predicted:
-        candidates = [os.path.basename(output_path(folder, name, extension)) for name, extension in names]
-        existing = [name for name in dict.fromkeys(candidates) if os.path.exists(os.path.join(folder, name))]
+    replaced = replaced_files(arguments, schema, root)
     # The style files are written beside vector layers (not CSV, XLSX, nor a single GeoPackage, which holds them) and
     # as a .qml beside rasters.
     styled = ""
@@ -207,12 +188,84 @@ def _export_layers_facts(arguments: Mapping[str, Any], schema: Optional[Mapping[
                 LayerKind.RASTER in kinds and styles == "qml"):
             styled = styles
     package = _package_stem(str(arg("package_name") or "export"))
-    return {"folder": folder, "subfolder": subfolder, "zipped": zipped, "existing": existing, "predicted": predicted,
+    return {"folder": folder, "subfolder": subfolder, "zipped": zipped,
+            "existing": [os.path.basename(path) for path in replaced or ()], "predicted": replaced is not None,
             "vector": vector_format if LayerKind.VECTOR in kinds else None,
             "raster": raster_format if LayerKind.RASTER in kinds else None,
             "cloud": cloud_format if LayerKind.POINT_CLOUD in kinds else None,
             "package": package if zipped else "", "single": package if single and not zipped else "",
             "styles": styled}
+
+
+def replaced_files(arguments: Mapping[str, Any], schema: Optional[Mapping[str, Any]], root) -> Optional[List[str]]:
+    """The files an export of layers would write over, named as ``operations.export_layers`` names them (style files and
+    the single GeoPackage too); [] for a zip, which replaces nothing, and without those the export refuses to replace
+    (the data of a layer of the project). None when no export folder is chosen yet: what it holds cannot be told."""
+    from ..public_api.operations import _NO_STYLE_FORMATS, _output_file, _package_stem, _unique_path, _unique_table, \
+        layer_kind, resolve_layer
+    from ..qgis.coverage_layers.exporters import POINT_CLOUD_FORMATS, export_sources, output_path
+    from ...core.domain.api_requests import VECTOR_EXPORT_FORMATS
+    try:
+        from ...filtermate_core.domain.layer_kind import LayerKind
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.layer_kind import LayerKind
+
+    if default_of(arguments, schema, "zip"):
+        return []
+    folder = export_folder(root, str(default_of(arguments, schema, "subfolder") or "export"))
+    if folder is None:
+        return None
+    vector_format = str(default_of(arguments, schema, "vector_format") or "GPKG")
+    extension = VECTOR_EXPORT_FORMATS[vector_format][1]
+    cloud_extension = POINT_CLOUD_FORMATS[str(default_of(arguments, schema, "point_cloud_format") or "LAZ")]
+    styles = str(default_of(arguments, schema, "styles") or "none")
+    vector_style = styles if styles != "none" and vector_format not in _NO_STYLE_FORMATS else ""
+    used: set = set()
+    written: List[List[str]] = []  # for each file of the export, itself then what is written with it
+
+    def write(name: str, ending: str, style: str = "") -> None:
+        path = _unique_path(output_path(folder, name, ending), used, sidecar=f".{style}" if style else "")
+        stem = os.path.splitext(path)[0]
+        written.append([path, *([f"{stem}.{style}"] if style else [])])
+        if ending == ".shp" and not os.path.lexists(path):
+            written[-1].append(f"{stem}.dbf")  # a table of its own, that the Shapefile would take
+
+    layers = [layer for layer in (resolve_layer(str(reference)) for reference in arguments.get("layers") or ())
+              if layer is not None]  # not found: skipped by the export
+    single = bool(default_of(arguments, schema, "single_file"))
+    if single and vector_format != "GPKG":
+        return []  # refused by the export
+    if single:
+        write(_package_stem(str(default_of(arguments, schema, "package_name") or "export")), ".gpkg")
+    tables: List[str] = []
+    taken: set = set()
+    for layer in layers:
+        kind = layer_kind(layer)
+        if kind is LayerKind.VECTOR and single:
+            tables.append(_unique_table(layer.name(), taken))
+        elif kind is LayerKind.VECTOR:
+            write(layer.name(), extension, vector_style)
+        elif kind is LayerKind.RASTER and not _skipped_raster(layer):
+            write(layer.name(), ".tif", "qml" if styles == "qml" else "")
+        elif kind is LayerKind.POINT_CLOUD:
+            write(layer.name(), cloud_extension)
+    for table in tables if styles == "sld" else ():
+        written[0].append(_unique_path(output_path(folder, table, ".sld"), used))
+    replaced = [[path for path in files if os.path.lexists(path)] for files in written]
+    if single and not tables:
+        replaced[0] = []  # no layer goes in the GeoPackage: it is not written
+    if not any(replaced):
+        return []  # the sources of the project are not read for an export that replaces nothing
+    sources, found = export_sources(layers), []
+    for files, there in zip(written, replaced):
+        try:
+            _output_file(files[0], sources)
+        except ValueError:  # refused by the export: this file, or all of it for the single GeoPackage
+            if single and files is written[0]:
+                return []
+            continue
+        found.extend(there)
+    return found
 
 
 def _skipped_raster(layer) -> bool:

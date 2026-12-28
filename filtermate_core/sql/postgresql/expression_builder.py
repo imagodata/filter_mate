@@ -26,12 +26,12 @@ Date: January 2026
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import re
 import uuid
 from typing import Dict, List, Optional, Tuple, Any
 
+from ...digest import md5
 from ...domain.datasource_uri import geometry_column_from_uri, table_from_uri
 from ...domain.filter_options import BBOX, native_predicate_names, sql_predicate_call
 from ...ports.geometric_filter_port import GeometricFilterPort
@@ -841,12 +841,11 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
             task_token = uuid.uuid4().hex
             holder['_fm_buffer_table_task_token'] = task_token
         session = self._session_token()
-        digest = hashlib.md5(
+        digest = md5(
             "\x1f".join([
                 task_token, str(source_schema), str(source_table),
                 buffer_expression or "", source_filter or "",
-            ]).encode("utf-8"),
-            usedforsecurity=False,
+            ]).encode("utf-8")
         ).hexdigest()[:20]
         return f"{TABLE_PREFIX_BUFFER}{session}_{digest}"
 

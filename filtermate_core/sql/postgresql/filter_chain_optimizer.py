@@ -36,7 +36,6 @@ Date: January 2026
 """
 
 import logging
-import hashlib
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass
 from enum import Enum
@@ -44,6 +43,7 @@ from enum import Enum
 from ..identifiers import sanitize_sql_identifier
 from ...domain.filter_options import sql_predicate_call
 from ...constants import DEFAULT_TEMP_SCHEMA
+from ...digest import md5
 
 logger = logging.getLogger('FilterMate.Backend.PostgreSQL.FilterChainOptimizer')
 
@@ -543,7 +543,7 @@ WITH DATA
         if context.buffer_expression or context.buffer_value or any(f.get('buffer') for f in context.spatial_filters):
             chain_str += f"|segs={_quad_segs(context)}"
 
-        return hashlib.md5(chain_str.encode(), usedforsecurity=False).hexdigest()
+        return md5(chain_str.encode()).hexdigest()
 
     def _mv_exists(self, mv_name: str) -> bool:
         """Check if MV exists."""

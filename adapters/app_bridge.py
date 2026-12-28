@@ -29,11 +29,11 @@ Author: FilterMate Team
 Date: January 2026
 """
 
-import hashlib
 import logging
 from typing import Optional, Dict, Any, TYPE_CHECKING
 
 try:
+    from ..filtermate_core.digest import md5
     from ..filtermate_core.domain.filter_expression import FilterExpression, ProviderType
     from ..filtermate_core.domain.filter_result import FilterResult
     from ..filtermate_core.domain.layer_info import LayerInfo, GeometryType
@@ -41,6 +41,7 @@ try:
     from ..filtermate_core.services.filter_service import FilterService, FilterRequest
     from ..filtermate_core.services.expression_service import ExpressionService
 except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.digest import md5
     from filtermate_core.domain.filter_expression import FilterExpression, ProviderType
     from filtermate_core.domain.filter_result import FilterResult
     from filtermate_core.domain.layer_info import LayerInfo, GeometryType
@@ -336,7 +337,7 @@ def _compute_fields_signature(layer: 'QgsVectorLayer') -> str:
     if not parts:
         return ""
     payload = "|".join(parts).encode("utf-8")
-    return hashlib.md5(payload, usedforsecurity=False).hexdigest()[:16]
+    return md5(payload).hexdigest()[:16]
 
 
 def _check_spatial_index(layer: 'QgsVectorLayer') -> bool:

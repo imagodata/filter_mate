@@ -381,6 +381,22 @@ class TestLargeSourceWkt:
         assert _mod.gpkg_rtree_count(str(path), "roads", "geom", (10.0, 0.0, 19.9, 1.0)) == 10
         assert _mod.gpkg_rtree_count(str(path), "other", "geom") is None
 
+    def test_gpkg_geometry_column(self, tmp_path):
+        """2026-12-28: the column a GeoPackage names, an error when it cannot be read, never a guess."""
+        import sqlite3
+        path = tmp_path / "l'eau 50%.GPKG"
+        con = sqlite3.connect(path, isolation_level=None)
+        con.execute("CREATE TABLE gpkg_geometry_columns (table_name TEXT, column_name TEXT)")
+        con.execute("INSERT INTO gpkg_geometry_columns VALUES ('roads', 'shape'), ('a=b', 'the_geom')")
+        read = _core.gpkg_geometry_column
+        assert read(f"{path}|layername=roads") == read(str(path)) == "shape"
+        assert read(f"{path}|layername=a=b") == read(f"{path}|layername=roads", "a=b") == "the_geom"
+        assert read(f"{path}|layername=other") == read(None) == read("/no/such.gpkg") == read(f"{tmp_path}/a.shp") == ""
+        con.execute("BEGIN EXCLUSIVE")
+        with pytest.raises(sqlite3.Error):
+            read(str(path))
+        con.close()
+
     @pytest.mark.parametrize("cost", [None, 16.7])
     def test_without_json1_the_source_stays_inline(self, builder, monkeypatch, cost):
         # 2026-10-17: the OGR backend could not write the key list (a plain
