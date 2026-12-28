@@ -52,3 +52,26 @@ def test_a_centre_out_of_the_domain_of_its_crs_falls_back_to_the_planar_buffer(m
 
     assert job._buffer(raw, request) == "planar"
     assert buffered == [(raw, (100.0, 5, 0))]
+
+
+@pytest.mark.parametrize("ground, said", [((0.9, 1.2), "zone (0.9, 1.2)"), (None, "")])
+def test_a_distance_drawn_far_out_of_its_zone_is_said_approximate(monkeypatch, ground, said):
+    """2026-12-28: the zone is that of the middle of the features chosen, however far they go."""
+    root = source_jobs.__name__.rsplit(".adapters.", 1)[0]
+    asked = []
+    for name, module in ((".core.geometry.crs_utils", SimpleNamespace(
+            approximate_ground=lambda *given: asked.append(given) or ground)),
+            (".adapters.qgis.result_notes", SimpleNamespace(approximate_distance_text=lambda crs, metres: f"{crs} {metres}"))):
+        monkeypatch.setitem(sys.modules, root + name, module)
+    monkeypatch.setattr(source_jobs, "needs_metric_crs", lambda crs: True)
+    monkeypatch.setattr(source_jobs, "QgsCoordinateReferenceSystem", lambda authid: "zone")
+    monkeypatch.setattr(source_jobs, "transform_geometry", lambda geometry, *args: geometry)
+    monkeypatch.setattr(source_jobs, "buffer_geometry", lambda raw, *args: "drawn")
+    job = object.__new__(source_jobs.SourceJob)
+    job.crs, job._drawn_in = SimpleNamespace(isGeographic=lambda: True), None
+    centre = SimpleNamespace(x=lambda: 2.0, y=lambda: 48.0)
+    job.raw_geometry = SimpleNamespace(isEmpty=lambda: False, boundingBox=lambda: "around them",
+                                       centroid=lambda: SimpleNamespace(asPoint=lambda: centre))
+    assert job.distance_note() == ""  # no distance was drawn
+    assert job._buffer(job.raw_geometry, SimpleNamespace(buffer_value=100.0, buffer_segments=5, buffer_type=0)) == "drawn"
+    assert job.distance_note() == said and asked == [("zone", "around them", job.crs)]

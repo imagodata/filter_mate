@@ -17,6 +17,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from filtermate_core.domain.expression_kind import is_filter_expression
+
 _DOCK = Path(__file__).resolve().parents[3] / "filter_mate_dockwidget.py"
 _REFUSAL = Path(__file__).resolve().parents[3] / "adapters" / "backends" / "source_refusal.py"
 
@@ -61,6 +63,11 @@ def method(monkeypatch):
                         ('filter_mate.infrastructure.utils',
                          {'should_skip_expression_for_filtering': lambda expression: (False, '')}),
                         ('filter_mate.adapters', {}), ('filter_mate.adapters.qgis', {}),
+                        # the rule of adapters/native_filter/choice, without the package core (whose import needs QGIS:
+                        # run alone, this test met the few names of the fake qgis.core above)
+                        ('filter_mate.core', {}), ('filter_mate.core.modules', {}),
+                        ('filter_mate.core.modules.spatial',
+                         {'is_display_expression': lambda expression: not is_filter_expression(expression or '')}),
                         ('filter_mate.adapters.qgis.source_capability_probe', {'counts_cheaply': lambda layer: True})):
         module = types.ModuleType(name)
         module.__path__ = []

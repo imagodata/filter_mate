@@ -4,6 +4,50 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A first payment of FilterMate Cloud refused, or waiting for the bank, reads in AGENT as on the account page, where it
+  sent you to the billing portal.
+- « Account support… » is offered only when the service says it has an address for it: without one, its page answered
+  « not found ». A suspended account has « My account on the site ».
+- When the last units of FilterMate Cloud no longer cover the reasoning effort you chose, AGENT says once in the thread
+  which one the answer uses.
+- When FilterMate Cloud can choose the model for your account, « Automatic » is listed with the models, and the model
+  that answered is said where the model is shown. A reasoning effort is then sent only when you chose one.
+- A purchase FilterMate Cloud opens on a page of its own, to ask for your agreement first, opens in your browser; it read
+  « The billing page could not open ». Only https on the address of the service itself, or Stripe.
+- When FilterMate Cloud says where its terms, privacy policy and legal notice are, links to them are shown under the
+  agreement to send your data and on the Cloud account page.
+- Too many requests for more than a moment (a trial counted by the hour) says how many minutes to wait.
+- **In Auto, AGENT asks before an address goes to a web site you do not know**: it added a layer from any https address
+  alone, and such an address can carry data of your project. It now asks once for each site that none of your sources or
+  layers come from, with the whole address shown, and follows no redirection to such a site without you. Known limits:
+  a host that many share counts as one site, the port is not compared, a project received from someone else makes its
+  sites known, GDAL follows redirections itself, and the checks of a dataset's files follow theirs without this question.
+- A very long request of AGENT no longer sends every old result again at each of its steps: when that saves more than it
+  costs to send the conversation anew, the results it has read are shortened, those of changes excepted. Not checked yet
+  with a real model.
+- A request the service refuses for what it holds left AGENT unaware of the changes its first steps had made: it now
+  keeps one note that names them.
+- FilterMate Cloud: one line says when the last request of a conversation took a large share of the units left.
+- AGENT stops trying after a tool fails the same way five times in a row, even with different values each time.
+- The fields AGENT reads of a layer and the links it guesses between layers are read again after five minutes, so that a
+  table changed outside QGIS with the same number of features does not stay as it was read; AGENT is told so for a
+  database, SAP HANA included.
+- The mode menu, the question before the first use of Auto and its tooltip say all that Auto still asks.
+- **AGENT puts a panel on the dashboard and lays that page out**: « put the Sites panel on the dashboard », « take it off
+  the dashboard », « make the chart larger, at the right », « show the map on the dashboard », « keep this page as Meeting »
+  and « show the Meeting page again »; a page kept is also renamed or forgotten. It did none of it: you had to go through
+  « Placement ▸ Dashboard » and « Edit the page ». The page still arranges its tiles itself, so AGENT says where a tile
+  stands when it is not where you asked. Undo of the turn puts the panel back where it was (the dock, where it comes back
+  folded, its panel of QGIS, its tab), with the page as it was; what you moved since stays, and is named. Where the panels
+  window cannot open, AGENT says it. AGENT also shows or hides the buttons beside a panel and gives the button of a
+  spatial filter its icon.
+- « Show the Relations tab of the panels window »: AGENT opens it and reads what it draws, the links the panels follow,
+  those only guessed, and the layers that follow each choice. It does not confirm a guessed link there, nor edit a widget
+  from that map: a link confirmed changes which layers a choice filters. You do it in the tab, or ask AGENT for the
+  relation of the project.
+- When the project refuses to keep a widget or a tab AGENT moved, AGENT now says it: it answered that it was done, and the
+  panels were back at their places once the project was opened again. A widget moved in a panel of the dashboard: AGENT
+  says at which rank the page shows it, only when it is not the one asked.
 - **Delete the conversations of AGENT**: « Delete this conversation… » and « Delete all conversations… », in History →
   Conversations, take them off this computer for good, from their file and from the settings of QGIS. The consent and
   docs/AI_AND_DATA.md now say what is kept: the last 200 conversations, in your QGIS profile. They said « until you
@@ -159,6 +203,23 @@ All notable changes to FilterMate will be documented in this file.
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,
   no longer twice a second for ever.
+- **A distance around features of a layer of a continent**: in a layer in degrees wider than 12°, 100 m around a feature
+  were 71 m on the ground at 45° of latitude, 50 m at 60°. They are 100 m now, around features near each other (one town,
+  one region). Around features far apart, or a shape with a very long edge, the distance stays approximate. So for a layer
+  in degrees wider than 12°, a filter with a distance can keep more features than in 5.1.4. The zoom of a panel to what it
+  chooses follows the same distance.
+- **A result that is not exactly what was asked is said**: the numbers of the layers it filtered are written « ≈ », with
+  the reason under the mouse. A distance more than 2 % away from the one asked, as one drawn in Web Mercator far from the
+  equator (« 100 m measured in EPSG:3857 are 71 m on the ground here »), before Filter and after; chosen features that
+  QGIS could no longer read; a layer that cannot be read without the filter it has. FILTERING, EXPORTING and the panels
+  say it, AGENT is given the reason beside the number, and the project keeps it.
+- A temporary layer whose edits are saved while a filter runs: the filter could read it half written, with features missing.
+  It now reads what the layer held as Filter was clicked. Not yet for a source layer that was being edited then, or that
+  has joined or calculated fields, for a temporary layer that only an expression reads, nor in QGIS 4 for one that was
+  given a spatial index.
+- The projection chosen in EXPORTING is kept when QGIS is started with the project: that of the project took its place.
+- When another project is saved over a file, and QGIS keeps no backup of the one it held (a `.qgz`), what FilterMate kept
+  of that one goes with it, its settings and its favorites. That is as before; FilterMate now says it, once.
 - **Undo of AGENT no longer stays stuck on a local copy**: once a web layer cut to an area was copied, each click on
   « Undo » said « Changed since, left as is » and the requests before it were out of reach. The layer now reads its
   service again, with its area and its filter, and Redo reads the copy again. The copy of a layer without an area,

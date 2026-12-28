@@ -1095,6 +1095,33 @@ Ne için: {}
         <translation>Bu konuşmanın en eski istekleri, kısa tutmak için artık birkaç satırda özetleniyor.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Bu katmanın adresi, kaynaklarınızın ve katmanlarınızın hiçbirinin gelmediği {} sitesine götürüyor:
+{}
+
+İstek o siteye gider. Katmanın içeriği FilterMate Cloud'a gönderilebilir. Aracı her site için bir kez sorar. Onaylıyor musunuz?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Son istek {} harcadı. Kalan birim: {}. Sonraki istek bunun büyük bir bölümünü kullanabilir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Aracı, kaynaklarınızın ve katmanlarınızın hiçbirinin gelmediği {} sitesinden bir katman eklemek istiyor:
+{}
+
+Adresin tamamı o siteye gönderilir ve projenizin verilerini içerebilir. Katmanın içeriği FilterMate Cloud'a gönderilebilir. Aracı her site için bir kez sorar. Onaylıyor musunuz?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Bu proje için not tutuldu</translation>
@@ -1749,6 +1776,11 @@ Bağlayıcının araçları projenizden yalnızca aracının kendilerine gönder
         <translation>En eski harita görüntüleri bu istekten çıkarıldı: onlarla birlikte FilterMate Cloud için çok büyüktü.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Kalan birimler artık “{}” akıl yürütme çabasını karşılamıyor: bu yanıt “{}” kullanıyor.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Modelin yanıtı kesildi: çok uzundu. Önceden alınan kısım sayılmaya devam eder.</translation>
@@ -1955,6 +1987,11 @@ Bağlayıcının araçları projenizden yalnızca aracının kendilerine gönder
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Şu anda çok fazla istek var: birazdan yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Şu anda çok fazla istek var: {} dk sonra yeniden deneyin.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -4227,6 +4264,15 @@ Auto kullanılsın mı?</translation>
         <translation>Auto modu</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto her şeyi sormadan yapar: webden okur, dışa aktarımlar yazar, katmanları kaldırır ve nesneleri siler. Kod çalıştırmadan, FilterMate ayarlarını değiştirmeden, bağlayıcıları kullanmadan, tanımadığı bir siteye adres göndermeden ve kendi yazmadığı bir dosyayı değiştirmeden önce yine de sorar.
+
+Auto kullanılsın mı?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Geçmişe dön</translation>
@@ -5702,6 +5748,11 @@ Auto kullanılsın mı?</translation>
         <translation>kaynaklarınızın verileriyle yapar; dosyalar, kaldırmalar, silmeler ve diğer adresler öncesinde sorar</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>her şeyi yapar; kod, ayarlar, bağlayıcılar, yeni siteler ve dosyalarınız öncesinde sorar</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Otomatik</translation>
@@ -5740,6 +5791,11 @@ Auto kullanılsın mı?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>uygulamadan önce her değişikliği gösterir</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Aracının yapabilecekleri: Yanıtla okur ve hiçbir şeyi değiştirmez. Öner uygulamadan önce her değişikliği gösterir. Uygula projeyi değiştirir ve etkinleştirdiğiniz kaynakların verilerini getirir; yazılan dosyalar, kaldırılan katmanlar, silinen nesneler, başka herhangi bir adres, kod, ayarlar ve bağlayıcılar öncesinde sorar. Auto yalnızca kod, FilterMate ayarları, bağlayıcılar, yeni bir siteye gönderilecek adres ve dosyalarınızdan birinin değiştirilmesi öncesinde sorar.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -6156,6 +6212,21 @@ Auto kullanılsın mı?</translation>
         <translation>Hesap desteği…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Yasal uyarı</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Gizlilik</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Koşullar</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Sitedeki hesabım</translation>
@@ -6236,6 +6307,11 @@ Auto kullanılsın mı?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>İşlemi Stripe'ta tamamlayın, ardından hesabınızı yenileyin.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>İşlemi tarayıcınızda tamamlayın, ardından hesabınızı yenileyin.</translation>
     </message>
     <message>
         <source>Confirmed</source>
@@ -12101,6 +12177,11 @@ Auto kullanılsın mı?</translation>
         <translation>{count} eşleşen</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Yaklaşık mesafe: {0} içinde ölçülen 100 m burada yerde {1} m eder.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} gösteriliyor</translation>
@@ -14291,6 +14372,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0} öksüz favori kurtarıldı: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>{0} üzerine başka bir proje kaydedildi: orada bulunan projenin FilterMate ayarları ve favorileri artık yok.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18802,6 +18888,11 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>filtrelenmeden bırakıldı</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Yalnızca önceki filtrenin gösterdiği öğeler arandı: bu katman o filtre olmadan okunamaz.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>

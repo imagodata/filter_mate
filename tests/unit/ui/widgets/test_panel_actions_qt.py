@@ -1156,6 +1156,18 @@ def test_a_right_click_on_a_button_chooses_the_buttons_of_the_panel(world):
     assert not world.ctrl._panel_editing("module_m1")
 
 
+def test_the_agent_shows_and_hides_the_buttons_as_the_menu_does_for_both_panels_of_the_duo(world):
+    """set_module with ``margin``: several at once, one choice for the duo, forgotten when none is named."""
+    world.ctrl.save(world.actions.with_buttons(world.ctrl.modules(), "m1", {"follow": False, "layer": False}))
+    assert [module["margin"] for module in world.ctrl.modules()] == [{"follow": False, "layer": False}] * 2
+    assert world.actions.buttons("m1") == (FEATURES, ("zoom", "pick", "flash", "zone"))
+    world.actions._say(world.ctrl.tab("m1"), world.ctrl.modules()[0])
+    assert world.ctrl.tab("m1").actions.tools() == ("zoom", "pick", "flash", "zone")
+    world.ctrl.save(world.actions.with_buttons(world.ctrl.modules(), "m1", {}))
+    assert not any("margin" in module for module in world.ctrl.modules())
+    assert world.actions.buttons("m1") == (FEATURES, FEATURES)
+
+
 def test_more_opens_the_choice_of_the_buttons_as_a_right_click_does(world):
     tab = world.ctrl.tab("m1")
     tab.isVisible = lambda: True

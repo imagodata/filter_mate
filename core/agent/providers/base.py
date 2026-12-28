@@ -31,6 +31,8 @@ class ProviderConfig:
     # Extra headers a server asks for besides the key (a proxy's own token, for instance).
     extra_headers: Mapping[str, str] = field(default_factory=dict, repr=False)
     haiku_optimized: bool = False
+    # FilterMate Cloud is left to choose the model; ``model`` is still a real name, which answers when it does not.
+    model_by_service: bool = False
 
 
 @dataclass(frozen=True)
@@ -182,6 +184,23 @@ def names_missing_model(message: str) -> bool:
     return bool(_MISSING_MODEL.search(message) or _MODEL_FIELD.match(message))
 
 
+_MODEL_NAME = re.compile(r"[A-Za-z0-9._-]{1,80}")
+
+
+def header(headers: Optional[Mapping[str, str]], name: str) -> str:
+    """The value of the header ``name`` (in lower case) of an answer, "" without it: their case is the server's."""
+    for key, value in (headers or {}).items():
+        if key.lower() == name:
+            return str(value).strip()
+    return ""
+
+
+def served_model(headers: Optional[Mapping[str, str]]) -> str:
+    """The model FilterMate Cloud says it chose (``X-FilterMate-Model``), "" without one or for what is no name."""
+    name = header(headers, "x-filtermate-model")
+    return name if _MODEL_NAME.fullmatch(name) else ""
+
+
 def error_from_response(status: int, body: bytes = b"", headers: Optional[Mapping[str, str]] = None) -> ProviderError:
     """Classify an HTTP failure, so the panel can offer the right way out (the account, wait, the settings)."""
     message = _error_text(body) or f"HTTP {status}"
@@ -208,4 +227,5 @@ def error_from_response(status: int, body: bytes = b"", headers: Optional[Mappin
     reason = ""
     if status == 404:
         reason = REASON_MODEL if names_missing_model(message) else REASON_NOT_FOUND
-    return ProviderError(kind, message, status=status, retry_after=retry_after, reason=reason, code=_error_code(body))
+    return ProviderError(kind, message, status=status, retry_after=retry_after, reason=reason, code=_error_code(body),
+                         model=served_model(headers))

@@ -5,10 +5,12 @@ It read the fields, and ticked the line of each one that held something: the pro
 other half: a project opened has its lines ticked again. The dock turned every key off when it closed the one before,
 and nothing turned them on: the lines of a saved project were lost, unseen while Export ticked them by itself.
 """
+import ast
 import importlib
 import pathlib
 import sys
 import types
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -243,3 +245,19 @@ def test_a_line_whose_value_says_nothing_is_not_ticked(key, option, value):
     lines.write_ticked_lines()
     held = dock.project_props["EXPORTING"]
     assert held[key] is False and "other" not in str(held[option]) and boxes(dock) == {FORMAT}
+
+
+@pytest.mark.parametrize("read", [True, False], ids=["read", "not yet"])
+def test_the_panel_opened_on_a_project_keeps_the_projection_it_holds(read):
+    """QGIS started with a project: its lines were read, « EPSG:4326 » shown, then the panel put the projection of the
+    project in the field, whose signal wrote it over (27/12/2026, with the profile of 5.1.4)."""
+    path = _ROOT / "filter_mate_dockwidget.py"
+    dock_class = next(node for node in ast.parse(path.read_text(encoding="utf-8")).body
+                      if isinstance(node, ast.ClassDef) and node.name == "FilterMateDockWidget")
+    method = next(node for node in dock_class.body if getattr(node, "name", "") == "manage_interactions")
+    namespace = {"logger": MagicMock(), "QgsCoordinateReferenceSystem": MagicMock(), "QgsVectorLayer": MagicMock}
+    exec(compile(ast.Module(body=[method], type_ignores=[]), str(path), "exec"), namespace)  # nosec B102
+    field, dock = MagicMock(), MagicMock(_export_lines_due=not read)
+    dock.widgets = {"EXPORTING": {"PROJECTION_TO_EXPORT": {"WIDGET": field}}}
+    namespace["manage_interactions"](dock)
+    assert [call.args for call in field.setCrs.call_args_list] == ([] if read else [(dock.PROJECT.crs(),)])

@@ -18,14 +18,18 @@ Usage:
 """
 
 import logging
-from typing import Optional
+import math
+from typing import Iterable, Optional, Tuple
 
 from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
     QgsGeometry,
+    QgsPoint,
     QgsProject,
-    QgsUnitTypes
+    QgsRectangle,
+    QgsUnitTypes,
+    QgsWkbTypes
 )
 
 logger = logging.getLogger('FilterMate.Core.Geometry.CRS')
@@ -156,25 +160,121 @@ def get_optimal_metric_crs(
     return default_crs
 
 
-def metric_crs_for(crs: Optional[QgsCoordinateReferenceSystem], layer=None) -> Optional[QgsCoordinateReferenceSystem]:
+def metric_crs_for(crs: Optional[QgsCoordinateReferenceSystem], layer=None, shapes: Optional[Iterable] = None,
+                   distance: float = 0.0) -> Optional[QgsCoordinateReferenceSystem]:
     """The CRS a filter draws its distance in around the features of a source layer whose CRS is ``crs``.
 
     None when ``crs`` is in metres: the distance is drawn in it. Otherwise (degrees, feet) the UTM zone of the middle
     of the extent of ``layer``, EPSG:3857 when none fits. One rule for the engines (``configure_metric_crs`` of the
     filter task, the OGR source) and for the numbers said before Filter (ui/controllers/target_counts.py): a distance
     of 150 m drawn in EPSG:3857 is 150 / cos(latitude) too short (121 m at La Valette, 36° N).
+
+    ``shapes`` (the geometries chosen in the layer; None: all its features) and ``distance`` count for a layer wider
+    than a zone only: ``_crs_of_a_wide_layer``.
     """
     if not (is_geographic_crs(crs) or not is_metric_crs(crs)):
         return None
     extent = layer.extent() if layer else None
     if extent and _wider_than_a_zone(extent, crs):
-        # A layer of a continent: a feature 90° away from the middle is out of reach of its UTM zone (the transform
-        # fails, or stretches the distance seven times); EPSG:3857 holds everywhere, short by cos(latitude).
-        return QgsCoordinateReferenceSystem(DEFAULT_METRIC_CRS)
+        return _crs_of_a_wide_layer(crs, layer, list(shapes or ()), distance)
     return get_optimal_metric_crs(geometry=QgsGeometry.fromRect(extent) if extent else None, source_crs=crs)
 
 
 WIDEST_ZONED = 12.0  # degrees of longitude a layer may span to be drawn in one UTM zone: the zone and its neighbours
+MOST_NORTH = 85.0  # degrees of latitude: EPSG:3857 has no pole
+EARTH_RADIUS = 6371000.0  # metres
+
+
+def _crs_of_a_wide_layer(crs, layer, shapes: list, distance: float) -> QgsCoordinateReferenceSystem:
+    """Where ``distance`` is drawn around ``shapes``, chosen in a layer of a continent (none: all its features).
+
+    A feature 90° away from the middle of the layer is out of reach of its UTM zone (the transform fails, or stretches
+    the distance seven times). EPSG:3857 holds everywhere, but its distances are short by cos(latitude): 100 m are 71 m
+    at 45°, 50 m at 60°. So the zone of the middle of what is chosen is taken, not of the layer, where its distances
+    are closer to those of the ground (2026-12-27).
+
+    Not when an edge of a shape is long: it is straight in degrees, as in EPSG:3857 along a parallel, and bends once it
+    is drawn in a zone (the 28° of the 49th parallel between Canada and the USA: by 95 km). An edge of e radians moves
+    by less than R·e²/8, compared with what the zone gains on the distance. The edges of a whole layer are not read:
+    only its points go to a zone.
+    """
+    mercator = QgsCoordinateReferenceSystem(DEFAULT_METRIC_CRS)
+    if not distance or not (shapes or _has_points(layer)):
+        return mercator
+    extent = extent_of(shapes) if shapes else layer.extent()
+    zone = get_optimal_metric_crs(geometry=QgsGeometry.fromPointXY(extent.center()), source_crs=crs)
+    drawn, zoned = (ground_metres(candidate, extent, crs) for candidate in (mercator, zone))
+    if drawn is None or zoned is None:
+        return mercator
+    gained = _furthest_from_one(drawn) - _furthest_from_one(zoned)  # metres, on 1 m
+    if gained <= APPROXIMATE:  # not worth it, and no edge would be short enough
+        return mercator
+    longest = math.degrees(math.sqrt(8 * abs(distance) * gained / EARTH_RADIUS))
+    if is_geographic_crs(crs) and any(_has_an_edge_over(shape, longest) for shape in shapes):
+        return mercator
+    return zone
+
+
+def _has_points(layer) -> bool:
+    return layer.geometryType() == QgsWkbTypes.GeometryType.PointGeometry
+
+
+def _has_an_edge_over(shape, longest: float) -> bool:
+    """Whether a vertex is added when ``shape`` is given one every ``longest`` units (read by QGIS, not one by one)."""
+    if shape.isNull() or shape.isEmpty():
+        return False
+    dense = shape.densifyByDistance(longest)  # named: constGet() of a geometry nothing holds any more closes QGIS
+    return dense.isNull() or dense.constGet().nCoordinates() > shape.constGet().nCoordinates()  # null: GEOS refused it
+
+
+def extent_of(shapes: Iterable) -> QgsRectangle:
+    """The rectangle around geometries of one CRS. An empty one has none: its corner would be (0, 0)."""
+    extent = QgsRectangle()
+    for shape in shapes:
+        if not shape.isNull() and not shape.isEmpty():
+            extent.combineExtentWith(shape.boundingBox())
+    return extent
+
+
+def ground_metres(crs: QgsCoordinateReferenceSystem, extent, extent_crs) -> Optional[Tuple[float, float]]:
+    """``(the least, the most)`` metres on the ground of a distance of 1 drawn in ``crs``, over ``extent`` (in
+    ``extent_crs``): (0.5, 0.71) in EPSG:3857 from 45° to 60° of latitude, 0.3 in a CRS in feet. None when it cannot be
+    measured."""
+    try:
+        wgs84 = QgsCoordinateReferenceSystem("EPSG:4326")
+        if extent_crs.authid() != "EPSG:4326":
+            extent = QgsCoordinateTransform(extent_crs, wgs84, QgsProject.instance()).transformBoundingBox(extent)
+        south, north = max(extent.yMinimum(), -MOST_NORTH), min(extent.yMaximum(), MOST_NORTH)
+        latitudes = {south + (north - south) * step / 4 for step in range(5)} | ({0.0} if south < 0 < north else set())
+        longitudes = {extent.xMinimum() + extent.width() * step / 4 for step in range(5)}
+        drawn = []
+        for longitude in longitudes:
+            for latitude in latitudes:
+                factors = crs.factors(QgsPoint(longitude, latitude))
+                if not factors.isValid():
+                    return None
+                drawn += [factors.meridionalScale(), factors.parallelScale()]
+        if not all(0 < scale < math.inf for scale in drawn):
+            return None
+        unit = QgsUnitTypes.fromUnitToUnitFactor(crs.mapUnits(), QgsUnitTypes.DistanceUnit.DistanceMeters)
+        return unit / max(drawn), unit / min(drawn)
+    except Exception as e:  # nosec B110 - a CRS PROJ does not measure, an extent out of its reach
+        logger.debug(f"The distances of {crs.authid()} were not measured: {e}")
+        return None
+
+
+def _furthest_from_one(ground: Tuple[float, float]) -> float:
+    return max(abs(metres - 1) for metres in ground)
+
+
+APPROXIMATE = 0.02  # of a distance: in the UTM zone of a layer narrower than ``WIDEST_ZONED``, 0.012 at most
+
+
+def approximate_ground(crs: QgsCoordinateReferenceSystem, extent, extent_crs) -> Optional[Tuple[float, float]]:
+    """``ground_metres`` where a distance drawn in ``crs`` is worth saying approximate; None where it is right, or not
+    known."""
+    ground = ground_metres(crs, extent, extent_crs)
+    return ground if ground is not None and _furthest_from_one(ground) > APPROXIMATE else None
 
 
 def _wider_than_a_zone(extent, crs) -> bool:

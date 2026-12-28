@@ -160,6 +160,8 @@ class FinishedHandler:
         discard_history_fn: Optional[Callable[[], None]] = None,
         restore_deferred_history_fn: Optional[Callable[[List[str]], None]] = None,
         close_connections_fn: Optional[Callable[[], None]] = None,
+        note_results_fn: Optional[Callable[[List[Tuple[Any, str]]], None]] = None,
+        follow_filters_fn: Optional[Callable[[List[str]], None]] = None,
     ) -> Tuple[List[str], List, Optional[Any]]:
         """Handle task completion with cleanup and user notifications.
 
@@ -205,6 +207,10 @@ class FinishedHandler:
                 them (2026-11-19: not the whole snapshot, a task started since may have written its own).
             close_connections_fn: Closes the connections opened on the main thread, after
                 the view cleanup that waits for the deferred subsets (2026-11-18).
+            note_results_fn: Called before the subsets are set, with them: what is not exact in the
+                result is said beside the counts (2026-12-27).
+            follow_filters_fn: Called once they are, with the ids of the layers that refused theirs and
+                of those whose subset is deferred: one written otherwise keeps its note (2026-12-28).
 
         Returns:
             Tuple of (cleared_warnings, cleared_pending_requests, cleared_ogr_source_geom)
@@ -276,6 +282,11 @@ class FinishedHandler:
                         close_connections_fn()
 
         if pending_subset_requests:
+            if note_results_fn is not None:
+                try:
+                    note_results_fn(pending_subset_requests)
+                except Exception as e:  # catch-all safety net: a note must not break finished()
+                    logger.warning(f"Result not noted beside the counts: {e}")
             applied_count = apply_pending_subset_requests(
                 pending_subset_requests,
                 safe_set_subset_fn,
@@ -286,6 +297,11 @@ class FinishedHandler:
             )
             logger.info(f"Applied {applied_count} pending subset requests")
             restore_refused_history(refusals)
+            if follow_filters_fn is not None:
+                try:
+                    follow_filters_fn([refusal[0] for refusal in refusals] + deferred)
+                except Exception as e:  # catch-all safety net: a note must not break finished()
+                    logger.warning(f"Result not noted beside the counts: {e}")
 
             # E6: Delegated canvas refresh to task_completion_handler
             schedule_canvas_refresh(

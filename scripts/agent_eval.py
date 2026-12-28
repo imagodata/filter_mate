@@ -2010,7 +2010,7 @@ def run_case(case: Dict[str, Any], provider, transport, prompt: str = "", famili
     counted = CountedTransport(transport)
     context = compose(ContextParts(
         summary=project_context(project), memory=case_memory(case, project), recipes=recipes_block(project.recipes),
-        modules=modules_part(project.custom_panels.modules),
+        modules=modules_part(project.custom_panels.modules, project.custom_panels.pages),
         **(policy_bench.context_parts(posture, protected) if posture else {})))
     write_tools = [tool.name for tool in load_catalog() + SETTINGS_TOOLS + CHAT_ONLY if not tool.read_only]
     rows: List[Dict[str, Any]] = []

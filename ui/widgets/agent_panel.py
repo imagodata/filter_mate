@@ -48,6 +48,7 @@ from ...infrastructure.wording import labelled
 from ...core.agent.mentions import mention_rows
 from ...core.agent.skill_commands import completion_prefix, matching
 from ...core.agent.tool_catalog import SETTINGS_TAB_ALIASES
+from ...core.agent.cloud_usage import AUTOMATIC_MODEL
 from ...core.agent.modes import ACT, ASK, PLAN  # noqa: F401 - ASK and PLAN: a legacy mode set_mode takes
 from ...core.agent.postures import ACT as POSTURE_ACT
 from ...core.agent.postures import AUTO, PROPOSE, RESPOND, as_posture, posture_from_mode, posture_or_default, \
@@ -1170,7 +1171,7 @@ class AgentPanel(QFrame):
         self.destination.setVisible(False)
 
         # The mode of the agent (2026-11-22, four since 5.1.4): Answer changes nothing, Propose shows each change first,
-        # Act does it, Auto asks only for code, settings and connectors. Under the line, always in view: the user knows
+        # Act does it, Auto asks little. Under the line, always in view: the user knows
         # what the next request will be allowed to do. Auto is picked here only, never by default.
         self.mode_button = QToolButton(self)
         self.mode_button.setObjectName("toolButton_agent_mode")
@@ -1188,7 +1189,7 @@ class AgentPanel(QFrame):
                 (PROPOSE, _tr("Propose"), _tr("shows each change before applying it")),
                 (POSTURE_ACT, _tr("Act"), _tr("does it, with the data of your sources; asks before files, removals, "
                                               "deletions and other addresses")),
-                (AUTO, _tr("Auto"), _tr("does everything; asks only before code, settings and connectors"))):
+                (AUTO, _tr("Auto"), _tr("does everything; asks before code, settings, connectors, new sites and your files"))):
             action = mode_menu.addAction(f"{label} \u2014 {words}")
             action.setCheckable(True)
             action.triggered.connect(lambda _checked=False, chosen=posture: self._pick_mode(chosen))
@@ -2423,10 +2424,10 @@ class AgentPanel(QFrame):
         if before != value:
             self.effort_changed.emit(value)
 
-    def fill_options(self, sources, models, elsewhere=()) -> None:
+    def fill_options(self, sources, models, elsewhere=(), automatic=None) -> None:
         """The menu of the button "\u22ef" opens: ``sources`` ``[(source id, name)]``, the ones ticked (the whole catalog
         is in the settings), ``models`` ``[(name, current)]``, ``elsewhere`` ``[(name, plan)]``, those only another plan
-        gives: in sight, greyed."""
+        gives: in sight, greyed. ``automatic``: whether the service chooses the model, None when it cannot."""
         for submenu in self._option_menus:  # clear() leaves the submenus alive: they would pile up
             submenu.deleteLater()
         self._option_menus = []
@@ -2442,6 +2443,14 @@ class AgentPanel(QFrame):
         self.sources_menu.addAction(_tr("Choose sources\u2026")).triggered.connect(
             lambda: self.settings_tab_requested.emit("sources"))
         self.models_menu.clear()
+        if automatic is not None:
+            action = self.models_menu.addAction(_tr("Automatic"))
+            action.setCheckable(True)
+            action.setChecked(automatic)
+            if automatic:
+                action.triggered.connect(lambda checked, action=action: action.setChecked(True))
+            else:
+                action.triggered.connect(lambda checked: self.model_chosen.emit(AUTOMATIC_MODEL))
         for name, current in models:
             action = self.models_menu.addAction(name.replace("&", "&&"))
             action.setCheckable(True)
@@ -2506,11 +2515,15 @@ class AgentPanel(QFrame):
             self._show_examples()
             if ready:
                 self._examples_on_screen()  # the welcome may be there: its requests come in sight
+        self.set_destination(destination if ready else "")
+
+    def set_destination(self, destination: str) -> None:
+        """Where the requests go, said under the line of the chat; "" says nothing."""
         if hasattr(self, "destination"):
-            text = _tr("Sent to: {}").format(destination) if ready and destination else ""
+            text = _tr("Sent to: {}").format(destination) if destination else ""
             self.destination.set_full_text(text)
             self.destination.setAccessibleName(text)
-            self.destination.setVisible(bool(ready and destination))
+            self.destination.setVisible(bool(destination))
 
     def set_by_hand(self, available: bool) -> None:
         """Whether the dock builds panels without the agent (« + »): the welcome offers it while no model is set up."""
@@ -2765,7 +2778,8 @@ class AgentPanel(QFrame):
             "What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. "
             "Act changes the project and brings in the data of the sources you enabled; it asks before files written, "
             "layers removed, features deleted, any other address, code, settings and connectors. Auto asks only "
-            "before code, the settings of FilterMate and connectors."))
+            "before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to "
+            "replace."))
         self._refresh_placeholder()
         if hasattr(self, "thread"):
             self._refresh_followup_hint()
@@ -2810,9 +2824,10 @@ class AgentPanel(QFrame):
         if str(QSettings().value(_AUTO_CONFIRMED, "false")).lower() in ("true", "1"):
             return True
         if not self.ask_confirmation(_tr("Auto mode"), _tr(
-                "Auto does everything without asking: it reads any address, writes exports, removes layers and "
-                "deletes features. It still asks before running code, changing the settings of FilterMate and using "
-                "connectors.\n\nUse Auto?")):
+                "Auto does everything without asking: it reads the web, writes exports, removes layers and deletes "
+                "features. It still asks before running code, changing the settings of FilterMate, using connectors, "
+                "sending an address to a site it does not know and replacing a file it did not write."
+                "\n\nUse Auto?")):
             return False
         QSettings().setValue(_AUTO_CONFIRMED, "true")
         return True
@@ -3499,6 +3514,9 @@ class AgentSettingsDialog(QDialog):
         self.model = QComboBox(self)
         self.model.setEditable(True)
         self.model.setEditText(values.model)  # the list follows the account (_fill_models)
+        self._automatic_listed, self._named_model = False, values.model
+        self._automatic_saved = getattr(values, 'model_auto', False) is True
+        self._automatic_over = values.model  # the model « Automatic » was chosen over: another one takes the choice back
         self.base_url = QLineEdit(values.base_url, self)
         self.base_url.setPlaceholderText(target_of(""))
         self.address_label = QLabel(_tr("Address"), self)
@@ -3533,6 +3551,9 @@ class AgentSettingsDialog(QDialog):
             label.setObjectName("label_agent_settings_leaving")
             label.setWordWrap(True)
             notice.addWidget(label)
+        from ...adapters.agent.cloud_account import LegalLinks
+        self.legal_links = LegalLinks(self)  # the terms the first sentence names, when the service says where they are
+        notice.addWidget(self.legal_links)
         self.consent = QCheckBox(_tr("I agree to send this data to {}").format("FilterMate Cloud"), self)
         consent_note = QLabel(_tr("Choosing another address asks for this agreement again."), self)
         consent_note.setObjectName("label_agent_consent_note")
@@ -3554,6 +3575,8 @@ class AgentSettingsDialog(QDialog):
             cloud_account.lend(self.chosen_target)
         self.cloud_account = cloud_account
         cloud_account.account_read.connect(self._fill_models)
+        cloud_account.account_read.connect(self._show_legal)
+        cloud_account.account_changed.connect(self._show_legal)
         if cloud_library is not None:
             self.cloud_account.enable_library(*cloud_library)
         self.cloud_link = QPushButton(_tr('Cloud account…'), self)
@@ -4536,13 +4559,17 @@ class AgentSettingsDialog(QDialog):
 
     def _fill_models(self) -> None:
         """The models of the account signed in to at this address (``settings.models_offered``); the one written stays."""
-        from ...adapters.agent.settings import AgentSettings, cloud_ref, models_offered
-        target, chosen = self.chosen_target(), self.chosen_model()
-        offered, _elsewhere = models_offered(AgentSettings(
-            model=chosen, base_url=target, authcfg=cloud_ref(target), key_target=target), MODEL_SUGGESTIONS)
+        from ...adapters.agent.settings import AgentSettings, cloud_ref, models_offered, offers_automatic
+        target, chosen, automatic = self.chosen_target(), self.chosen_model(), self.chosen_automatic()
+        if self._automatic_listed:  # kept while another address, which may not offer it, is typed
+            self._automatic_saved, self._automatic_over = automatic, chosen
+        account = AgentSettings(model=chosen, base_url=target, authcfg=cloud_ref(target), key_target=target)
+        offered, _elsewhere = models_offered(account, MODEL_SUGGESTIONS)
+        self._automatic_listed = offers_automatic(account)
+        self._named_model = chosen or offered[0]
         self.model.clear()
-        self.model.addItems(offered)
-        self.model.setEditText(chosen or offered[0])
+        self.model.addItems(([_tr("Automatic")] if self._automatic_listed else []) + offered)
+        self.model.setEditText(_tr("Automatic") if automatic and self._automatic_listed else self._named_model)
 
     def _update_haiku_optimization(self, _text: str = "") -> None:
         from ...core.agent.haiku_optimization import supported
@@ -4552,10 +4579,28 @@ class AgentSettingsDialog(QDialog):
         """A session and a consent are for one server: another one starts without them."""
         self.cloud_account.destination_changed()
         self._fill_models()
+        self._show_legal()
         self.consent.setChecked(self._values.consent and self._values.consent_target == self.chosen_target())
+
+    def _show_legal(self) -> None:
+        from ...adapters.agent.settings import legal_links
+        self.legal_links.show_links(legal_links(self.chosen_target()))
 
     def chosen_target(self) -> str:
         return self._target_of(self.base_url.text())
 
     def chosen_model(self) -> str:
-        return self.model.currentText().strip()
+        """The name of a model; under « Automatic », the one that answers when the service does not choose."""
+        text = self.model.currentText().strip()
+        return self._named_model if self._says_automatic(text) else text
+
+    def chosen_automatic(self) -> bool:
+        """Whether « Automatic » is chosen. Not listed here (another account or address), what was saved stays."""
+        if self._automatic_listed:
+            return self._says_automatic(self.model.currentText().strip())
+        return self._automatic_saved and self.chosen_model() == self._automatic_over
+
+    @staticmethod
+    def _says_automatic(text: str) -> bool:
+        """Whether ``text``, picked or typed, is the choice of « Automatic »: never the name of a model."""
+        return text.casefold() in ("auto", "automatic", _tr("Automatic").casefold())

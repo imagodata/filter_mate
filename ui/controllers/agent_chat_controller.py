@@ -56,10 +56,11 @@ from ...core.agent.population import known as population_known
 from ...core.agent.open_data import (
     FILE_CATALOGUE_KINDS, KIND_DATABASE, KIND_ELEVATION, KIND_GEOCODER, KIND_OVERPASS, KIND_POPULATION, KIND_STAC,
     KIND_XYZ, NO_DATA_KINDS, NO_FILE_KINDS,
-    SERVICE_KINDS, display_source, geographic_bounds,
+    MAX_SOURCE, SERVICE_KINDS, display_source, geographic_bounds,
     parse_extra_domains,
 )
 from ...core.agent.work_area import parse_area
+from ...core.agent.sites import host_of, site_of, sites_of_layers
 from ...core.agent.sources import (
     KIND_MCP, KIND_WEB_SEARCH, ORIGIN_COMMUNITY, ORIGIN_LOCAL, ORIGIN_OFFICIAL, all_sources, custom_from_json, enabled,
     database_sources, model_name, platform_aliases, platform_domains, platform_name,
@@ -85,10 +86,12 @@ from ...core.agent.recipes import (
 from ...core.agent.messages import (
     ERROR_AUTH, ERROR_QUOTA, ROLE_ASSISTANT, ProviderError, ToolCallPart, ToolResultPart,
 )
-from ...core.agent.cloud_usage import WARNED
+from ...core.agent.cloud_usage import AUTOMATIC_MODEL, WARNED
+from ...core.agent.providers.effort import LEVELS as EFFORT_LEVELS
 from ...core.agent.providers import create_provider
 from ...adapters.agent.settings import (
-    account_state, account_units, effort_choices, models_offered, offers_are_full, output_limit, read_effort, sales_are_closed, write_effort,
+    account_first_payment, account_state, account_units, chooses_model, effort_choices, models_offered, offers_are_full,
+    offers_automatic, output_limit, read_effort, sales_are_closed, write_effort,
 )
 from ...core.agent.conversations import shown_path
 from ...core.agent.providers.base import without_credentials
@@ -304,10 +307,14 @@ PLACE_TOOLS = (SERVICE_TOOL, OSM_TOOL, ELEVATION_TOOL, POPULATION_TOOL)
 MAX_SUGGESTED_NAME = 60  # characters of a layer name in a button or in the request it sends
 
 
-def destination_text(model: str) -> str:
-    """Where the requests go, short, as the mockup heads the section: ``FilterMate Cloud · haiku-5-5``."""
-    name = model[len("claude-"):] if model.startswith("claude-") else model
-    return f"FilterMate Cloud · {name}" if name else "FilterMate Cloud"
+def destination_text(model: str, automatic: bool = False, answered: str = "") -> str:
+    """Where the requests go, short, as the mockup heads the section: ``FilterMate Cloud · haiku-5-5``.
+
+    ``automatic``: the service chooses the model, and ``answered`` is the one that answered, "" before any answer."""
+    def short(name):
+        return name[len("claude-"):] if name.startswith("claude-") else name
+    names = [QCoreApplication.translate("AgentPanel", "Automatic"), short(answered)] if automatic else [short(model)]
+    return " · ".join(["FilterMate Cloud"] + [name for name in names if name])
 
 
 def agent_enabled(config_data) -> bool:
@@ -342,6 +349,23 @@ def qgis_databases():
     except Exception:
         logger.debug("Agent: database connections not read", exc_info=True)
         return ()
+
+
+def _layer_sites() -> set:
+    """The web sites the layers of the open project are read from, or were copied from (core/agent/sites.py)."""
+    from qgis.core import QgsProject
+    from ...adapters.agent.source_metadata import served_from
+    return sites_of_layers((layer.providerType(), layer.source(), served_from(layer))
+                           for layer in QgsProject.instance().mapLayers().values())
+
+
+def _hold_to_known_sites(policy, handlers, data_sources, configured) -> None:
+    """Give ``policy`` the sites of every source ticked, and hold add_layer to the known ones in Auto."""
+    addresses = [source.address for source in data_sources] + list(configured)
+    policy.known_sites = frozenset(filter(None, (
+        host_of(address if "://" in address else "https://" + address) for address in addresses)))
+    if "add_layer" in handlers:
+        handlers["add_layer"] = policy.held_to_known_sites(handlers["add_layer"])
 
 
 def _holds_web_service_layers() -> bool:
@@ -408,6 +432,7 @@ class AgentChatController(QObject):
         self._policy.standing = self._standing_of(load_settings())  # the chat only: recipes read none
         self._policy.agent_script = _agent_script  # each run of a script the agent wrote is asked
         self._policy.replaces_file = self._replaces_file  # and each export over a file it did not write
+        self._policy.layer_sites = _layer_sites  # in Auto, the sites it may send an address to without asking
         # Code is read in a dialog of its own; a test that answers the questions gets it in the text.
         self._ask_code = ((lambda title, text, code: ask_code(parent_widget, title, text, code)) if ask_user is None
                           else (lambda title, text, code: ask_user(title, text + "\n\n" + code)))
@@ -490,7 +515,7 @@ class AgentChatController(QObject):
         self.panel.queued_push_requested.connect(self._on_queued_push)
         # One mode under the line, kept from one session to the next, says what a request may do
         # (core/agent/postures.py): Answer reads, Propose shows each change first, Act changes the project and brings
-        # the data of the sources enabled, Auto asks only for code, settings and connectors. It sets the legacy mode
+        # the data of the sources enabled, Auto asks little. It sets the legacy mode
         # (Ask, Plan, Act) and the level of the request together.
         self._posture = posture_or_default(read_posture())
         self._mode = posture_to_mode(self._posture)
@@ -698,9 +723,7 @@ class AgentChatController(QObject):
     def _refresh_ready(self) -> None:
         """Whether the agent can answer, without opening the key store (it may ask for the master password)."""
         values = load_settings()
-        destination = destination_text(values.model)
-        if getattr(self, "_posture", "") == AUTO:  # in view beside the model, as the level of autonomy was
-            destination += " · " + QCoreApplication.translate("AgentPanel", "Auto")
+        destination = self._destination(values)
         if self._header_label is not None:
             try:
                 from ..styles.mockup_design import tokens
@@ -714,6 +737,61 @@ class AgentChatController(QObject):
         self.panel.set_by_hand(self._panels() is not None)
         self.panel.set_effort_options(effort_choices(values) if values.ready else (), read_effort(values))
         self._show_units(values)
+
+    def _destination(self, values) -> str:
+        """Where the requests go, as the section says it: the model, or « Automatic » and the one that answered."""
+        destination = destination_text(values.model, chooses_model(values), getattr(self, "_served_model", ""))
+        if getattr(self, "_posture", "") == AUTO:  # in view beside the model, as the level of autonomy was
+            destination += " · " + QCoreApplication.translate("AgentPanel", "Auto")
+        return destination
+
+    def _answered_by(self, model: str) -> None:
+        """The model the service chose for an answer, or for a refusal: said where the model is shown."""
+        values = load_settings()
+        if model == getattr(self, "_served_model", "") or not chooses_model(values):
+            return
+        self._served_model = model
+        if self._header_label is None:
+            self.panel.set_destination(self._destination(values))
+            return
+        try:
+            self._header_label.setText(self._destination(values))
+        except RuntimeError:  # the header is gone with its dock
+            self._header_label = None
+
+    def on_served(self, served) -> None:
+        """What the service says it asked of the model for the answer that begins (the engine's listener)."""
+        if self._abandoned:
+            return
+        self._answered_by(served.model)
+        if served.model and served.model != load_settings().model:
+            self._other_model_answered = True  # its reasoning is not kept for the named one (``on_finished``)
+        self._say_lower_effort(served)
+
+    def _say_lower_effort(self, served) -> None:
+        """A level lower than the one asked, when the units left no longer cover it: said once, until an answer comes
+        at the level asked again, and once a thread. Not the ceiling of the model: the levels offered already follow it.
+        Not said of an account that had plenty at the last count: the end of the month's budget of the service lowers it
+        too (``_few_units``)."""
+        if served.asked_effort not in EFFORT_LEVELS or served.effort not in EFFORT_LEVELS:
+            return
+        if EFFORT_LEVELS.index(served.effort) >= EFFORT_LEVELS.index(served.asked_effort):
+            self._effort_said = False
+            return
+        values = load_settings()
+        limit = output_limit(replace(values, model=served.model) if served.model else values)
+        ceiling = min((value for value in (limit, served.asked_tokens) if value), default=0)
+        if ceiling and served.max_tokens is not None and served.max_tokens >= ceiling:
+            return
+        left = self.panel.units_gauge.left
+        if getattr(self, "_effort_said", False) or (left is not None and left.used < WARNED):
+            return
+        self._effort_said = True
+        note = _tr("The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.").format(
+            self.panel._effort_label(served.asked_effort), self.panel._effort_label(served.effort))
+        self._flush_answer()
+        self.panel.add_note(note)
+        self._record("note", note)
 
     def _show_units(self, values) -> None:
         """The units of the account signed in to, before any request: those of the last reading, whoever made it (the page
@@ -2045,10 +2123,10 @@ class AgentChatController(QObject):
             # What it is offered: other tools need another conversation with the model, under the same thread.
             offered = (dialog.send_values.isChecked(), dialog.chosen_sources(), dialog.chosen_custom_sources(),
                        dialog.expert_python.isChecked(), dialog.tool_families.isChecked(),
-                       dialog.haiku_optimized.isChecked())
+                       dialog.haiku_optimized.isChecked(), dialog.chosen_automatic())
             same_tools = offered == (values.send_values, values.enabled_sources, values.custom_sources,
                                      values.expert_python, values.tool_families,
-                                     getattr(values, 'haiku_optimized', False))
+                                     getattr(values, 'haiku_optimized', False), getattr(values, 'model_auto', False))
             save_settings(AgentSettings(model=dialog.chosen_model(),
                                         base_url=dialog.base_url.text().strip(), consent=dialog.consent.isChecked(),
                                         send_values=dialog.send_values.isChecked(), enabled_sources=dialog.chosen_sources(),
@@ -2057,6 +2135,7 @@ class AgentChatController(QObject):
                                         expert_python=dialog.expert_python.isChecked(),
                                         tool_families=dialog.tool_families.isChecked(),
                                         haiku_optimized=dialog.haiku_optimized.isChecked(),
+                                        model_auto=dialog.chosen_automatic(),
                                         tool_rules=json.dumps(dialog.chosen_tool_rules()),
                                         standing=json.dumps(dialog.chosen_standing()),
                                         memory=dialog.memory_enabled.isChecked(),
@@ -2110,8 +2189,10 @@ class AgentChatController(QObject):
         from ...core.agent.agent_options import apply_change
         values = load_settings()
         changes = {"enabled_sources": apply_change(values.enabled_sources, change)}
-        if change.model:
-            changes["model"] = change.model
+        if change.model == AUTOMATIC_MODEL:
+            changes["model_auto"] = True  # the model stays, to answer when the service does not choose
+        elif change.model:
+            changes["model"], changes["model_auto"] = change.model, False
         wanted = replace(values, **changes)
         save_settings(wanted)
         if wanted.model != values.model:
@@ -2119,11 +2200,15 @@ class AgentChatController(QObject):
             # wiped the answer that said so): it is not told what came before, and what was allowed is asked again.
             self._restart_engine()
             self._policy.forget()
+            self._forget_costs()
             self._recap_from = len(self._transcript)
             self._say(_tr("The conversation goes on with {}; it is not told what came before.").format(
                 destination_text(wanted.model)))
-        elif wanted.enabled_sources != values.enabled_sources:
-            self._restart_engine()  # other tools: another conversation with the model, under the same thread
+        elif (wanted.enabled_sources, wanted.model_auto) != (values.enabled_sources, values.model_auto):
+            # Other tools, or the choice of the model given to the service or taken back: another conversation with the
+            # model, under the same thread, which takes up the one kept.
+            self._restart_engine()
+            self._forget_costs()
         self._refresh_ready()
 
     def _choose_export_folder(self, parent=None):
@@ -2166,7 +2251,10 @@ class AgentChatController(QObject):
                    for source in list(all_sources(custom_from_json(values.custom_sources))) + list(qgis_databases())
                    if source.id in values.enabled_sources]
         models, elsewhere = models_offered(values, MODEL_SUGGESTIONS) if values.ready else ([], [])
-        self.panel.fill_options(sources, [(model, model == values.model) for model in models], elsewhere=elsewhere)
+        automatic = chooses_model(values)
+        offered = {"automatic": automatic} if models and offers_automatic(values) else {}
+        self.panel.fill_options(sources, [(model, model == values.model and not automatic) for model in models],
+                                elsewhere=elsewhere, **offered)
         try:
             from ...adapters.agent import data_store
             pending = bool(data_store.pending_layers(QgsProject.instance()))
@@ -2388,6 +2476,8 @@ class AgentChatController(QObject):
                          + [name for name, kind in configured_kinds.items() if kind not in NO_FILE_KINDS])
             policy.hosts = frozenset(host for host in (
                 https_host(address if "://" in address else "https://" + address) for address in addresses) if host)
+        if policy is not None and for_chat:
+            _hold_to_known_sites(policy, handlers, data_sources, configured_kinds)
         handlers.update(settings_handlers(offered, self._approve_skill))
         profile_export = handlers.get('export_settings_profile')
         if profile_export is not None:
@@ -4156,6 +4246,7 @@ class AgentChatController(QObject):
         turn. Until it ends, what it reports is not shown (_abandoned).
         """
         self._tuning_offered = set()  # the model of the next conversation has not been told
+        self._served_model, self._other_model_answered = "", False  # nothing of the next one is known yet
         engine = self._engine
         if engine is not None and engine.busy:
             engine.cancel()
@@ -4179,6 +4270,12 @@ class AgentChatController(QObject):
         self._suggested = set()
         self._context_memory.forget()
 
+    def _forget_costs(self) -> None:
+        """Another conversation with the model: what its last request cost says nothing of the next one."""
+        costs = getattr(self, "_cloud_cost", None)
+        if costs is not None:
+            costs.new_conversation()
+
     def _reset_view(self) -> None:
         self._archive_conversation()
         self._leave_memory_cards()
@@ -4188,6 +4285,7 @@ class AgentChatController(QObject):
         # The look at the map goes with the thread: its proposals would come into the next one (audit of 2026-11-30).
         self._look.cancel()
         self._restart_engine()
+        self._effort_said = False  # another thread: its note may be said again
         session_store.save(self._transcript_key, "")  # a reset must not resurrect the conversation just saved
         self._kept_session, self._deleted, self._unread, self._said = "", False, False, False
         aside = self._aside
@@ -4195,6 +4293,7 @@ class AgentChatController(QObject):
             self._transcript, self._conversation_id = [], uuid.uuid4().hex
             self._save_transcript()  # the current one of the project from now on
         self._policy.forget()  # another conversation, or another project: what was allowed is asked again
+        self._forget_costs()
         self._outputs.written.clear()  # and the files written before are no longer those of this conversation
         # What came before was said to another account or model, or under other settings: the next one is not told.
         self._recap_from = len(self._transcript)
@@ -4368,12 +4467,16 @@ class AgentChatController(QObject):
         self._policy.begin_request(continues)
         if self._engine is not None and getattr(self, "_engine_skills", None) not in (None, _own_skills()):
             self._restart_engine()  # a skill of the user written, changed or turned off since: it lists them as they are
+        if self._engine is not None and getattr(self, "_engine_chooses", None) not in (None, chooses_model(values)):
+            self._restart_engine()  # the account can, or can no longer, choose the model since the conversation was made
+            self._refresh_ready()
         if self._engine is None:
             self._building = True
             try:
                 with owned_by(CHAT_WAITS):
                     self._engine = self._build_engine()
                 self._engine_skills = _own_skills()
+                self._engine_chooses = chooses_model(load_settings())  # the settings may have been saved meanwhile
                 # A conversation taken up again remembers: no recap of the thread. One that starts with a thread
                 # already shown is told what it asked and did.
                 self._recap = "" if self._engine is None or self._engine.session.messages else transcript_recap(
@@ -4427,6 +4530,7 @@ class AgentChatController(QObject):
         # ``preoffer=False``: a turn of its own (a read-only look at the map) brings its own tools and skills, and the words of
         # its request must not add to them (core/agent/preoffer.py).
         joined = self._preoffer(text, self._request_posture, rules) if preoffer else ()
+        self._say_large_request()
         self._engine.send(text, lambda full: "\n\n".join(part for part in (self._project_context(full), recap) if part),
                           preload=joined, request_id=self._request_id)
         self._show_undo_state()  # Undo of the action bar and Ctrl+Z wait for the end of the turn
@@ -4435,6 +4539,21 @@ class AgentChatController(QObject):
             self.panel.add_note(note)
             self._record("note", note)
         return True
+
+    def _say_large_request(self) -> None:
+        """One line in the thread when the request that leaves may take a large part of the units left: the last one of
+        the conversation did (core/agent/cloud_usage.large_request). Nothing waits for it, nothing is refused."""
+        ask = getattr(getattr(self, "_cloud_cost", None), "large_next", None)
+        try:  # the panel already says the request is under way: nothing here may keep it from leaving
+            large = ask() if ask is not None else None
+            if isinstance(large, tuple):
+                from ..widgets.agent_panel import qgis_locale
+                from ..widgets.agent_units_gauge import cost_words, number_left
+                cost, left = large
+                self.panel.add_note(_tr("The last request cost {}. Units left: {}. The next one may take a large part "
+                                        "of them.").format(cost_words(cost, qgis_locale()), number_left(left.left)))
+        except Exception:
+            logger.debug("Agent: the large request was not announced", exc_info=True)
 
     def _read_project(self):
         """``(layers, selections, view)`` now, as plain dicts; None when they cannot be read."""
@@ -4476,7 +4595,7 @@ class AgentChatController(QObject):
         from ...adapters.public_api.map_coherence import style_digest
         from ...adapters.public_api.operations import layer_kind
         from ...adapters.qgis.coverage_layers.snapshots import registry
-        from ...adapters.qgis.feature_count import COUNT_BUDGET, exact_feature_count, may_try, table_seconds
+        from ...adapters.qgis.feature_count import COUNT_BUDGET, exact_feature_count, may_try, of_result, table_seconds
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         places, derived = tree_places() or {}, registry()
         rows = []
@@ -4491,6 +4610,7 @@ class AgentChatController(QObject):
                     count = (exact_feature_count(layer, deadline - time.monotonic(), may_try())
                              if counts_cheaply(layer) else None)
                     deadline += table_seconds() - tables  # a whole table counted has a budget of its own
+                    count = of_result(layer, count)
                 else:
                     count = layer.pointCount() if kind is LayerKind.POINT_CLOUD else None
                 subset = (layer.subsetString() or "") if hasattr(layer, "subsetString") else ""
@@ -4530,8 +4650,9 @@ class AgentChatController(QObject):
         memory = self._memory_part(read, query=getattr(self, "_last_request", ""))
         try:
             from ...adapters.agent.modules_tools import as_read
+            from ...adapters.modules.pages_store import read_pages
             from ...adapters.modules.store import read_modules
-            modules = modules_part(as_read(self._parent_widget, read_modules()))
+            modules = modules_part(as_read(self._parent_widget, read_modules()), read_pages())
         except Exception:
             modules = ""
         try:
@@ -4829,8 +4950,10 @@ class AgentChatController(QObject):
                                                            or args.get("widget_id", "")),
             "create_module": lambda: labelled(QCoreApplication.translate("Modules", "Custom panels"),
                                               args.get("title", "")),
-            "set_module": lambda: labelled(QCoreApplication.translate("Modules", "Custom panels"),
-                                           args.get("title") or args.get("module_id", "")),
+            "set_module": lambda: WORDS_SEPARATOR.join([
+                labelled(QCoreApplication.translate("Modules", "Custom panels"),
+                         args.get("title") or args.get("module_id", "")),
+                *card_texts.page_named(args.get("dashboard"))]),  # what is kept under a name is said by the step
             "remove_module": lambda: labelled(QCoreApplication.translate("Modules", "Delete this panel"),
                                               args.get("module_id", "")),
             "split_module": lambda: _tr("Panel {} split").format(args.get("module_id", "")),
@@ -5643,6 +5766,11 @@ class AgentChatController(QObject):
                 told.add("filter_source")
         if combined:
             parts.append(combined)
+        if call.name == "set_module":
+            for key, words in (("dashboard", card_texts.dashboard_words), ("margin", card_texts.margin_words)):
+                if isinstance(arguments.get(key), dict):  # an empty margin too: its choice is forgotten
+                    parts.append(words(arguments[key], _tr("Yes"), _tr("No")))
+                    told.add(key)
         rest = layer_names.named(arguments, call.name)
         if "source_layer" in rest:  # first of what is left: the area of the filter, never past the end of the line
             rest = {"source_layer": rest.pop("source_layer"), **rest}
@@ -5827,6 +5955,8 @@ class AgentChatController(QObject):
             return True  # nothing changes now: the card applies, or nothing to show (already set, or refused)
         spec = self._tools.get(call.name)
         if spec is None or not self._policy.grantable(spec, call.arguments):  # code, a script: asked at every run
+            return bool(self._confirm(call, title))
+        if self._policy.unknown_site(call.name, call.arguments):  # a new site of Auto: Yes or No
             return bool(self._confirm(call, title))
         text = self._confirm_text(call)
         if self._card_questions:  # the card shows the layers and how reversible the call is
@@ -6307,9 +6437,13 @@ class AgentChatController(QObject):
                 shown = card_texts.shorten(source, 600) if kind == card_texts.LOCAL_FILE else display_source(source)
             except ValueError:  # an address Python cannot read: the tool refuses it, the card shows it as it is
                 shown = card_texts.shorten(source, 600)
+            policy = getattr(self, "_policy", None)
+            site = policy.unknown_site(call.name, call.arguments) if policy is not None else ""
+            if site:  # Auto: the address whole, it is what leaves
+                shown = card_texts.shorten(source, MAX_SOURCE)
             if comparison := self._source_confirmation_text(call):
                 shown = f"{shown}\n{comparison}"
-            text = card_texts.add_layer_body(kind, shown)
+            text = (card_texts.unknown_site_body if site == site_of(source) else card_texts.redirected_site_body)(site, shown) if site else card_texts.add_layer_body(kind, shown)
         elif call.name in (ELEVATION_TOOL, OSM_TOOL, POPULATION_TOOL):
             # The elevation of an area and the features of OpenStreetMap are layers read from a server too: the same
             # words, already in every language.
@@ -6477,13 +6611,21 @@ class AgentChatController(QObject):
         if outcome.status != OUTCOME_DONE or self._abandoned:
             self._interface_handoffs = []
         self._took_line = None  # the words of the status line the cost completes, when the request ends with them
+        if outcome.error is not None and outcome.error.model and not abandoned:
+            self._answered_by(outcome.error.model)  # a refusal names the model the service chose
+        if getattr(self, "_other_model_answered", False) and not abandoned and self._engine is not None:
+            # The conversation is kept under the named model, which may be asked next: it must not be sent the
+            # reasoning another one signed. Once the request is over, so that none stays behind a message that changed.
+            self._engine.session.forget_thoughts()
+            self._other_model_answered = False
         if self._interface_handoffs:
             with self.panel.hold_queued():
                 self._finish_turn_view(outcome)
         else:
             self._finish_turn_view(outcome)
         # A session refused, or not read (the password of QGIS not given), would be again: it is not asked twice.
-        refused = getattr(outcome.error, "kind", "") == ERROR_AUTH
+        # A subscription asked for is no session refused: the reading says where a first payment is now.
+        refused = getattr(outcome.error, "kind", "") == ERROR_AUTH and outcome.error.code != "subscription_required"
         if not abandoned and generation == self._memory_generation and not refused:
             self.read_cost(self._request_id, self._took_line, "" if self._took_line is None else self._tokens_words())
         if not abandoned and generation == self._memory_generation and outcome.status != OUTCOME_DONE:
@@ -6990,7 +7132,8 @@ class AgentChatController(QObject):
         """Whether the last answer was shorter than the service announces and than it was asked: it does so when the
         units left do not cover a longer one. The end of its own budget of the month shortens them too: not said of
         an account that had plenty at the last count."""
-        limit, left = output_limit(load_settings()), self.panel.units_gauge.left
+        values, served = load_settings(), getattr(self, "_served_model", "")
+        limit, left = output_limit(replace(values, model=served) if served else values), self.panel.units_gauge.left
         written = self._engine.session.written if self._engine is not None else 0
         return bool(limit) and 0 < written < min(limit, self._engine_asks) and (left is None or left.used >= WARNED)
 
@@ -7022,9 +7165,9 @@ class AgentChatController(QObject):
         """What the panel says of a failure of the service, with the model and the address the settings hold now."""
         try:
             values = load_settings()
-            return error_words(error, model=values.model, address=values.target,
+            return error_words(error, model=error.model or values.model, address=values.target,
                                sales_closed=sales_are_closed(values.target), subscription=account_state(values),
-                               offers_full=offers_are_full(values.target))
+                               offers_full=offers_are_full(values.target), first_payment=account_first_payment(values))
         except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
             logger.exception("Agent: settings not read for the words of a failure")
             return error_words(error)

@@ -1076,3 +1076,15 @@ class TestHistoryBudget:
 
     def test_the_result_cap_is_8000(self):
         assert MAX_RESULT_CHARS == 8000
+
+
+def test_the_reasoning_of_another_model_can_be_taken_out_of_the_conversation():
+    from core.agent.messages import ROLE_ASSISTANT, ROLE_USER, Message, OpaquePart, TextPart
+    from core.agent.session import AgentSession
+
+    session = AgentSession(None, [], "")
+    session._messages = [Message(ROLE_USER, (TextPart("q"),)),
+                         Message(ROLE_ASSISTANT, (OpaquePart("anthropic", {"thinking": "hmm"}), TextPart("a"))),
+                         Message(ROLE_ASSISTANT, (OpaquePart("anthropic", {"thinking": "only"}),))]
+    session.forget_thoughts()
+    assert [message.parts for message in session.messages] == [(TextPart("q"),), (TextPart("a"),)]

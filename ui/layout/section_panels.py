@@ -1482,6 +1482,120 @@ class SectionPanels:
                 self._fit_columns()
         return came
 
+    # The agent sets the page (adapters/agent/dashboard_page.py), and a turn undone puts it back
+
+    def places(self) -> Dict[str, Any]:
+        """Where the custom panels are and how the panels window shows its own (core/modules/page_state.py): what a turn
+        of the agent keeps before and after it changes them."""
+        from ...core.modules.panels_window import clean_adjustments, clean_map, layout_of
+        from ...core.modules.window_grid import clean as clean_grid, written
+        window, memory = self._panels_window, self._window_memory
+        state = {"page": list(self.windowed()), "apart": [list(group) for group in self.groups()],
+                 "tab": "dashboard" if window is None else window.tab()}
+        if window is None:
+            return dict(state, layout=layout_of(memory.get("layout")), grid=clean_grid(memory.get("grid")),
+                        zones=clean_adjustments(memory.get("zones")), map=clean_map(memory.get("map")))
+        return dict(state, layout=window.chosen_layout, grid=written(window.grid_items),
+                    zones=clean_adjustments(window.adjustments), map=window.map_state())
+
+    def put_places(self, state: Dict[str, Any]) -> List[str]:
+        """The custom panels where ``state`` says (``places``), the page of the window as it says; one step of the
+        layout. The sections of FilterMate stay where they are, so does a panel of QGIS already apart, whatever it
+        shares its own with; the window comes in view with its panels, without the focus. A panel back in the dock is
+        folded there, as by « Bring back to the dock ». The panels that could not go where it says."""
+        custom = [key for key in self._present() if REGISTRY.get(key) is not None and REGISTRY.get(key).custom]
+        page = [key for key in state["page"] if key in custom]
+        groups = [list(group) for group in state["apart"]]
+        apart = [key for group in groups for key in group if key in custom]
+        for key in custom:  # first: the dock lets a panel go while it keeps a section
+            if key in self._home and key not in page and (key not in apart or self.in_window(key)):
+                self.attach(key, remember=False)
+        for group in groups:
+            for index, key in enumerate(group):
+                if key not in custom or key in self._home:
+                    continue
+                holder = next((self.panel(mate) for mate in group if self.panel(mate) is not None), None)
+                if holder is None:
+                    self.detach(key, remember=False, named=group[0])
+                else:
+                    self.move(key, holder, sum(1 for mate in group[:index] if mate in holder.members),
+                              remember=False, front=False)
+        window = self._ensure_window() if page else self._panels_window
+        if window is not None:
+            window.set_layout(state["layout"], by_user=True)
+            window.set_adjustments(self._known_adjustments(state["zones"]), by_user=True)
+            window.set_grid(self._known_tiles(state["grid"]), by_user=True)
+            for key in page:
+                self.to_window(key, remember=False, show=False)
+            window.set_order(page)
+            window.set_map_width(state["map"].get("width"), by_user=True)
+            window.set_map_shown(bool(state["map"].get("shown")), by_user=True)
+        else:  # no window yet: it opens so the day a panel goes there
+            from ...core.modules.panels_window import layout_of
+            kept = {"layout": state["layout"] if state["layout"] != layout_of(None) else "", "map": state["map"],
+                    "zones": self._known_adjustments(state["zones"]), "grid": self._known_tiles(state["grid"])}
+            self._window_memory.update({name: value for name, value in kept.items() if value})
+            for name in (name for name, value in kept.items() if not value):
+                self._window_memory.pop(name, None)
+        self._show_window(refit=True)
+        if window is not None and window.members:
+            window.show_tab(state["tab"])
+        self._remember()
+        return [key for key in page if not self.in_window(key)] + [
+            key for key in apart if key not in page and self.panel(key) is None]
+
+    def put_on_page(self, key: str, on: bool) -> bool:
+        """The custom panel ``key`` in the panels window, or back in the dock, from the window or from a panel of QGIS, as
+        « Placement ▸ Dashboard » and « Bring back to the dock » do, the window in view without the focus. Whether it is
+        there."""
+        if on and not self.in_window(key):
+            if self.can_open_window() and self.to_window(key, remember=False, show=False):
+                self._panels_window.show_tab("dashboard")
+                self._show_window(refit=True)
+                self._remember()
+        elif not on and key in self._home:
+            self.attach(key)
+        return self.in_window(key) if on else key not in self._home
+
+    def page_cells(self) -> Optional[Dict[str, Any]]:
+        """The tiles of the page of the window as it stands, on twelve columns; None while it shows none (no panel in
+        it, its columns chosen or needed)."""
+        window = self._panels_window
+        return window.board.cells() if window is not None and window.shows_board() else None
+
+    def page_columns(self) -> int:
+        """The columns the window has room for: twelve, less when it is narrow."""
+        window = self._panels_window
+        return window.board.shown_columns if window is not None else 0
+
+    def page_in_view(self) -> bool:
+        """Whether the page of the window shows now: its tiles can be measured."""
+        window = self._panels_window
+        return window is not None and window.shows_board() and window.board.area.isVisible()
+
+    def window_in_view(self) -> bool:
+        """Whether the panels window is open: not while the dock is closed, nor with no panel in it."""
+        return self._panels_window is not None and self._panels_window.isVisible()
+
+    def set_page(self, layout: Optional[str] = None, map_shown: Optional[bool] = None,
+                 tiles: Optional[Dict[str, Dict[str, int]]] = None, tab: Optional[str] = None) -> None:
+        """The panels window on its page or in columns, its map shown or not, its ``tiles`` where they are asked
+        (``Board.put_tiles``), its dashboard or the map of the relations in view (``tab``): what the buttons of its
+        banner and « Edit the page » do; kept with the project, but the tab."""
+        window = self._panels_window
+        if window is None:
+            return
+        if tab is not None:
+            window.show_tab(tab)
+        if layout is not None:
+            window.show_tab("dashboard")  # not left under the map of the relations: a page not in view is not measured
+            window.set_layout(layout, by_user=True)
+        if map_shown is not None:
+            window.set_map_shown(map_shown, by_user=True)
+        if tiles:
+            window.board.put_tiles(tiles)
+        self._remember()
+
     def forget_window(self) -> None:
         """Another project: where the panels window of the one that left stood, and the widths of its columns, are
         not those of this one (its layout says them, or the window opens anew). Its panels are back in the dock by
@@ -1738,7 +1852,10 @@ class SectionPanels:
         one made later under the same name (ModulesController.save)."""
         from ...core.modules.panels_window import forgotten
         from ...core.modules.window_grid import clean as clean_grid, head_of, read as read_grid, written
+        from ...adapters.modules import pages_store
+        from ...core.modules import page_state
         keys, rows = list(keys), list(rows)
+        pages_store.write_pages(page_state.forgotten(pages_store.read_pages(), keys, rows))  # those under a name too
         gone = set(rows) | {head_of(key) for key in keys}  # their tiles on the page, the heads of the panels
 
         def tiles_left(value: Any) -> Dict[str, Any]:
@@ -1778,6 +1895,9 @@ class SectionPanels:
 
         if not moved:
             return
+        from ...adapters.modules import pages_store
+        from ...core.modules import page_state
+        pages_store.write_pages(page_state.followed(pages_store.read_pages(), moved))  # the pages under a name too
         window = self._panels_window
         if window is not None:
             try:

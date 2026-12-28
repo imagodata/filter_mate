@@ -18,7 +18,7 @@ import pytest
 
 from filtermate_core.domain.source_capability import Locality, classify_layer
 from filtermate_core.domain import layer_facts
-from filtermate_core.domain.layer_facts import capture, facts_of, id_of, name_of, provider_key_of, source_of
+from filtermate_core.domain.layer_facts import capture, facts_of, id_of, name_of, provider_key_of, source_of, unfiltered_of
 from filtermate_core.sql.spatialite.expression_builder import gpkg_layer_location
 
 pytestmark = pytest.mark.unit
@@ -206,3 +206,32 @@ def test_the_spatialite_builder_locates_a_geopackage_without_calling_the_layer()
     assert in_worker(lambda: gpkg_layer_location(layer)) == ("/data/bdtopo.gpkg", "commune")
     assert layer.read_off_the_main_thread() == []
     assert snapshot is not None
+
+
+def test_the_copy_made_for_a_filter_is_found_behind_a_later_task():
+    """2026-12-28: a layer registered, or an export, during a filter reads the layers again, without their copy."""
+    layer = Layer("memory", "Point?crs=EPSG:2154", "shops", "shops")
+    filtering = capture([layer], unfiltered_of=lambda _layer: "the copy")
+    later = capture([layer])
+    assert in_worker(lambda: unfiltered_of(layer)) == "the copy" and unfiltered_of(layer) is None  # main thread
+    assert in_worker(lambda: facts_of(layer)).unfiltered is None  # the names and the source: the latest reading
+    filtering.release()
+    assert in_worker(lambda: unfiltered_of(layer)) is None and later is not None
+
+
+def test_the_worker_of_a_task_reads_its_own_copy_first():
+    """2026-12-28: that of another task goes when that task ends, whatever this one was reading in it."""
+    layer = Layer("memory", "Point?crs=EPSG:2154", "shops", "shops")
+    mine = capture([layer], unfiltered_of=lambda _layer: "mine")
+    other = capture([layer], unfiltered_of=lambda _layer: "of another task")
+
+    def work():
+        with mine.read_first():
+            read = unfiltered_of(layer), facts_of(layer).unfiltered, in_worker(lambda: unfiltered_of(layer))
+        return read, unfiltered_of(layer)
+
+    assert in_worker(work) == (("mine", "mine", "of another task"), "of another task")
+    with pytest.raises(ValueError):
+        with mine.read_first():
+            raise ValueError
+    assert layer_facts._OWN.snapshot is None and other is not None

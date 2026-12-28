@@ -44,7 +44,7 @@ from __future__ import annotations
 import copy
 import logging
 import math
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QRect, QRectF, Qt, QTimer
 from qgis.PyQt.QtGui import QColor, QFont, QKeySequence, QPainter, QPalette, QPen
@@ -1874,6 +1874,31 @@ class Board(Banner):
             self.panel_menu(key, place)
         elif name in self._lent:
             self.row_menu(name, place)
+
+    def cells(self) -> grid.Items:
+        """The page of twelve columns as it stands, whatever the width of the window (``shown_cells``)."""
+        return dict(self._cells) if self.active else {}
+
+    def put_tiles(self, asked: Mapping[str, Mapping[str, int]]) -> None:
+        """The tiles of ``asked`` that the page shows, at the place and of the size it gives them (``grid.put``), as the
+        agent sets them: one change of the page, without its edit. In the order they are read once there, each on
+        those above it. Measured first: the page is then kept as a whole, and a tile never measured has the rows of
+        an empty one. Kept too when they stand there already: a page that arranges itself would move them later. A
+        head and a folded tile keep the rows of what they hold (``_edges_of``)."""
+        for _once in range(2):  # the heads at the width they have once the tiles are as high as they need
+            self._fit_page()
+        cells = self._cells
+
+        def corner(name: str) -> Tuple[int, int]:
+            x, y, _wide, _high = cells[name]
+            return asked[name].get("row", y), asked[name].get("column", x)
+
+        for name in sorted((name for name in asked if name in cells), key=corner):
+            sizes = asked[name] if BOTTOM in self._edges_of(name) else {
+                part: number for part, number in asked[name].items() if part != "high"}
+            cells = grid.put(cells, name, sizes, self.least(name))
+        if cells != self._cells or any(name in cells and name not in self.window.grid_items for name in asked):
+            self._commit(cells)
 
     def _can_hold(self, name: str) -> bool:
         return (self.editing and self.active and self.gesture is None and self.shown_columns >= grid.COLUMNS

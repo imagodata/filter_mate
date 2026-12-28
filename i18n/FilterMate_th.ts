@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>คำขอที่เก่าที่สุดของการสนทนานี้ถูกสรุปเป็นไม่กี่บรรทัดแล้ว เพื่อให้สั้นลง</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>ที่อยู่ของเลเยอร์นี้นำไปยัง {} ซึ่งเป็นเว็บไซต์ที่ไม่ใช่ที่มาของแหล่งข้อมูลหรือเลเยอร์ใดของคุณ:
+{}
+
+คำขอจะไปยังเว็บไซต์นั้น เนื้อหาของเลเยอร์อาจถูกส่งไปยัง FilterMate Cloud เอเจนต์จะถามหนึ่งครั้งต่อเว็บไซต์ คุณยินยอมหรือไม่?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>คำขอล่าสุดใช้ไป {} หน่วยที่เหลือ: {} คำขอถัดไปอาจใช้ส่วนใหญ่ของจำนวนนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>เอเจนต์ต้องการเพิ่มเลเยอร์จาก {} ซึ่งเป็นเว็บไซต์ที่ไม่ใช่ที่มาของแหล่งข้อมูลหรือเลเยอร์ใดของคุณ:
+{}
+
+ที่อยู่ทั้งหมดจะถูกส่งไปยังเว็บไซต์นั้น และอาจมีข้อมูลโครงการของคุณ เนื้อหาของเลเยอร์อาจถูกส่งไปยัง FilterMate Cloud เอเจนต์จะถามหนึ่งครั้งต่อเว็บไซต์ คุณยินยอมหรือไม่?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>บันทึกโน้ตไว้สำหรับโครงการนี้</translation>
@@ -1749,6 +1776,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>ภาพแผนที่ที่เก่าที่สุดถูกนำออกจากคำขอนี้: เมื่อรวมภาพเหล่านั้น คำขอใหญ่เกินไปสำหรับ FilterMate Cloud</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>หน่วยที่เหลือไม่พอสำหรับความพยายามในการใช้เหตุผลระดับ “{}” อีกต่อไป: คำตอบนี้ใช้ “{}”</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>คำตอบของโมเดลถูกตัด: ยาวเกินไป ส่วนที่ได้รับแล้วยังคงถูกนับ</translation>
@@ -1955,6 +1987,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>มีคำขอมากเกินไปในขณะนี้: โปรดลองใหม่ในอีกสักครู่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>มีคำขอมากเกินไปในขณะนี้: โปรดลองใหม่ในอีก {} นาที</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -4227,6 +4264,15 @@ Use Auto?</source>
         <translation>โหมด Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto ทำทุกอย่างโดยไม่ถาม: อ่านข้อมูลจากเว็บ เขียนไฟล์ส่งออก ลบเลเยอร์ และลบฟีเจอร์ แต่ยังคงถามก่อนรันโค้ด เปลี่ยนการตั้งค่าของ FilterMate ใช้ตัวเชื่อมต่อ ส่งที่อยู่ไปยังเว็บไซต์ที่ไม่รู้จัก และแทนที่ไฟล์ที่ไม่ได้เขียนเอง
+
+ใช้ Auto หรือไม่?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>กลับไปที่ประวัติ</translation>
@@ -5702,6 +5748,11 @@ Use Auto?</source>
         <translation>ทำให้เลยด้วยข้อมูลจากแหล่งข้อมูลของคุณ ถามก่อนเรื่องไฟล์ การนำออก การลบ และที่อยู่อื่น</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>ทำทุกอย่าง โดยถามก่อนโค้ด การตั้งค่า คอนเนคเตอร์ เว็บไซต์ใหม่ และไฟล์ของคุณ</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>อัตโนมัติ</translation>
@@ -5740,6 +5791,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>แสดงการเปลี่ยนแปลงแต่ละรายการก่อนใช้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>สิ่งที่เอเจนต์ทำได้: “ตอบ” อ่านโดยไม่เปลี่ยนแปลงอะไร “เสนอ” แสดงการเปลี่ยนแปลงแต่ละรายการก่อนใช้ “ลงมือ” เปลี่ยนแปลงโปรเจกต์และนำข้อมูลจากแหล่งข้อมูลที่คุณเปิดใช้เข้ามา โดยจะถามก่อนเขียนไฟล์ นำเลเยอร์ออก ลบฟีเจอร์ ไปยังที่อยู่อื่นใด และก่อนเรื่องโค้ด การตั้งค่า และคอนเนคเตอร์ Auto ถามเฉพาะก่อนใช้โค้ด การตั้งค่าของ FilterMate คอนเนคเตอร์ การส่งที่อยู่ไปยังเว็บไซต์ใหม่ และการแทนที่ไฟล์ของคุณ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -6156,6 +6212,21 @@ Use Auto?</source>
         <translation>ฝ่ายช่วยเหลือบัญชี…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>ประกาศทางกฎหมาย</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>ความเป็นส่วนตัว</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>ข้อกำหนด</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>บัญชีของฉันบนเว็บไซต์</translation>
@@ -6236,6 +6307,11 @@ Use Auto?</source>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>ดำเนินการใน Stripe ให้เสร็จ แล้วรีเฟรชบัญชีของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>ดำเนินการในเบราว์เซอร์ของคุณให้เสร็จ แล้วรีเฟรชบัญชีของคุณ</translation>
     </message>
     <message>
         <source>Confirmed</source>
@@ -12101,6 +12177,11 @@ Use Auto?</source>
         <translation>ตรงกัน {count} รายการ</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>ระยะทางโดยประมาณ: 100 ม. ที่วัดใน {0} เท่ากับ {1} ม. บนพื้นดินที่นี่</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>แสดง {count}</translation>
@@ -14291,6 +14372,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>กู้คืน {0} รายการโปรดที่ไม่มีเจ้าของ: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>มีการบันทึกโครงการอื่นทับ {0}: การตั้งค่าและรายการโปรดของ FilterMate ของโครงการเดิมหายไปแล้ว</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18802,6 +18888,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>ไม่ถูกกรอง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>ค้นหาเฉพาะฟีเจอร์ที่ตัวกรองก่อนหน้าแสดงเท่านั้น: ไม่สามารถอ่านชั้นข้อมูลนี้ได้หากไม่มีตัวกรองนั้น</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>

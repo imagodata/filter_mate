@@ -317,7 +317,8 @@ def test_back_to_a_step_restores_the_settings_changed_from_it(monkeypatch, check
 def test_a_count_widget_does_not_count_a_web_service(monkeypatch, packages):
     """2026-11-12: featureCount() of a WFS layer can be a request to its server, at each refresh of the widgets."""
     _module(monkeypatch, ".adapters.qgis.source_capability_probe", counts_cheaply=lambda layer: not layer.remote)
-    _module(monkeypatch, ".adapters.qgis.feature_count", exact_feature_count=lambda layer: layer.featureCount())
+    _module(monkeypatch, ".adapters.qgis.feature_count", exact_feature_count=lambda layer: layer.featureCount(),
+            of_result=lambda layer, count: count)
     _module(monkeypatch, ".adapters.qgis.point_cloud_capability", is_point_cloud_layer=lambda layer: False,
             is_raster_layer=lambda layer: False)
     for name in ("qgis.PyQt.QtCore",):
@@ -341,19 +342,21 @@ def test_a_count_widget_keeps_that_postgresql_only_estimates_it(monkeypatch, pac
     spec.loader.exec_module(counts)
     _module(monkeypatch, ".adapters.qgis.source_capability_probe", counts_cheaply=lambda layer: True)
     _module(monkeypatch, ".adapters.qgis.feature_count", exact_feature_count=lambda layer: layer,
-            Estimate=counts.Estimate, EstimatedRatio=counts.EstimatedRatio)
+            Estimate=counts.Estimate, EstimatedRatio=counts.EstimatedRatio,
+            of_result=lambda layer, count: counts.Approximate(count) if count == 45 else count)
     _module(monkeypatch, ".adapters.qgis.point_cloud_capability", is_point_cloud_layer=lambda layer: False,
             is_raster_layer=lambda layer: False)
     monkeypatch.setitem(sys.modules, "qgis.PyQt.QtCore", MagicMock())
     module = _load(monkeypatch, "adapters.agent.agent_widgets", "adapters/agent/agent_widgets.py")
     layers = {"table": counts.Estimate(300_000), "read": 200, "none": counts.Estimate(0), "unknown": None,
-              "empty": 0}
+              "empty": 0, "about": 45}
     monkeypatch.setattr(module, "widget_layer", lambda widget: layers[widget["layer_id"]])
 
     def figure(layer, per=None):
         value = module.stat_value({"layer_id": layer, "aggregate": "per" if per else "count", "per": {"layer_id": per}})
         return value, getattr(value, "estimated", False)
     assert figure("table") == (300_000, True) and figure("read") == (200, False) and figure("unknown") == (None, False)
+    assert figure("about") == (45, True), "its filter is not exactly what was asked (2026-12-28)"
     assert figure("table", "read") == (1500.0, True) and figure("read", "table") == (200 / 300_000, True)
     assert figure("read", "read") == (1.0, False) and type(module.stat_value(
         {"layer_id": "read", "aggregate": "per", "per": {"layer_id": "read"}})) is float

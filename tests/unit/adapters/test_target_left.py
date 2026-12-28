@@ -3,6 +3,7 @@
 import importlib.util
 import pathlib
 import sys
+import types
 
 import pytest
 
@@ -90,3 +91,26 @@ def test_add_to_a_filter_over_an_estimate_is_an_estimate():
     #180)."""
     found = reads.left("add", counts.Estimate(195), 5, 20, True)
     assert found == 210 and isinstance(found, counts.Estimate)
+
+
+@pytest.mark.parametrize("way, kept, said, about", [
+    ("replace", 12, 12, False), ("refine", 12, 12, False), ("exclude", 12, 183, True), ("add", 12, 200, True),
+    ("refine", 210, None, False), ("exclude", 210, None, False)])
+def test_a_result_that_is_not_exactly_what_was_asked_was_counted_all_the_same(way, kept, said, about):
+    """2026-12-28: said « ≈ » as an estimate of PostgreSQL is, it was compared with nothing: « Refine » announced more
+    features than the layer shows."""
+    found = reads.left(way, counts.Approximate(195), kept, 17 if way == "add" else kept, True)
+    assert found == said and isinstance(found, counts.Approximate) is about
+
+
+def test_a_count_is_about_when_a_note_says_why(monkeypatch):
+    """« ≈ » wherever such a number is written: ``number`` of FILTERING, the panels, the agent (``Estimate``)."""
+    notes = types.SimpleNamespace(result_note=lambda layer: layer)
+    monkeypatch.setitem(sys.modules, "fm_left_pkg", types.ModuleType("fm_left_pkg"))
+    monkeypatch.setitem(sys.modules, "fm_left_pkg.result_notes", notes)
+    monkeypatch.setattr(counts, "__package__", "fm_left_pkg")
+    assert counts.of_result("", 12) == 12 and not isinstance(counts.of_result("", 12), counts.Estimate)
+    found = counts.of_result("a distance too short", 12)
+    assert found == 12 and isinstance(found, counts.Approximate) and found.estimated and found.counted
+    whole = counts.Estimate(300_000)  # what PostgreSQL estimates stays one: it was not counted
+    assert counts.of_result("a distance too short", whole) is whole and counts.of_result("why", None) is None

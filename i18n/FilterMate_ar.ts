@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>أقدم طلبات هذه المحادثة ملخّصة الآن في بضعة أسطر لإبقائها قصيرة.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>يؤدي عنوان هذه الطبقة إلى {}، وهو موقع لا يأتي منه أي من مصادرك أو طبقاتك:
+{}
+
+يُرسَل الطلب إلى ذلك الموقع. ويمكن إرسال ما تحتويه الطبقة إلى FilterMate Cloud. يسأل الوكيل مرة واحدة لكل موقع. هل توافق؟</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>كلّف الطلب الأخير {}. الوحدات المتبقية: {}. قد يستهلك الطلب التالي جزءاً كبيراً منها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>يريد الوكيل إضافة طبقة من {}، وهو موقع لا يأتي منه أي من مصادرك أو طبقاتك:
+{}
+
+يُرسَل العنوان كاملاً إلى ذلك الموقع، وقد يحمل بيانات من مشروعك. ويمكن إرسال ما تحتويه الطبقة إلى FilterMate Cloud. يسأل الوكيل مرة واحدة لكل موقع. هل توافق؟</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>ملاحظة محفوظة لهذا المشروع</translation>
@@ -1749,6 +1776,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>أُزيلت أقدم صور الخريطة من هذا الطلب: معها كان كبيرًا جدًا بالنسبة إلى FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>لم تعد الوحدات المتبقية تغطي جهد الاستدلال «{}»: تستخدم هذه الإجابة «{}».</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>قُطع ردّ النموذج: كان طويلًا جدًا. ما تم استلامه يبقى محسوبًا.</translation>
@@ -1955,6 +1987,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>طلبات كثيرة جداً حالياً: حاول مجدداً بعد قليل.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>طلبات كثيرة جداً حالياً: حاول مجدداً بعد {} دقيقة.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -4227,6 +4264,15 @@ Use Auto?</source>
         <translation>وضع Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>يفعل Auto كل شيء دون أن يسأل: يقرأ من الويب، ويكتب عمليات التصدير، ويزيل الطبقات، ويحذف العناصر. ويسأل مع ذلك قبل تشغيل الشيفرة، وتغيير إعدادات FilterMate، واستخدام الموصّلات، وإرسال عنوان إلى موقع لا يعرفه، واستبدال ملف لم يكتبه.
+
+هل تريد استخدام Auto؟</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>العودة إلى السجل</translation>
@@ -5702,6 +5748,11 @@ Use Auto?</source>
         <translation>ينفّذ ببيانات مصادرك؛ ويسأل قبل الملفات والإزالة والحذف والعناوين الأخرى</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>يفعل كل شيء؛ ويسأل قبل الشيفرة والإعدادات والموصّلات والمواقع الجديدة وملفاتك</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>تلقائي</translation>
@@ -5740,6 +5791,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>يعرض كل تغيير قبل تطبيقه</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>ما يمكن للوكيل فعله: «رد» يقرأ دون تغيير. «اقترح» يعرض كل تغيير قبل تطبيقه. «نفّذ» يغيّر المشروع ويجلب بيانات المصادر التي فعّلتها؛ ويسأل قبل كتابة الملفات وإزالة الطبقات وحذف المعالم وأي عنوان آخر والشيفرة والإعدادات والموصّلات. لا يسأل Auto إلا قبل الشيفرة، وإعدادات FilterMate، والموصّلات، وإرسال عنوان إلى موقع جديد، واستبدال ملف من ملفاتك.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -6156,6 +6212,21 @@ Use Auto?</source>
         <translation>دعم الحساب…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>إشعار قانوني</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>الخصوصية</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>الشروط</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>حسابي على الموقع</translation>
@@ -6236,6 +6307,11 @@ Use Auto?</source>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>أكمل العملية في Stripe، ثم حدّث حسابك.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>أكمل العملية في متصفحك، ثم حدّث حسابك.</translation>
     </message>
     <message>
         <source>Confirmed</source>
@@ -12101,6 +12177,11 @@ Use Auto?</source>
         <translation>{count} مطابقة</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>مسافة تقريبية: 100 م مقيسة في {0} تساوي هنا {1} م على الأرض.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} معروضة</translation>
@@ -14291,6 +14372,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>تم استرداد {0} مفضلة (مفضلات) يتيمة: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>تم حفظ مشروع آخر فوق {0}: لم تعد إعدادات FilterMate ومفضلات المشروع الذي كان فيه موجودة.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18802,6 +18888,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>تبقى دون تصفية</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>تم البحث فقط في المعالم التي أظهرها عامل التصفية السابق: لا يمكن قراءة هذه الطبقة بدونه.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>

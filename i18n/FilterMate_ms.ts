@@ -1095,6 +1095,33 @@ Jalankan?</translation>
         <translation>Permintaan tertua dalam perbualan ini kini diringkaskan dalam beberapa baris supaya ia kekal ringkas.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Alamat lapisan ini membawa ke {}, tapak yang bukan asal mana-mana sumber atau lapisan anda:
+{}
+
+Permintaan dihantar ke tapak itu. Kandungan lapisan boleh dihantar ke FilterMate Cloud. Ejen bertanya sekali bagi setiap tapak. Adakah anda setuju?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Permintaan terakhir menggunakan {}. Unit berbaki: {}. Permintaan seterusnya mungkin menggunakan sebahagian besarnya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Ejen mahu menambah lapisan daripada {}, tapak yang bukan asal mana-mana sumber atau lapisan anda:
+{}
+
+Seluruh alamat dihantar ke tapak itu, dan ia boleh mengandungi data projek anda. Kandungan lapisan boleh dihantar ke FilterMate Cloud. Ejen bertanya sekali bagi setiap tapak. Adakah anda setuju?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Nota disimpan untuk projek ini</translation>
@@ -1749,6 +1776,11 @@ Alatnya hanya akan melihat daripada projek anda apa yang dihantar ejen kepadanya
         <translation>Imej peta yang paling lama dikeluarkan daripada permintaan ini: dengan imej itu, permintaan terlalu besar untuk FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Unit yang tinggal tidak lagi mencukupi untuk usaha penaakulan “{}”: jawapan ini menggunakan “{}”.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Jawapan model terpotong: terlalu panjang. Apa yang sudah diterima kekal dikira.</translation>
@@ -1955,6 +1987,11 @@ Alatnya hanya akan melihat daripada projek anda apa yang dihantar ejen kepadanya
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Terlalu banyak permintaan buat masa ini: cuba lagi sebentar nanti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Terlalu banyak permintaan buat masa ini: cuba lagi dalam {} minit.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -4227,6 +4264,15 @@ Gunakan Auto?</translation>
         <translation>Mod Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto melakukan semuanya tanpa bertanya: ia membaca web, menulis eksport, mengalih keluar lapisan dan memadam ciri. Ia masih bertanya sebelum menjalankan kod, menukar tetapan FilterMate, menggunakan penyambung, menghantar alamat ke tapak yang tidak dikenalinya dan menggantikan fail yang tidak ditulisnya.
+
+Gunakan Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Kembali ke sejarah</translation>
@@ -5702,6 +5748,11 @@ Gunakan Auto?</translation>
         <translation>melakukannya, dengan data sumber anda; bertanya sebelum fail, pembuangan, pemadaman dan alamat lain</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>melakukan semuanya; bertanya sebelum kod, tetapan, penyambung, tapak baharu dan fail anda</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5791,11 @@ Gunakan Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>menunjukkan setiap perubahan sebelum diterapkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Perkara yang boleh dilakukan ejen: Jawab membaca tanpa mengubah apa-apa. Cadangkan menunjukkan setiap perubahan sebelum diterapkan. Laksana mengubah projek dan membawa masuk data sumber yang anda dayakan; ia bertanya sebelum fail ditulis, lapisan dibuang, fitur dipadam, sebarang alamat lain, kod, tetapan dan penyambung. Auto hanya bertanya sebelum kod, tetapan FilterMate, penyambung, alamat untuk tapak baharu dan penggantian fail anda.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -6156,6 +6212,21 @@ Gunakan Auto?</translation>
         <translation>Sokongan akaun…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Notis undang-undang</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Privasi</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Terma</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Akaun saya di laman web</translation>
@@ -6236,6 +6307,11 @@ Gunakan Auto?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Selesaikan operasi dalam Stripe, kemudian muat semula akaun anda.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Selesaikan operasi dalam pelayar anda, kemudian muat semula akaun anda.</translation>
     </message>
     <message>
         <source>Confirmed</source>
@@ -12101,6 +12177,11 @@ Gunakan Auto?</translation>
         <translation>{count} sepadan</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Jarak anggaran: 100 m yang diukur dalam {0} di sini ialah {1} m di atas tanah.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} dipaparkan</translation>
@@ -14291,6 +14372,11 @@ Atribut pertama: {1}</translation>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0} kegemaran yatim dipulihkan: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>Projek lain telah disimpan menindih {0}: tetapan dan kegemaran FilterMate bagi projek asalnya sudah tiada.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18802,6 +18888,11 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>dibiarkan tanpa tapisan</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Hanya fitur yang ditunjukkan oleh tapisan sebelumnya dicari: lapisan ini tidak boleh dibaca tanpanya.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>

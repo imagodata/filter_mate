@@ -716,8 +716,8 @@ CHAT_ONLY = (
         # 26/12/2026: options of its look alone change how and where it shows, in place too (core/modules/row_look.py).
         # They are named (review: « options alone restyle » was false of lines, sort, look, and position was said
         # nowhere); « of a custom panel » and « Returns » left their words to them: 2000 characters at most
-        description=("Change a widget: title alone renames; options show_title, folded, height, card, position "
-                     "alone restyle or move; else give kind, layer, settings as create_widget. Place, size and, on "
+        description=("Change a widget: title alone renames; options show_title, folded, height, icon, card, position "
+                     "alone restyle or move; else kind, layer, settings as create_widget. Place, size and, on "
                      "the same field, choice stay, and its filter until the panel filters again."),
         input_schema={"type": "object", "properties": _SET_WIDGET_PROPERTIES,
                       "required": ["widget_id"], "additionalProperties": False},
@@ -745,22 +745,28 @@ CHAT_ONLY = (
             "required": ["title"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=SET_MODULE, title="Change a custom panel",
-        description=("Rename or move a custom panel, change its icon, its layout or the panel it opens with. auto is "
-                     "Filter directly of the whole dock; turned on, choices that wait are filtered. Filters nothing "
-                     "else."),
+        description=("Rename or move a custom panel, change its icon, layout, margin buttons or the panel it opens "
+                     "with; set the dashboard page. auto is Filter directly of the whole dock; turned on, choices "
+                     "that wait are filtered. Filters nothing else."),
         input_schema={"type": "object", "properties": {
             "module_id": {"type": "string", "minLength": 1, "maxLength": 20},
             "title": {"type": "string", "minLength": 1, "maxLength": 24},
             "place": {"type": "string", "enum": ["top", "bottom"]},
             "icon": {"type": "string", "enum": list(module_icons.WORDS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS)},
-            "auto": {"type": "boolean", "description": "Filter directly, for the whole dock, not this panel alone"},
+            "auto": {"type": "boolean", "description": "for the whole dock, not this panel"},
             # 26/12/2026: what the form of a panel sets and the agent could not (core/modules/model.py: _zoom)
             # The map goes there as it is chosen and after Filter; a duo follows while either panel says so
-            "zoom": {"type": "boolean", "description": "the map follows what its last spatial filter chooses"},
+            "zoom": {"type": "boolean", "description": "the map follows its last spatial filter"},
             "duo": {"type": "string", "maxLength": 24,
                     "description": "panel of the other place that opens with it, or filtering; \"\" for none"},
-            "position": {"type": "integer", "minimum": 0, "maximum": module_model.MAX_MODULES - 1}},
+            "position": {"type": "integer", "minimum": 0, "maximum": module_model.MAX_MODULES - 1},
+            # 27/12/2026: the buttons of its margin, its place on the page of the panels window and that page (its tiles,
+            # its map, kept under a name). Their keys are in the skill, and a refusal names them (margin_tools.asked,
+            # page_state.asked): no room here for them
+            "margin": {"type": "object", "description": "see panel-design"},
+            "dashboard": {"type": "object", "description": "on, tiles, map, show, save, use, rename, forget: see "
+                                                           "panel-design"}},
             "required": ["module_id"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=REMOVE_MODULE, title="Remove a custom panel",

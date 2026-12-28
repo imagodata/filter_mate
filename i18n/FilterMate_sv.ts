@@ -1095,6 +1095,33 @@ Köra den?</translation>
         <translation>De äldsta förfrågningarna i den här konversationen är nu sammanfattade på några rader för att hålla den kort.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Adressen till det här lagret leder till {}, en webbplats som ingen av dina källor eller lager kommer från:
+{}
+
+Begäran går till den webbplatsen. Lagrets innehåll kan skickas till FilterMate Cloud. Agenten frågar en gång för varje webbplats. Godkänner du?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Den senaste begäran kostade {}. Enheter kvar: {}. Nästa kan förbruka en stor del av dem.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Agenten vill lägga till ett lager från {}, en webbplats som ingen av dina källor eller lager kommer från:
+{}
+
+Hela adressen skickas till den webbplatsen och kan innehålla data från ditt projekt. Lagrets innehåll kan skickas till FilterMate Cloud. Agenten frågar en gång för varje webbplats. Godkänner du?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Anteckning sparad för det här projektet</translation>
@@ -1749,6 +1776,11 @@ Dess verktyg ser bara den del av ditt projekt som agenten skickar till dem, och 
         <translation>De äldsta bilderna av kartan utelämnades från den här begäran: med dem var den för stor för FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>De sista enheterna täcker inte längre resonemangsansträngningen ”{}”: det här svaret använder ”{}”.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Modellens svar kapades: det var för långt. Det som redan tagits emot räknas fortfarande.</translation>
@@ -1955,6 +1987,11 @@ Dess verktyg ser bara den del av ditt projekt som agenten skickar till dem, och 
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>För många begäranden just nu: försök igen om en stund.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>För många begäranden just nu: försök igen om {} min.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -4227,6 +4264,15 @@ Använda Auto?</translation>
         <translation>Auto-läge</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto gör allt utan att fråga: det läser från webben, skriver exporter, tar bort lager och raderar objekt. Det frågar fortfarande innan det kör kod, ändrar inställningarna i FilterMate, använder anslutningar, skickar en adress till en webbplats det inte känner till och ersätter en fil det inte har skrivit.
+
+Använda Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Tillbaka till historiken</translation>
@@ -5702,6 +5748,11 @@ Använda Auto?</translation>
         <translation>gör det, med data från dina källor; frågar före filer, borttagningar, raderingar och andra adresser</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>gör allt; frågar före kod, inställningar, kopplingar, nya webbplatser och dina filer</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Auto</translation>
@@ -5740,6 +5791,11 @@ Använda Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>visar varje ändring innan den tillämpas</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Vad agenten får göra: Svara läser utan att ändra något. Föreslå visar varje ändring innan den tillämpas. Utför ändrar projektet och hämtar data från de källor du har aktiverat; den frågar före skrivna filer, borttagna lager, raderade objekt, alla andra adresser, kod, inställningar och kopplingar. Auto frågar bara före kod, FilterMates inställningar, kopplingar, en adress till en ny webbplats och ersättning av en av dina filer.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -6156,6 +6212,21 @@ Använda Auto?</translation>
         <translation>Kontosupport…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Juridisk information</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Integritet</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Villkor</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Mitt konto på webbplatsen</translation>
@@ -6236,6 +6307,11 @@ Använda Auto?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Slutför åtgärden i Stripe och uppdatera sedan ditt konto.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Slutför åtgärden i din webbläsare och uppdatera sedan ditt konto.</translation>
     </message>
     <message>
         <source>Confirmed</source>
@@ -12101,6 +12177,11 @@ Använda Auto?</translation>
         <translation>{count} matchande</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Ungefärligt avstånd: 100 m mätt i {0} är här {1} m på marken.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} visade</translation>
@@ -14291,6 +14372,11 @@ Forsta attribut: {1}</translation>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0} overgivna favorit(er) aterstallda: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>Ett annat projekt sparades över {0}: FilterMate-inställningarna och favoriterna för projektet som låg där är borta.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18802,6 +18888,11 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>lämnas ofiltrerat</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Endast de objekt som det tidigare filtret visade genomsöktes: det här lagret kan inte läsas utan det.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>

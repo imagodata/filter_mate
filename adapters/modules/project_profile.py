@@ -41,6 +41,9 @@ FLAW_BUDGET, FLAW_FEATURES = 0.5, 100_000
 # a big layer leaves its time to the next ones
 EMPTIES_SAMPLE = 5000
 _CLOCK_EVERY = 1000  # the features read between two looks at the clock
+# How long a reading is kept, in seconds. Nothing cheap tells that the data was changed outside QGIS with the same count
+# of features (a table of PostgreSQL: any sign of it is one more query, or one more right): the age bounds it.
+READ_MAX_AGE = 300.0
 # A field that is technical by its name alone, whatever its values (a layer too big to read them)
 _TECHNICAL_NAMES = tuple(KNOWN_KEY_NAMES) + tuple(LOCAL_ONLY_KEY_NAMES) + profile.SOFTWARE_IDS
 _INTEGERS = (QMetaType.Type.Int, QMetaType.Type.UInt, QMetaType.Type.LongLong, QMetaType.Type.ULongLong)
@@ -255,9 +258,11 @@ def read_project(project=None, budget=BUDGET, max_layers=MAX_LAYERS, clock=time.
     return profile.ProjectProfile(tuple(profiles), tuple(relations))
 
 
-# The fields of the layers read for the agent (``_read_layer``): {layer id: (what the layer was, its profile)}. One
+# The fields of the layers read for the agent (``_read_layer``): {layer id: (what the layer was, its profile, when it
+# was read)}. One
 # describe_layer and the create_widget calls after it read a layer once; a filter, features or fields that changed
-# read it again, and so does a layer that is edited or whose data changed (``_watch``).
+# read it again, and so does a layer that is edited or whose data changed (``_watch``), and a reading older than
+# ``READ_MAX_AGE``.
 _READ = {}
 _WATCHED = set()  # the ids of the layers whose changes forget their reading
 
@@ -315,7 +320,7 @@ def _read_layer(layer, project=None, budget=FLAW_BUDGET, clock=time.monotonic):
         return None, False
     state, edited = _state(layer), _edited(layer)
     kept = _READ.pop(state[0], None) if edited else _READ.get(state[0])
-    if kept is not None and not edited and kept[0] == state:
+    if kept is not None and not edited and kept[0] == state and 0 <= clock() - kept[2] <= READ_MAX_AGE:
         return kept[1], True
     project = QgsProject.instance() if project is None else project
     deadline = clock() + budget
@@ -333,7 +338,7 @@ def _read_layer(layer, project=None, budget=FLAW_BUDGET, clock=time.monotonic):
     whole = _read_empties(layer, facts, deadline, clock) and whole
     read = _profiled(facts)
     if whole and not edited:
-        _READ[state[0]] = (state, read)
+        _READ[state[0]] = (state, read, clock())
         _watch(layer)
     return read, whole
 

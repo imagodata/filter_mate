@@ -25,9 +25,9 @@ import logging
 import re
 
 try:
-    from ...filtermate_core.domain.layer_facts import name_of, provider_key_of, source_of
+    from ...filtermate_core.domain.layer_facts import name_of, provider_key_of, source_of, unfiltered_of
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import name_of, provider_key_of, source_of
+    from filtermate_core.domain.layer_facts import name_of, provider_key_of, source_of, unfiltered_of
 
 logger = logging.getLogger('FilterMate.Adapters.Backends.SourceRefusal')
 
@@ -91,7 +91,9 @@ def unread_features_warning(layer_name: str, count: int) -> str:
     """What is said of a filter made without ``count`` source features that could not be read.
 
     2026-12-27: they were left out with a line in the log, and the smaller
-    result looked complete. A feature without geometry is not one of them.
+    result looked complete. A feature without geometry is not one of them:
+    nothing meets it, the result without it is the same. Said once, in the
+    message bar and beside the counts (FilterEngineTask._note_result).
     """
     from qgis.PyQt.QtCore import QCoreApplication
     return QCoreApplication.translate(
@@ -191,6 +193,10 @@ def memory_copy(layer):
     QgsVectorLayer.clone() makes it do (same feature ids, shared until one side changes), without the style and the
     joins of the layer, which are not read in a worker.
 
+    2026-12-27: in a worker, from the copy its task made on the main thread (layer_facts.capture_layer_facts). The
+    features are a map of Qt that both layers share until one of them changes: the main thread, saving the edits of the
+    layer, writes in it while it is alone to hold it, and the worker took it meanwhile. No one edits the copy of the task.
+
     Without its spatial index: « index=yes » in the source makes an empty one, which QGIS fills with the features handed
     over from a version after 3.44 only. Before, the copy found nothing in a rectangle (so does a clone()); after, it
     took 1.5 s for 300,000 points.
@@ -199,7 +205,9 @@ def memory_copy(layer):
         from qgis.core import QgsVectorLayer
         source = re.sub(r'(?<=[?&])index=yes(?:&|$)', '', source_of(layer))
         copy = QgsVectorLayer(source, f"{name_of(layer)} (unfiltered)", 'memory')
-        copy.dataProvider().handlePostCloneOperations(layer.dataProvider())
+        copy.dataProvider().handlePostCloneOperations((unfiltered_of(layer) or layer).dataProvider())
+        if copy.crs() != layer.crs():  # the one the user gave the layer, its source keeps the first
+            copy.setCrs(layer.crs())
         if copy.subsetString():
             copy.setSubsetString('')
         if copy.isValid() and not copy.subsetString():
@@ -208,6 +216,26 @@ def memory_copy(layer):
         logger.debug(f"The features of {name_of(layer)} were not copied: {exc}")
     logger.warning(f"{name_of(layer)} cannot be read without its current filter")
     return None
+
+
+def own_reading(layer):
+    """``layer``, or for a memory layer in a worker a second one that shows the same features (2026-12-28).
+
+    The features of a memory layer are read where the main thread changes them, when the edits of the layer are saved
+    meanwhile: some were missing, or read half written. The layers the OGR engine filters are read this way, and the
+    source layer the OGR and SpatiaLite engines read whole, or through its subset or an expression.
+
+    Still read in the layer itself: a source layer with joined or calculated fields, or that was being edited when the
+    task was created, which only it has; the features selected in it, when the task was given none; another memory layer
+    an expression looks into; and in QGIS 4 a layer with a spatial index (infrastructure/utils/layer_facts.py).
+    """
+    held = unfiltered_of(layer) if provider_key_of(layer) == 'memory' else None
+    if held is None or getattr(held, 'lacks_edits', False) or held.fields().names() != layer.fields().names():
+        return layer
+    copy, subset = memory_copy(layer), layer.subsetString()
+    if copy is None or (subset and not copy.setSubsetString(subset)):
+        return layer
+    return copy
 
 
 def _with_key_check_of(source, uri):

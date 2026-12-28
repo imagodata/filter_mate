@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>为保持简短，本次对话中最早的请求现已概括为几行。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>此图层的地址指向 {}，您的数据源和图层都不是来自该网站：
+{}
+
+请求会发送到该网站。图层内容可能会发送到 FilterMate Cloud。智能体对每个网站询问一次。是否同意？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>上一个请求消耗了 {}。剩余单位：{}。下一个请求可能会用掉其中很大一部分。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>智能体想从 {} 添加图层，您的数据源和图层都不是来自该网站：
+{}
+
+完整地址会发送到该网站，其中可能包含您项目的数据。图层内容可能会发送到 FilterMate Cloud。智能体对每个网站询问一次。是否同意？</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>已为此项目保存备注</translation>
@@ -1749,6 +1776,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>此请求已去掉最早的地图图像：带上它们，请求对 FilterMate Cloud 来说太大。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>剩余单元已不足以支持“{}”推理强度：本次回答使用“{}”。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>模型的回答被截断了：内容太长。已收到的部分仍计入用量。</translation>
@@ -1955,6 +1987,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>请求过多：请稍后再试。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>请求过多：请在 {} 分钟后再试。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -4227,6 +4264,15 @@ Use Auto?</source>
         <translation>Auto 模式</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto 会不经询问完成所有操作：读取网络数据、写入导出文件、移除图层、删除要素。在运行代码、更改 FilterMate 的设置、使用连接器、向不认识的网站发送地址以及替换并非由它写入的文件之前，它仍然会询问。
+
+使用 Auto 吗？</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>返回历史记录</translation>
@@ -5702,6 +5748,11 @@ Use Auto?</source>
         <translation>直接执行，使用您来源中的数据；涉及文件、移除、删除和其他地址时会询问</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>完成所有操作；仅在代码、设置、连接器、新网站和您的文件之前询问</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>自动</translation>
@@ -5740,6 +5791,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>在应用前显示每项更改</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>智能体可执行的操作：“回答”只读取而不更改。“建议”在应用前显示每项更改。“执行”会更改项目并引入您已启用来源的数据；在写入文件、移除图层、删除要素、访问任何其他地址，以及涉及代码、设置和连接器之前会询问。“自动”仅在涉及代码、FilterMate 设置、连接器、向新网站发送地址和替换您的文件时询问。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -6156,6 +6212,21 @@ Use Auto?</source>
         <translation>账户支持…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>法律声明</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>隐私</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>条款</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>我在网站上的账户</translation>
@@ -6236,6 +6307,11 @@ Use Auto?</source>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>请在 Stripe 中完成操作，然后刷新账户。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>请在浏览器中完成操作，然后刷新账户。</translation>
     </message>
     <message>
         <source>Confirmed</source>
@@ -12101,6 +12177,11 @@ Use Auto?</source>
         <translation>{count} 个匹配</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>近似距离：以 {0} 量得的 100 米，在此处为地面上的 {1} 米。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>显示 {count} 个</translation>
@@ -14291,6 +14372,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>已恢复 {0} 个孤立收藏：{1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>另一个项目已覆盖保存到 {0}：原项目的 FilterMate 设置和收藏已丢失。</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18802,6 +18888,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>保持未过滤状态</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>仅在先前过滤器显示的要素中进行了搜索：没有该过滤器就无法读取此图层。</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>

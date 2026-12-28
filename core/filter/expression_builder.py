@@ -1406,9 +1406,9 @@ class ExpressionBuilder:
             from ...adapters.backends.source_refusal import unread_features_warning
         except ImportError:  # imported from the repository root (tests)
             from adapters.backends.source_refusal import unread_features_warning
-        store_warning = getattr(self.task_parameters.get('_parent_task'), '_store_warning_message', None)
-        if store_warning is not None:
-            store_warning(unread_features_warning(name_of(self.source_layer), count))
+        note_result = getattr(self.task_parameters.get('_parent_task'), '_note_result', None)
+        if note_result is not None:
+            note_result(unread_features_warning(name_of(self.source_layer), count), warn=True)
 
     def _extract_feature_ids(
         self,

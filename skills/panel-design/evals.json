@@ -119,6 +119,33 @@
       "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "split_module", "create_module", "set_widget"],
       "project_after": {"modules": [{"id": "m1", "place": "top", "duo": "filtering", "rows": [{"id": "m1.w1"}, {"id": "m1.w2"}, {"id": "m1.w3"}, {"id": "m1.w4"}]}], "filters": {}},
       "max_model_calls": {"plain": 2, "families": 3}
+    },
+    {
+      "id": "panel_on_the_dashboard_page",
+      "prompt": "Mets le panneau Explore sur le tableau de bord et garde cette page sous le nom Réunion.",
+      "setup": {"modules": [{"id": "m1", "title": "Explore", "place": "bottom", "auto": true, "rows": [{"id": "m1.w1", "kind": "values", "layer_id": "communes_a1", "layer_name": "communes", "title": "Department", "field": "dept", "values": ["31", "32", "65"], "chosen": ["31", "32", "65"]}, {"id": "m1.w2", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Communes", "field": "", "aggregate": "count"}, {"id": "m1.w3", "kind": "chart", "layer_id": "communes_a1", "layer_name": "communes", "title": "By department", "field": "dept", "mode": "categories"}]}]},
+      "expect": [[{"tool": "set_module", "args": {"module_id": "m1", "dashboard": {"on": true, "save": "Réunion"}}, "call_args": {"module_id": "m1", "dashboard": {"on": true, "save": "Réunion"}}}]],
+      "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "split_module", "create_module", "propose_panels", "control_qgis"],
+      "project_after": {"modules": [{"id": "m1", "rows": [{"id": "m1.w1"}, {"id": "m1.w2"}, {"id": "m1.w3"}]}], "filters": {}},
+      "max_model_calls": {"plain": 2, "families": 3}
+    },
+    {
+      "id": "panel_margin_button_hidden",
+      "prompt": "Hide the Zoom button beside the Explore panel.",
+      "setup": {"modules": [{"id": "m1", "title": "Explore", "place": "top", "duo": "filtering", "auto": true, "rows": [{"id": "m1.w1", "kind": "values", "layer_id": "communes_a1", "layer_name": "communes", "title": "Department", "field": "dept", "values": ["31", "32", "65"], "chosen": ["31", "32", "65"]}, {"id": "m1.w2", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Communes", "field": "", "aggregate": "count"}, {"id": "m1.w3", "kind": "chart", "layer_id": "communes_a1", "layer_name": "communes", "title": "By department", "field": "dept", "mode": "categories"}]}]},
+      "expect": [[{"tool": "set_module", "args": {"module_id": "m1", "margin": {"zoom": false}}, "call_args": {"module_id": "m1", "margin": {"zoom": false}}}]],
+      "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "split_module", "create_module", "set_widget", "change_settings"],
+      "project_after": {"modules": [{"id": "m1", "margin": {"zoom": false}, "rows": [{"id": "m1.w1"}, {"id": "m1.w2"}, {"id": "m1.w3"}]}], "filters": {}},
+      "max_model_calls": {"plain": 2, "families": 3}
+    },
+    {
+      "id": "panel_spatial_filter_icon",
+      "prompt": "Mets une icône d'arbre au filtre spatial du panneau Explore.",
+      "setup": {"modules": [{"id": "m1", "title": "Explore", "place": "top", "duo": "filtering", "auto": true, "rows": [{"id": "m1.w1", "kind": "spatial", "layer_id": "communes_a1", "layer_name": "communes", "title": "Roads there", "mode": "multiple_selection", "key": "code", "key_numeric": false, "targets": [{"layer_id": "routes_c3", "layer_name": "routes"}]}]}]},
+      "expect": [[{"tool": "set_widget", "args": {"widget_id": "m1.w1", "options": {"icon": "tree"}}, "call_args": {"widget_id": "m1.w1", "options": {"icon": "tree"}}}]],
+      "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "split_module", "create_module", "set_layer_style"],
+      "project_after": {"modules": [{"id": "m1", "rows": [{"id": "m1.w1", "icon": "theme_tree.svg"}]}], "filters": {}},
+      "max_model_calls": {"plain": 2, "families": 3}
     }
   ]
 }

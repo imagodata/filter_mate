@@ -1095,6 +1095,33 @@ Chạy không?</translation>
         <translation>Các yêu cầu cũ nhất của cuộc trò chuyện này giờ được tóm tắt trong vài dòng để giữ nó ngắn gọn.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Địa chỉ của lớp này dẫn đến {}, một trang web mà không nguồn hay lớp nào của bạn đến từ đó:
+{}
+
+Yêu cầu được gửi đến trang đó. Nội dung của lớp có thể được gửi đến FilterMate Cloud. Tác tử hỏi một lần cho mỗi trang web. Bạn có đồng ý không?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>Yêu cầu trước tốn {}. Đơn vị còn lại: {}. Yêu cầu tiếp theo có thể dùng phần lớn số đó.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>Tác tử muốn thêm một lớp từ {}, một trang web mà không nguồn hay lớp nào của bạn đến từ đó:
+{}
+
+Toàn bộ địa chỉ được gửi đến trang đó và có thể chứa dữ liệu dự án của bạn. Nội dung của lớp có thể được gửi đến FilterMate Cloud. Tác tử hỏi một lần cho mỗi trang web. Bạn có đồng ý không?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>Đã giữ ghi chú cho dự án này</translation>
@@ -1749,6 +1776,11 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <translation>Những hình ảnh bản đồ cũ nhất đã được bỏ khỏi yêu cầu này: nếu kèm theo chúng, yêu cầu quá lớn đối với FilterMate Cloud.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>Các đơn vị còn lại không còn đủ cho mức nỗ lực suy luận “{}”: câu trả lời này dùng “{}”.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>Câu trả lời của mô hình bị cắt: nó quá dài. Phần đã nhận vẫn được tính.</translation>
@@ -1955,6 +1987,11 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>Quá nhiều yêu cầu lúc này: hãy thử lại sau giây lát.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>Quá nhiều yêu cầu lúc này: hãy thử lại sau {} phút.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -4227,6 +4264,15 @@ Dùng Auto?</translation>
         <translation>Chế độ Auto</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto làm mọi thứ mà không hỏi: đọc từ web, ghi bản xuất, gỡ bỏ lớp và xóa đối tượng. Nó vẫn hỏi trước khi chạy mã, thay đổi cài đặt của FilterMate, dùng trình kết nối, gửi địa chỉ đến trang web chưa biết và thay thế tệp mà nó không ghi ra.
+
+Dùng Auto?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>Quay lại lịch sử</translation>
@@ -5702,6 +5748,11 @@ Dùng Auto?</translation>
         <translation>làm việc đó, với dữ liệu từ các nguồn của bạn; hỏi trước khi ghi tệp, gỡ bỏ, xóa và truy cập địa chỉ khác</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>làm mọi thứ; hỏi trước mã, cài đặt, trình kết nối, trang web mới và tệp của bạn</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>Tự động</translation>
@@ -5740,6 +5791,11 @@ Dùng Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>hiển thị từng thay đổi trước khi áp dụng</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>Những gì tác tử có thể làm: Trả lời chỉ đọc và không thay đổi gì. Đề xuất hiển thị từng thay đổi trước khi áp dụng. Thực hiện thay đổi dự án và đưa vào dữ liệu của các nguồn bạn đã bật; nó hỏi trước khi ghi tệp, gỡ lớp, xóa đối tượng, truy cập bất kỳ địa chỉ nào khác, chạy mã, đổi cài đặt và dùng trình kết nối. Auto chỉ hỏi trước mã, cài đặt của FilterMate, trình kết nối, địa chỉ cho một trang web mới và việc thay thế một tệp của bạn.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -6156,6 +6212,21 @@ Dùng Auto?</translation>
         <translation>Hỗ trợ tài khoản…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>Thông báo pháp lý</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>Quyền riêng tư</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>Điều khoản</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>Tài khoản của tôi trên trang web</translation>
@@ -6236,6 +6307,11 @@ Dùng Auto?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Hoàn tất thao tác trong Stripe, rồi làm mới tài khoản.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>Hoàn tất thao tác trong trình duyệt của bạn, rồi làm mới tài khoản.</translation>
     </message>
     <message>
         <source>Confirmed</source>
@@ -12101,6 +12177,11 @@ Dùng Auto?</translation>
         <translation>{count} khớp</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>Khoảng cách xấp xỉ: 100 m đo trong {0} ở đây là {1} m trên mặt đất.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} hiển thị</translation>
@@ -14291,6 +14372,11 @@ Thuoc tinh dau tien: {1}</translation>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>Da phuc hoi {0} yeu thich mo coi: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>Một dự án khác đã được lưu đè lên {0}: các thiết lập và mục yêu thích FilterMate của dự án trước đó không còn nữa.</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18802,6 +18888,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>không được lọc</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>Chỉ tìm trong các đối tượng mà bộ lọc trước đó hiển thị: không thể đọc lớp này nếu không có bộ lọc đó.</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>

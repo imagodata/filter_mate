@@ -122,7 +122,8 @@ more, is deleted the first time the microphone settings are read.
   **History → All projects**, until you empty that list.
 - **The last reading of your account** is kept in the settings of QGIS, so that the gauge and the models show before any
   request: your units (of the period and of the trial), when the period ends, whether a renewal is under way, the models
-  of your account, the state of your subscription, the date of the reading and the reference of the session in the QGIS
+  of your account, the state of your subscription, whether a first payment is open or being confirmed, whether the
+  service can choose the model for you, the date of the reading and the reference of the session in the QGIS
   authentication database. Neither your e-mail address nor the list of your requests is kept there.
 - **Microphone recordings** stay in RAM for at most two minutes. After transcription or cancellation, the recording
   is discarded; FilterMate creates no audio file in the profile or a temporary folder. Recognized text is inserted
@@ -179,4 +180,7 @@ or returns is sent. The question shows the code first; the mode is off until you
 ## Model in use
 
 The model is one of those of your FilterMate Cloud plan, picked in the AGENT settings; FilterMate adds none of its
-own. For the levels of autonomy and the undo of a turn, see [docs/AGENT_MODE.md](AGENT_MODE.md).
+own. When the service can choose the model for your plan, « Automatic » is listed with them: FilterMate Cloud then
+picks one for each request, and the model that answered is said beside it. When the service names its terms, privacy
+policy or legal notice, links to them are shown under the agreement and on the account page. For the levels of autonomy and the undo of
+a turn, see [docs/AGENT_MODE.md](AGENT_MODE.md).

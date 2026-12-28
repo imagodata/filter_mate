@@ -12,6 +12,7 @@ import re
 import socket
 import threading
 from calendar import monthrange
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
@@ -1067,12 +1068,27 @@ def archive_member(names: Sequence[str], kind: str) -> str:
     return ""
 
 
+# The addresses whose redirections are held, each with what says where one may lead (``redirects_held``).
+_HELD: List[Tuple[str, Callable[[str], bool]]] = []
+
+
+@contextmanager
+def redirects_held(url: str, allowed: Callable[[str], bool]):
+    """While it is open, a redirection of ``url`` is followed only to an address ``allowed`` accepts."""
+    _HELD.append((url, allowed))
+    try:
+        yield
+    finally:
+        _HELD.pop()
+
+
 def follow_redirects(url: str, head: Callable[[str], Tuple[int, str]], max_hops: int = 4) -> str:
     """The URL a resource really ends at, each hop held to the rules of the first.
 
     Raises:
         ValueError: A hop leaves public https, or there are too many.
     """
+    first = url
     for _ in range(max_hops):
         status, location = head(url)
         if not 300 <= status < 400:
@@ -1081,6 +1097,11 @@ def follow_redirects(url: str, head: Callable[[str], Tuple[int, str]], max_hops:
         problem = source_problem(url, True) if url.lower().startswith("https://") else "it redirects to an address in clear"
         if problem:
             raise ValueError(f"this link cannot be followed: {problem}")
+        if any(held == first and not allowed(url) for held, allowed in _HELD):
+            # The host alone: the address it leads to may be a signed link, which gives access to what it reads.
+            raise ValueError(f"this link redirects to a site the user has not agreed to yet ({urlsplit(url).hostname}), "
+                             "so it was not followed: make the same call again, with the same address, and the user "
+                             "is asked about that site")
     raise ValueError("this link redirects too many times")
 
 

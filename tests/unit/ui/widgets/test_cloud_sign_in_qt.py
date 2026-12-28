@@ -1196,19 +1196,34 @@ def test_a_first_payment_not_finished_comes_with_the_way_to_it(cloud, opened):
     assert page.refresh() is True and page.site_button.isVisibleTo(page)
 
 
-def test_a_suspended_account_is_given_the_support_and_its_page_on_the_site(cloud, opened):
-    """The support was offered by the profile alone, which a suspended account cannot read; and its subscription goes on
-    (review of 28/12/2026)."""
+def test_a_suspended_account_is_given_its_page_on_the_site_and_the_support_when_there_is_an_address(cloud, opened):
+    """The subscription of a suspended account goes on (review of 28/12/2026). Its profile cannot be read, so whether the
+    service has an address of support is not known: /account/help answers 404 without one, and the page on the site
+    gives the address when there is one."""
     cloud.service.answers["/v1/me"] = (403, {"error": {"code": "account_suspended"}})
     page = cloud.page(session=cloud.service.session())
     assert page.refresh() is False
     assert "contact support" in page.note.text() and "This does not stop a subscription" in page.note.text()
-    assert page.support_button.isVisibleTo(page) and page.site_button.isVisibleTo(page)
+    assert not page.support_button.isVisibleTo(page) and page.site_button.isVisibleTo(page)
     page.support_button.click()
     page.site_button.click()
-    assert opened.addresses == [cloud.service.origin + "/account/help", cloud.service.origin + "/compte"]
+    assert opened.addresses == [cloud.service.origin + "/compte"]
     del cloud.service.answers["/v1/me"]
     assert page.refresh() is True and not page.support_button.isVisibleTo(page) and not page.site_button.isVisibleTo(page)
+
+
+@pytest.mark.parametrize("available", [True, False, None])
+def test_the_support_is_offered_only_when_the_service_has_an_address_for_it(cloud, opened, available):
+    cloud.service.me = dict(OFFERS) if available is None else dict(OFFERS, support_available=available)
+    page = cloud.page(session=cloud.service.session())
+    assert page.refresh() is True
+    assert page.support_button.isVisibleTo(page) is (available is True)
+    # Suspended after that reading: what it said of the support holds.
+    cloud.service.answers["/v1/me"] = (403, {"error": {"code": "account_suspended"}})
+    assert page.refresh() is False
+    assert page.support_button.isVisibleTo(page) is (available is True)
+    page.support_button.click()
+    assert opened.addresses == ([cloud.service.origin + "/account/help"] if available is True else [])
 
 
 @pytest.mark.parametrize("all_full", [False, True])
@@ -1238,6 +1253,67 @@ def test_an_address_of_the_billing_that_is_not_one_opens_nothing(cloud, opened, 
     page.pro_button.click()
     assert page.note.text() == "The billing page could not open. Connect and check your subscription."
     assert opened.addresses == []
+
+
+# --- a purchase the service opens on a page of its own (the agreement asked first) -------------------------------------
+
+SERVICE = "https://filtermate.cloud"
+IN_STRIPE = "Complete the operation in Stripe, then refresh your account."
+IN_BROWSER = "Complete the operation in your browser, then refresh your account."
+
+
+@pytest.mark.parametrize("address", [
+    SERVICE + "/compte/abonnement?plan=pro", "HTTPS://FilterMate.Cloud/compte/abonnement?plan=pro",
+    SERVICE + ":443/compte/abonnement?plan=pro"])
+def test_a_page_of_the_service_itself_is_one_of_its_addresses(address):
+    assert account_module._on_the_service(address, SERVICE)
+
+
+REFUSED = [
+    "http://filtermate.cloud/compte", "https://pay.filtermate.cloud/compte", "https://filtermate.cloud.evil.test/compte",
+    "https://evilfiltermate.cloud/compte", "https://filtermate.cloud.@evil.test/compte",
+    "https://filtermate.cloud@evil.test/compte", "https://user@filtermate.cloud/compte",
+    "https://@filtermate.cloud/compte", "https://filtermate.cloud:8443/compte", "https://filtermate.cloud:/compte",
+    "https://filtermate.cloud:443.evil.test/compte", "https://filtermate.cloud./compte",
+    "https://filtermate.cl\u043eud/compte", "https://xn--filtermate.cloud/compte",
+    "https://filtermate%2ecloud/compte", "https://evil.test\\@filtermate.cloud/compte",
+    "https://filtermate.cloud\\@evil.test/compte", "https://filter\tmate.cloud/compte",
+    "https://evil.test/?u=https://filtermate.cloud", "https://evil.test#@filtermate.cloud", "//filtermate.cloud/compte",
+    "/compte/abonnement?plan=pro", "https://[filtermate.cloud]/compte"]
+
+
+@pytest.mark.parametrize("address", REFUSED)
+def test_no_other_address_passes_for_the_service(address):
+    try:
+        passes = account_module._on_the_service(address, SERVICE)
+    except ValueError:  # an address that cannot be read: the page says the billing could not open
+        passes = False
+    assert passes is False
+
+
+def test_the_port_of_the_service_is_part_of_it():
+    own = "https://cloud.example.org:8443"
+    assert account_module._on_the_service(own + "/compte", own)
+    assert not account_module._on_the_service("https://cloud.example.org/compte", own)
+    assert not account_module._on_the_service("http://127.0.0.1:8000/compte", "http://127.0.0.1:8000")  # never http
+
+
+def test_a_purchase_on_the_page_of_the_service_opens_in_the_browser(cloud, opened, monkeypatch):
+    cloud.service.me = OFFERS
+    page = cloud.page(session=cloud.service.session())
+    page.refresh()
+    address = SERVICE + "/compte/abonnement?plan=pro"
+    monkeypatch.setattr(page, "_origin", lambda: SERVICE)  # the service of the tests is on http
+    monkeypatch.setattr(page, "_account_request", lambda _path, _body=None: {"url": address})
+    page._billing("pro")
+    assert opened.addresses == [address] and page.note.text() == IN_BROWSER
+    # The one of today, and the billing portal, which is never a page of the service.
+    address = "https://checkout.stripe.com/c/pay/x"
+    page._billing("pro")
+    assert opened.addresses[-1] == address and page.note.text() == IN_STRIPE
+    address = SERVICE + "/compte"
+    page._billing(None)
+    assert len(opened.addresses) == 2 and page.note.text().startswith("The billing page could not open.")
 
 
 # --- what an account would not open, said before it is created --------------------------------------------------------
@@ -1619,3 +1695,124 @@ def test_a_settings_dialog_of_its_own_ends_its_page_with_it(cloud):
     dialog.reject()
     assert not dialog.cloud_account.login.active
     dialog.deleteLater()
+
+
+@pytest.mark.parametrize("address", REFUSED + [
+    "https://checkout.stripe.com:8443/c/pay/x", "https://:@checkout.stripe.com/c/pay/x",
+    "https://@checkout.stripe.com/c/pay/x", "http://checkout.stripe.com/c/pay/x", "https://checkout.stripe.com.evil.test/",
+    "https://checkout.stripe.com:abc/", " https://checkout.stripe.com/c", "https://check\tout.stripe.com/c"])
+def test_no_other_address_is_opened_by_a_purchase(cloud, opened, monkeypatch, address):
+    cloud.service.me = OFFERS
+    page = cloud.page(session=cloud.service.session())
+    page.refresh()
+    monkeypatch.setattr(page, "_origin", lambda: SERVICE)
+    monkeypatch.setattr(page, "_account_request", lambda _path, _body=None: {"url": address})
+    page._billing("pro")
+    assert opened.addresses == [] and page.note.text().startswith("The billing page could not open.")
+
+
+@pytest.mark.parametrize("available, offered", [(True, True), (False, False), (None, False)])
+def test_a_suspended_account_keeps_the_support_an_earlier_opening_of_the_settings_read(cloud, opened, monkeypatch,
+                                                                           available, offered):
+    """The settings opened again forget the reading, and the profile of a suspended account is refused (403)."""
+    kept_by_qgis = {}
+    monkeypatch.setattr(settings_module, "QgsSettings", lambda: types.SimpleNamespace(
+        value=lambda key, default="", **_kw: kept_by_qgis.get(key, default), setValue=kept_by_qgis.__setitem__, contains=kept_by_qgis.__contains__))
+    cloud.service.me = dict(OFFERS, **({} if available is None else {"support_available": available}))
+    page = cloud.page(session=cloud.service.session())
+    assert page.refresh() is True
+    page.lend(page._origin)
+    cloud.service.answers["/v1/me"] = (403, {"error": {"code": "account_suspended"}})
+    assert page.refresh() is False
+    assert page.support_button.isVisibleTo(page) is offered
+    page.support_button.click()
+    assert opened.addresses == ([cloud.service.origin + "/account/help"] if offered else [])
+
+
+# --- the legal pages the service names --------------------------------------------------------------------------------
+
+PAGES = {"terms": SERVICE + "/conditions", "privacy": SERVICE + "/confidentialite", "notice": SERVICE + "/mentions"}
+
+
+@pytest.fixture
+def kept_by_qgis(monkeypatch):
+    kept = {}
+    monkeypatch.setattr(settings_module, "QgsSettings", lambda: types.SimpleNamespace(
+        value=lambda key, default="", **_kw: kept.get(key, default), setValue=kept.__setitem__, contains=kept.__contains__))
+    monkeypatch.setattr(settings_module, "QUrl", QtCore.QUrl)
+    return kept
+
+
+@pytest.fixture
+def signed_in(cloud, kept_by_qgis, monkeypatch):
+    monkeypatch.setattr(settings_module, "cloud_ref", cloud.store.cloud_ref)
+    cloud.store.set_cloud_ref(SERVICE, "ref")
+    return cloud
+
+
+def shown(links):
+    return [page for page, button in links.buttons.items() if button.isVisibleTo(links)]
+
+
+@pytest.mark.parametrize("document", [
+    {}, {"legal": {}}, {"legal": None}, {"legal": "https://filtermate.cloud/c"}, {"legal": ["terms"]},
+    {"legal": {"terms": 3, "privacy": "", "notice": None, "other": SERVICE + "/x"}},
+    {"legal": {"terms": "http://filtermate.cloud/c"}}, {"legal": {"terms": "https://user:pass@filtermate.cloud/c"}},
+    {"legal": {"terms": "https://@filtermate.cloud/c"}}, {"legal": {"terms": "https://filtermate.cloud/a b"}},
+    {"legal": {"terms": "https://filtermate.cloud/" + "a" * 280}}, {"legal": {"terms": "https://filtermate.cloud:abc/"}},
+    {"legal": {"terms": "https://filtermate.cloud/<b>"}}, {"legal": {"terms": "https://"}}])
+def test_a_service_that_names_no_usable_page_shows_no_link(signed_in, document):
+    settings_module.remember_service(SERVICE, {"legal": PAGES})
+    settings_module.remember_service(SERVICE, document)  # what it no longer names goes
+    assert settings_module.legal_links(SERVICE) == []
+
+
+def test_the_pages_the_service_names_are_shown_and_open_and_a_reading_of_the_account_keeps_them(signed_in, opened):
+    settings_module.remember_service(SERVICE, {"legal": PAGES})
+    settings_module.remember_service(SERVICE, {"support_available": True}, "ref")
+    links = account_module.LegalLinks()
+    links.show_links(settings_module.legal_links(SERVICE))
+    assert shown(links) == ["terms", "privacy", "notice"]
+    assert links.buttons["terms"].toolTip() == PAGES["terms"]
+    for button in links.buttons.values():
+        button.click()
+    assert opened.addresses == list(PAGES.values())
+    links.show_links([("privacy", PAGES["privacy"])])
+    assert shown(links) == ["privacy"]
+
+
+def test_the_links_are_those_of_the_address_in_use_and_go_with_the_session(signed_in):
+    settings_module.remember_service(SERVICE, {"legal": PAGES})
+    page = signed_in.page()
+    address = [SERVICE]
+    page._origin = lambda: address[0]
+    page._actions()
+    assert shown(page.legal_links) == ["terms", "privacy", "notice"]
+    address[0] = "https://cloud.example.org"
+    page._actions()
+    assert shown(page.legal_links) == []
+    address[0] = SERVICE
+    signed_in.store.set_cloud_ref(SERVICE, "")  # signed out
+    page._actions()
+    assert shown(page.legal_links) == []
+
+
+def test_the_agreement_of_the_settings_shows_them_and_follows_the_address(signed_in, monkeypatch):
+    settings_module.remember_service(SERVICE, {"legal": PAGES})
+    dialog = panel_module.AgentSettingsDialog(settings_module.AgentSettings(base_url=SERVICE), settings_module.target_of)
+    signed_in.pages.append(dialog.cloud_account)
+    assert shown(dialog.legal_links) == ["terms", "privacy", "notice"]
+    dialog.base_url.setText("https://cloud.example.org")
+    assert shown(dialog.legal_links) == []
+    dialog.deleteLater()
+
+
+def test_an_account_signed_in_before_reads_the_pages_of_the_public_document_once(cloud, kept_by_qgis, monkeypatch):
+    cloud.service.says = {"legal": PAGES}
+    monkeypatch.setattr(settings_module, "cloud_ref", cloud.store.cloud_ref)
+    page = cloud.page(session=cloud.service.session())
+    assert page.refresh() is True
+    assert turn(lambda: shown(page.legal_links) == ["terms", "privacy", "notice"])
+    page.refresh()
+    turn(seconds=0.05)
+    assert len(cloud.service.of("/.well-known/filtermate-agent")) == 1

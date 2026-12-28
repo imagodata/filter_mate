@@ -955,7 +955,7 @@ class View:
 
 
 @pytest.fixture
-def host(monkeypatch):
+def host(monkeypatch, request):
     class Project(QtCore.QObject):
         aboutToBeCleared = QtCore.pyqtSignal()
         removeAll = QtCore.pyqtSignal()
@@ -994,7 +994,7 @@ def host(monkeypatch):
         state.data = json.loads(json.dumps(data))
         return True
     monkeypatch.setattr(controller_module.store, "write_modules", save)
-    dock = QtWidgets.QWidget()
+    dock = getattr(request, "param", QtWidgets.QWidget)()  # a dock of QGIS where its panels go apart
     for name in controller_module.MODULE_ACTIONS.values():
         button = QtWidgets.QPushButton(dock)
         button.setObjectName(name)
@@ -1224,6 +1224,8 @@ def layout_editor(host, monkeypatch, request):
     project.writeEntry = lambda scope, key, text: (entries.__setitem__((scope, key), text) or True)
     project.removeEntry = lambda scope, key: entries.pop((scope, key), None) is not None
     monkeypatch.setattr(editor_module, "QgsProject", types.SimpleNamespace(instance=lambda: project))
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.modules.pages_store"), "QgsProject",
+                        types.SimpleNamespace(instance=lambda: project))
     dock.dockWidgetContents = QtWidgets.QWidget(dock)
     outer = QtWidgets.QVBoxLayout(dock.dockWidgetContents)
     dock.select_tabTools_index = Mock()

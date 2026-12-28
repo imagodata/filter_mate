@@ -14,7 +14,7 @@ from typing import Any, Callable, Dict, Mapping, Optional, Protocol, Sequence, T
 
 from .filtered_zip import filtered_zip
 from .messages import (
-    ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, ProviderError, RequestNotSent,
+    ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, ProviderError, RequestNotSent, Served,
     StreamEvent, StreamFailure, TextDelta, ToolCallPart, ToolResultPart, TurnComplete,
 )
 from .preoffer import requested_read_tools, requested_report_layer
@@ -39,8 +39,9 @@ OUTCOME_CANCELLED = "cancelled"
 # then that long.
 RETRY_WAITS = (2.0, 6.0)
 # A Retry-After beyond this is not a busy moment: the failure is shown at once. FilterMate Cloud counts the requests by
-# minute and never says more than 60 s; the rest is a margin. Up to there the wait is the one said, whole: sent again
-# sooner, the request is refused again.
+# minute, and then never says more than 60 s; the rest is a margin. It can count those of a trial by the hour and say up
+# to an hour: that one is shown, with its minutes. Up to the margin the wait is the one said, whole: sent again sooner,
+# the request is refused again.
 NO_RETRY_ABOVE = 90.0
 # A tool that took this long writes its time in the log, as the other timings of FilterMate (core/agent/performance.py
 # reads them for diagnose_performance). 2026-11-23: a freeze of 15 s in a cross filter of the agent showed only in
@@ -117,6 +118,7 @@ class ChatListener(Protocol):
 
     # Optional: ``confirm_many(calls) -> bool``, one question for several calls of a turn, all or none.
     # Optional: ``on_retry(seconds, error)``, the provider failed for a moment: the turn is asked again after this wait.
+    # Optional: ``on_served(served)``, what the service says it asked of the model for the answer that begins.
     # Optional: ``on_images_left_out()``, the request was too large with all its images: its oldest ones no longer go.
     # Optional: ``on_settling()``, the answer is in and the request waits for what its turn owes (``Checkpoint.settle``).
 
@@ -385,6 +387,10 @@ class ChatEngine:
             self._streamed = True
             self._partial_answer.append(event.text)
             self._notify(self._listener.on_text, event.text)
+        elif isinstance(event, Served):
+            told = getattr(self._listener, "on_served", None)
+            if told is not None:
+                self._notify(told, event)
         elif isinstance(event, StreamFailure):
             self._handle = None
             if not self._retry(event.error):
@@ -543,6 +549,10 @@ class ChatEngine:
             if refuse is not None:
                 refuse(call.name, call.arguments)
             return self._executor.declined(call, self._policy)
+        if answered:
+            accept = getattr(self._policy, "accept", None)
+            if accept is not None:
+                accept(call.name, call.arguments)
         verdict_now = self._executor.verdict(call, self._policy)
         if verdict_now in (REFUSE, PROTECTED, TURNED_OFF):
             return self._executor.refused(call, self._policy)

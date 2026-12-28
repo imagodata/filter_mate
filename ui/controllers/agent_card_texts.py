@@ -17,6 +17,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent import undo_report as report
 from ...core.agent.call_words import SEPARATOR, named_arguments, plain_number
+from ...core.modules.page_state import DASHBOARD, MAP, NAMING, RELATIONS
 from ...infrastructure.wording import labelled
 
 # Where an address of add_layer leads.
@@ -185,6 +186,61 @@ def masked_source_words() -> str:
     return _tr("the source is masked outside the selection")
 
 
+# --- the page of the dashboard and the margin of a panel (set_module) ----------------------------------------------------
+
+def _panels_tr(text: str) -> str:
+    return QCoreApplication.translate("SectionPanels", text)  # as the window of the panels says it
+
+
+def page_named(dashboard: Any) -> List[str]:
+    """The page a call shows again, forgets, renames or keeps under a name, for the title of its step: ``Dashboard``,
+    ``Kept: Meeting``; nothing when it names none."""
+    if not isinstance(dashboard, Mapping):
+        return []
+    said = {"use": _tr("Shown: {}"), "forget": labelled(_tr("Forget"), "{}"), "save": _tr("Kept: {}")}
+    parts: List[str] = []
+    for key in NAMING:
+        name = dashboard.get(key)
+        if key == "rename" and isinstance(name, Mapping):
+            parts.extend(_tr("{} renamed {}").format(shorten(old, 40), shorten(readable(new), 40)) for old, new in name.items())
+        elif name is not None:
+            parts.append(said.get(key, "{}").format(shorten(readable(name), 40)))
+    return [_panels_tr("Dashboard"), *parts] if parts else []
+
+
+def dashboard_words(dashboard: Mapping, yes: str = "Yes", no: str = "No") -> str:
+    """What else a call sets of that page: the panel sent there or brought back, the map, the tab shown, the tiles."""
+    rest = {name: value for name, value in dashboard.items() if name not in NAMING}  # the title says them
+    tabs = {DASHBOARD: _panels_tr("Dashboard"), RELATIONS: _panels_tr("Relations")}
+    parts: List[str] = []
+    if isinstance(rest.get("on"), bool):
+        parts.append(yes if rest.pop("on") else _panels_tr("Bring back to the dock"))
+    if isinstance(rest.get(MAP), bool):
+        parts.append((_tr("Shown: {}") if rest.pop(MAP) else _tr("Hidden: {}")).format(_panels_tr("Map")))
+    if rest.get("show") in tuple(tabs):
+        parts.append(_tr("Shown: {}").format(tabs[rest.pop("show")]))
+    if isinstance(rest.get("tiles"), Mapping):
+        parts.extend("{} ({})".format(_panels_tr("Map") if name == MAP else name, ", ".join(
+            f"{part} {readable(number, yes, no)}" for part, number in cell.items())
+            if isinstance(cell, Mapping) else readable(cell, yes, no)) for name, cell in rest.pop("tiles").items())
+    parts.extend(_rest(rest, yes, no))
+    return labelled(_panels_tr("Dashboard"), ", ".join(parts)) if parts else ""
+
+
+def margin_words(margin: Mapping, yes: str = "Yes", no: str = "No") -> str:
+    """The buttons beside a panel a call shows and hides; none named: its choice is forgotten, which is said too."""
+    from .panel_actions import _tool_word  # the names of the menu of the margin
+
+    def named(shown: bool) -> str:
+        return ", ".join(_tool_word(str(name)) for name, on in margin.items() if on is shown)
+
+    parts = [words.format(names) for words, names in ((_tr("Shown: {}"), named(True)), (_tr("Hidden: {}"), named(False)))
+             if names]
+    parts.extend(_rest({name: on for name, on in margin.items() if not isinstance(on, bool)}, yes, no))
+    return labelled(QCoreApplication.translate("DockChrome", "Buttons of this panel"), ", ".join(parts) or (
+        QCoreApplication.translate("DockChrome", "As for every panel of its layers")))
+
+
 # --- add_layer ----------------------------------------------------------------------------------------------------------
 
 def add_layer_body(kind: str, shown: str) -> str:
@@ -199,6 +255,20 @@ def add_layer_body(kind: str, shown: str) -> str:
     return _tr("The agent wants to add this layer to the project, from an address that is none of your enabled "
                "sources:\n{}\n\nQGIS reads it from that server, and what the layer holds can be sent to FilterMate "
                "Cloud. Do you agree?").format(shown)
+
+
+def unknown_site_body(site: str, shown: str) -> str:
+    """The question of Auto before an address goes to a site for the first time; ``shown``: the address, whole."""
+    return _tr("The agent wants to add a layer from {}, a site that none of your sources or layers come from:\n{}\n\n"
+               "The whole address is sent to that site, and it can hold data of your project. What the layer holds can "
+               "be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?").format(site, shown)
+
+
+def redirected_site_body(site: str, shown: str) -> str:
+    """The same question when the address asked for, ``shown``, was seen to lead to another site."""
+    return _tr("The address of this layer leads to {}, a site that none of your sources or layers come from:\n{}\n\n"
+               "The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks "
+               "once for each site. Do you agree?").format(site, shown)
 
 
 def add_layer_undo(kind: str) -> str:

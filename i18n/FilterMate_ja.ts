@@ -1095,6 +1095,33 @@ Run it?</source>
         <translation>この会話の古い依頼は、短く保つために数行に要約されました。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="213"/>
+        <source>The address of this layer leads to {}, a site that none of your sources or layers come from:
+{}
+
+The request goes to that site. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>このレイヤーのアドレスは {} につながります。このサイトは、あなたのソースにもレイヤーにも含まれていません:
+{}
+
+リクエストはそのサイトに送られます。レイヤーの内容は FilterMate Cloud に送信されることがあります。エージェントはサイトごとに一度だけ確認します。同意しますか?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4480"/>
+        <source>The last request cost {}. Units left: {}. The next one may take a large part of them.</source>
+        <translation>前回のリクエストの消費: {}。残りユニット: {}。次のリクエストで残りの大部分を使う可能性があります。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="206"/>
+        <source>The agent wants to add a layer from {}, a site that none of your sources or layers come from:
+{}
+
+The whole address is sent to that site, and it can hold data of your project. What the layer holds can be sent to FilterMate Cloud. The agent asks once for each site. Do you agree?</source>
+        <translation>エージェントは {} からレイヤーを追加しようとしています。このサイトは、あなたのソースにもレイヤーにも含まれていません:
+{}
+
+アドレス全体がそのサイトに送信され、プロジェクトのデータが含まれる可能性があります。レイヤーの内容は FilterMate Cloud に送信されることがあります。エージェントはサイトごとに一度だけ確認します。同意しますか?</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="651"/>
         <source>Note kept for this project</source>
         <translation>このプロジェクトのメモを保存しました</translation>
@@ -1749,6 +1776,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>地図の最も古い画像をこのリクエストから外しました：それらを含めると FilterMate Cloud には大きすぎました。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="741"/>
+        <source>The last units no longer cover the reasoning effort “{}”: this answer uses “{}”.</source>
+        <translation>残りのユニットでは推論の労力「{}」をまかなえません：この回答では「{}」を使います。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
         <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
         <translation>モデルの回答が途中で切れました：長すぎました。すでに受信した分は使用量に含まれます。</translation>
@@ -1955,6 +1987,11 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_chat_controller.py" line="782"/>
         <source>Too many requests for now: try again in a moment.</source>
         <translation>リクエストが多すぎます。しばらくしてからもう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="169"/>
+        <source>Too many requests for now: try again in {} min.</source>
+        <translation>リクエストが多すぎます。{} 分後にもう一度お試しください。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="591"/>
@@ -4227,6 +4264,15 @@ Auto を使用しますか?</translation>
         <translation>Auto モード</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2814"/>
+        <source>Auto does everything without asking: it reads the web, writes exports, removes layers and deletes features. It still asks before running code, changing the settings of FilterMate, using connectors, sending an address to a site it does not know and replacing a file it did not write.
+
+Use Auto?</source>
+        <translation>Auto は確認なしですべてを行います。Web の読み取り、エクスポートの書き込み、レイヤーの削除、フィーチャの削除を行います。コードの実行、FilterMate の設定の変更、コネクタの使用、知らないサイトへのアドレスの送信、自分で書いていないファイルの置き換えの前には、引き続き確認します。
+
+Auto を使用しますか?</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1295"/>
         <source>Back to the history</source>
         <translation>履歴に戻る</translation>
@@ -5702,6 +5748,11 @@ Auto を使用しますか?</translation>
         <translation>ソースのデータで実行し、ファイル・除去・削除・他のアドレスの前に確認します</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1191"/>
+        <source>does everything; asks before code, settings, connectors, new sites and your files</source>
+        <translation>すべて実行。コード、設定、コネクター、新しいサイト、あなたのファイルの前には確認</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="965"/>
         <source>Auto</source>
         <translation>オート</translation>
@@ -5740,6 +5791,11 @@ Auto を使用しますか?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="786"/>
         <source>shows each change before applying it</source>
         <translation>適用前に各変更を表示する</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2765"/>
+        <source>What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. Act changes the project and brings in the data of the sources you enabled; it asks before files written, layers removed, features deleted, any other address, code, settings and connectors. Auto asks only before code, the settings of FilterMate, connectors, an address for a new site and a file of yours to replace.</source>
+        <translation>エージェントができること：「回答する」は読み取りのみで何も変更しません。「提案」は適用前に各変更を表示します。「実行」はプロジェクトを変更し、有効にしたソースのデータを取り込みます。ファイルの書き込み、レイヤーの除去、地物の削除、その他のアドレス、コード、設定、コネクターの前には確認します。「自動」が確認するのは、コード、FilterMate の設定、コネクター、新しいサイトへのアドレス、あなたのファイルの置き換えの前だけです。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="767"/>
@@ -6156,6 +6212,21 @@ Auto を使用しますか?</translation>
         <translation>アカウントのサポート…</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Legal notice</source>
+        <translation>法的表示</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Privacy</source>
+        <translation>プライバシー</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="82"/>
+        <source>Terms</source>
+        <translation>利用規約</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="645"/>
         <source>My account on the site</source>
         <translation>サイトのマイアカウント</translation>
@@ -6236,6 +6307,11 @@ Auto を使用しますか?</translation>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
         <translation>Stripe で手続きを完了してから、アカウントを更新してください。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1298"/>
+        <source>Complete the operation in your browser, then refresh your account.</source>
+        <translation>ブラウザーで手続きを完了してから、アカウントを更新してください。</translation>
     </message>
     <message>
         <source>Confirmed</source>
@@ -12101,6 +12177,11 @@ Auto を使用しますか?</translation>
         <translation>{count} 件が該当</translation>
     </message>
     <message>
+        <location filename="../adapters/qgis/result_notes.py" line="81"/>
+        <source>Approximate distance: 100 m measured in {0} are {1} m on the ground here.</source>
+        <translation>おおよその距離：{0} で測った 100 m は、ここでは地上の {1} m です。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} 個を表示</translation>
@@ -14291,6 +14372,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate_app.py" line="2958"/>
         <source>Recovered {0} orphan favorite(s): {1}</source>
         <translation>{0}個の孤立お気に入りを回復: {1}</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate_app.py" line="3440"/>
+        <source>Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone.</source>
+        <translation>別のプロジェクトが {0} に上書き保存されました。元のプロジェクトの FilterMate の設定とお気に入りは失われました。</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="3124"/>
@@ -18802,6 +18888,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../adapters/backends/ogr/expression_builder.py" line="805"/>
         <source>is left unfiltered</source>
         <translation>はフィルタされないままです</translation>
+    </message>
+    <message>
+        <location filename="../adapters/backends/ogr/expression_builder.py" line="981"/>
+        <source>Only the features the previous filter showed were searched: this layer cannot be read without it.</source>
+        <translation>以前のフィルタが表示していた地物だけを検索しました。このレイヤは、そのフィルタなしでは読み取れません。</translation>
     </message>
     <message>
         <location filename="../adapters/backends/ogr/expression_builder.py" line="810"/>

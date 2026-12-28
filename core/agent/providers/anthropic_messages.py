@@ -71,6 +71,7 @@ class AnthropicProvider:
     def __init__(self, config: ProviderConfig) -> None:
         self._config = config
         self._base_url = (config.base_url or DEFAULT_BASE_URL).rstrip("/")
+        self.asked = ("", config.max_tokens)  # the level of the last request built ("": none named) and its longest answer
         check_base_url(self._base_url, config.api_key or config.extra_headers)
 
     def build_request(self, system: str, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> HttpRequest:
@@ -95,6 +96,7 @@ class AnthropicProvider:
         effort = effective_effort(config.model, config.effort, haiku_optimized=optimized)
         if effort:
             body["output_config"] = {"effort": effort}
+        self.asked = (effort, config.max_tokens)
         headers = {"content-type": "application/json", "accept": "text/event-stream", "anthropic-version": API_VERSION}
         if config.api_key:
             headers["x-api-key"] = config.api_key
