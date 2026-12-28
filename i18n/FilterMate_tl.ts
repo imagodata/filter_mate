@@ -592,6 +592,16 @@ Sumasang-ayon po ba kayo?</translation>
         <translation>Hindi ma-save ang memorya: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>isinusulat ng ibang QGIS ang memorya: subukan muli</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>hindi maalis ang isang lumang lock. Burahin ang file na ito, saka subukan muli: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>Walang i-uundo.</translation>
@@ -2042,6 +2052,61 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
         <translation>Hindi inalis, may mga hindi pa na-save na edit ang mga ito: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>Ine-edit: {}. I-save o itapon ang mga edit, pagkatapos ay subukan ulit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>Iniwan kung ano ito, may mga edit na na-save dito mula noon: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>Hindi na mailalapat muli ang mga edit ng mga ito: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>Hindi naibalik, wala na ang file ng lokal na kopya: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>Hindi naibalik, pinalitan ng mas bagong lokal na kopya ang binabasa nito: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>Ipinapakita nang walang filter, tinanggihan ito ng source: {}. I-filter ulit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>Hindi naibalik, tinanggihan ng source ang filter: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>Hindi naibalik, hindi nabuksan ang source: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>Hindi naibalik: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>I-redo, pagkatapos ay I-undo para subukan ulit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>I-undo, pagkatapos ay I-redo para subukan ulit.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2640,6 +2705,51 @@ Sumasang-ayon ka ba?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
         <source>Showing the plan of the panels</source>
         <translation>Ipinapakita ang plano ng mga panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>Inihinto. Nananatili ang na-save mong skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>Huminto ang request sa gitna. Nananatili ang na-save mong skill. Hilingin sa agent na magpatuloy kapag handa ka na.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>Mayroon kang {limit} skill, ang pinakamaraming binabasa: mag-alis muna ng isa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>Hindi pa sumasagot ang agent: ipadala muna muli ang request.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>Hindi na naaalala ng agent ang usapan sa itaas: magtanong muna dito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>Kailangan nito ng tool na naka-off sa tab na Mga Tool ng mga setting ng agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>Isinusulat ang skill mula sa usapan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>I-save ang usapang ito bilang skill.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>Magtanong muna sa agent: walang laman ang usapang ito.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
@@ -3245,6 +3355,46 @@ Sang-ayon ka ba sa lahat? Kapag Hindi, walang patatakbuhin.</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3372"/>
         <source>The conversation could not be archived. It has been kept open.</source>
         <translation>Hindi na mai-archive ang pag-uusap. Ito'y pinapanatili nang bukas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>Binura mula sa History. Maaaring manatili ang mga nasabi sa file nito hanggang magsimulang muli ang FilterMate: ginagamit ito ng ibang QGIS, o puno ang disk.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>Gumawa ang “I-save bilang” ng kopya nito, na mananatili sa: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>Binura ang usapang ito mula sa ibang QGIS. Magsisimula ang bago.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>Hindi pa na-save sa History ang mga nasabi: maaaring ginagamit ito ng ibang QGIS, o puno na ang disk. Nakatabi muna ito at mapupunta roon sa sandaling maaari na. Kung puno ang disk, magbakante ng espasyo bago mo isara ang QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>Hindi maabot ang history ng mga usapan. Maaaring ginagamit ito ng ibang QGIS. Subukan muli.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>Hindi na ito maibabalik. Mananatili ang binago ng agent sa iyong mga proyekto. Mananatiling nakalista ang mga kahilingan sa “Proyektong ito” hanggang magsara ang proyekto, at sa “Lahat ng proyekto” hanggang alisan mo ng laman ang listahang iyon.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>Burahin ang usapang “{}” sa computer na ito?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>Burahin ang lahat ng usapang itinabi sa computer na ito, para sa lahat ng proyekto?</translation>
     </message>
     <message>
         <source>Custom skill; review and permissions still apply</source>
@@ -5081,6 +5231,11 @@ Gamitin ang Auto?</translation>
         <translation>Iniingatan ang usapan sa computer na ito para sa bawat proyekto, hanggang magsimula ka ng bago.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>Iniingatan sa computer na ito, sa iyong profile ng QGIS, ang huling 200 usapan. Mabubura mo ang mga ito sa History.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>Kapag may tsek, maaari ring ipadala ang isang larawan ng mapa o ng isang tsart.</translation>
@@ -5956,6 +6111,16 @@ Gamitin ang Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>Bukas na pag-uusap</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>Burahin ang lahat ng usapan…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>Burahin ang usapang ito…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
@@ -8950,6 +9115,51 @@ Gamitin ang Auto?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>Mag-import ng skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>Kapag na-save, tawagin ito gamit ang /{name}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>I-save pa rin para sa bersyong ito, nang wala ang kahilingang iyon</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>Humihingi ito ng FilterMate {version} o mas bago, at ito ay {running}: hindi ito mase-save nang ganito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>Hindi ito mabasa muli matapos isulat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>Wala itong mga tagubilin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>Na-save ang skill: {title} (/{name}). Hindi ito inaalis ng I-undo. Binabawi ng I-undo ang huling request na nagbago sa proyekto.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>Isinulat ito ng agent mula sa inyong usapan. Basahin lahat at baguhin ang gusto ninyo: walang nase-save hangga't hindi ninyo iki-click ang I-save. Kapag na-save na, skill na ninyo ito at ginagamit nang hindi na kayo tinatanong.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>Isinusulat ng agent ang paraan sa usapang ito at binubuksan ang form: basahin ito, saka i-save. Nagpapadala ito ng request sa agent. Binibilang ito sa iyong mga unit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>I-save ang usapang ito bilang skill…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>

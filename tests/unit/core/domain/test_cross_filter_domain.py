@@ -239,6 +239,18 @@ class TestSnapshotsAndHistory:
         assert history.peek_redo("agent") is turn  # nothing of the layer is forgotten
         assert "/cache/cut.vrt" in {after.source for _before, after in history.peek_redo("agent").changes}
 
+    def test_forget_keeps_the_layer_a_turn_removed(self):
+        """2026-12-28: a turn that copied a layer of a service then removed it. Its Redo removes it again: what it had
+        done to it before was forgotten there, and the next Undo brought it back on its copy, without its filter."""
+        history = CrossOperationHistory()
+        turn = CrossOperation("agent", ((self._snap("a", "x"), self._snap("a", "y")),),
+                              effects=(("removed", "a", "<qlr/>", ((), 0), "A"), ("local_copy", "a", "{}", "{}", "A")))
+        history.push(turn)
+        history.forget_layer("a")
+        assert history.peek_undo("agent") is turn
+        history.forget_layer("b")
+        assert history.peek_undo("agent") is turn
+
 
 class TestRasterSelection:
     def test_segmentation_settings_survive_serialization(self):

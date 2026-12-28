@@ -592,6 +592,16 @@ Do you agree?</source>
         <translation>메모리를 저장할 수 없습니다: {}</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/memory_store.py" line="133"/>
+        <source>another QGIS is writing the memory: try again</source>
+        <translation>다른 QGIS가 메모리를 쓰고 있습니다. 다시 시도하세요</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/memory_store.py" line="132"/>
+        <source>an old lock cannot be removed. Delete this file, then try again: {}</source>
+        <translation>오래된 잠금을 제거할 수 없습니다. 이 파일을 삭제한 뒤 다시 시도하세요: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="228"/>
         <source>Nothing to undo.</source>
         <translation>실행 취소할 항목이 없습니다.</translation>
@@ -2042,6 +2052,61 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>제거되지 않았습니다. 저장하지 않은 편집 내용이 있습니다: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="239"/>
+        <source>Being edited: {}. Save or discard the edits, then try again.</source>
+        <translation>편집 중: {}. 편집 내용을 저장하거나 취소한 다음 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="229"/>
+        <source>Left as is, edits were saved in them since: {}.</source>
+        <translation>이후 편집 내용이 저장되어 그대로 둠: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="230"/>
+        <source>Their edits cannot be applied again: {}.</source>
+        <translation>편집 내용을 다시 적용할 수 없습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="231"/>
+        <source>Could not be put back, the file of their local copy is gone: {}.</source>
+        <translation>복원하지 못했습니다. 로컬 복사본 파일이 더 이상 없습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="232"/>
+        <source>Could not be put back, a newer local copy replaced the one they read: {}.</source>
+        <translation>복원하지 못했습니다. 읽던 복사본이 더 새로운 로컬 복사본으로 바뀌었습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="233"/>
+        <source>Shown without their filter, their source refused it: {}. Filter them again.</source>
+        <translation>소스가 필터를 거부하여 필터 없이 표시됩니다: {}. 다시 필터링하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="234"/>
+        <source>Could not be put back, their source refused the filter: {}.</source>
+        <translation>복원하지 못했습니다. 소스가 필터를 거부했습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="235"/>
+        <source>Could not be put back, their source did not open: {}.</source>
+        <translation>복원하지 못했습니다. 소스가 열리지 않았습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="236"/>
+        <source>Could not be put back: {}.</source>
+        <translation>복원하지 못했습니다: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Redo, then Undo tries again.</source>
+        <translation>다시 실행한 다음 실행 취소하면 다시 시도합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_card_texts.py" line="238"/>
+        <source>Undo, then Redo tries again.</source>
+        <translation>실행 취소한 다음 다시 실행하면 다시 시도합니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="195"/>
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
@@ -2640,6 +2705,51 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
         <source>Showing the plan of the panels</source>
         <translation>패널 계획 표시 중</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>중지했습니다. 저장한 스킬은 그대로 남습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>요청이 중간에 멈췄습니다. 저장한 스킬은 그대로 남습니다. 준비되면 에이전트에게 계속하라고 요청하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>스킬이 {limit}개로 읽을 수 있는 최대치입니다. 먼저 하나를 삭제하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>에이전트가 아직 답하지 않았습니다. 먼저 요청을 다시 보내세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>에이전트가 위의 대화를 더 이상 기억하지 못합니다. 먼저 무언가를 물어보세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>에이전트 설정의 도구 탭에서 꺼진 도구가 필요합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>대화로 스킬 작성 중</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>이 대화를 스킬로 저장해 줘.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>먼저 에이전트에게 요청해 보세요. 이 대화는 비어 있습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
@@ -3245,6 +3355,46 @@ Do you agree to all of them? No runs none of them.</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3372"/>
         <source>The conversation could not be archived. It has been kept open.</source>
         <translation>대화를 기록할 수 없었습니다. 문을 열어두고 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1347"/>
+        <source>Deleted from the History. What was said may stay in its file until FilterMate starts again: another QGIS is using it, or the disk is full.</source>
+        <translation>기록에서 삭제했습니다. 대화 내용은 FilterMate가 다시 시작될 때까지 파일에 남아 있을 수 있습니다. 다른 QGIS가 사용 중이거나 디스크가 가득 찼습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1329"/>
+        <source>“Save as” made a copy of it, which stays in: {}</source>
+        <translation>“다른 이름으로 저장”이 이 대화의 사본을 만들었으며, 사본은 다음에 남습니다: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="181"/>
+        <source>This conversation was deleted from another QGIS. A new one starts.</source>
+        <translation>이 대화는 다른 QGIS에서 삭제되었습니다. 새 대화를 시작합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="175"/>
+        <source>What was said could not be saved in the History yet: another QGIS may be using it, or the disk may be full. It is kept aside and goes there as soon as it can. If the disk is full, make room before you close QGIS.</source>
+        <translation>대화 내용을 아직 기록에 저장하지 못했습니다. 다른 QGIS가 사용 중이거나 디스크가 가득 찼을 수 있습니다. 내용은 따로 보관되며 가능해지는 대로 기록에 들어갑니다. 디스크가 가득 찼다면 QGIS를 닫기 전에 공간을 확보하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1361"/>
+        <source>The history of the conversations could not be reached. Another QGIS may be using it. Try again.</source>
+        <translation>대화 기록에 접근할 수 없습니다. 다른 QGIS가 사용 중일 수 있습니다. 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1332"/>
+        <source>This cannot be undone. What the agent changed in your projects stays. The requests stay listed in “This project” until the project closes, and in “All projects” until you empty that list.</source>
+        <translation>되돌릴 수 없습니다. 에이전트가 프로젝트에서 변경한 내용은 그대로 남습니다. 요청은 프로젝트를 닫을 때까지 “이 프로젝트”에, 해당 목록을 비울 때까지 “모든 프로젝트”에 남습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1326"/>
+        <source>Delete the conversation “{}” from this computer?</source>
+        <translation>대화 “{}”을(를) 이 컴퓨터에서 삭제할까요?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1321"/>
+        <source>Delete all the conversations kept on this computer, for every project?</source>
+        <translation>이 컴퓨터에 보관된 모든 프로젝트의 대화를 모두 삭제할까요?</translation>
     </message>
     <message>
         <source>Custom skill; review and permissions still apply</source>
@@ -5081,6 +5231,11 @@ Auto를 사용하시겠습니까?</translation>
         <translation>대화는 새 대화를 시작할 때까지 프로젝트별로 이 컴퓨터에 보관됩니다.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="744"/>
+        <source>The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.</source>
+        <translation>최근 대화 200개가 이 컴퓨터의 QGIS 프로필에 보관됩니다. 기록에서 삭제할 수 있습니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="3454"/>
         <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
         <translation>선택하면 지도나 차트의 이미지도 전송될 수 있습니다.</translation>
@@ -5956,6 +6111,16 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1366"/>
         <source>Open conversation</source>
         <translation>열린 대화</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1466"/>
+        <source>Delete all conversations…</source>
+        <translation>모든 대화 삭제…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1462"/>
+        <source>Delete this conversation…</source>
+        <translation>이 대화 삭제…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1236"/>
@@ -8950,6 +9115,51 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>스킬 가져오기…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>저장하면 /{name}(으)로 호출합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>그 요구 사항 없이 이 버전용으로 저장</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>FilterMate {version} 이상이 필요한데 현재는 {running}입니다. 그대로는 저장할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>기록한 뒤 다시 읽을 수 없었습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>지침이 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>스킬을 저장했습니다: {title} (/{name}). 실행 취소로는 삭제되지 않습니다. 실행 취소는 프로젝트를 변경한 마지막 요청을 되돌립니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>에이전트가 대화를 바탕으로 작성했습니다. 모두 읽고 원하는 대로 고치세요. 저장을 클릭하기 전에는 아무것도 저장되지 않습니다. 저장하면 내 스킬이 되며 다시 묻지 않고 사용됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>에이전트가 이 대화의 방법을 정리해 양식을 엽니다. 읽어 본 뒤 저장하세요. 에이전트에 요청이 전송됩니다. 사용 단위에 포함됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>이 대화를 스킬로 저장…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>

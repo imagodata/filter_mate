@@ -479,7 +479,9 @@ class ProcessingAttempt:
         self.record["elapsed_ms"] = round((time.monotonic() - self.started) * 1000)
         if exc is not None:
             self.record["status"] = "cancelled" if str(exc) == "stopped" else "failed"
-            self.record["error"] = _safe(tools._plain(str(exc), 350)) or "Processing failed."
+            from ...infrastructure.logging.redaction import mask_sensitive_text
+            said = tools._plain(mask_sensitive_text(str(exc)), 350)
+            self.record["error"] = _safe(said) or "Processing failed."
         try:
             _append(self.project, self.record)
         except Exception:

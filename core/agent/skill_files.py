@@ -49,6 +49,21 @@ def of(skill: skills.Skill) -> Draft:
                  skill.requires)
 
 
+def proposed(title: str, summary: str, body: str) -> Draft:
+    """The draft the agent writes from a conversation (the tool ``propose_skill``), checked as the form's saving checks
+    it, before the user is shown anything.
+
+    Raises:
+        skills.SkillError: It could not be saved as it is.
+    """
+    found = Draft(_one_line(title), _one_line(summary), body.replace("\r\n", "\n").strip())
+    name = name_for(found.title)
+    skill = checked(written(found, name), Path(name))
+    # The body as the checks read it, which is what the model will receive: nothing pushed out of sight by blank lines
+    # or spaces in the form the user reads before saving.
+    return replace(found, body=skill.body.strip())
+
+
 def name_for(title: str, taken: Collection[str] = ()) -> str:
     """The name of the folder of a new skill, from its title: what is typed after « / ». Never one of ``taken`` (the
     folders already there), of FilterMate, or kept for the connectors."""
@@ -97,9 +112,20 @@ def checked(text: str, folder: Path) -> skills.Skill:
                                 where=f"U+{ord(text[exc.start]):04X}") from None
     if size > skills.MAX_FILE:
         raise skills.SkillError("SKILL.md is too big", skills.TOO_BIG, file="SKILL.md", limit=skills.MAX_FILE // 1024)
-    skill = skills.check_text(text, folder, "user")
+    try:
+        skill = skills.check_text(text, folder, "user")
+    except skills.SkillError as exc:
+        where = re.fullmatch(r"(U\+[0-9A-F]+) at line (\d+)", str(exc.values.get("where", "")))
+        lines = text.split("\n")
+        # the line of the instructions, which the form shows, not of the file: the header and its blank line off
+        above = lines.index("---", 1) + 2 if "---" in lines[1:] else 0
+        if exc.code != skills.HIDDEN or where is None or int(where.group(2)) <= above:
+            raise
+        there = f"{where.group(1)} at line {int(where.group(2)) - above}"
+        raise skills.SkillError(f"the instructions hold a character that does not show ({there})", skills.HIDDEN,
+                                where=there) from None
     if not skill.body.strip():
-        raise skills.SkillError("the skill has no instructions")
+        raise skills.SkillError("the skill has no instructions", skills.EMPTY)
     return skill
 
 
@@ -128,6 +154,9 @@ def _header(lines: List[str]) -> Optional[Tuple[Dict[str, str], int]]:
         if line[0] in " \t-":  # the lines of a value written on several (YAML: « description: > »), or a list
             if key:
                 top[key] = f"{top[key]} {line.strip()}"
+                inner, colon, value = line.strip().partition(":")
+                if colon and not inner.startswith("#"):  # « metadata: » and its keys, each under « metadata.<key> »
+                    top[f"{key}.{inner.strip()}"] = value.strip()
             continue
         if not _KEY.match(line):
             if not _OTHER_LINE.match(line):
@@ -158,6 +187,25 @@ def _heading(body: str) -> str:
     return ""
 
 
+def _asked_version(top: Dict[str, str]) -> str:
+    """The version of FilterMate a header read by ``_header`` asks for, when it is above ``PLUGIN_MIN``; written under
+    ``metadata``, between braces or as a key of its own, « 9.1 » and « v9.1.0 » too."""
+    value = top.get("plugin_min") or top.get("metadata.plugin_min") or ""
+    if not value and top.get("metadata", "").startswith("{"):
+        found = re.search(r"""[{,]\s*["']?plugin_min["']?\s*:\s*([^,}]+)""", top["metadata"])
+        value = found.group(1) if found else ""
+    found = re.match(r"""\s*["']?v?(\d+)\.(\d+)(?:\.(\d+))?""", value)
+    if found is None:
+        return PLUGIN_MIN
+    version = ".".join(part or "0" for part in found.groups())
+    return version if newer(version, PLUGIN_MIN) else PLUGIN_MIN
+
+
+def newer(version: str, than: str) -> bool:
+    """Whether ``version`` comes after ``than``; False when ``than`` is unknown ("")."""
+    return bool(than) and skills._numbers(version) > skills._numbers(than)
+
+
 def draft(text: str, name: str = "") -> Draft:
     """What the form shows of a file: a skill of FilterMate as it is, with the keys the form does not show; else its
     header when it has one, whatever its keys, and its first heading as the title. ``name``: that of the file or of
@@ -174,4 +222,4 @@ def draft(text: str, name: str = "") -> Draft:
     title = top.get("title") or _heading(body)
     if not title:
         title = (top.get("name") or name).replace("-", " ").replace("_", " ").strip().capitalize()
-    return Draft(_one_line(title), top.get("description") or "", body)
+    return Draft(_one_line(title), top.get("description") or "", body, plugin_min=_asked_version(top))

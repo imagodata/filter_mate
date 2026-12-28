@@ -104,15 +104,20 @@ def parse_detached(value: Any) -> Tuple[str, ...]:
     return tuple(key for key in DETACHABLE if key in apart)
 
 
-def remembered(groups: Iterable[Sequence[str]], saved: Iterable[Sequence[str]], present: Iterable[str]) -> Groups:
+def persistent(groups: Iterable[Sequence[str]]) -> List[Tuple[str, ...]]:
+    """The panels ``groups`` with their sections of FilterMate only: a custom panel goes with its project."""
+    kept = [tuple(key for key in group if not REGISTRY.get(key).custom) for group in parse_groups(list(groups))]
+    return [group for group in kept if group]
+
+
+def remembered(groups: Iterable[Sequence[str]], saved: Iterable[Sequence[str]], present: Iterable[str],
+               custom: bool = False) -> Groups:
     """What is kept: the panels as they are now, and each section ``saved`` as apart that the dock does not hold
     this time (AGENT turned off, or not installed yet, is not among those ``present``): it is apart again the day
     it comes back. It is kept with the sections it shared a panel with, at its place among them, when one of them
-    is still in a panel; in a panel of its own otherwise."""
-    def persistent(groups):
-        return [tuple(key for key in group if not REGISTRY.get(key).custom) for group in parse_groups(list(groups))]
-
-    now = [list(group) for group in persistent(groups) if group]
+    is still in a panel; in a panel of its own otherwise. ``custom``: for a project, whose custom panels are kept too;
+    the profile has none."""
+    now = [list(group) for group in (parse_groups(list(groups)) if custom else persistent(groups))]
     apart = {key for group in now for key in group}
     here = set(present)
     alone: List[Tuple[str, ...]] = []
@@ -129,6 +134,37 @@ def remembered(groups: Iterable[Sequence[str]], saved: Iterable[Sequence[str]], 
             host.insert(host.index(after[0]) if after else len(host), key)
             apart.add(key)
     return tuple(tuple(group) for group in now) + tuple(alone)
+
+
+def with_moved(saved: Iterable[Sequence[str]], now: Iterable[Sequence[str]], moved: Iterable[str]) -> Groups:
+    """What the profile keeps once the sections of FilterMate ``moved`` in a project are where they are ``now``: they
+    follow, the others stay as they are ``saved``, whatever the panels of that project. One that is apart shares the
+    panel of the first section of its own that the profile keeps apart, at its place among them; without any, it has
+    its own."""
+    follow = set(moved)
+    kept = [[key for key in group if key not in follow] for group in persistent(saved)]
+    for group in persistent(now):
+        for position, key in enumerate(group):
+            if key not in follow:
+                continue
+            host = next((panel for mate in group for panel in kept if mate in panel), None)
+            if host is None:
+                kept.append([key])
+                continue
+            after = [mate for mate in group[position + 1:] if mate in host]
+            host.insert(host.index(after[0]) if after else len(host), key)
+    return tuple(tuple(group) for group in kept if group)
+
+
+def with_order(saved: Iterable[Sequence[str]], order: Iterable[str]) -> Groups:
+    """``saved`` once the chips of a panel were dragged into ``order``: its sections change places among themselves in
+    the panels that the profile keeps them in."""
+    dragged = list(order)
+    kept = []
+    for group in persistent(saved):
+        line = iter([key for key in dragged if key in group])
+        kept.append(tuple(next(line) if key in dragged else key for key in group))
+    return tuple(kept)
 
 
 def can_leave(key: str, in_dock: Iterable[str]) -> bool:
@@ -739,6 +775,7 @@ class SectionPanels:
         self._fusing = False
         self._fusion_pending = False
         self._restoring = False  # the places and sizes QGIS kept are taken as they are
+        self._merging = False  # every section is put back in the dock, for good (attach_all, apart)
         # No pass before the dock is placed, its panels restored and the window settled (hold, restore, _try_arm):
         # what QGIS put back when it started is taken as it is.
         self._armed = False
@@ -856,12 +893,13 @@ class SectionPanels:
         return tuple(key for key in self._present() if key not in self._home)
 
     def keep_one_in_dock(self) -> Optional[str]:
-        """A section was turned off and the dock is left with none: one comes back from its panel, EXPLORING
-        first. The section brought back, None when the dock needed none."""
+        """The dock is left with no section (one was turned off, a custom panel was deleted): one comes back from its
+        panel, EXPLORING first. No choice of the user: it is not kept so for the next time. The section brought back,
+        None when the dock needed none."""
         if self._closing or not self._home or self.in_dock():
             return None
         key = comes_back(self.detached())
-        if key is not None and self.attach(key):
+        if key is not None and self.attach(key, remember=False):
             return key
         return None
 
@@ -912,7 +950,7 @@ class SectionPanels:
             self._after_change(self._dock, panel)  # first: the dock folds what left, and says how much room it can spare
             self._place(panel, window, place)
             if remember:
-                self._remember()
+                self._remember(with_moved(_saved(), self.groups(), (key,)))
             return True
         except RuntimeError:  # the dock went away
             logger.debug("Section %s not detached: the dock went away", key, exc_info=True)
@@ -948,7 +986,7 @@ class SectionPanels:
             if front:
                 self.raise_panel(key)
             if remember:
-                self._remember()
+                self._remember(with_moved(_saved(), self.groups(), (key,)))
             return True
         except RuntimeError:
             logger.debug("Section %s not moved: the dock went away", key, exc_info=True)
@@ -1022,20 +1060,23 @@ class SectionPanels:
         wanted = parse_groups([list(group) for group in groups])
         before = self.groups()
         placed = {key for group in wanted for key in group}
+        moved, orders = [], []  # what the profile follows
         for key in self.detached():
             if key not in placed and not self.in_window(key):  # the panels window is no arrangement of the setup
                 self.attach(key, remember=False)
+                moved.append(key)
         for group in wanted:
             panel = None
             for key in group:
                 home = self._home.get(key)
                 if panel is None:  # the first one that can be apart gives the group its panel
-                    if (home is None or any(member not in group for member in home.members)) \
-                            and not self.detach(key, remember=False):
-                        continue
+                    if home is None or any(member not in group for member in home.members):
+                        if not self.detach(key, remember=False):
+                            continue
+                        moved.append(key)
                     panel = self._home.get(key)
-                elif home is not panel:
-                    self.move(key, panel, remember=False)
+                elif home is not panel and self.move(key, panel, remember=False):
+                    moved.append(key)
             try:
                 order = [key for key in group if panel is not None and key in panel.members]
                 if panel is not None and order != list(panel.members):
@@ -1044,10 +1085,14 @@ class SectionPanels:
                     panel.rail.set_sections(panel.members)
                     panel.open(shown)
                     panel.retitle()
+                    orders.append(order)
             except RuntimeError:  # the panel went away
                 pass
         if remember:
-            self._remember()
+            kept = with_moved(_saved(), self.groups(), moved)
+            for order in orders:
+                kept = with_order(kept, order)
+            self._remember(kept)
         return self.groups() != before
 
     def detach_all(self) -> List[str]:
@@ -1162,7 +1207,7 @@ class SectionPanels:
             self._after_change(source, panel)
             self._place(panel, window, place)
             if remember:
-                self._remember()
+                self._remember(with_moved(_saved(), self.groups(), (key,)))
             return True
         except RuntimeError:
             return False
@@ -1209,32 +1254,34 @@ class SectionPanels:
         except Exception:  # the plugin unloads, its controllers are gone: the other panels still have to go
             logger.debug("The dock was not refreshed after %s came back", key, exc_info=True)
         if remember:
-            self._remember()
+            self._remember(with_moved(_saved(), self.groups(), (key,)))
         return True
 
     def attach_all(self, remember: bool = True, window: bool = True) -> None:
         """Every section back in the dock. Remembered: none is kept as apart, not even one that is turned off
-        now (it used to go back to its panel the day it was turned on again, against this last word).
+        now (it used to go back to its panel the day it was turned on again, against this last word), in this project or
+        in the others, whatever was apart here: none, or custom panels only.
 
         Args:
             window: The panels of the panels window too. The setup and the tour leave them there (``window=False``):
                 their "everything in FilterMate" is about the panels of QGIS, and "as before" does not reopen it.
         """
-        for key in self.detached():
-            if window or not self.in_window(key):
-                self.attach(key, remember)
         if remember:
-            _save(())
+            _save(())  # first: the steps of a layout session note what the profile keeps after each move
+        self._merging = remember
+        try:
+            for key in self.detached():
+                if window or not self.in_window(key):
+                    self.attach(key, remember)
+            merged = getattr(getattr(self._dock, "_fm_layout_editor", None), "sections_merged", None)
+            if remember and callable(merged):
+                merged()
+        finally:
+            self._merging = False
+        if remember:
             _layout_moved(self._dock)
 
     # --- the panels window ------------------------------------------------------------
-
-    def attach_docked(self, remember: bool = True) -> None:
-        """Every section of a panel of QGIS back in the dock; those of the panels window stay there (a layout put back
-        sets the panels of QGIS, then the window: ``restore_window``)."""
-        for key in self.detached():
-            if not self.in_window(key):
-                self.attach(key, remember)
 
     def to_window(self, key: str, remember: bool = True, index: Optional[int] = None, show: bool = True) -> bool:
         """The custom panel ``key`` into the panels window, at ``index`` of its columns (last without one): from the
@@ -1822,30 +1869,44 @@ class SectionPanels:
         self.attach_all(remember=False)
         self._drop_window()
 
-    def restore(self) -> List[str]:
+    def restore(self, groups: Optional[Iterable[Sequence[str]]] = None) -> List[str]:
         """The panels of the last time, with their sections in their order: those that are in the dock by now
-        (AGENT comes after the others). Called when the dock is built, and again when AGENT is installed. The
+        (AGENT comes after the others). Called when the dock is built, and again when AGENT is installed or a section
+        turned on. ``groups``: those of a project that has a layout of its own, instead of those of the profile. The
         places and sizes QGIS kept are taken as they are: nothing is resized here (``resize_soon``)."""
         restored: List[str] = []
-        try:
-            if self._dock.parentWidget() is None:
-                return restored  # the dock is not in the window of QGIS yet: its panels are placed after it
-        except RuntimeError:
+        if not self._dock_placed():
             return restored
+        kept = _saved() if groups is None else groups
         self._restoring = True
         try:
-            return self._restore(restored)
+            return self._restore(restored, kept, self._staying([*kept, self.detached()]), remember=groups is None)
         finally:
             self._restoring = False
             self._arm_soon()  # the start is over once the window has settled
             _layout_moved(self._dock)  # the configuration may name another layout than the panels of the last time
 
-    def _restore(self, restored: List[str]) -> List[str]:
-        for group in _saved():
+    def _dock_placed(self) -> bool:
+        """False while the dock is not in the window of QGIS yet: its panels are placed after it."""
+        try:
+            return self._dock.parentWidget() is not None
+        except RuntimeError:
+            return False
+
+    def _staying(self, groups: Iterable[Sequence[str]], window: Sequence[str] = ()) -> Optional[str]:
+        """The section that stays in the dock where ``groups``, and the custom panels that the panels window holds,
+        would leave it none: EXPLORING first, not the last one that could not go. None when another one is there."""
+        gone = {key for group in groups for key in group}.union(window)
+        here = self._present()
+        return comes_back([key for key in here if key not in window]) if gone.issuperset(here) else None
+
+    def _restore(self, restored: List[str], groups: Iterable[Sequence[str]], staying: Optional[str],
+                 remember: bool) -> List[str]:
+        for group in groups:
             panel = next((self._home[key] for key in group if key in self._home), None)
             came = False
             for position, key in enumerate(group):
-                if key in self._home:
+                if key in self._home or key == staying:
                     continue
                 if panel is None:
                     # Under the name of the first section of the group, there or not yet: where QGIS kept it.
@@ -1862,7 +1923,48 @@ class SectionPanels:
                     panel.open(panel.members[0])  # not the last one that came
             except RuntimeError:
                 pass
-        self._fuse_tabbed()  # panels QGIS put back as tabs of each other (an older arrangement) merge
+        self._fuse_tabbed(remember=remember)  # panels QGIS put back as tabs of each other (an older arrangement) merge
+        return restored
+
+    def restore_kept(self) -> List[str]:
+        """The panels kept for the next start, those only: a project without a layout of its own is opened, maybe after
+        one that had its own."""
+        return self.show_only(_saved()) if self._dock_placed() else []
+
+    def show_only(self, groups: Iterable[Sequence[str]], window: Sequence[str] = ()) -> List[str]:
+        """The panels ``groups``, those only: a project is opened, or a step of a layout session put back. Nothing of it
+        is kept for the next time. A section that is where they say does not move, whatever the order they come in.
+        With every section apart (the custom panel that held the dock is gone), one stays in the dock (``_staying``).
+
+        Args:
+            window: The custom panels that the panels window holds then (``restore_window`` puts them there). The others
+                come back to the dock first: one of them may be what holds it.
+        """
+        before = self.groups()
+        for key in self.windowed():
+            if key not in window:
+                self.attach(key, remember=False)
+        wanted = [tuple(group) for group in groups]
+        staying = self._staying(wanted, window)
+        homes = {key: group for group in wanted for key in group if key != staying}
+        placed: List[Tuple[str, ...]] = []
+        for panel in self.groups():
+            home = next((homes[key] for key in panel if key in homes and homes[key] not in placed), ())
+            stay = [key for key in home if key in panel and key != staying]
+            if stay == [key for key in panel if key in stay]:
+                placed.append(home)
+            else:
+                stay = []  # in another order: put again
+            for key in panel:
+                if key not in stay:
+                    self.attach(key, remember=False)
+        self._restoring = True
+        try:
+            restored = self._restore([], wanted, staying, remember=False)
+        finally:
+            self._restoring = False
+        if self.groups() != before:
+            self._resize_soon()  # not a start of QGIS: sized as after any move
         return restored
 
     # --- the pages, out of the dock and back -----------------------------------------
@@ -2837,9 +2939,10 @@ class SectionPanels:
         QTimer.singleShot(0, lambda: self._fuse_tabbed(mover))
         QTimer.singleShot(FUSION_SETTLE_MS, lambda: self._fuse_tabbed(mover, late=True))
 
-    def _fuse_tabbed(self, mover: Any = None, late: bool = False) -> bool:
+    def _fuse_tabbed(self, mover: Any = None, late: bool = False, remember: bool = True) -> bool:
         """Merge the panels of FilterMate that are tabs of each other, or of the dock (``fusion``). True when some
-        were. ``late``: the second look, once the drop is plugged (the first one let other moves be looked at)."""
+        were. ``late``: the second look, once the drop is plugged (the first one let other moves be looked at).
+        ``remember``: not when a project is opened, which is no gesture."""
         if not late:
             self._fusion_pending = False
         if self._closing or self._fusing:
@@ -2848,13 +2951,13 @@ class SectionPanels:
             # A chip is being dragged, and the loop of its drag runs this timer: a merge now could delete the
             # panel whose rail started the drag, under it. Looked at again once the drag is over.
             from qgis.PyQt.QtCore import QTimer
-            QTimer.singleShot(FUSION_SETTLE_MS, lambda: self._fuse_tabbed(mover, late=True))
+            QTimer.singleShot(FUSION_SETTLE_MS, lambda: self._fuse_tabbed(mover, late=True, remember=remember))
             return False
         window = self._main_window()
         if window is None:
             return False
         self._fusing = True
-        merged = False
+        merged, moved = False, []
         try:
             for _round in range(2 * len(DETACHABLE)):
                 order = list(self._panels)
@@ -2865,6 +2968,7 @@ class SectionPanels:
                     break
                 source, target = step
                 for key in list(source.members):
+                    moved.append(key)
                     if target is None:
                         self.attach(key, remember=False)
                     else:
@@ -2876,8 +2980,8 @@ class SectionPanels:
             pass
         finally:
             self._fusing = False
-        if merged:
-            self._remember()
+        if merged and remember:
+            self._remember(with_moved(_saved(), self.groups(), moved))
         return merged
 
     # --- the dock around ----------------------------------------------------------
@@ -2918,20 +3022,26 @@ class SectionPanels:
                 if (key in pages or getattr(self._dock, SECTION_PAGES.get(key, ""), None) is not None)
                 and not (callable(shown) and shown(key) is False)]
 
-    def _remember(self) -> None:
-        self.remember_groups()
+    def _remember(self, kept: Optional[Groups] = None) -> None:
+        """A move is over: the project keeps its layout, and the profile ``kept``, what it had with the sections of
+        FilterMate that moved (``with_moved``, ``with_order``); none is given where custom panels only move.
+
+        The profile is what the projects without a layout of their own show: a section moved in one that has its own
+        gave all those apart there to the others, or took theirs from them."""
+        if kept is not None and kept != _saved():
+            _save(kept)
+        _layout_moved(self._dock)
         editor = getattr(self._dock, "_fm_layout_editor", None)
         if editor is not None:
             editor.sections_changed()
 
-    def remember_groups(self) -> None:
-        """Save the panels apart as they are now for the next start, without a step of the layout session.
-
-        Undo or Discard of a session put them back without saving them: the next start showed them as the
-        session had left them (M6).
-        """
-        _save(remembered(self.groups(), _saved(), self._present()))
-        _layout_moved(self._dock)
+    def apart(self, kept: Sequence[Sequence[str]]) -> Groups:
+        """The panels as a project keeps them: as they are now, those it has first and in its order, and the sections
+        ``kept`` as apart that are turned off, in their panel again the day they are turned on (``remembered``); none of
+        those once every section was put back in the dock (``attach_all``)."""
+        now = remembered(self.groups(), () if self._merging else kept, self._present(), custom=True)
+        places = {key: place for place, group in enumerate(kept) for key in group}
+        return tuple(sorted(now, key=lambda group: min(places.get(key, len(kept)) for key in group)))
 
     def _bars(self) -> Any:
         manager = getattr(self._dock, "_action_bar_manager", None)
@@ -3187,11 +3297,13 @@ class SectionPanels:
         """The chips of a panel were dragged into another order: its sections follow, its name too (that of the
         first one), and the order is kept."""
         try:
+            before = persistent([panel.members])
             panel.set_order(order)
             panel.retitle()
+            after = persistent([panel.members])
         except RuntimeError:
             return
-        self._remember()
+        self._remember(with_order(_saved(), panel.members) if after != before else None)
         if getattr(self._dock, "_fm_layout_editor", None) is not None:
             return  # The project layout keeps the interleaved order of native and custom tabs.
         modules = getattr(self._dock, "_fm_modules", None)

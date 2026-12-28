@@ -15,6 +15,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from infrastructure.logging.redaction import mask_sensitive_text
+
 pytestmark = pytest.mark.unit
 
 _APP = Path(__file__).resolve().parents[2] / "filter_mate_app.py"
@@ -70,11 +72,12 @@ class _Task:
         return self._description
 
 
-def _extract():
+def _extract(wanted=None):
+    wanted = wanted or _METHODS
     tree = ast.parse(_APP.read_text(encoding="utf-8"))
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FilterMateApp")
-    methods = [node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name in _METHODS]
-    assert len(methods) == len(_METHODS)
+    methods = [node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name in wanted]
+    assert len(methods) == len(wanted)
     tasks = types.ModuleType(_PKG + ".core.tasks")
     tasks.FilterEngineTask = _Task
     for name in ("", ".core", ".core.filter"):
@@ -86,6 +89,7 @@ def _extract():
     state.server_filter_pending = lambda: False
     sys.modules[state.__name__] = state
     namespace = {"__package__": _PKG, "__name__": _PKG + ".filter_mate_app", "logger": MagicMock(),
+                 "mask_sensitive_text": mask_sensitive_text,
                  "iface": MagicMock(), "QCoreApplication": MagicMock(), "perf_mark_start": lambda name: None,
                  "_api_operation_running": lambda: False, "_refuse_during_panel_pass": lambda name: False,
                  "QgsApplication": MagicMock(), "QgsProject": _Project,
@@ -299,3 +303,29 @@ def test_a_source_layer_deleted_during_the_completion_is_no_error(app):
     app.filter_engine_task_completed("filter", app.dockwidget.current_layer, {})
     namespace_iface.messageBar.return_value.pushCritical.assert_not_called()
     assert app.dockwidget._filtering_in_progress is False  # the protection still ends
+
+
+# --- 2026-12-28: what the message bar shows of an error ------------------------------------------------------------
+
+_REFUSED = "password='ZZsecret9ZZ' refused"
+
+
+def test_the_error_of_a_completion_is_shown_without_its_password(app):
+    _launch(app)
+    app._filter_result_handler.handle_task_completion.side_effect = RuntimeError(_REFUSED)
+    namespace = app.filter_engine_task_completed.__func__.__globals__
+    app.filter_engine_task_completed("filter", app.dockwidget.current_layer, {})
+    shown = namespace["QCoreApplication"].translate.return_value.format.call_args.args
+    assert shown == ("password='***' refused",)
+    namespace["iface"].messageBar.return_value.pushCritical.assert_called_once()
+
+
+def test_the_error_of_a_dispatch_is_shown_without_its_password():
+    namespace = _extract(["_legacy_dispatch_task"])
+
+    def refused(task_name, task_parameters):
+        raise RuntimeError(_REFUSED)
+    instance = types.SimpleNamespace(get_task_parameters=lambda task_name, data: {}, _execute_filter_task=refused)
+    namespace["_legacy_dispatch_task"](instance, "filter")
+    shown = namespace["QCoreApplication"].translate.return_value.format.call_args.args
+    assert shown == ("filter", "password='***' refused")

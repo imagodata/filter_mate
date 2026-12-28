@@ -30,7 +30,7 @@ The consent (**⋯ → Settings… → Model → What leaves this machine**) say
   layouts.
 - Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a
   Python code you accepted prints or returns is sent, whatever it holds.
-- The conversation is kept on this computer for each project, until you start a new one.
+- The last 200 conversations are kept on this computer, in your QGIS profile. You can delete them in the History.
 
 Under the box « Allow attribute values to be sent »: Without it, the agent does not
 read the values of your fields. Those already written in your filters and favorites are still sent. When it is ticked,
@@ -112,7 +112,14 @@ more, is deleted the first time the microphone settings are read.
 ## What stays on your computer
 
 - **The memory of the agent** is one file, `agent_memory.json`, in the `FilterMate` folder of your QGIS profile. You write its notes yourself in the *Memory & history* tab of the AGENT settings, where you correct and remove them; you can open the file, copy it to another computer or delete it. A note goes to FilterMate Cloud only as the table above says.
-- **The conversation** of each project is kept in the settings of QGIS until you start a new one.
+- **The conversations**: the last 200, all projects together, are kept in your QGIS profile, in the file
+  `filter_mate/agent-conversations.sqlite3`, with what the agent read to answer you. The settings of QGIS hold a copy of
+  the current one of your last 20 projects, and what the file could not take yet (another QGIS was using it, the disk was
+  full), until it can. *New conversation* keeps the one before. *Save as* gives the new project a copy of its
+  conversation; the last 50 copies nothing was said in since are kept beside the 200. **History → Conversations** deletes
+  one, or all of them, for good: from the file and from the settings. It tells you when a copy stays in another project,
+  and when what was said may stay in the file until FilterMate starts again. Your requests alone are also listed in
+  **History → All projects**, until you empty that list.
 - **The last reading of your account** is kept in the settings of QGIS, so that the gauge and the models show before any
   request: your units (of the period and of the trial), when the period ends, whether a renewal is under way, the models
   of your account, the state of your subscription, the date of the reading and the reference of the session in the QGIS
@@ -148,8 +155,10 @@ or returns is sent. The question shows the code first; the mode is off until you
 
 - Your FilterMate Cloud tokens, except to the service address they were issued for. They are kept in the QGIS
   authentication database, never in a settings file.
-- The passwords of your databases: the model names a connection by an id, and its settings stay in QGIS. A password or
-  a token that a message of Processing quotes is masked; the name of the server or of the database can show in it.
+- The passwords of your databases: the model names a connection by an id, and its settings stay in QGIS. In a message of
+  Processing, of GDAL or of an error, what FilterMate recognises as a password, a token or a key (in an address or in a
+  header such as `Authorization`) is masked, and the home folder too; the name of the server or of the database can
+  show in it.
 - The files of your layers and the vertices of their geometries: the chat reads the layers through QGIS and sends what
   a tool returns. An extent, the center of a feature or an image of the map still tells where they are. Microphone
   audio uses the separate transcription flow described above.

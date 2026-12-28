@@ -16,6 +16,56 @@ All notable changes to FilterMate will be documented in this file.
 - The fields AGENT reads of a layer are read again after five minutes, so that a table changed outside QGIS with the same
   number of features does not stay as it was read; AGENT is told so for a database.
 - The mode menu, the question before the first use of Auto and its tooltip say all that Auto still asks.
+- **Delete the conversations of AGENT**: « Delete this conversation… » and « Delete all conversations… », in History →
+  Conversations, take them off this computer for good, from their file and from the settings of QGIS. The consent and
+  docs/AI_AND_DATA.md now say what is kept: the last 200 conversations, in your QGIS profile. They said « until you
+  start a new one ».
+- A conversation of AGENT whose last request read a lot (more than 250,000 characters) is kept, without its longest
+  results. Nothing of it was, and that nothing replaced what was kept before.
+- « Save as » leaves its conversation with AGENT to the first project and gives the new one a copy. Both had the same
+  one: what you said in the copy showed in the first project.
+- The history of the conversations of AGENT, held by another QGIS or on a full disk, stops nothing any more, and nothing
+  said meanwhile is lost: AGENT says that it could not be saved, keeps it aside, and puts it in the History as soon as it
+  can. You were kept in the conversation you had, and the last words were gone, without a line, when the project opened
+  again.
+- A conversation of AGENT deleted in one QGIS no longer comes back from another QGIS that had it open.
+- A project made from a template has its own conversation with AGENT. It went on with that of the template, and every
+  project made from it did too.
+- A project saved over a file that has its conversation with AGENT finds it again when nothing was said in that project,
+  and can open it from the History otherwise. An empty one took its place, or it was « of another project », to read only.
+- The password of a project kept in a PostgreSQL database is no longer written with the conversations and the requests of
+  AGENT, nor shown in its History.
+- A project closed while a tool of AGENT works: its conversation goes on when you open it again. It was kept with a call
+  left without its result, which makes every later request invalid.
+- In the History of AGENT, a conversation of another project says which file it was with. It said « Project path
+  unavailable »: the path was lost as the project closed.
+- An old lock on the memory of AGENT that cannot be removed no longer freezes QGIS: after two seconds AGENT names the
+  file to delete.
+- Expert mode of AGENT: a code that calls `sys.exit()` ends its step, no longer leaves the request without an end, and
+  says that what follows did not run. A code that ran is no longer said to have failed because its result cannot be
+  shown, or because it closed its output.
+- FilterMate turned off or updated while a tool of AGENT waits: the conversation is kept as it was, and what ends later
+  no longer writes in a panel that is gone.
+- **A conversation kept as a skill**: « Save this conversation as a skill… », in « Your skills » or asked in words, has
+  AGENT write the method of the discussion, without the data of your project, and opens the form filled: you read it,
+  correct it, then save or cancel. Enter saves nothing there, Stop closes it, and Undo leaves a skill you saved.
+- « Your skills » says which version of FilterMate an imported skill asks for, and offers to drop it when it is later
+  than yours; a skill whose instructions are only invisible characters is refused in your language; the search of the
+  library is kept when you open a skill to change it and cancel.
+
+- The keys of more sources are masked before they reach AGENT or a log: headers of WMS and WFS sources, virtual layers,
+  XML, JSON. The signature favorites keep for a layer no longer holds a connection string; a favorite saved before
+  still finds its layer.
+- The install of onnxruntime takes it from PyPI alone: a mirror set in `pip.conf` or `PIP_INDEX_URL` is no longer used
+  for it.
+- The Python package (wheel and source archive) is no longer built nor published from a tree where the texts of the
+  agent are in words or that opens without an account of FilterMate Cloud. `build_wheel.sh --local` still makes a wheel
+  for this machine, with a version PyPI refuses.
+- A message of Processing, of GDAL or of an error no longer takes to AGENT the key or the token of an address
+  (`?token=`, `apikey=`, `sig=`), a header such as `Authorization`, the settings of a cloud library
+  (`AWS_SECRET_ACCESS_KEY=`) or the end of a password that holds an `@`. The log masks them too.
+- The error of a filter that failed no longer shows the password or the key of its source in the message bar nor in
+  the log panel of QGIS.
 - **A layer protected from AGENT is protected through the panels too**: AGENT could filter it by making, changing,
   splitting or removing a widget of a panel that filters directly, « Keep nearby » among them. Such a call is now refused
   in every mode, and the panel never filters a protected layer for AGENT at the end of its turn: AGENT is told, and no
@@ -97,6 +147,31 @@ All notable changes to FilterMate will be documented in this file.
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,
   no longer twice a second for ever.
+- **Undo of AGENT no longer stays stuck on a local copy**: once a web layer cut to an area was copied, each click on
+  « Undo » said « Changed since, left as is » and the requests before it were out of reach. The layer now reads its
+  service again, with its area and its filter, and Redo reads the copy again. The copy of a layer without an area,
+  which Undo passed over, is undone too. Whatever a request cannot give back is named once, and the next click takes
+  the request before it.
+- Undo and Redo of AGENT say why something stays as it is. « Changed since » is said only of what was changed; a filter
+  its source refused, a source that did not open, a local copy whose file is gone or replaced have their own words, and
+  FilterMate says when Redo then Undo is worth a try. The model of AGENT is given the same reasons.
+- Edits you saved in a local copy AGENT had made no longer leave the map with it: Undo leaves the layer on that copy, and
+  says so.
+- Undo of AGENT no longer sets a filter that was there neither before nor after the request (a filter set, the layer
+  copied, the filter taken off in one request).
+- Undo of AGENT no longer removes a layer it had added when you have edits in it that are not saved: the layer stays,
+  FilterMate says so, and the rest of the request is undone.
+- When a layer being edited keeps AGENT from undoing a request, the message says so: save or discard the edits, then
+  try again. Nothing has moved until then, and the model of AGENT is no longer told that the request was undone.
+- Redo of a local copy no longer replaces the source you chose since for the layer on the same server.
+- A graduated style AGENT gave a layer of a web service or of a database is undone again after a Redo: it was said
+  « Changed since ».
+- A local copy saved with the project is no longer deleted by « Back to the service » after an Undo its service refused.
+- A « copy again » that failed no longer takes one click of Undo for nothing.
+- An unexpected error on one thing AGENT had done no longer stops its Undo half way: that thing is named, the others are
+  undone.
+- A layer you load while AGENT downloads or computes is yours: Undo no longer takes it away with the layers of AGENT.
+  Those a script or the algorithm of another plugin adds by itself still leave with the request.
 - A layer that cannot be read when a project opens costs itself only: the layers after it are known to FilterMate, and the
   message bar names the one left out, which F5 tries again. A GeoPackage another program holds keeps its layers: FilterMate
   says so, and reads the file again when they are filtered. While the database of FilterMate itself is held, the layers
@@ -631,6 +706,11 @@ All notable changes to FilterMate will be documented in this file.
   screen of 1 000 pixels): AGENT is then a tab of the panel of FILTERING, EXPORTING and CONFIGURATION, and has its own
   panel where the height allows, or where QGIS keeps it on another side of the map. « Take every section out of
   FilterMate » does the same.
+- The sections in a panel of their own stay there from one project to the next, as in 5.1.4: since a project keeps the
+  layout of its panels, they went back into FilterMate with every project that had none (a new one, one saved before).
+  The order the tabs of the sections were dragged into is kept from one project to the next again too. A project that
+  has its own layout still shows that one. The other projects follow a section moved there, not its custom panels, and
+  Undo and Discard take that back too.
 - The guided setup asks three cards, the sections, the data and the layout, then shows the changes; « More settings »,
   on the third, asks the others (colours, language, buttons of EXPLORING, filtering, exporting). They were six in a row.
 - The tabs of panels made around one layer no longer show the same icon (three pins for « Lieux », « Note » and

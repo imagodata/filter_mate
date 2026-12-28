@@ -1251,6 +1251,8 @@ class SimulatedProject:
             "ask_user": ask_user,
             # the card of the plan: the simulated user reads it and clicks nothing, the turn ends there
             "show_plan": lambda args: plan_card.answer(plan_card.shown(args)),
+            # the form of a skill: the simulated user closes it, nothing is written
+            "propose_skill": lambda args: {"saved": False, "note": "The form was closed: nothing was written."},
             "agent_options": agent_options, "turn_off_agent_options": turn_off_agent_options,
             "turn_on_agent_options": turn_on_agent_options,
             "layer_options": layer_options, "set_layer_options": set_layer_options, "set_exploring": set_exploring,

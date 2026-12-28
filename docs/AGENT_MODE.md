@@ -181,9 +181,40 @@ Rules worth keeping:
 - **Undo this turn** captures every layer before the first change of a request and pushes one `CrossOperation` in the
   automation history: rasters and point clouds get their source back, a layer changed since is left alone, and the
   derived files of the turn stay alive. Stopping a request keeps what was done and it can still be undone.
-  A layer counts as added by the turn when it came during one of its tool calls (`TurnCheckpoint.end`, called by the
-  engine once the tool ran): a layer the user loads while the model thinks stays at undo. Who runs changes without
-  saying when they end (a recipe) is compared over the whole turn, as before.
+  A layer counts as added by the turn when the tool of one of its calls added it (`map_coherence.note_added`, read by
+  `TurnCheckpoint.end_call`, called by the engine once the tool ran): a layer the user loads while the model thinks, or
+  while a tool downloads or computes, stays at undo. Code FilterMate did not write adds what it likes: every layer that
+  came while it ran is its own, one the user loaded then included (nothing tells them apart). That is `run_pyqgis`, any
+  algorithm that holds QGIS while it runs, and in a task the scripts and the algorithms of other plugins
+  (`processing_tools._adds_no_layer`; those of QGIS, GDAL and PDAL add none). Who runs changes without saying when they end
+  is compared over the whole turn, as before.
+- **Undo never stays stuck, and says what it leaves** (27/12/2026). What can be given back is, the rest is named once and
+  the next click takes the turn before; Redo then Undo tries again what a source refused (a database that did not
+  answer). One case holds a turn: a layer whose filter or source it moved is being edited, and QGIS changes neither
+  then. Those layers are looked for before any filter or source moves; the message says which, nothing is lost by saving
+  or discarding its edits first, and `undo_agent_step` answers the model that the request waits. A layer the turn added
+  that holds edits the user did not save is not removed (the rule of `remove_layers`) and is left whole, its selection,
+  its visibility and its place in the tree included; the rest of the turn is undone. Saved, Redo then Undo removes it.
+  Each thing left carries the id of its layer and its reason (`core/agent/undo_report.py`): the words are
+  `agent_card_texts.left_as_is` for the user, `undo_report.for_model` for the model. « Changed since » is said only of
+  what was.
+  A `local_copy` of a layer of features is undone with its source: the layer reads its service again, cut to its work
+  area and filtered as it was before the turn, and Redo reads the copy again. For that the file of the copy stays in the
+  temporary data until the project closes (it counts in the 20 GB of a project), after an Undo as after `local_copy` with
+  action back. The copy an action again replaced is gone: the layer keeps the new one and is named. Edits saved in the
+  copy since keep the layer on it: they are counted as QGIS saves them (`stream_copy._hear_commits`), whoever saves, the
+  button of the agent included. The image of a web map is not kept by action back: the undo of that step names the layer,
+  which stays on its service (opened by its source alone it would no longer be known as a copy).
+  Limits, known on 28/12/2026:
+  - code that writes the file of a copy without the editing mode of QGIS is not counted as edits saved in it; a save that
+    failed and that a transaction took back (« Buffered transaction groups ») is;
+  - an error outside of the effects and of the sources (in the history itself) is not caught: the turn counts as undone,
+    Redo then Undo takes it again. Putting it back would hold every turn before it at each click;
+  - a layer a source refuses is named by each earlier turn that filtered it, and a new request empties Redo, which would
+    have tried it again;
+  - PostgreSQL may be given a filter with its casts, another text: undone, it is taken for the one asked; Redo may still
+    say « changed since » of it;
+  - the features selected on a copy have other ids on the service: the selection of before the copy is not put back there.
 - **Saving the settings** starts another conversation only when the model, the address of the service, the account or
   the consent changed: the thread is then cleared. Other sources, tools or the sending of values drop
   the engine alone (`_restart_engine`): the thread and what was allowed for the conversation stay, and the next
@@ -967,7 +998,8 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   shows it and closes it; **Back to the conversation** too), never a window. Tabs: **This project** (Undo the last,
   Redo, Send again, Save as recipe, Compare, Undo back to here), **All projects** (Send again, Empty the list),
   **Conversations** (Open conversation; a conversation of another project is **read** in the same place, with **Back
-  to the history**, and nothing of it is replayed or sent; opening one of this project returns to the thread) and
+  to the history**, and nothing of it is replayed or sent; opening one of this project returns to the thread; Delete this
+  conversation…, Delete all conversations…) and
   **Recipes**. Each button carries its words, two to a row at 380 px; each line is read by a screen reader as one
   sentence (time, request, what it changed, applied or undone).
 - The look of every line of the thread follows one grammar (`docs/AGENT_THREAD_GRAMMAR.md`, `ui/widgets/thread_style.py`).
@@ -978,8 +1010,23 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
 - The cards of a turn that was undone say so (`↶`, dimmed, no Undo or Compare), and the transcript keeps it
   (`undone` on its entries), so a thread restored when the project reopens does not show them as applied; Redo shows
   them applied again while the session lasts.
-- The transcript (requests, actions, answers) is kept per project in the QGIS settings, keyed by the project path, and
-  shown again when the project opens. The model does not get it back: a conversation starts afresh.
+- The transcript (requests, actions, answers) and what the model was told are kept in the archive of the conversations
+  (`core/agent/conversations.py`, `agent-conversations.sqlite3` in the profile: the 200 latest of all projects), with a
+  copy of the current one of the 20 latest projects in the QGIS settings, keyed by the project path. The thread is shown
+  again when the project opens, and the model takes it up again when it can. A last request too long to keep
+  (250,000 characters) loses its long results, not its place. **Save as** gives the new file a copy of the conversation;
+  the first file keeps its own. The copies nothing was said in since are counted apart (50): they push no other
+  conversation out. A file that has its conversation keeps its identity when another project is saved over it, and its
+  thread comes back when nothing was said in that one. A project made from a template starts on an empty thread.
+- An archive that does not answer (another QGIS holds it, the disk is full, its file is damaged) stops nothing and loses
+  nothing: it is asked in one place (`AgentChatController._ask_archive`), waits two seconds at most for each action, and
+  what it could not take is said, kept aside in the settings (`conversation_store.set_aside`), and given to it first once
+  it answers, in this session of QGIS or another. What the settings hold is shown meanwhile.
+- **Deleting** a conversation, or all of them, asks first, then writes the archive again without its words (`VACUUM`) and
+  takes the copies out of the settings. When the file could not be written again it is said, and done at the next
+  opening. The one open leaves an empty thread. An identifier deleted is never written again: another QGIS that has the
+  conversation open says so, and starts a new one. The list of **All projects** is apart: it has its own Empty the list.
+- The path of a project kept in a database is written and shown without its password (`conversations.shown_path`).
 - A turn also records what it does beside the filters (`adapters/agent/turn_effects.py`): layers added or removed,
   selections, visibility in the layer tree. Undo and redo apply them with the filters. A removed layer comes back from
   its definition, same id, at its place in its group. Agent datasets in GDAL virtual memory can be restored;
@@ -991,7 +1038,8 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   keep the agent's from being undone, and QGIS writes the themes back in another order), a selection (a filter
   empties it by itself), the style of a raster (its XML follows the filter), the widgets and notes (the agent's own).
   The edits, recipes and settings check in their own way. Undo and redo go in three times: the layers added or
-  removed, then the filters (a filter needs its layer), then the rest (a filter empties a selection).
+  removed, then the filters (a filter needs its layer) with the source of a layer copied from its service, then the
+  rest (a filter empties a selection). An effect that fails, whatever the error, is named and the others go on.
 - **Steps.** The undo point takes the state of the layers before each change of a turn, and what each change did beside
   the filters (a style, a layer added, a name, a group...). The History page lists the steps of the last request that
   changed something; "Undo back to here" puts the request as it was before the chosen step (its filters and what the
@@ -1008,7 +1056,7 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   that holds it, and none of it is written in the project.
 - **In the conversation.** `undo_agent_step`, a tool of the chat alone, takes back the
   last request when the user asks for it, before any other change of the request; it can be redone.
-- New conversation forgets what was kept for the project; only the 20 latest projects are kept.
+- New conversation keeps the one before in the tab Conversations, and starts an empty thread.
 
 ## Driving QGIS and open data
 
@@ -1837,6 +1885,15 @@ algorithm ID. Profile and project skills can use the same optional `requirements
 can use what you type there as soon as you save it; it asks before the first use of a text imported from a file. **Turn
 off** keeps a skill without the Agent seeing it, **Remove…** puts it in the trash, and **Open folder** shows the files.
 The text of a skill goes to FilterMate Cloud with the request that uses it.
+
+**Save this conversation as a skill…**, in the same menu, or the same words typed in the chat, has the Agent write the
+method of the discussion for another project: what to look for and in what order, the tools, the traps, without the
+names and values of your data. It opens the form filled; nothing is saved until you click **Save** (Enter does not save
+it), and **Stop** closes it. It is a request like another one, and counts in your units. A skill saved this way is yours,
+used without asking again, so read it before you save it: the Agent wrote it from what it read in your project. **Undo**
+leaves the skill (it takes back the last request that changed the project); remove it in **Your skills**. The menu entry
+is greyed out, with the reason, while there is nothing to keep, no account is connected, the tool is turned off or you
+have the most skills that are read.
 
 A collection can prepare an editable message or a Processing proposal. In **Buildings and zoning study**, choose a polygon layer
 for each role and review the intersection and print layout. The picker identifies layers with the same name and shows

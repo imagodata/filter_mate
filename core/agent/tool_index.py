@@ -15,8 +15,9 @@ MAX_SUMMARY = 60
 # show_message) bring it near 5,300; on 2026-12-01 show_code brings it to 5,532. On 2026-12-13 propose_panels, beside the
 # Processing tools of the same week, brings it to 5,651; on 2026-12-14 split_module to 5,689; on 2026-12-23 set_widget
 # to 5,721; on 2026-12-26 describe_module to 5,758, show_plan to 5,783 (two words: the fixed part of a request is at
-# 22,998 of its 23,000, tests/unit/agent/test_tool_weight.py).
-MAX_INDEX = 5800
+# 22,998 of its 23,000, tests/unit/agent/test_tool_weight.py). On 2026-12-27 propose_skill brings it to 5,816: its line
+# is what a request pays for it until its words ask for the tool.
+MAX_INDEX = 5850
 INDEX_TITLE = "\n\nOne tool more: use_tools. Before saying a thing cannot be done, look here:"
 
 SUMMARIES = {
@@ -138,6 +139,7 @@ SUMMARIES = {
     "remove_module": "Remove tab",
     "propose_panels": "Panels for this project, as a card",
     "show_plan": "Panels plan",
+    "propose_skill": "Keep as a skill",
     "split_module": "Split tab into panels",
     "describe_module": "Read tab, what to improve",
     "remove_widget": "Remove a widget",

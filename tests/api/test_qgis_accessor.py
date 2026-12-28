@@ -678,6 +678,14 @@ class TestGeometryTypeNames:
 
 
 class TestCrossResult:
+    def test_a_warning_goes_to_the_client_without_the_key_of_its_server(self):
+        """2026-12-28: a warning quotes the server."""
+        report = types.SimpleNamespace(
+            error="", done_names=["communes"], failed={}, skipped={},
+            details={"layers": {"communes": {"kept": 9, "partial": "stopped by https://h/ows?token=ZZsecret9ZZ"}}})
+        result = QGISFilterMateAccessor._cross_result(report)
+        assert result.warnings == {"communes": "stopped by https://h/ows?token=***"}
+
     def test_partial_web_service_target_is_a_warning(self):
         """2026-10-20: a WFS target read up to its budget is filtered, the client is told so."""
         report = types.SimpleNamespace(

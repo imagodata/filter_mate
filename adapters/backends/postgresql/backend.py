@@ -42,6 +42,10 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 from .cleanup import create_cleanup_service
 
 try:
+    from ....infrastructure.logging.redaction import mask_sensitive_text
+except ImportError:  # imported from the repository root (tests)
+    from infrastructure.logging.redaction import mask_sensitive_text
+try:
     from ....filtermate_core.domain.layer_facts import id_of, name_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_facts import id_of, name_of, source_of
@@ -469,7 +473,7 @@ class PostgreSQLBackend(BackendPort):
             if isinstance(table, str) and table:
                 schema_str = schema if isinstance(schema, str) and schema else 'public'
                 return schema_str, table
-            logger.warning(f"[PostgreSQL] Could not parse table from source: {source[:200]}")
+            logger.warning(f"[PostgreSQL] Could not parse table from source: {mask_sensitive_text(source)[:200]}")
             return None, None
         except Exception as e:
             logger.error(f"[PostgreSQL] Error extracting table info: {e}")
@@ -838,7 +842,7 @@ class PostgreSQLBackend(BackendPort):
         source = layer_info.source_path
 
         logger.debug(
-            f"[PostgreSQL] [PostgreSQL v4.0] Extracting table from source: {source[:200]}..."
+            f"[PostgreSQL] [PostgreSQL v4.0] Extracting table from source: {mask_sensitive_text(source)[:200]}..."
         )
 
         # Primary: ask QGIS to parse the URI for us.

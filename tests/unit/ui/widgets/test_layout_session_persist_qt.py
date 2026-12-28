@@ -2,7 +2,6 @@
 2026-12-08, lot 5: M6, M7, M10)."""
 import importlib
 import types
-from unittest.mock import Mock
 
 import pytest
 
@@ -97,44 +96,26 @@ def test_done_keeps_the_project_modified(layout_editor):
     assert editor.finish() and dirty["dirty"]
 
 
-def test_undo_and_discard_of_panels_apart_are_remembered_for_the_next_start(layout_editor):
+@pytest.mark.parametrize("way", ("undo", "abandon"))
+def test_undo_and_discard_of_panels_apart_are_remembered_for_the_next_start(layout_editor, way):
     """M6: the panels put back by Undo or Discard were not saved: the next start showed them as before."""
     editor, ctrl, state, project, dock, entries = layout_editor
-    groups = [("exporting",)]
+    groups, saved = [("exporting",)], [("exporting",)]
 
-    def attach_all(remember=True):
-        groups.clear()
+    def show_only(wanted, _window=()):
+        groups[:] = [tuple(group) for group in wanted]
 
-    def detach(key, remember=True, **_kw):
-        groups.append((key,))
-        return True
+    def keep_apart(kept):
+        saved[:] = kept
 
     dock._fm_panels = types.SimpleNamespace(
-        groups=lambda: tuple(groups), attach_all=attach_all, detach=detach, panel=lambda key: key,
-        can_take=lambda key, panel: False, move=Mock(), remember_groups=Mock())
-    assert editor.begin_panel("filtering")
-    baseline = editor._baseline
-    names = list(editor.positions()["filtering"])
-    assert editor.move_row(names[0], "filtering", 1)
+        groups=lambda: tuple(groups), show_only=show_only, kept_apart=lambda: tuple(saved), keep_apart=keep_apart)
+    assert editor.begin()
     groups.clear()  # the section came back into the dock during the session
-    editor._state["panels"] = []
-    baseline["layout"]["panels"] = [["exporting"]]
-    assert editor.abandon()
-    assert groups == [("exporting",)]
-    dock._fm_panels.remember_groups.assert_called()
-
-
-def test_the_section_panels_remember_their_groups_without_a_layout_step(monkeypatch):
-    panels_module = importlib.import_module(PKG + ".ui.layout.section_panels")
-    saved = []
-    monkeypatch.setattr(panels_module, "_save", saved.append)
-    monkeypatch.setattr(panels_module, "_saved", lambda: ())
-    editor = Mock()
-    panels = types.SimpleNamespace(groups=lambda: (("exporting",),), _present=lambda: ["exporting", "filtering"],
-                                   _dock=types.SimpleNamespace(_fm_layout_editor=editor))
-    panels_module.SectionPanels.remember_groups(panels)
-    assert saved == [(("exporting",),)]
-    editor.sections_changed.assert_not_called()
+    saved.clear()
+    editor.sections_changed()
+    getattr(editor, way)()
+    assert groups == [("exporting",)] and saved == [("exporting",)]
 
 
 def test_a_copy_keeps_the_order_set_in_the_session(layout_editor):
@@ -199,14 +180,15 @@ def test_a_project_saved_during_the_session_stays_modified_after_discard(layout_
     assert editor.abandon() and dirty["dirty"]
 
 
-def test_a_project_without_a_layout_entry_stays_modified_after_discard(layout_editor):
-    """Review: the entry written by Discard is not in the file."""
+def test_a_project_without_a_layout_entry_has_none_after_discard(layout_editor):
+    """Review: the entry written by Discard is not in the file. None is written any more: the project is as its file
+    has it, and its panels follow the profile as before."""
     editor, ctrl, state, project, dock, entries = layout_editor
     dirty = _dirty_project(project)
     assert editor.begin_panel("filtering")
     names = list(editor.positions()["filtering"])
-    assert editor.move_row(names[0], "filtering", 1)
-    assert editor.abandon() and dirty["dirty"]
+    assert editor.move_row(names[0], "filtering", 1) and dirty["dirty"] and entries
+    assert editor.abandon() and not dirty["dirty"] and not entries
 
 
 def test_a_discard_whose_layout_could_not_be_written_stays_modified(layout_editor, monkeypatch):

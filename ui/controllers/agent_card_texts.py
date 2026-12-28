@@ -11,10 +11,11 @@ No QGIS here but the translation function: the controller looks the layers and t
 from __future__ import annotations
 
 import math
-from typing import Any, Iterable, List, Mapping, Optional, Sequence
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
 from qgis.PyQt.QtCore import QCoreApplication
 
+from ...core.agent import undo_report as report
 from ...core.agent.call_words import SEPARATOR, named_arguments, plain_number
 from ...infrastructure.wording import labelled
 
@@ -219,6 +220,36 @@ def add_layer_undo(kind: str) -> str:
 def network_undo() -> str:
     """How reversible a layer read from a server is: Undo removes the layer, not the request."""
     return _tr("↩ Undo this turn removes the layer; the request to the server cannot be taken back.")
+
+
+# --- undo and redo ------------------------------------------------------------------------------------------------------
+
+def left_as_is(left: Sequence[str], undo: Optional[bool] = None) -> str:
+    """What an undo (``undo``), a redo (False) or a go-back (None) left as it is and why (``core/agent/undo_report.py``),
+    after the words that tell what it did; "" when it left nothing. What may be put back another time says how: the other
+    way makes the turn the next one again. (A protected layer is left by the undo of the agent alone, which tells the
+    model.)"""
+    kept: Dict[str, List[str]] = {}
+    for name in left:
+        kept.setdefault(report.why(name) or report.FAILED, []).append(name)
+
+    def said(*texts) -> List[str]:
+        return [text.format(", ".join(kept[why])) for why, text in texts if why in kept]
+    parts = said((report.CHANGED, _tr("Changed since, left as is: {}.")),
+                 (report.SAVED, _tr("Left as is, edits were saved in them since: {}.")),
+                 (report.UNEDITED, _tr("Their edits cannot be applied again: {}.")),
+                 (report.GONE, _tr("Could not be put back, the file of their local copy is gone: {}.")),
+                 (report.REPLACED, _tr("Could not be put back, a newer local copy replaced the one they read: {}.")),
+                 (report.BARE, _tr("Shown without their filter, their source refused it: {}. Filter them again.")),
+                 (report.REFUSED, _tr("Could not be put back, their source refused the filter: {}.")),
+                 (report.UNOPENED, _tr("Could not be put back, their source did not open: {}.")),
+                 (report.FAILED, _tr("Could not be put back: {}.")))
+    if undo is not None and report.RETRIED & set(kept):
+        parts.append(_tr("Redo, then Undo tries again.") if undo else _tr("Undo, then Redo tries again."))
+    parts += said((report.EDITING, _tr("Being edited: {}. Save or discard the edits, then try again.")),
+                  (report.MEMORY, _tr("Held in memory only, lost for good: {}")),
+                  (report.UNSAVED, _tr("Not removed, they have unsaved edits: {}")))
+    return "".join(" " + part for part in parts)
 
 
 # --- remove_layers ------------------------------------------------------------------------------------------------------

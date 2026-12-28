@@ -346,7 +346,8 @@ class TestTheAgentUndoLeavesProtectedLayersAlone:
         monkeypatch.setattr(checkpoint, "QgsProject", SimpleNamespace(instance=lambda: project))
         monkeypatch.setattr(checkpoint, "take_snapshot", lambda layer, kind: _snapshot("x"))
 
-        def apply_effects(items, undo, keep=frozenset(), presence=None, edits=None, close=frozenset(), coming=None):
+        def apply_effects(items, undo, keep=frozenset(), presence=None, edits=None, close=frozenset(), coming=None,
+                          stay=frozenset()):
             effects.append((keep, presence, edits, coming))
             return [], []
         monkeypatch.setattr(checkpoint, "apply_effects", apply_effects)

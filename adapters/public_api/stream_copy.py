@@ -150,7 +150,12 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
     actions = _actions()
     if action == 'back':
         try:
-            notes = stream_copy.switch_to_stream(found)
+            # A file of the agent stays until its project closes: the undo of this very step reads it again. Not the
+            # image of a web map: undone, it opens by its source alone, without the record that leads to its service.
+            from ..agent import data_store
+            record = stream_copy.record_of(found)
+            kept = record is not None and record.kind == 'features' and data_store.is_managed(record.path)
+            notes = stream_copy.leave_copy(found) if kept else stream_copy.switch_to_stream(found)
         except RuntimeError as exc:
             raise ValueError(str(exc)) from None
         actions._changed(found.id())
@@ -364,6 +369,13 @@ def _count_before_copying(layer, plan) -> None:
 def _get():
     from ...ui.controllers.stream_copy_actions import get
     return get()
+
+
+def tell_changed(layer_id: str) -> None:
+    """An undo made ``layer_id`` read its copy, or its service, again: the button of the dock and the marks follow."""
+    actions = _get()
+    if actions is not None:
+        actions._changed(layer_id)
 
 
 def _cancel(task) -> None:

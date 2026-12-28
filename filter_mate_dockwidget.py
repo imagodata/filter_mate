@@ -3734,8 +3734,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             return
         try:
             editor = getattr(self, '_fm_layout_editor', None)
-            if editor is not None and editor._version == 1:
-                editor.sync()
+            if editor is not None:
+                if editor._version == 1:
+                    editor.sync()
                 editor.restore_panels()
             else:
                 panels.restore()
