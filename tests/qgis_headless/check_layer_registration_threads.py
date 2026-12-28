@@ -176,6 +176,7 @@ def build():
     virtual.setDisplayExpression('concat("label", "population")')
     return [states, towns, empty_name, keyed, related, lost, shown, computed, filtered, joined, virtual,
             on_disk(towns, 'towns_gpkg', 'GPKG', 'gpkg'), on_disk(towns, 'towns_shp', 'ESRI Shapefile', 'shp'),
+            on_disk(keyed, 'keyed_shp', 'ESRI Shapefile', 'shp'),
             QgsVectorLayer('/nowhere/missing.gpkg|layername=missing', 'missing', 'ogr'), raster()]
 
 
@@ -283,7 +284,8 @@ def main():
     check('a relation to a layer that is not there is not shown', shown('lost_relation') == 'comment',
           shown('lost_relation'))
     check('the keys are the proven ones, the feature id without one',
-          (key('keyed'), key('towns'), key('towns_gpkg'), key('towns_shp')) == ('ref_id', '$id', 'fid', '$id'),
+          (key('keyed'), key('keyed_shp'), key('towns'), key('towns_gpkg'), key('towns_shp'))
+          == ('ref_id', 'ref_id', '$id', 'fid', '$id'),
           {name: key(name) for name in registered})
     check('a layer with a join: the joined field named as a label is shown, the key of its own fields is proven',
           (shown('joined'), key('joined')) == ('states_libelle', 'ref_id'), (shown('joined'), key('joined')))
