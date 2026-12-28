@@ -102,7 +102,7 @@ def test_a_source_ticked_leaves_the_paragraph():
     assert "find_place" not in paragraph and "add_basemap" not in paragraph and "add_elevation" in paragraph
 
 
-def test_the_fixed_part_is_under_23150(bench):
+def test_the_fixed_part_is_under_23200(bench):
     """Instructions with the index, and the tools of the core, as the default settings send them."""
     instructions, tools, _held = bench.default_setup()
     fixed = len(instructions) + sum(weight_of(tool) for tool in tools)
@@ -133,6 +133,9 @@ def test_the_fixed_part_is_under_23150(bench):
     # 2026-11-29 (skills and context, 2 of 2): the list of load_skill, one line of at most 66 characters for each skill:
     # 21,297 before, 20,750 (-547).
     # 2026-12-27 (four skills more): 22,993 on main, +135 for local authority services, mobility, farming and
-    # forestry and the geocoding, each listed as shortly as can be: 23,128, the bound raised to 23,150. The next
-    # saving is still to take a skill out of the list.
-    assert fixed < 23150, fixed
+    # forestry and the geocoding, each listed as shortly as can be: 23,128. The next saving is still to take a skill
+    # out of the list.
+    # 2026-12-27 (propose_skill): its line of the index (+33) is all a request pays until the words ask for it, the
+    # tool carrying its own instructions rather than a skill more in the list of load_skill (about +90): 23,161, the
+    # bound raised to 23,200 (28/12).
+    assert fixed < 23200, fixed

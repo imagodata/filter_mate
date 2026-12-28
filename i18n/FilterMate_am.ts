@@ -2642,6 +2642,51 @@ Do you agree?</source>
         <translation>የፓነሎችን ዕቅድ በማሳየት ላይ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6346"/>
+        <source>Stopped. The skill you saved stays.</source>
+        <translation>ቆሟል። ያስቀመጡት ክህሎት ይቆያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6327"/>
+        <source>The request stopped midway. The skill you saved stays. Ask the agent to go on when you are ready.</source>
+        <translation>ጥያቄው መሃል ላይ ቆሟል። ያስቀመጡት ክህሎት ይቆያል። ሲዘጋጁ ወኪሉ እንዲቀጥል ይጠይቁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1715"/>
+        <source>You have {limit} skills, the most that are read: remove one first.</source>
+        <translation>{limit} ክህሎቶች አሉዎት፣ ከዚህ በላይ አይነበቡም፦ መጀመሪያ አንዱን ያስወግዱ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1710"/>
+        <source>The agent has not answered yet: send your request again first.</source>
+        <translation>ወኪሉ ገና አልመለሰም፦ መጀመሪያ ጥያቄዎን እንደገና ይላኩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1708"/>
+        <source>The agent no longer remembers the conversation above: ask it something first.</source>
+        <translation>ወኪሉ ከላይ ያለውን ውይይት አያስታውስም፦ መጀመሪያ የሆነ ነገር ይጠይቁት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1699"/>
+        <source>This needs a tool that is turned off in the Tools tab of the agent settings.</source>
+        <translation>ለዚህ በወኪሉ ቅንብሮች የመሳሪያዎች ትር ውስጥ የጠፋ መሳሪያ ያስፈልጋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4672"/>
+        <source>Writing a skill from the conversation</source>
+        <translation>ከውይይቱ ክህሎት በመጻፍ ላይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1725"/>
+        <source>Save this conversation as a skill.</source>
+        <translation>ይህን ውይይት እንደ ክህሎት አስቀምጥ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="1703"/>
+        <source>Ask the agent something first: this conversation is empty.</source>
+        <translation>መጀመሪያ ወኪሉን የሆነ ነገር ይጠይቁ፦ ይህ ውይይት ባዶ ነው።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>ፓነል {} በማንበብ ላይ</translation>
@@ -8950,6 +8995,51 @@ Auto ይጠቀም?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
         <source>Import a skill…</source>
         <translation>ክህሎት አስገባ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="130"/>
+        <source>Saved, you call it with /{name}.</source>
+        <translation>ከተቀመጠ በኋላ በ /{name} ይጠሩታል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="79"/>
+        <source>Save it for this version all the same, without that requirement</source>
+        <translation>ያን መስፈርት ትቶ ለዚህ ስሪት አስቀምጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="77"/>
+        <source>It asks for FilterMate {version} or later, and this is {running}: it cannot be saved as it is.</source>
+        <translation>FilterMate {version} ወይም ከዚያ በላይ ይጠይቃል፣ ይህ ደግሞ {running} ነው፦ እንዳለ ማስቀመጥ አይቻልም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="137"/>
+        <source>It could not be read back once written.</source>
+        <translation>ከተጻፈ በኋላ መልሶ ማንበብ አልተቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="136"/>
+        <source>It has no instructions.</source>
+        <translation>ምንም መመሪያ የለውም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="129"/>
+        <source>Skill saved: {title} (/{name}). Undo does not remove it: Undo takes back the last request that changed the project.</source>
+        <translation>ክህሎቱ ተቀምጧል፦ {title} (/{name})። ቀልብስ አያስወግደውም። ቀልብስ ፕሮጀክቱን የቀየረውን የመጨረሻ ጥያቄ ይመልሳል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="117"/>
+        <source>The agent wrote this from your conversation. Read it all and change what you want: nothing is saved until you click Save. Saved, it is your skill, used without asking you again.</source>
+        <translation>ወኪሉ ይህን ከውይይትዎ ጽፎታል። ሁሉንም አንብበው የሚፈልጉትን ይቀይሩ፦ አስቀምጥን እስኪጫኑ ድረስ ምንም አይቀመጥም። ከተቀመጠ በኋላ የእርስዎ ክህሎት ነው፣ ዳግም ሳይጠይቅዎ ጥቅም ላይ ይውላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="208"/>
+        <source>The agent writes the method of this conversation and opens the form: you read it, then save it. This sends a request to the agent, which counts in your units.</source>
+        <translation>ወኪሉ የዚህን ውይይት ዘዴ ጽፎ ቅጹን ይከፍታል፦ አንብበው ያስቀምጡታል። ይህ ለወኪሉ ጥያቄ ይልካል። ከአሃዶችዎ ይቆጠራል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="181"/>
+        <source>Save this conversation as a skill…</source>
+        <translation>ይህን ውይይት እንደ ክህሎት አስቀምጥ…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="52"/>

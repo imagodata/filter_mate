@@ -51,6 +51,73 @@ MAX_TEXT = 4_000  # characters of the request the words are read in (the start s
 MIN_WORDS = 3  # a request of fewer words (a greeting, "oui") brings nothing
 
 
+# 27/12/2026: the conversation kept as a skill (propose_skill): a verb that keeps or writes, the skill, and what it is
+# made of said to be this conversation (« cette discussion », « ça », « ce qu'on vient de faire »). « Importe ce fichier
+# comme skill », « un champ avec le métier en skill » are none; a question on it, or a refusal, neither (``_skill_asked``).
+_VERB = (r"\b(?:enregistr(?:e|ez|es|er)|sauvegard(?:e|ez|er)|sauve[rz]?|garde[rz]?|conserv(?:e|ez|er)|memoris(?:e|ez|er)|"
+         r"retiens|retenez|retenir|ajout(?:e|ez|er)|mets|mettez|mettre|transform(?:e|ez|er)|converti[sr]?|convertissez|"
+         r"fais|faites|faire|cree[rz]?|ecris|ecrivez|ecrire|redig(?:e|ez|er)|export(?:e|ez|er)?|save|keep|turn|make|store|"
+         r"record|write|create|remember|add|put)\b")
+_A_SKILL = r"(?:(?:un|une|a|an|new|nouveau|nouvelle|reusable|reutilisable|my|mon) ){0,2}skills?\b"
+_AS = r"\b(?:comme|en tant que|en|as|into)\b"
+_THIS_TALK = (r"(?:(?:cette|notre|this|our|the|la|ma|my) (?:(?:whole|toute|derniere|last) )?(?:discussion|conversation|chat|"
+              r"echange|methode|demarche|method|session|approach|workflow|facon de faire)\b"
+              r"|ce qu'on (?:vient de faire|a fait)\b|ce que (?:nous venons de faire|nous avons fait|tu viens de faire|"
+              r"tu as fait)\b|what (?:we|you)(?: have|'ve)?(?: just)? (?:did|done)\b)")
+_IT = r"(?:ca|cela|tout ca|tout cela|this|that|it|all this|all that)\b"
+_END = r"(?=\s*(?:$|[.,;:!?\n]|s'il\b|please\b|now\b|maintenant\b))"
+_SKILL_KEPT = "|".join((
+    # « enregistre cette discussion comme skill », « save this as a skill », « garde ça comme compétence »
+    _VERB + r"(?:-(?:moi|nous))?(?: me| moi)? (?:" + _THIS_TALK + r"[^.;!?\n]{0,60}?" + _AS + r"|" + _IT
+    + r" " + _AS + r") (?:" + _A_SKILL + r"|(?:(?:une?|a) )?competence\b)",
+    # « la méthode des panneaux, garde-la comme skill », « fais-en un skill »
+    _VERB + r"-(?:le|la|les) " + _AS + r" " + _A_SKILL,
+    r"\b(?:fais|faites)-en " + _A_SKILL,
+    # « enregistre comme skill la méthode », « save as a skill »
+    _VERB + r" (?:comme|en tant que|as) " + _A_SKILL + r"(?: (?:" + _THIS_TALK + r"|" + _IT + r")|" + _END + r")",
+    # « crée un skill à partir de cette discussion », « create a skill from what we just did »
+    _VERB + r"(?:-(?:moi|nous))?(?: me| moi)? " + _A_SKILL + r"[^.;!?\n]{0,30}?\b(?:de|a partir de|depuis|d'apres|from|of|"
+    r"out of|with|avec|about) (?:" + _THIS_TALK + r"|" + _IT + _END + r")",
+    # « fais de cette conversation un skill », « make this a skill »
+    _VERB + r"(?: (?:de|of))? (?:" + _THIS_TALK + r"|" + _IT + r") " + _A_SKILL,
+    # « ajoute cette discussion à mes skills »
+    _VERB + r" (?:" + _THIS_TALK + r"|" + _IT + r") (?:a|dans|to|in|into) (?:mes|my|les|the) skills\b",
+))
+_SKILL_KEPT_RE = re.compile(_SKILL_KEPT)
+_SKILL_QUESTION = re.compile(
+    r"^\W*(?:(?:et|and|alors|ok|so|mais|but)\W+)?(?:comment\b|how (?:do|can|could|would|to|does|should)\b|"
+    r"ou (?:est|sont|se|puis|peut)\b|where\b|est-ce que(?! (?:tu|vous|t'))|(?:is|are|was|were|has|have|did|does)\b|"
+    r"(?:do|can|could|may|should) i\b|puis-je\b|peut-on\b|est-il\b|a-t-il\b|pourquoi(?! (?:ne )?pas\b)|why(?! not\b)|"
+    r"what happens\b|que se passe\b)")
+_SKILL_ASKS_ALL_THE_SAME = re.compile(
+    r"n'oubli\w* pas(?: de| d')?|don'?t forget to|do not forget to|pourquoi (?:ne )?pas|why not")
+_SKILL_REFUSED = re.compile(r"(?:\bne\b|\bn'|\bpas\b|\bjamais\b|\bsans\b|\bdon't\b|\bdo not\b|\bnever\b|"
+                            r"\bwithout\b)(?:\W*\w+){0,1}\W*$")
+_SKILL_OF_A_FILE = re.compile(r"\b(?:fichier|file|markdown|champ|field|colonne|column)s?\b")
+
+
+def _skill_asked(clean: str) -> Optional[Tuple[int, int]]:
+    """Where ``clean`` asks for the conversation to be kept as a skill: from the verb to the end of its sentence, which
+    is all about it; None for a question on it, a refusal, a file to convert."""
+    for sentence in re.finditer(r"[^.;!?\n]+[.;!?\n]*", clean):
+        text = sentence.group()
+        found = _SKILL_KEPT_RE.search(text)
+        if found is None or _SKILL_QUESTION.match(text):
+            continue
+        # the last verb that still reads so: « fais un tampon et enregistre ça comme skill » starts at « enregistre »
+        for later in range(found.end() - 1, found.start(), -1):
+            closer = _SKILL_KEPT_RE.match(text, later)
+            if closer is not None:
+                found = closer
+                break
+        before = _SKILL_ASKS_ALL_THE_SAME.sub(" ", text[:found.start()])
+        if (_SKILL_REFUSED.search(before) or re.search(r"\b(?:pas|jamais)\b", found.group())
+                or _SKILL_OF_A_FILE.search(found.group())):
+            continue
+        return sentence.start() + found.start(), sentence.end()
+    return None
+
+
 def plain(text: str) -> str:
     """``text`` as the table reads it: lower case, no accent, a plain apostrophe."""
     text = unicodedata.normalize("NFKD", text.replace("’", "'").replace("œ", "oe"))
@@ -981,6 +1048,7 @@ RULES: Tuple[Rule, ...] = (
     _r("panel_pick", r"\b(?:choisir moi-meme|pick .{0,20}myself|dessin\w* une zone|draw(?:ing)? an area|arme la pipette|clique pour moi|click for me)", "set_exploring"),
     _r("panel_export_open", r"\b(?:format|dossier|folder|zip|geopackage|gpkg|csv|shapefile)\b", "export_options set_export_options", section="exporting"),
     _r("panel_filtering_open", r"\b(?:option|suivi|tracking|lien|link)\w*", "layer_options set_layer_options", section="filtering"),
+    _r("skill_save", _SKILL_KEPT, "propose_skill"),
     _r("note_add", r"\b(?:retiens|souviens|remember|keep in mind|note (?:du projet|that)|project note)", "add_project_note"),
     _r("note_remove", r"\b(?:retire|supprime|remove|delete|oublie|forget)\w* (?:la |the )?note", "remove_project_note"),
     _r("recipe", r"\b(?:recettes?|recipes?)\b", "save_recipe remove_recipe run_recipe"),
@@ -1664,6 +1732,16 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
         if position > -1:  # the review may speak before everything
             spoken.append((position, rule))
     spoken = _studio_placed(clean, spoken, asked)
+    # A conversation to keep as a skill is about what was done: what its sentence names from there on (« la méthode des
+    # panneaux ») asks for nothing more; what the request asks before, or in another sentence, keeps its tools. Asked by
+    # the menu (``rules``), in any language: that tool alone.
+    if "skill_save" in rules:
+        spoken = [(place, rule) for place, rule in spoken if rule.key == "skill_save"]
+    elif any(rule.key == "skill_save" for _place, rule in spoken):
+        about = _skill_asked(clean)
+        spoken = [(place, rule) for place, rule in spoken
+                  if (about is not None if rule.key == "skill_save"
+                      else about is None or not about[0] <= place < about[1])]
     if (not reading and any(rule.key == "panel_review" for _place, rule in spoken)
             and _REVIEW_QUESTION.search(clean) is not None and "?" not in clean.rstrip(" \t\n?!.…")):
         reading = True  # a review asked as a question, and nothing after it

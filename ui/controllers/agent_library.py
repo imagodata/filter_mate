@@ -365,7 +365,9 @@ class LibraryDialog(QDialog):
                                  (self.references, self._reference)):
             actions.addWidget(button)
             button.clicked.connect(callback)
-        self.yours = YourSkills(self, self._current_skill, self._skills_changed)
+        why = getattr(chat, "why_no_skill_from_chat", None)  # no entry without a chat that can send the request
+        self.yours = YourSkills(self, self._current_skill, self._skills_changed,
+                                *((self._choose_from_chat, why) if why is not None else ()))
         actions.addWidget(self.yours.button)
         files = QHBoxLayout()
         layout.addLayout(files)
@@ -451,16 +453,29 @@ class LibraryDialog(QDialog):
         return self._skill_of(self._entry()[0])
 
     def _skills_changed(self, skill):
-        """The skills of the user are read again, the list on ``skill``: this one, not another of its name elsewhere."""
+        """The skills of the user are read again, the list on ``skill``: this one, not another of its name elsewhere.
+        The search and the kind picked stay when they show it (« Edit… » then Cancel cleared them)."""
         self.left_out = skill_sources.refresh()
+        self._refresh()
+        if skill is None or self._stand_on(skill):
+            return
         self.kind.setCurrentIndex(self.kind.findData("skill"))
         self.query.clear()
         self._refresh()
-        for index in range(self.rows.count() if skill is not None else 0):
+        self._stand_on(skill)
+
+    def _stand_on(self, skill) -> bool:
+        for index in range(self.rows.count()):
             there = self._skill_of(self.rows.item(index).data(Qt.ItemDataRole.UserRole)[0])
             if there is not None and (there.name, there.trust) == (skill.name, skill.trust):
                 self.rows.setCurrentRow(index)
-                break
+                return True
+        return False
+
+    def _choose_from_chat(self):
+        if self.generation == self.chat._memory_generation:
+            self.chosen = ("skill_from_chat", None)
+            self.accept()
 
     def _entry(self):
         item = self.rows.currentItem()
@@ -658,6 +673,8 @@ def open_library(chat):
                     QMessageBox.warning(chat.panel, _tr("Agent library"), str(exc))
             elif action == "catalogue":
                 open_catalogue(chat, query=value)
+            elif action == "skill_from_chat":
+                chat.save_chat_as_skill()
             elif action == "account":
                 processing_closed(chat)
             else:

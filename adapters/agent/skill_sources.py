@@ -183,6 +183,29 @@ def _write(path: Path, data: bytes) -> None:
         raise
 
 
+def full() -> bool:
+    """Whether the profile holds as many skills as are read (``skills.MAX_EXTRA``): ``save`` would refuse one more.
+    Looking makes no folder.
+
+    Raises:
+        OSError: The folder cannot be read.
+    """
+    folder = user_folder()
+    if folder is None or not folder.is_dir() or _is_link(folder):
+        return False
+    return len(_read(folder, "user", [])) >= skills.MAX_EXTRA
+
+
+def next_name(title: str) -> str:
+    """The name ``save`` would give a new skill of this title, as the folders stand now."""
+    folder = user_folder()
+    try:
+        taken = [entry.name for entry in os.scandir(folder)] if folder is not None else []
+    except OSError:
+        taken = []
+    return skill_files.name_for(title, taken)
+
+
 def save(draft: "skill_files.Draft", base: Optional["skills.Skill"] = None, trusted: bool = False) -> "skills.Skill":
     """Write a skill of the profile, new or in the place of ``base``, and read the folders again. The skill as its file
     now holds it.
@@ -246,7 +269,7 @@ def _why(errors: List[str], name: str) -> "skills.SkillError":
     line = next((line for line in lines if line.name == name), None) or next(
         (line for line in lines if line.code in (skills.TOO_MANY, skills.FULL)), None)
     if line is None:
-        return skills.SkillError("it could not be read back")
+        return skills.SkillError("it could not be read back", skills.UNREAD)
     return skills.SkillError(line.reason, line.code, **line.values)
 
 

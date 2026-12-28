@@ -59,7 +59,7 @@ def test_a_skill_changed_keeps_the_keys_the_form_does_not_show():
     (dict(body="é" * skills.MAX_FILE), skills.TOO_BIG),
     (dict(body="Read\u200b this."), skills.HIDDEN),
     (dict(body="Read \ud83d this."), skills.HIDDEN),  # half of an emoji
-    (dict(body="  \n "), skills.HEADER),
+    (dict(body="  \n "), skills.EMPTY),
     (dict(title=""), skills.HEADER),
     (dict(summary="s" * (skills.MAX_DESCRIPTION + 1)), skills.HEADER),
 ])
