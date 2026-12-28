@@ -5,6 +5,7 @@ The copy must send the service, byte for byte, what this repository sends, and h
 import ast
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -129,6 +130,29 @@ def test_a_copy_of_the_plugin_is_named_and_sends_what_the_repository_sends(tmp_p
          for key, text in served.local_texts().items()}
     assert served.token(served.openers()[0]) in (copy / 'core' / 'agent' / 'system_prompt.py').read_text(encoding='utf-8')
     assert not list(copy.rglob('__pycache__'))
+    # The guard of the Python package (scripts/build_wheel.sh): the named copy may go, not one that says a text again.
+    assert run('--publishable').returncode == 0
+    repeated = copy / 'repeated.md'
+    repeated.write_text(max(served.local_texts().values(), key=len), encoding='utf-8')
+    refused = run('--publishable')
+    assert refused.returncode == 1 and 'repeated.md holds words of' in refused.stderr
+    repeated.unlink()
+    # The accepted way of publish_pypi.sh --from: it goes to the builder (a stand-in here, nothing built nor sent).
+    held_texts = tmp_path / 'texts.json'
+    held_texts.write_text(json.dumps({'format': served.FORMAT, 'texts': served.local_texts()}), encoding='utf-8')
+    subprocess.run(['git', 'init', '-q'], cwd=copy, check=True)
+    subprocess.run(['git', 'add', '-A'], cwd=copy, check=True)
+    tools, mark = tmp_path / 'tools', tmp_path / 'called'
+    tools.mkdir()
+    (tools / 'uv').write_text(f'#!/bin/sh\necho uv >> "{mark}"\nexit 1\n', encoding='utf-8')
+    (tools / 'uv').chmod(0o755)
+    env = {**os.environ, 'PATH': f'{tools}{os.pathsep}{Path(sys.executable).parent}{os.pathsep}{os.environ["PATH"]}'}
+    publish = ['bash', str(ROOT / 'scripts' / 'publish_pypi.sh'), '--from', str(copy), '--dry-run']
+    without = subprocess.run(publish, capture_output=True, text=True, env=env, timeout=300, check=False)
+    assert without.returncode == 1 and '--served' in without.stderr and not mark.exists()
+    subprocess.run(publish + ['--served', str(held_texts)], capture_output=True, text=True, env=env, timeout=300,
+                   check=False)
+    assert mark.exists()
     # Run again on a copy that is named already: the repository holds the texts, the copy none; it says so.
     held = tmp_path / 'held.json'
     held.write_text(json.dumps({'format': served.FORMAT, 'texts': {}}), encoding='utf-8')

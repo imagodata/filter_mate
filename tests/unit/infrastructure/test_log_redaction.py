@@ -10,14 +10,16 @@ FilterMate handlers masks it whatever the message.
 """
 import io
 import logging
+import os
 import sys
+import time
 import types
 
 import pytest
 
 from infrastructure import logging as fm_logging
 from infrastructure.logging.redaction import (
-    SecretMaskingFilter, _folder_pattern, mask_home_dir, mask_sensitive_text, mask_uri_secrets, scrub_secrets_in_place)
+    SecretMaskingFilter, _folder_pattern, mask_for_model, mask_home_dir, mask_sensitive_text, mask_uri_secrets, scrub_secrets_in_place)
 
 pytestmark = pytest.mark.unit
 
@@ -464,3 +466,110 @@ class TestMaskHomeDir:
     def test_non_strings_pass_through(self):
         assert mask_home_dir(None) is None
         assert mask_home_dir("") == ""
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("https://h/wfs?token=ABC123", "https://h/wfs?token=***"),
+    ("https://h/wfs?apikey=ABC123&f=json", "https://h/wfs?apikey=***&f=json"),
+    ("Cannot open apikey=ABC123", "Cannot open apikey=***"),
+    ("https://h/cog.tif?key=ABC", "https://h/cog.tif?key=***"),
+    ("key=AIzaSyD4abc123456", "key=***"),
+    ("https://h/c.tif?sv=2026&sig=xY%2Bz%3D", "https://h/c.tif?sv=2026&sig=***"),
+    ("https://h/b?X-Amz-Credential=AKIA%2F1&X-Amz-Signature=deadbeef",
+     "https://h/b?X-Amz-Credential=***&X-Amz-Signature=***"),
+    ("url=https%3A%2F%2Fh%2Fw%3Fkey%3DSECRET123%26v%3D1", "url=https%3A%2F%2Fh%2Fw%3Fkey%3D***%26v%3D1"),
+    ("Authorization: Bearer eyJhbGciOiJ.eyJzdWIi.sig-1", "Authorization: Bearer ***"),
+    ("headers {'Authorization': 'Basic dXNlcjpwYXNz'}", "headers {'Authorization': 'Basic ***'}"),
+    ("Authorization: 0123456789abcdef", "Authorization: ***"),
+    ("X-Api-Key: abcdef123", "X-Api-Key: ***"),
+    ("sent Bearer abcdefgh12345678xyz", "sent Bearer ***"),
+    ("AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG", "AWS_SECRET_ACCESS_KEY=***"),
+    ("gdal --config AWS_SECRET_ACCESS_KEY abc/def", "gdal --config AWS_SECRET_ACCESS_KEY ***"),
+    ("AZURE_STORAGE_CONNECTION_STRING=AccountName=a;AccountKey=abc==", "AZURE_STORAGE_CONNECTION_STRING=***"),
+    ("https://user:pa@ss@host/x", "https://user:***@host/x"),
+    ("http://localhost:8080/geoserver/ows?authkey=1b2c3d4e-ffff", "http://localhost:8080/geoserver/ows?authkey=***"),
+    ("https://h/x?a=1&appkey=AB12", "https://h/x?a=1&appkey=***"),
+    ("https://h/x?pass=s3cret", "https://h/x?pass=***"),
+])
+def test_the_secrets_of_an_address_and_of_a_header_are_masked(text, expected):
+    """Audit of 2026-12-27: they went to the service in the messages of Processing."""
+    assert mask_sensitive_text(text) == expected
+    assert mask_sensitive_text(expected) == expected
+
+
+@pytest.mark.parametrize("text", [
+    '"key" = 3', "map_get(@m, 'key') = 1", "key = 3 AND sig = 'a'", "key='id' srid=2154", "key=population",
+    "\"token\" = 'abc'", "token='abc'", '"secret" IS NULL', "Missing token: give one", "Authorization: required",
+    "see the signature of the function", "a bearer of bad news", "https://host:8080/a@b",
+    "https://host/x?mail=a@b.fr", '{"secret_field": 1}',
+    "https://h/wms?layer=monkey&style=default", "authkey = 3 AND pass = 'a'",
+])
+def test_a_text_that_only_names_a_key_stays_readable(text):
+    assert mask_sensitive_text(text) == text
+
+
+def test_for_the_model_neither_secret_nor_home_folder():
+    path = os.path.join(os.path.expanduser("~"), "town", "a.tif")
+    assert mask_for_model(f"{path}: https://h/x?token=ABC123") == os.path.join("~", "town", "a.tif") + ": https://h/x?token=***"
+    assert mask_for_model(None) is None
+
+
+def test_saved_data_keeps_the_key_of_an_address():
+    """A saved source must still open: only passwords are taken out of it."""
+    source = "https://h/wfs?apikey=ABC123"
+    assert mask_uri_secrets(source) == source
+
+
+@pytest.mark.parametrize("text", [
+    # headers in the source of a layer (WMS, WFS, ArcGIS, /vsicurl)
+    "crs=EPSG:3857&http-header:X-Api-Key=ZZsecretZZ&layers=a&url=https://h/wms",
+    "http-header:X-Api-Key='ZZsecretZZ' typename='a:b' url='https://h/wfs'",
+    "crs=EPSG:3857&http-header:X-Auth-Token=ZZsecretZZ&layers=a&url=https://h/wms",
+    "crs=EPSG:3857&http-header:Ocp-Apim-Subscription-Key=ZZsecretZZ&layers=a&url=https://h/wms",
+    "crs=EPSG:3857&http-header:Authorization=Bearer%20ZZsecretZZ&url=https://h/wms",
+    "http-header:Authorization='ZZsecretZZ' url='https://h/wfs'",
+    "/vsicurl?header.X-Api-Key=ZZsecretZZ&url=https%3A%2F%2Fh%2Fx.tif",
+    # quoted values, JSON, dicts, pairs
+    "crs='EPSG:4326' url='https://h/arcgis/FeatureServer/0' token='ZZsecretZZ'",
+    "secret='ZZsecret1ZZ'", 'apikey="ZZsecret1ZZ"',
+    '{"error":"x","access_token":"ZZsecretZZ","token":"ZZsecretZZ"}', "{'client_secret': 'ZZsecretZZ'}",
+    '{"api_key": "ZZsecretZZ"}', "[('host','h'),('password','ZZsecretZZ')]", "(b'Authorization', b'Bearer ZZsecretZZ')",
+    # virtual layer, XML, MSSQL
+    "?layer=postgres:dbname%3D%27gis%27%20password%3D%27ZZsecretZZ%27%20key%3D%27id%27:a:UTF-8&query=select%20*",
+    "password=&apos;ZZsecretZZ&apos; key=", "Driver={x};PWD={ZZsecretZZ ZZsecretZZ};", "password => 'ZZsecretZZ'",
+    # addresses
+    "https://:ZZsecretZZ@h/x", "url=https%3A%2F%2Fuser%3AZZsecretZZ%40h%2Fx", "https://user:ZZsecret/ZZ@host.example.org/x",
+    "https://h/x?session=ZZsecretZZ", "https://h/x?jwt=ZZsecretZZ", "https://h/x?auth=ZZsecretZZ",
+    "http://127.0.0.1:8080/?state=x&code=ZZsecretZZ", "https://d/x?Expires=1&Key-Pair-Id=ZZsecretZZ",
+    # headers of several values
+    'Authorization: Digest username="u", response="ZZsecretZZ"',
+    "Authorization: AWS4-HMAC-SHA256 Credential=ZZsecretZZ/2026, SignedHeaders=host, Signature=ZZsecretZZ",
+    # cut before the closing quote
+    "dbname='gis' user='ana' password='ZZsecretZZ-and-mo",
+])
+def test_a_secret_in_a_real_form_of_a_source_is_masked(text):
+    """Review of 2026-12-28: forms QGIS, its providers and servers write (invented values)."""
+    masked = mask_for_model(text)
+    assert "ZZsecret" not in masked, masked
+    assert mask_for_model(masked) == masked
+
+
+@pytest.mark.parametrize("text", [
+    "AWS_SECRET_ACCESS_KEY: not set", "Invalid api-key: please give one", "x-api-key: required", "key=2024-01-12",
+    "key=commune_2024", "https://h/x?monkey=1&style=a", "https://h/q?primaryKey=id&foreignKey=ref", "token=None",
+    "CODE_SAS = 'A12'", "Authorization: Basic authentication is required", "--config GDAL_HTTP_TOKEN\nnext line",
+    "https://h/wfs?code=31555", "token='abc'",
+])
+def test_a_message_is_not_damaged(text):
+    assert mask_sensitive_text(text) == text
+
+
+@pytest.mark.parametrize("text", [
+    "key " + "a-" * 20000, "key " + "a." * 20000, "token " + "Ab1-_" * 20000,
+    "SELECT key FROM t WHERE id IN (" + ",".join(f"'{n:032x}'" for n in range(8000)) + ")",
+], ids=["dashes", "dots", "base64url", "long-list"])
+def test_masking_a_long_text_takes_a_moment_only(text):
+    """It was quadratic: 28 s for 40 KB, on the thread that logs."""
+    started = time.perf_counter()
+    mask_sensitive_text(text)
+    assert time.perf_counter() - started < 0.5

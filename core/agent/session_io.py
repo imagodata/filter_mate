@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from .messages import (
     ROLE_ASSISTANT, ROLE_USER, Message, OpaquePart, TextPart, ToolCallPart, ToolResultPart, Usage,
 )
+from .tool_executor import _mask_for_model
 
 VERSION = 1
 # The stored JSON is trimmed to the newest requests that fit, whole, so a long conversation cannot fill the settings. A
@@ -67,7 +68,9 @@ def _part_from_dict(item: Any) -> Optional[Any]:
                                 arguments if isinstance(arguments, dict) else {},
                                 error if isinstance(error, str) or error is None else None)
         if kind == "result" and isinstance(item.get("call_id"), str) and isinstance(item.get("content"), str):
-            return ToolResultPart(item["call_id"], item["content"], bool(item.get("is_error", False)))
+            # A conversation kept by an older version may hold a secret in the words of a tool: masked when it is
+            # taken up, before it goes to the service again, and in what is kept next. Masking twice changes nothing.
+            return ToolResultPart(item["call_id"], _mask_for_model()(item["content"]), bool(item.get("is_error", False)))
         if kind == "opaque" and isinstance(item.get("provider"), str):
             data = item.get("data")
             return OpaquePart(item["provider"], data if isinstance(data, dict) else {})

@@ -553,3 +553,140 @@ def test_postgresql_adapter_adds_no_duplicate_operand(pg_adapter, operator, old,
     adapter, applied = pg_adapter
     assert adapter.apply_filter(MagicMock(), 'EXISTS (x)', old, operator) is True
     assert applied == [expected]
+
+
+# --- 2026-12-28: what goes to the QGIS log when a backend fails ------------------------------------------------------
+
+_REFUSED = "password='ZZsecret9ZZ' refused"
+
+
+def _failing_postgres(monkeypatch, provider_error, fallback_error):
+    orchestrator = orchestrator_module.FilterOrchestrator(
+        task_parameters={"actual_backends": {}}, subset_queue_callback=MagicMock(), parent_task=MagicMock(),
+        get_predicates_callback=lambda: {},
+    )
+
+    def get_backend(*args, **kwargs):
+        raise RuntimeError(fallback_error)
+    monkeypatch.setattr(orchestrator_module.BackendFactory, "get_backend", get_backend)
+    qgis_log, logged = MagicMock(), MagicMock()
+    monkeypatch.setattr(orchestrator_module, "QgsMessageLog", qgis_log)
+    monkeypatch.setattr(orchestrator_module, "logger", logged)
+    layer = MagicMock()
+    layer.name.return_value = "parcels"
+    layer.featureCount.return_value = 10
+    layer.dataProvider.return_value.error.return_value.message.return_value = provider_error
+    with pytest.raises(_BackendError):
+        orchestrator._handle_backend_failure(
+            layer=layer, layer_props={}, backend_name="postgresql", source_geometries={}, expression_builder=MagicMock(),
+            old_subset=None, combine_operator=None)
+    return [call.args[0] for call in qgis_log.logMessage.call_args_list], logged
+
+
+def test_the_error_of_the_database_is_logged_without_its_password(monkeypatch):
+    messages, logged = _failing_postgres(monkeypatch, _REFUSED, "no")
+    said = [m for m in messages if m.startswith("FilterMate PostgreSQL error")]
+    assert said and "password='***'" in said[0] and "ZZsecret9ZZ" not in said[0]
+    assert "PostgreSQL provider error: password='***'" in str(logged.error.call_args_list[0])
+
+
+def test_the_error_of_the_fallback_is_logged_without_its_password(monkeypatch):
+    messages, _logged = _failing_postgres(monkeypatch, "", _REFUSED)
+    said = [m for m in messages if "OGR fallback exception" in m]
+    assert said and "password='***'" in said[0] and "ZZsecret9ZZ" not in str(messages)
+
+
+# --- 2026-12-28: the text of a BackendError holds no password: the task writes it in the QGIS log as it is ------------
+
+
+def _orchestrator():
+    return orchestrator_module.FilterOrchestrator(
+        task_parameters={"actual_backends": {}}, subset_queue_callback=MagicMock(), parent_task=MagicMock(),
+        get_predicates_callback=lambda: {"ST_Crosses": "ST_Crosses"},
+    )
+
+
+def _ogr(monkeypatch, orchestrator, result=False, raises=None):
+    """An OGR backend that fails, saying the secret."""
+    backend = MagicMock()
+    backend.apply_filter.return_value = result
+    backend.last_error = _REFUSED
+
+    def get_backend(*args, **kwargs):
+        if raises:
+            raise RuntimeError(raises)
+        return backend
+    monkeypatch.setattr(orchestrator_module.BackendFactory, "get_backend", get_backend)
+    monkeypatch.setattr(orchestrator, "_determine_subset_strategy", lambda layer: (None, None))
+    monkeypatch.setattr(orchestrator, "_collect_backend_warnings", lambda backend: None)
+
+
+def _clean(error):
+    assert "password='***'" in str(error.value) and "ZZsecret9ZZ" not in str(error.value)
+
+
+def _geometric(orchestrator):
+    return orchestrator.orchestrate_geometric_filter(
+        layer=MagicMock(), layer_provider_type="ogr", layer_props={}, source_geometries={"ogr": MagicMock()},
+        expression_builder=MagicMock(**{"build_backend_expression.return_value": "x"}))
+
+
+def test_the_failure_a_backend_tells_is_raised_without_its_password(monkeypatch):
+    orchestrator = _orchestrator()
+    backend = MagicMock(last_error=_REFUSED)
+    backend.apply_filter.return_value = False
+    monkeypatch.setattr(orchestrator, "_select_backend", lambda layer, provider: (backend, "ogr", "ogr"))
+    monkeypatch.setattr(orchestrator, "_clean_corrupted_subsets", lambda layer: None)
+    monkeypatch.setattr(orchestrator, "_determine_subset_strategy", lambda layer: (None, None))
+    monkeypatch.setattr(orchestrator, "_collect_backend_warnings", lambda backend: None)
+    with pytest.raises(_BackendError) as error:
+        _geometric(orchestrator)
+    _clean(error)
+
+
+@pytest.mark.parametrize("output", ["qgis_log", "error"])
+def test_an_exception_of_the_orchestration_leaves_without_its_password(monkeypatch, output):
+    orchestrator = _orchestrator()
+
+    def refused(layer, provider):
+        raise RuntimeError(_REFUSED)
+    qgis_log = MagicMock()
+    monkeypatch.setattr(orchestrator_module, "QgsMessageLog", qgis_log)
+    monkeypatch.setattr(orchestrator, "_select_backend", refused)
+    with pytest.raises(_BackendError) as error:
+        _geometric(orchestrator)
+    if output == "error":
+        _clean(error)
+    else:
+        said = qgis_log.logMessage.call_args.args[0]
+        assert "password='***'" in said and "ZZsecret9ZZ" not in said
+
+
+@pytest.mark.parametrize("raises", [None, _REFUSED])
+def test_a_fallback_for_an_expression_fails_without_the_password(monkeypatch, raises):
+    orchestrator = _orchestrator()
+    _ogr(monkeypatch, orchestrator, raises=raises)
+    with pytest.raises(_BackendError) as error:
+        orchestrator._try_fallback_backend(
+            layer=MagicMock(), layer_props={}, backend_name="spatialite", source_geometries={"ogr": MagicMock()},
+            expression_builder=MagicMock())
+    _clean(error)
+
+
+@pytest.mark.parametrize("output, raises", [("qgis_log", None), ("error", None), ("error", _REFUSED)])
+def test_a_fallback_after_a_failed_backend_fails_without_the_password(monkeypatch, output, raises):
+    orchestrator = _orchestrator()
+    _ogr(monkeypatch, orchestrator, raises=raises)
+    qgis_log = MagicMock()
+    monkeypatch.setattr(orchestrator_module, "QgsMessageLog", qgis_log)
+    layer = MagicMock()
+    layer.featureCount.return_value = 10
+    with pytest.raises(_BackendError) as error:
+        orchestrator._handle_backend_failure(
+            layer=layer, layer_props={}, backend_name="spatialite", source_geometries={"ogr": MagicMock()},
+            expression_builder=MagicMock(), old_subset=None, combine_operator=None)
+    if output == "error":
+        _clean(error)
+    else:
+        said = [call.args[0] for call in qgis_log.logMessage.call_args_list if "fallback FAILED" in call.args[0]]
+        assert said and "password='***'" in said[0] and "ZZsecret9ZZ" not in said[0]

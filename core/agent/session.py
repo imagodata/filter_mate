@@ -444,6 +444,11 @@ class AgentSession:
         hook = getattr(self._provider, 'retry_request', None)
         return hook(error) is not False if callable(hook) else True
 
+    def renewing(self, error) -> bool:
+        """Whether the turn refused with ``error`` is asked again at once, with the session of the account renewed."""
+        hook = getattr(self._provider, 'renew_session', None)
+        return hook(error) is True if callable(hook) else False
+
     def next_request(self, *, allows_tool: Optional[Callable[[ToolSpec], bool]] = None,
                      system: Optional[str] = None) -> HttpRequest:
         """Build this turn's request while keeping the conversation's tools and history."""

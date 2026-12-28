@@ -199,7 +199,8 @@ def world(monkeypatch):
     _module(monkeypatch, ".ui.layout.section_panels", DETACHABLE=DETACHABLE)
     _load(monkeypatch, "ui.layout.layout_preset", "ui/layout/layout_preset.py")  # where the sections are
     reference = importlib.import_module(f"{_PKG}.core.agent.settings_reference")
-    state = types.SimpleNamespace(config={}, ready=False, applied=[], fail=False, on_apply=lambda values: None)
+    state = types.SimpleNamespace(config={}, ready=False, applied=[], fail=False, on_apply=lambda values: None,
+                                  account=dict(has_key=False, has_consent=False, model=""))
 
     def rows():
         return reference.read_settings(state.config)
@@ -220,7 +221,8 @@ def world(monkeypatch):
     _module(monkeypatch, ".adapters.agent.plugin_settings", settings_rows=rows, apply_values=apply_values,
             current_values=lambda paths: {row.path: row.value for row in rows() if row.path in set(paths)})
     _module(monkeypatch, ".adapters.agent.settings",
-            load_settings=lambda: types.SimpleNamespace(ready=state.ready))
+            load_settings=lambda: types.SimpleNamespace(ready=state.ready, **state.account))
+    _load(monkeypatch, "ui.controllers.agent_error_texts", "ui/controllers/agent_error_texts.py")
     state.tour = _load(monkeypatch, "ui.controllers.welcome_tour", "ui/controllers/welcome_tour.py")
     _load(monkeypatch, "ui.controllers.exploring_tool_choice", "ui/controllers/exploring_tool_choice.py")
     state.setup = _load(monkeypatch, "ui.controllers.setup_wizard", "ui/controllers/setup_wizard.py")
@@ -718,6 +720,18 @@ def test_a_model_connected_is_not_offered_by_the_tour(world, chat):
     assert ("link", "Connect to FilterMate Cloud") not in chat.panel.said
 
 
+@pytest.mark.parametrize("consent, words", ((False, "Agree to send your data to FilterMate Cloud to use the agent."),
+                                            (True, "Choose a model in the agent settings to use the agent.")))
+def test_the_tour_and_the_setup_do_not_ask_to_connect_who_is_connected(world, chat, consent, words):
+    """Both read « Connect to FilterMate Cloud » with the account there and only the consent, or the model, missing."""
+    world.account = dict(has_key=True, has_consent=consent, model="")
+    world.tour.WelcomeTour(chat).show()
+    chat.panel.links.pop(words)()
+    assert _run(world, chat) is None
+    chat.panel.links[words]()
+    assert "Connect to FilterMate Cloud" not in chat.panel.links and chat.opened == ["connect", "connect"]
+
+
 # --- the setup: what is new since 5.1.1 (heights of the panels, the answers kept for a project, the zoom) ------------
 
 
@@ -767,19 +781,22 @@ def test_the_zoom_after_a_filter_names_the_layer_it_goes_to(world, chat):
 
 def test_what_is_new_is_a_list_with_the_sections_in_bold(world):
     text = world.tour.whats_new()
-    assert text.count("<li ") == 6 and text.count("<b>CONFIGURATION</b>") == 1 and "FilterMate Cloud account" in text
+    assert text.count("<li ") == 7 and text.count("<b>CONFIGURATION</b>") == 1 and "FilterMate Cloud account" in text
+    # Who used a key or Ollama reads that it is over, not only that an account works (audit of 27/12/2026)
+    assert "An API key of your own and Ollama no longer work with <b>AGENT</b>: the account takes their place." in text
     assert "<b>EXPORTING</b>" in text and "{" not in text
 
 
 def test_what_is_new_says_nothing_of_agent_when_it_is_turned_off(world):
     text = world.tour.whats_new(agent=False)
     assert text.count("<li ") == 5 and "AGENT" not in text and "Cloud" not in text and "Set up" not in text
+    assert "Ollama" not in text
     assert "<b>CONFIGURATION</b> starts with the language" in text  # its first page is there without AGENT
 
 
 def test_what_is_new_does_not_tell_of_what_this_dock_does_not_show(world):
     rails = world.tour.whats_new(tabs=False)
-    assert rails.count("<li ") == 4 and "row" not in rails and "ready duo" not in rails  # nor the « + » of that row
+    assert rails.count("<li ") == 5 and "row" not in rails and "ready duo" not in rails  # nor the « + » of that row
     assert "EXPORTING" not in world.tour.whats_new(exporting=False)
 
 

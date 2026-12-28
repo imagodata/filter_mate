@@ -874,8 +874,8 @@ def _disk_inputs(algorithm, values, context, reprojected=()):
 def _message(text) -> str:
     """An error of a run, for the model: GDAL quotes the connection it could not open, password included, and the path of
     a file names the user of this computer."""
-    from ...infrastructure.logging.redaction import mask_home_dir, mask_sensitive_text
-    return mask_home_dir(mask_sensitive_text(str(text)))
+    from ...infrastructure.logging.redaction import mask_for_model
+    return mask_for_model(str(text))
 
 
 def _feedback_class():
@@ -995,6 +995,8 @@ def _values(algorithm, results: Dict[str, Any], made_names) -> Dict[str, Any]:
         if name in made_names or kinds.get(name) in paths or name not in kinds:
             continue
         plain = _json(value)
+        if isinstance(plain, str):  # an output in words may quote the source the algorithm read
+            plain = _message(plain)
         if plain is not None:
             answer[name] = plain
     return answer

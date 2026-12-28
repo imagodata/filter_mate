@@ -1142,6 +1142,17 @@ def test_a_chip_of_the_duo_being_edited_dropped_on_a_rail_of_the_dock_stays_apar
     dock.sections._on_dropped_in(C, 0, "top")  # not one of the duo: it comes back
     assert said == ["Finish editing the layout to move the tabs."] and came == [C]
 
+def test_agent_turned_on_comes_first_when_the_order_kept_does_not_name_it(dock, loaded, monkeypatch):
+    """5.1.4 wrote ``exploring`` alone when a chip was dragged with AGENT off: turned on, it came after EXPLORING."""
+    sections = dock.sections
+    monkeypatch.setattr(loaded.chrome, "_saved_order", lambda _key: "exploring")
+    sections._pages.pop("agent")
+    sections._headers.pop("agent").deleteLater()
+    sections.top_rail.set_sections([key for key in sections.top_rail.sections() if key != "agent"])
+    sections.add_section(loaded.sections.REGISTRY.get("agent"), QtWidgets.QWidget())
+    assert [key for key in sections.top_rail.sections() if key in ("agent", "exploring")] == ["agent", "exploring"]
+
+
 def test_the_panels_that_work_together_are_told_again_once_linked_above_filtering(dock, linking):
     dock.open(A)
     assert dock.shown() == (A, "filtering")

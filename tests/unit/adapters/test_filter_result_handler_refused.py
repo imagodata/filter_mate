@@ -58,6 +58,18 @@ def test_applied_filters_give_the_success_message(handler):
     handler._show_task_completion_message.assert_called_once()
 
 
+def test_the_message_of_an_unfilter_names_the_layer_it_cleared(monkeypatch):
+    """« All filters cleared » was said while the layers not ticked keep theirs (review of 2026-12-28)."""
+    module, told = _load(), []
+    monkeypatch.setattr(module, "QCoreApplication", types.SimpleNamespace(translate=lambda context, text: text))
+    monkeypatch.setattr(module, "show_success_with_backend", lambda *args, **options: None)
+    monkeypatch.setattr(module, "should_show_message", lambda category: True)
+    monkeypatch.setattr(module, "show_info", told.append)
+    layer = types.SimpleNamespace(name=lambda: "communes")
+    module.FilterResultHandler()._show_task_completion_message("unfilter", layer, "ogr", 1, False, feature_count=1234)
+    assert told == ["Filter cleared for 'communes': 1,234 features visible"]
+
+
 @pytest.fixture
 def history():
     return types.SimpleNamespace(push=MagicMock(), clear=MagicMock())

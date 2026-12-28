@@ -55,7 +55,12 @@ from qgis.utils import iface
 
 import os.path
 from .config.config import init_env_vars, ENV_VARS, _get_option_value  # noqa: F401 - ENV_VARS used via global
+from .infrastructure.logging.redaction import mask_sensitive_text
 from .infrastructure.utils.atomic_io import atomic_json_write
+try:
+    from .filtermate_core.digest import md5
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.digest import md5
 
 # Core tasks (migrated from modules/tasks/)
 
@@ -90,7 +95,7 @@ logger = get_app_logger()
 # v3.0: Hexagonal architecture services bridge
 # Provides access to new architecture while maintaining backward compatibility
 HEXAGONAL_AVAILABLE = False
-# The one construction of the parameters of a native filter task (standard library only: never in the way)
+# The one construction of the parameters of a native filter task (no QGIS import: never in the way)
 from .adapters.native_filter.parameters import (  # noqa: E402
     NOT_LAUNCHED_BUSY, NOT_LAUNCHED_CLOSING, NOT_LAUNCHED_EDITS, NOT_LAUNCHED_GONE, build_filter_task_parameters,
     with_features,
@@ -632,8 +637,7 @@ class FilterMateApp:
         # Session & Flags
         self.project_datasources, self.app_postgresql_temp_schema, self.app_postgresql_temp_schema_setted = {}, 'filter_mate_temp', False
         import time
-        import hashlib
-        self.session_id = hashlib.md5(f"{time.time()}_{os.getpid()}_{id(self)}".encode(), usedforsecurity=False).hexdigest()[:8]
+        self.session_id = md5(f"{time.time()}_{os.getpid()}_{id(self)}".encode()).hexdigest()[:8]
         self._signals_connected = self._dockwidget_signals_connected = self._loading_new_project = self._initializing_project = self._processing_queue = self._widgets_ready = False
         self._loading_new_project_timestamp = self._initializing_project_timestamp = self._last_layer_change_timestamp = self._pending_add_layers_tasks = 0
         self._add_layers_queue = []
@@ -1786,7 +1790,7 @@ class FilterMateApp:
                 logger.warning(f"_legacy_dispatch_task: Unknown task {task_name}")
         except Exception as e:
             logger.error(f"_legacy_dispatch_task failed for {task_name}: {e}", exc_info=True)
-            iface.messageBar().pushCritical("FilterMate", QCoreApplication.translate("FilterMateApp", "Error executing {0}: {1}").format(task_name, str(e)))
+            iface.messageBar().pushCritical("FilterMate", QCoreApplication.translate("FilterMateApp", "Error executing {0}: {1}").format(task_name, mask_sensitive_text(str(e))))
 
     def _show_degraded_mode_warning(self):
         """Show one-time warning that plugin is running in degraded mode."""
@@ -2733,48 +2737,6 @@ class FilterMateApp:
                     layers_to_filter.append(self.PROJECT_LAYERS[key]["infos"].copy())
         return layers_to_filter
 
-    def _build_all_filtered_layers(self, current_layer):
-        """
-        Build list of ALL layers that have an active subsetString filter.
-
-        v4.8 FIX: Used for unfilter/reset operations when no layers are checked
-        in the combobox. This ensures all previously filtered layers get unfiltered.
-
-        Args:
-            current_layer: Current source layer (excluded from result)
-
-        Returns:
-            List of layer info dicts for layers with active filters
-        """
-        filtered_layers = []
-        current_layer_id = current_layer.id() if current_layer else None
-
-        for layer_id, layer_props in self.PROJECT_LAYERS.items():
-            # Skip current layer (handled separately)
-            if layer_id == current_layer_id:
-                continue
-
-            # Get the actual layer object. 2026-12-08 (H12): PROJECT_LAYERS holds no "layer" key, this list was always
-            # empty: Unfilter and Reset without layers to filter left the other filtered layers as they were.
-            layer = self.PROJECT.mapLayer(layer_id) if self.PROJECT is not None else None
-            if not layer or not is_valid_layer(layer):
-                continue
-            # FilterMate 5: raster / point cloud layers are restored by the
-            # cross filter service, never by the vector unfilter task.
-            if not isinstance(layer, QgsVectorLayer):
-                continue
-
-            # Check if layer has an active filter
-            subset_string = layer.subsetString()
-            if subset_string and subset_string.strip():
-                # Layer has active filter - include it for unfiltering
-                layer_info = layer_props.get("infos", {}).copy()
-                if layer_info:
-                    filtered_layers.append(layer_info)
-                    logger.debug(f"v4.8: Including filtered layer for unfilter: {layer.name()}")
-
-        return filtered_layers
-
     def _initialize_filter_history(self, current_layer, layers_to_filter, task_parameters):
         """Initialize filter history for source and associated layers.
 
@@ -2871,11 +2833,12 @@ class FilterMateApp:
                 # Build validated list of layers to filter
                 layers_to_filter = self._build_layers_to_filter(current_layer)
 
-                # v4.8 FIX: For unfilter/reset, include ALL layers with active subsetString
-                # This ensures layers that were filtered are unfiltered even if unchecked
-                if task_name in ('unfilter', 'reset') and len(layers_to_filter) == 0:
-                    layers_to_filter = self._build_all_filtered_layers(current_layer)
-                    logger.info(f"v4.8: unfilter/reset - found {len(layers_to_filter)} layers with active filters")
+                # 2026-12-27: without a layer to filter ticked, every filtered layer of the project was a target since
+                # 2026-12-08 (5.1.4 had none): a script, or a click its menu could not take, removed filters nobody
+                # had shown to the user. The other layers are chosen by a right click on Unfilter.
+                if task_name in ('unfilter', 'reset') and not layers_to_filter:
+                    logger.info(f"{task_name}: no layer to filter is ticked, only the source layer "
+                                f"'{current_layer.name()}' is cleared, the others keep their filter")
 
                 # v4.7: Delegate diagnostic logging
                 if builder:
@@ -3232,8 +3195,12 @@ class FilterMateApp:
         count_text = "?" if feature_count is None or feature_count < 0 else "{:,}".format(feature_count)
         show_success_with_backend(provider_type, task_name, layer_count, is_fallback=is_fallback)
         if should_show_message('filter_count'):
-            prefix = QCoreApplication.translate("FilterMateApp", "All filters cleared - ") if task_name == 'unfilter' else ""
-            show_info(QCoreApplication.translate("FilterMateApp", "{0}{1} features visible in main layer").format(prefix, count_text))
+            if task_name == 'unfilter':  # 2026-12-28: the layers not ticked keep their filter
+                show_info(QCoreApplication.translate(
+                    "TaskCompletionMessenger", "Filter cleared for '{layer_name}': {count} features visible"
+                ).format(layer_name=source_layer.name(), count=count_text))
+            else:
+                show_info(QCoreApplication.translate("FilterMateApp", "{0}{1} features visible in main layer").format("", count_text))
 
     def filter_engine_task_completed(self, task_name, source_layer, task_parameters):
         """Handle completion of filtering operations via FilterResultHandler."""
@@ -3262,7 +3229,7 @@ class FilterMateApp:
                 logger.info(f"FilterResultHandler stopped, source layer removed: {e}")
             else:
                 logger.error(f"FilterResultHandler failed: {e}")
-                iface.messageBar().pushCritical("FilterMate", QCoreApplication.translate("FilterMateApp", "Error during filtering: {0}").format(str(e)))
+                iface.messageBar().pushCritical("FilterMate", QCoreApplication.translate("FilterMateApp", "Error during filtering: {0}").format(mask_sensitive_text(str(e))))
             if self.dockwidget is not None and not callable(getattr(self.dockwidget, '_end_post_filter_window', None)):
                 self._release_filter_protection(reconnect=True)  # failed before the post-filter window opened
 

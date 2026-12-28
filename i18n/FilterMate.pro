@@ -162,6 +162,7 @@ SOURCES = \
     ../ui/controllers/panel_twins.py \
     ../ui/widgets/twin_note.py \
     ../ui/styles/mockup_design.py \
+    ../ui/widgets/address_row.py \
     ../ui/widgets/agent_panel.py \
     ../ui/widgets/agent_processing.py \
     ../adapters/agent/cloud_account.py \

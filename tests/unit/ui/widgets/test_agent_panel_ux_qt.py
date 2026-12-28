@@ -64,6 +64,18 @@ def real_qt_icons(monkeypatch):
         monkeypatch.setitem(sys.modules, "qgis.PyQt." + name, module)
 
 
+def test_a_long_question_is_asked_in_a_dialog_that_scrolls(monkeypatch):
+    """27/12/2026: whole in a box, a long expression pushed Yes and No off the screen."""
+    asked, long = [], "x" * 5000 + " the end"
+    monkeypatch.setattr(panel_module, "QMessageBox", MagicMock(side_effect=AssertionError("a box does not scroll")))
+    monkeypatch.setattr(panel_module, "ask_code", lambda *arguments: asked.append(arguments) or True)
+    assert panel_module.ask_plain(None, "Title", long) is True
+    assert panel_module.ask_with_conversation(None, "Title", long, "scope") == panel_module.ANSWER_ONCE
+    assert asked == [(None, "Title", "", long)] * 2
+    monkeypatch.setattr(panel_module, "ask_code", lambda *arguments: False)
+    assert panel_module.ask_with_conversation(None, "Title", long) == panel_module.ANSWER_NO
+
+
 @pytest.fixture(autouse=True)
 def isolated_settings(monkeypatch):
     """The settings the panel keeps (Auto agreed, what Enter does) never touch those of the machine."""

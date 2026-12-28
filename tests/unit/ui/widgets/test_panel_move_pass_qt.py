@@ -815,6 +815,246 @@ def test_a_pass_refused_at_once_drops_its_follower_without_an_error(real_passes,
     assert not ctrl._auto and not ctrl._owed
 
 
+# --- whose pass it is: a layer protected from the agent is not from its owner (27/12/2026) ---------------------------
+
+@pytest.fixture
+def protecting(real_passes, monkeypatch):
+    """``real_passes``, a layer protected from the agent, m1 with two ranges: the ids given to each pass started."""
+    applied, fake = real_passes
+    _two_ranges(applied)
+    protected_layers = importlib.import_module(PKG + ".adapters.agent.protected_layers")
+    stored = {"ids": ["Numbers"]}
+
+    def read_ids(project=None, strict=False):
+        if stored["ids"] is None:
+            raise ValueError("the layers protected from the agent cannot be read in this project")
+        return stored["ids"]
+    monkeypatch.setattr(protected_layers, "read_ids", read_ids)
+
+    def ended(**report):
+        """The pass under way reports; the ids it was given."""
+        run = fake.made[-1]
+        run.running = False
+        run.on_done(types.SimpleNamespace(**{**dict(
+            error="", reason=(), skipped={}, stages=None, replaced=None, applied={}, settings=None, charts=None, done=[]),
+            **report}))
+        return run.protected
+    told = []  # what the agent reads with the next request
+    monkeypatch.setattr(applied.ctrl._dock, "_agent_chat", types.SimpleNamespace(_settings_outcomes=told), raising=False)
+    return types.SimpleNamespace(ctrl=applied.ctrl, state=applied.state, applied=applied, made=fake.made, stored=stored,
+                                 ended=ended, told=told)
+
+
+def _agent_removes_a_range(protecting):
+    """The agent removes the second range of m1, as remove_widget does."""
+    ctrl = protecting.ctrl
+    before = ctrl.modules()
+    ctrl.save(model.without_row(before, "m1.w3"))
+    ctrl.ask_moved(before, "m1", hold=True)
+
+
+def _chosen_by_the_user(protecting, low):
+    ctrl = protecting.ctrl
+    ctrl._row_changed(ctrl._generation, ctrl.tab("m1"), _value(ctrl, "m1", 1, low=low))
+
+
+def test_a_pass_the_agent_asked_is_told_the_protected_layers_and_one_of_the_user_is_not(protecting):
+    ctrl = protecting.ctrl
+    ctrl.begin_turn()
+    _agent_removes_a_range(protecting)
+    assert ctrl.release_turn()
+    ctrl._auto_apply()
+    assert len(protecting.made) == 1 and protecting.ended() == {"Numbers"}
+    _chosen_by_the_user(protecting, 6)
+    ctrl._auto_apply()
+    assert len(protecting.made) == 2 and protecting.ended() == frozenset()
+    ctrl.run("m1", "filter")
+    assert len(protecting.made) == 3 and protecting.ended() == frozenset()
+
+
+def test_a_pass_the_user_asks_after_the_agent_is_the_user_s(protecting):
+    ctrl = protecting.ctrl
+    ctrl.begin_turn()
+    _agent_removes_a_range(protecting)
+    _chosen_by_the_user(protecting, 6)
+    ctrl._auto_apply()
+    assert protecting.ended() == frozenset()
+
+
+def test_a_pass_the_agent_asked_out_of_a_turn_is_told_the_protected_layers(protecting):
+    _agent_removes_a_range(protecting)  # a recipe, a script: nothing is held
+    protecting.ctrl._auto_apply()
+    assert protecting.ended() == {"Numbers"}
+
+
+def test_a_pass_refused_for_a_protected_layer_says_it_and_filter_of_the_user_applies_it(protecting):
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")
+    ctrl = protecting.ctrl
+    _agent_removes_a_range(protecting)
+    ctrl._auto_apply()
+    protecting.ended(error="x", reason=(panel_pass.PROTECTED, "Numbers"))
+    assert ctrl.tab("m1")._status.text() == ("The agent cannot filter the layers you protected from it: Numbers. "
+                                            "Click Filter to do it yourself.")
+    assert not ctrl._auto and not ctrl._by_agent, "it does not come back by itself"
+    assert len(protecting.told) == 1 and '["Numbers"], protected from you' in protecting.told[0]
+    ctrl.run("m1", "filter")
+    assert protecting.ended() == frozenset()
+    assert len(protecting.told) == 1  # what the user does says nothing to the agent
+
+
+def test_a_linked_layer_protected_from_the_agent_is_left_with_its_reason(protecting):
+    """28/12/2026: « Left as they are: Roads » did not say why, and the agent was told nothing."""
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")
+    ctrl = protecting.ctrl
+    _agent_removes_a_range(protecting)
+    ctrl._auto_apply()
+    protecting.ended(skipped={"Roads": panel_pass.LINKED_PROTECTED})
+    assert ctrl.tab("m1")._status.text() == "Not filtered with the others, protected from the agent: Roads"
+    assert len(protecting.told) == 1 and "but not [\"Roads\"]" in protecting.told[0]
+
+
+def test_a_pass_asked_again_while_a_layer_is_not_read_stays_the_agent_s(protecting):
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")
+    ctrl = protecting.ctrl
+    _agent_removes_a_range(protecting)
+    ctrl._auto_apply()
+    protecting.ended(error="x", reason=(panel_pass.NOT_READY, "Numbers"))
+    assert list(ctrl._auto) == ["m1"]
+    ctrl._auto_apply()
+    assert len(protecting.made) == 2 and protecting.ended() == {"Numbers"}
+
+
+def test_the_panel_that_follows_a_pass_of_the_agent_is_told_the_protected_layers_too(protecting, monkeypatch):
+    ctrl = protecting.ctrl
+    upper = _duo(protecting.applied)
+    monkeypatch.setattr(ctrl, "_followers", lambda module_id: [upper] if module_id == "m1" else [])
+    _agent_removes_a_range(protecting)
+    ctrl._auto_apply()
+    assert protecting.ended() == {"Numbers"} and list(ctrl._auto) == [upper]
+    ctrl._auto_apply()
+    assert protecting.made[-1].module["id"] == upper and protecting.ended() == {"Numbers"}
+    _chosen_by_the_user(protecting, 6)  # in the first panel: both passes are the user's
+    ctrl._auto_apply()
+    assert protecting.ended() == frozenset()
+    ctrl._auto_apply()
+    assert protecting.made[-1].module["id"] == upper and protecting.ended() == frozenset()
+
+
+def test_protected_layers_that_cannot_be_read_stop_the_pass_of_the_agent_alone(protecting):
+    ctrl = protecting.ctrl
+    protecting.stored["ids"] = None
+    _agent_removes_a_range(protecting)
+    ctrl._auto_apply()
+    assert not protecting.made and ctrl._feedback is None
+    assert ctrl.tab("m1")._status.text() == ("The layers protected from the agent could not be read. Click Filter to do "
+                                            "it yourself.")
+    assert ["could not be read" in said for said in protecting.told] == [True]
+    ctrl.run("m1", "filter")
+    assert len(protecting.made) == 1 and protecting.ended() == frozenset()
+
+
+def test_filter_directly_ticked_by_the_agent_passes_as_the_agent(protecting):
+    ctrl, state = protecting.ctrl, protecting.state
+    ctrl.set_direct(False)
+    next(module for module in state.data if module["id"] == "m1")["rows"][1]["low"] = 5  # a choice that waits
+    ctrl._sync(ctrl.modules())
+    ctrl.begin_turn()
+    ctrl.set_direct(True, hold=True)
+    assert ctrl.release_turn()
+    ctrl._auto_apply()
+    assert protecting.ended() == {"Numbers"}
+
+
+def _filter_clicked(protecting, _monkeypatch):
+    protecting.ctrl.run("m1", "filter")
+    assert protecting.ended() == frozenset()
+
+
+def _changed_back(protecting, monkeypatch):
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    monkeypatch.setattr(runner, "state_of", lambda module, _project: "applied")
+    ctrl = protecting.ctrl
+    held = next(module for module in ctrl.modules() if module["id"] == "m1")
+    ctrl.save(model.with_module(ctrl.modules(), dict(held, applied_settings=apply_plan.settings(held))))
+    ctrl._auto_apply()
+    assert not protecting.made
+
+
+def _canceled(protecting, _monkeypatch):
+    protecting.ctrl._feedback = types.SimpleNamespace(cancel=lambda: None)
+    protecting.ctrl._release(canceled=True)
+
+
+def _failed_before_it(protecting, _monkeypatch):
+    protecting.ctrl._following.add("m1")  # it follows the pass of another panel, which fails
+    protecting.ctrl._feedback = types.SimpleNamespace(cancel=lambda: None)
+    protecting.ctrl._release(failed=True)
+
+
+def _directly_off(protecting, _monkeypatch):
+    protecting.ctrl.set_direct(False)
+    protecting.state.direct = True  # ticked again: a panel that waits asks its pass then, one that does not asks none
+
+
+def _project_closing(protecting, _monkeypatch):
+    protecting.ctrl._turn_held.add("m1")
+    protecting.ctrl.release_turn(start=False)
+
+
+@pytest.mark.parametrize("dropped", [
+    _filter_clicked, _changed_back, _canceled, _failed_before_it, _directly_off, _project_closing])
+def test_a_pass_of_the_agent_that_does_not_run_leaves_no_mark(protecting, monkeypatch, dropped):
+    """28/12/2026: the mark stayed, and the next pass of the panel, asked by the user, was refused the layers protected
+    from the agent (« The agent cannot filter the layers you protected from it », for a gesture of its owner)."""
+    ctrl, editor = protecting.ctrl, protecting.applied.editor
+    _agent_removes_a_range(protecting)
+    assert ctrl._by_agent == {"m1"}
+    dropped(protecting, monkeypatch)
+    assert not ctrl._auto and not ctrl._by_agent
+    passes = len(protecting.made)
+    assert editor.begin_panel("module_m1")
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w2")
+    editor.finish()
+    ctrl._auto_apply()
+    assert len(protecting.made) == passes + 1 and protecting.ended() == frozenset()
+
+
+def _widget_removed(ctrl):
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w2")
+
+
+def _panel_split(ctrl):
+    ctrl.split("m1", parts=[{"title": "Apart", "widgets": ["m1.w2"]}])
+
+
+@pytest.mark.parametrize("gesture, protected", [(None, {"Numbers"}), (_widget_removed, frozenset()),
+                                                (_panel_split, frozenset())])
+def test_what_the_user_changes_in_a_session_is_theirs_though_a_pass_of_the_agent_waited_there(protecting, gesture,
+                                                                                            protected):
+    ctrl, editor = protecting.ctrl, protecting.applied.editor
+    _agent_removes_a_range(protecting)
+    assert editor.begin()  # a session opened before the pass starts: it waits for its end
+    ctrl._auto_apply()
+    assert not protecting.made and list(ctrl._deferred) == ["m1"]
+    if gesture is not None:
+        gesture(ctrl)
+    editor.finish()
+    ctrl._auto_apply()
+    assert protecting.made[-1].module["id"] == "m1" and protecting.ended() == protected
+
+
+def test_a_panel_given_back_by_undo_finds_the_pass_of_the_agent_that_waited_there(protecting):
+    ctrl, editor = protecting.ctrl, protecting.applied.editor
+    _agent_removes_a_range(protecting)
+    assert editor.begin()
+    ctrl._auto_apply()
+    ctrl.delete("m1")
+    editor.undo()
+    editor.finish()
+    ctrl._auto_apply()
+    assert protecting.ended() == {"Numbers"}
+
+
 # --- a widget changed in its place (review of #176) -------------------------------------------------------------------
 
 from .test_panel_inline_edit_qt import inline_panel  # noqa: E402,F401 - fixture

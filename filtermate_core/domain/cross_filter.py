@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Iterable, List, Optional, Sequence, Tuple
 
+from ..filter.expression_combiner import closable
 from .layer_kind import LayerKind
 from .filter_options import COMBINE_OPERATORS as _COMBINE_OPERATORS, PREDICATES as _CATALOG
 
@@ -133,9 +134,7 @@ def combine_subset(previous: Optional[str], new: str, operator: Optional[str]) -
         return new
     if not new:
         return previous
-    if op == "AND NOT":
-        return f"({previous}) AND NOT ({new})"
-    return f"({previous}) {op} ({new})"
+    return f"({closable(previous)}) {op} ({closable(new)})"
 
 
 def selection_subset(previous: Optional[str], new: str, operator: Optional[str]) -> str:

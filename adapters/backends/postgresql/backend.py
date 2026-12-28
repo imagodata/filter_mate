@@ -22,11 +22,13 @@ import time
 from typing import Optional, List, Dict, Any, Tuple
 
 try:
+    from ....filtermate_core.digest import md5
     from ....filtermate_core.ports.backend_port import BackendPort, BackendInfo, BackendCapability
     from ....filtermate_core.domain.filter_expression import FilterExpression, ProviderType
     from ....filtermate_core.domain.filter_result import FilterResult
     from ....filtermate_core.domain.layer_info import LayerInfo
 except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.digest import md5
     from filtermate_core.ports.backend_port import BackendPort, BackendInfo, BackendCapability
     from filtermate_core.domain.filter_expression import FilterExpression, ProviderType
     from filtermate_core.domain.filter_result import FilterResult
@@ -39,6 +41,10 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.sql.postgresql.optimizer import QueryOptimizer, create_optimizer
 from .cleanup import create_cleanup_service
 
+try:
+    from ....infrastructure.logging.redaction import mask_sensitive_text
+except ImportError:  # imported from the repository root (tests)
+    from infrastructure.logging.redaction import mask_sensitive_text
 try:
     from ....filtermate_core.domain.layer_facts import id_of, name_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
@@ -467,7 +473,7 @@ class PostgreSQLBackend(BackendPort):
             if isinstance(table, str) and table:
                 schema_str = schema if isinstance(schema, str) and schema else 'public'
                 return schema_str, table
-            logger.warning(f"[PostgreSQL] Could not parse table from source: {source[:200]}")
+            logger.warning(f"[PostgreSQL] Could not parse table from source: {mask_sensitive_text(source)[:200]}")
             return None, None
         except Exception as e:
             logger.error(f"[PostgreSQL] Error extracting table info: {e}")
@@ -533,10 +539,9 @@ class PostgreSQLBackend(BackendPort):
             Optional[str]: Full qualified table name or None
         """
         try:
-            import hashlib
             from ....infrastructure.constants import DEFAULT_TEMP_SCHEMA
 
-            digest = hashlib.md5(usedforsecurity=False)  # nosec B324 - a name, not a secret
+            digest = md5()
             digest.update(f"{self._session_id}|{full_table}|{pk_field}|".encode())
             digest.update(formatted_fids.encode())
             temp_name = f"fm_temp_src_sel_{digest.hexdigest()[:12]}"
@@ -837,7 +842,7 @@ class PostgreSQLBackend(BackendPort):
         source = layer_info.source_path
 
         logger.debug(
-            f"[PostgreSQL] [PostgreSQL v4.0] Extracting table from source: {source[:200]}..."
+            f"[PostgreSQL] [PostgreSQL v4.0] Extracting table from source: {mask_sensitive_text(source)[:200]}..."
         )
 
         # Primary: ask QGIS to parse the URI for us.

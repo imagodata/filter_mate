@@ -586,7 +586,10 @@ def _provider_error(layer) -> str:
     if provider is None or not _safe(provider.hasErrors, False):
         return ''
     errors = _safe(provider.errors, []) or []
-    return str(errors[-1])[:MAX_VALUE_CHARS] if errors else ''
+    if not errors:
+        return ''
+    from ...infrastructure.logging.redaction import mask_for_model
+    return mask_for_model(str(errors[-1]))[:MAX_VALUE_CHARS]  # it quotes the source; masked before it is cut
 
 
 def _crs_label(crs) -> str:

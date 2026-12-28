@@ -354,10 +354,10 @@ def safe_set_subset_string(layer, subset_expression: str) -> bool:
         except ServerFilterError as exc:
             # ``kind`` is an attribute of the error, never an import: a module that does not load must not turn this
             # refusal into an ImportError.
-            remember_server_filter_error(layer, str(exc), kind=getattr(exc, 'kind', ''))
-            logger.warning('%s', exc)
+            remember_server_filter_error(layer, mask_sensitive_text(str(exc)), kind=getattr(exc, 'kind', ''))
+            logger.warning('%s', mask_sensitive_text(str(exc)))
             from qgis.core import Qgis, QgsMessageLog
-            QgsMessageLog.logMessage(str(exc), 'FilterMate', Qgis.MessageLevel.Warning)
+            QgsMessageLog.logMessage(mask_sensitive_text(str(exc)), 'FilterMate', Qgis.MessageLevel.Warning)
             return False
 
     # PERF 2026-09-12: phase timings, logged when the whole call takes 250 ms

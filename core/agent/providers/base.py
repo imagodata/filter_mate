@@ -143,7 +143,7 @@ def _error_text(body: bytes) -> str:
     text = body.decode("utf-8", "replace")
     try:
         data = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):
         return text[:_MAX_ERROR_CHARS]
     if isinstance(data, dict):
         for candidate in (data.get("error"), data.get("detail"), data.get("message")):
