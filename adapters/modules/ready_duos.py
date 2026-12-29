@@ -11,7 +11,7 @@ import logging
 import time
 from typing import Any, Callable, Collection, Dict, FrozenSet, List, NamedTuple, Optional, Sequence, Set, Tuple
 
-from qgis.core import QgsFeatureRequest, QgsProject, QgsRelation
+from qgis.core import QgsProject, QgsRelation
 
 from ...core.modules import icon_choice, model, profile, ready_duos
 from ...core.modules.apply_plan import settings
@@ -190,20 +190,6 @@ def _within(layer: Any, name: str, keys: Optional[Set[str]], most: int) -> bool:
     return len(held) > 1 and held <= keys
 
 
-def _repeats(layer: Any, name: str) -> bool:
-    """Whether two features of ``layer`` have the same value of a field: what makes it the child of a join, whichever
-    layer is joined to the other. Read feature by feature: several without a value are no such two."""
-    index, seen = layer.fields().indexFromName(name), set()
-    request = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setSubsetOfAttributes([index]).setLimit(
-        MOST_VALUES + 1)
-    for feature in layer.getFeatures(request):
-        value = _keyed(feature.attributes()[index])
-        if value is not None and value in seen:
-            return True
-        seen.add(value)
-    return False
-
-
 class _Proofs:
     """Which links the values of their two layers prove, for one reading of the project (``_guessing``): each value of
     the field of the parent once, every value of the child one of them.
@@ -239,11 +225,6 @@ class _Proofs:
         return self._kept(key, (link.parent,), unique) and self._kept(
             link, (link.parent, link.child),
             lambda: _within(self._project.mapLayer(link.child), link.child_field, self._key(*key), self._most))
-
-    def repeats(self, layer_id: str, name: str) -> Optional[bool]:
-        """``_repeats``; None when the time left it unread."""
-        return self._kept((layer_id, name, "repeats"), (layer_id,),
-                          lambda: _repeats(self._project.mapLayer(layer_id), name))
 
     def size(self, link: Link) -> int:
         """How many features its two layers have: the small ones are read first."""
@@ -297,9 +278,9 @@ def _said(layers: Sequence[Any], known: Sequence[Link], project: QgsProject,
     two says each; those left unread, by the time or as too big): one at most between two layers, the first that holds,
     and none between two that one of ``known`` joins, the small layers first.
 
-    A join is tried both ways, as its author wrote it first: the layer joined is the parent when it has each value
-    once. Else it is the child when a value of it repeats (a reading a year for a town), and only then: of one row
-    each, a value the other layer does not have turned the join over."""
+    A join is tried both ways, as its author wrote it first: the layer joined is the parent when it has each value once
+    and every one of the other layer. Else it is the child when the other has: several readings for a town, or one each
+    with some missing (decided on 29/12/2026: the layer that has them all is the parent, whichever is joined)."""
     joined, found, unread = {frozenset((link.parent, link.child)) for link in known}, {}, []
     said = links.stated(layers, project)
     for link in sorted(said, key=proofs.size):  # of two layers, those of the forms stay first
@@ -309,7 +290,7 @@ def _said(layers: Sequence[Any], known: Sequence[Link], project: QgsProject,
         way, held = link, proofs.holds(link)
         if held is False and said[link] == links.JOIN:
             way = links.reverse(link)
-            held = proofs.holds(way) and proofs.repeats(link.parent, link.parent_field)
+            held = proofs.holds(way)
         if held:
             found[way] = said[link]
             joined.add(pair)
