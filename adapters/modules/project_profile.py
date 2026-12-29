@@ -42,8 +42,9 @@ FLAW_BUDGET, FLAW_FEATURES = 0.5, 100_000
 # a big layer leaves its time to the next ones
 EMPTIES_SAMPLE = 5000
 _CLOCK_EVERY = 1000  # the features read between two looks at the clock
-# How long a reading is kept, in seconds. Nothing cheap tells that the data was changed outside QGIS with the same count
-# of features (a table of PostgreSQL: any sign of it is one more query, or one more right): the age bounds it.
+# How long a reading is kept, in seconds. A file says when it was written (``_written``); of a table of a server nothing
+# cheap tells that its data was changed outside QGIS with the same count of features (PostgreSQL: any sign of it is one
+# more query, or one more right): the age bounds it.
 READ_MAX_AGE = 300.0
 # A field that is technical by its name alone, whatever its values (a layer too big to read them)
 _TECHNICAL_NAMES = tuple(KNOWN_KEY_NAMES) + tuple(LOCAL_ONLY_KEY_NAMES) + profile.SOFTWARE_IDS
@@ -291,9 +292,23 @@ def _gone(layer_id):
 
 def _state(layer):
     """What a reading of ``layer`` holds for: its filter, its features and its fields by name and type (review of
-    26/12/2026: by their count alone, a field renamed was told under its old name, which create_widget refuses)."""
+    26/12/2026: by their count alone, a field renamed was told under its old name, which create_widget refuses), and its
+    file as it was written last (29/12/2026)."""
     return (layer.id(), layer.subsetString(), layer.featureCount(),
-            tuple((field.name(), field.type()) for field in layer.fields()))
+            tuple((field.name(), field.type()) for field in layer.fields()), _written(layer))
+
+
+def _written(layer):
+    """When the local file that holds the values of ``layer`` was written, and its size (``feature_count._file_times``):
+    another program, or a script, can change values without QGIS knowing. None for a server, a web service, a memory
+    layer or an archive, which only the age of the reading bounds."""
+    from ..qgis.feature_count import _file_times
+    provider = getattr(layer, "providerType", str)()  # "" for a stand-in
+    path = (layer.source().split("|")[0] if provider == "ogr"
+            else QgsDataSourceUri(layer.source()).database() if provider == "spatialite" else "")
+    if path[-4:].lower() == ".shp":  # its values are in the file beside it
+        path = path[:-3] + ("DBF" if path[-3:].isupper() else "dbf")
+    return _file_times(path) if path else None
 
 
 def _edited(layer):

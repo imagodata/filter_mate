@@ -799,9 +799,9 @@ features, or why it is not proven: more than 2 000 values, a filter, an estimate
 feature has its own of). The values of the first 40 fields are read: `fields_unread` counts the others, and names
 those past the 500 listed. A virtual or joined field says so (`origin`). One reading for it and
 for `avoid`, kept until the layer changes (its filter, its features, its fields by name and type, an edit, its
-data), and for five minutes at most (28/12/2026: nothing cheap tells that a table was changed outside QGIS with the
-same count of features; of a database layer, SAP HANA included, the key `read` says so, beside the fields to avoid
-too). The links guessed between layers are read again after the same five minutes. A web service, a layer too big or one the time ran out on has no `widget_fields`: the skill then reads the
+data, its local file written by another program: GeoPackage, Shapefile, SpatiaLite…, `project_profile._written`), and
+for five minutes at most (28/12/2026: nothing cheap tells that a table of a server was changed outside QGIS with the
+same count of features; of such a layer, SAP HANA included, the key `read` says so, beside the fields to avoid too). The links guessed between layers are read again after the same five minutes. A web service, a layer too big or one the time ran out on has no `widget_fields`: the skill then reads the
 fields it plans with (`field_values`, `layer_statistics`). Of a filtered layer the key `read` says the fields are
 those the filter left. `show_plan` (26/12/2026, `core/agent/plan_card.py`) shows the plan of `panel-studio` on a
 card: four panels at most, each a line to tick with its widgets under it, then Build and Dismiss. The tool makes

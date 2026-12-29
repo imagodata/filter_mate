@@ -2464,7 +2464,7 @@ class LayoutEditor(QObject):
             QTimer.singleShot(0, self._order_back)
 
     def _order_back(self):
-        """The rows as the session has them again, the project as saved as it was; left alone when the panels changed since."""
+        """The rows as the session has them again, the project as saved as it was; not when the panels changed since."""
         from ...adapters.modules import store
         kept, self._in_file = self._in_file, None
         if kept is None or self.closed or self._project_changing or store.read_modules(self.project) != kept[1]:

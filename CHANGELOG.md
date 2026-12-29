@@ -153,7 +153,8 @@ All notable changes to FilterMate will be documented in this file.
 - AGENT stops trying after a tool fails the same way five times in a row, even with different values each time.
 - The fields AGENT reads of a layer and the links it guesses between layers are read again after five minutes, so that a
   table changed outside QGIS with the same number of features does not stay as it was read; AGENT is told so for a
-  database, SAP HANA included.
+  database, SAP HANA included. The fields of a GeoPackage, a Shapefile, a SpatiaLite base or another local file are read
+  again as soon as the file is written, and AGENT is no longer told that those of SpatiaLite may be late.
 - The mode menu, the question before the first use of Auto and its tooltip say all that Auto still asks.
 - **AGENT puts a panel on the dashboard and lays that page out**: « put the Sites panel on the dashboard », « take it off
   the dashboard », « make the chart larger, at the right », « show the map on the dashboard », « keep this page as Meeting »
