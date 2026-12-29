@@ -421,7 +421,7 @@ def test_the_links_guessed_between_layers_are_read_again_after_five_minutes(monk
     monkeypatch.setattr(duos, "_state", lambda layer: layer.id())
     monkeypatch.setattr(duos, "_readable", lambda layer: True)
     monkeypatch.setattr(duos, "_guessing", lambda *args, **kwargs: types.SimpleNamespace(
-        sure=read.append(1) or (), cut=False))
+        sure=read.append(1) or (), cut=False, reached=frozenset()))
     layers = [Layer([], [], name="A"), Layer([], [], name="B")]
     ticks = [0.0]
     for now, reads in ((0.0, 1), (299.0, 1), (301.0, 2), (302.0, 2)):

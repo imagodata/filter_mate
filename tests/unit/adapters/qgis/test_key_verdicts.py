@@ -51,7 +51,8 @@ class Layer:
 def made(monkeypatch):
     forgotten = []
     package = "fm_key_verdicts_test"
-    probe = SimpleNamespace(forget_keys=forgotten.append, clear_capability_cache=lambda: forgotten.append('all'))
+    probe = SimpleNamespace(clear_capability_cache=lambda: forgotten.append('all'), forget_keys=lambda layer_id, saved=False:
+                            forgotten.append(f"{layer_id} saved" if saved else layer_id))
     monkeypatch.setitem(sys.modules, package, SimpleNamespace(__path__=[str(_QGIS)]))
     monkeypatch.setitem(sys.modules, package + ".source_capability_probe", probe)
     spec = importlib.util.spec_from_file_location(package + ".key_verdicts", _QGIS / "key_verdicts.py")
@@ -68,7 +69,7 @@ def made(monkeypatch):
 def test_the_edits_saved(made):
     _verdicts, layers, _project, forgotten = made
     layers["a"].afterCommitChanges.emit()
-    assert forgotten == ["a"]
+    assert forgotten == ["a saved"]
 
 
 def test_the_data_changed_and_not_the_filter(made):
@@ -86,7 +87,7 @@ def test_a_layer_added_is_followed_once(made):
     project.layersAdded.emit([added, layers["a"], object()])
     for layer in (added, layers["a"]):
         layer.afterCommitChanges.emit()
-    assert forgotten == ["c", "a"]
+    assert forgotten == ["c saved", "a saved"]
 
 
 def test_a_layer_removed_is_left(made):

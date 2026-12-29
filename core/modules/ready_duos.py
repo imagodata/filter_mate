@@ -765,6 +765,23 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
             if named and current in {*layers, *layers_of((*kept, *plain))}:
                 own.append(found[-1])
 
+    def because(followed: Sequence[Link], guesses: Sequence[Link]) -> Tuple[Any, ...]:
+        """What links the layers of an offer: its links guessed when it has some, else those it follows."""
+        fields = list(dict.fromkeys(link.child_field for link in guesses or followed))
+        says = {stated.get(link) for link in guesses}
+        why = (WHY_STATED[says.pop()] if len(says) == 1 and says <= set(WHY_STATED) else
+               (WHY_GUESSES if len(fields) > 1 else WHY_GUESSED) if guesses else
+               WHY_KEYS if len(fields) > 1 else WHY_KEY)
+        return why, ", ".join(fields)
+
+    def by_itself(layer: _Layer) -> None:
+        """What ``layer`` has by itself. A link it has all the same is said: one that waits to be confirmed, or whose two
+        layers make no duo."""
+        followed, guesses = ([link for link in links if layer.id in (link.parent, link.child)]
+                             for links in (read.links, read.guessed))
+        add(ALONE, _alone(read, layer), (NAME_ONE, layer.name),
+            because(followed, guesses) if followed or guesses else (WHY_ALONE,), [layer.id])
+
     first, lead = None, []
     said = [link for link in read.guessed if link in stated]
     # What a form or a join says before what is only guessed, as what the project declares before both
@@ -781,17 +798,12 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
             if first is not None and family <= told | used:
                 continue  # the same links seen from their other end
             plain = (read.family(centre_id, read.links)[0] or _alone(read, centre)) if guesses else ()
-            if guesses and not plain and not unconfirmed:
-                continue  # its layers stay to offer
             first = first or (centre if duos else None)
+            if guesses and not plain and not unconfirmed:
+                continue  # its layers stay to offer, and so does what is around it
             told.update(family if duos else ())
-            fields = list(dict.fromkeys(link.child_field for link in guesses or followed))
-            says = {stated.get(link) for link in guesses}
-            why = (WHY_STATED[says.pop()] if len(says) == 1 and says <= set(WHY_STATED) else
-                   (WHY_GUESSES if len(fields) > 1 else WHY_GUESSED) if guesses else
-                   WHY_KEYS if len(fields) > 1 else WHY_KEY)
             before = len(found)
-            add(kind, duos, lambda kept, centre=centre: _named(centre, kept), (why, ", ".join(fields)),
+            add(kind, duos, lambda kept, centre=centre: _named(centre, kept), because(followed, guesses),
                 family, guesses, plain)
             if centre is first:
                 lead.extend(found[before:])
@@ -839,7 +851,11 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
     if not found:
         alone = [item for item in read.layers.values() if item.id not in used and item.choosable]
         for layer in _in_turn(alone, current, lambda: limit - len(found)):
-            add(ALONE, _alone(read, layer), (NAME_ONE, layer.name), (WHY_ALONE,), [layer.id])
+            by_itself(layer)
+    if named and not own:  # the others speak of other layers: what it has by itself, as when it is the only one
+        layer = read.layers.get(current)
+        if layer is not None and layer.choosable and layer.id not in used:
+            by_itself(layer)
     order = {KEYS: 0, NEAR: 1, AROUND: 1, GUESSED: 2, ALONE: 3}
     best = lead[0] if lead else None  # the family the one by distance turns around, guessed or not
 
@@ -859,7 +875,9 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
             offer.kind for offer in asked)]
         return sorted((firsts + [offer for offer in ranked if offer not in firsts])[:limit], key=place)
 
-    room = (MAX_MODULES - len(modules)) // 2  # what the project has no room for takes the place of no other offer
+    # What the project has no room for leaves its place to another offer found. It was counted among them above all the
+    # same: what is around, or alone, may not have been looked for (seen from 95 panels on)
+    room = (MAX_MODULES - len(modules)) // 2
     ranked = [offer for offer in sorted(found, key=place) if max(len(offer.duos), len(offer.plain)) <= room]
     before = first_of([offer for offer in ranked if offer in own], limit)
     return before + first_of([offer for offer in ranked if offer not in own], limit - len(before))
