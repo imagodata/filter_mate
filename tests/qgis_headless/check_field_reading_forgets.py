@@ -4,7 +4,7 @@
 
 On a GeoPackage layer and a memory layer (adapters/modules/project_profile._read_layer): read, an edit saved, a filter,
 a field renamed, a field added, the layer removed then added again under its id: each is read again; a second call
-with nothing changed reads nothing.
+with nothing changed reads nothing. A GeoPackage and a Shapefile another program wrote, with as many features: read again.
 """
 import os
 from pathlib import Path
@@ -149,6 +149,34 @@ def play(label, layer, project, profile_module, reads):
     project.removeMapLayer(again.id())
 
 
+def play_outside(driver, project, profile_module, reads):
+    """Another program (GDAL here) changes a value: QGIS says nothing, the file does."""
+    from osgeo import ogr
+    suffix = "gpkg" if driver == "GPKG" else "shp"
+    path, options = str(WORK / f"outside.{suffix}"), QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.layerName = driver, "outside"
+    QgsVectorFileWriter.writeAsVectorFormatV3(memory_layer(), path, project.transformContext(), options)
+    layer = QgsVectorLayer(path, "outside", "ogr")
+    project.addMapLayer(layer)
+
+    def told():
+        before = len(reads)
+        fields = {item.name: item for item in profile_module._read_layer(layer, project)[0].fields}
+        return fields["kind"].distinct, len(reads) - before
+    first = told()
+    check(f"{driver}: read once, then kept", first[0] == 4 and first[1] > 0 and told() == (4, 0), first)
+    source = ogr.Open(path, 1)
+    table = source.GetLayer(0)
+    feature = table.GetNextFeature()
+    feature.SetField("kind", "keep")
+    table.SetFeature(feature)
+    feature = table = source = None
+    found = told()
+    check(f"{driver}: a value changed by another program is read at once", found[0] == 5 and found[1] > 0, found)
+    check(f"{driver}: then kept again", told() == (5, 0))
+    project.removeMapLayer(layer.id())
+
+
 def main():
     from filter_mate.adapters.modules import project_profile
 
@@ -167,6 +195,12 @@ def main():
         except Exception:
             traceback.print_exc()
             check(f"{label}: played to the end", False)
+    for driver in ("GPKG", "ESRI Shapefile"):
+        try:
+            play_outside(driver, project, project_profile, reads)
+        except Exception:
+            traceback.print_exc()
+            check(f"{driver}, outside: played to the end", False)
 
 
 if __name__ == "__main__":

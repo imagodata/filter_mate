@@ -61,9 +61,10 @@ def _hints(layer: Any, form: str = "") -> ready_duos.Hints:
 
 # What describe_layer says with the fields of a filtered layer (``layer_told``): they are those the filter left
 OF_THE_FILTERED = "read from the features the filter of the layer keeps"
-# A table of a server can change without QGIS knowing: its reading is kept a while (``project_profile.READ_MAX_AGE``)
+# A table of a server can change without QGIS knowing: its reading is kept a while (``project_profile.READ_MAX_AGE``). A
+# file says when it was written, SpatiaLite too (``project_profile._written``)
 MAY_BE_LATE = "values changed outside QGIS in the last 5 minutes may be missing"
-_DATABASES = ("postgres", "spatialite", "mssql", "oracle", "hana")
+_DATABASES = ("postgres", "mssql", "oracle", "hana")
 
 
 def layer_told(layer: Any, project: Any = None, **reading: Any) -> Tuple[Dict[str, str], Dict[str, Any]]:

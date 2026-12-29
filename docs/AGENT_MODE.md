@@ -611,8 +611,11 @@ holds it: the user ticks the source again in the agent settings, Sources tab.
   - **Known limits.** A site is a host: a Yes for a host that many share (a storage service) covers all of them, and
     the port is not compared (a source ticked on port 8443 makes port 443 of its host known). The layers of a project
     received from someone else make their sites known. GDAL follows redirections itself once the address is read.
-  - **Left as they were**: `check_dataset_file`, `resource_url` and `verify_assets` follow their redirections in Auto
-    too, without this question.
+  - **Not asked, on purpose** (29/12/2026): `check_dataset_file`, `resource_url` and `verify_assets` follow their
+    redirections in Auto too. The question is there for an address the model writes, which can carry what it read in the
+    project. These three take none: only an address a search of a ticked source returned in this project, word for word
+    (`source_metadata.candidate`; anything else is refused before the network is reached), and they only read what it
+    leads to. Where it redirects is the choice of the source the user ticked, not of the model.
 - **An export of layers over a file of the user is asked each time** (27 and 28/12/2026;
   `PermissionPolicy.replaces_file_of_user`), in Auto too: an export replaces a file of its name, which nothing gives
   back. *Always allow*, *Allow for this conversation* and *Never ask again* given for the exports do not cover it: its
@@ -802,10 +805,12 @@ features, or why it is not proven: more than 2 000 values, a filter, an estimate
 feature has its own of). The values of the first 40 fields are read: `fields_unread` counts the others, and names
 those past the 500 listed. A virtual or joined field says so (`origin`). One reading for it and
 for `avoid`, kept until the layer changes (its filter, its features, its fields by name and type, an edit, its
-data), and for five minutes at most (28/12/2026: nothing cheap tells that a table was changed outside QGIS with the
-same count of features; of a database layer, SAP HANA included, the key `read` says so, beside the fields to avoid
-too). The links guessed between layers are read again after the same five minutes. A web service, a layer too big or one the time ran out on has no `widget_fields`: the skill then reads the
-fields it plans with (`field_values`, `layer_statistics`). Of a filtered layer the key `read` says the fields are
+data, its local file written by another program: GeoPackage, Shapefile, MapInfo, SpatiaLite,
+`project_profile._written`), and for five minutes at most (28/12/2026: nothing cheap tells that a table of a server was
+changed outside QGIS with the same count of features; of such a layer, SAP HANA included, the key `read` says so, beside
+the fields to avoid too). The links guessed between layers are read again after the same five minutes. A web service, a
+layer too big or one the time ran out on has no `widget_fields`: the skill then reads the fields it plans with
+(`field_values`, `layer_statistics`). Of a filtered layer the key `read` says the fields are
 those the filter left. `show_plan` (26/12/2026, `core/agent/plan_card.py`) shows the plan of `panel-studio` on a
 card: four panels at most, each a line to tick with its widgets under it, then Build and Dismiss. The tool makes
 nothing and only reads; Build sends the order of the user as their next request (« Build these panels of the plan:
@@ -878,9 +883,11 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
     another panel went), the rows of each panel where a widget was moved by hand follow the order shown in the
     project, counted as above (`panel_layout.in_turn`, as `as_read`). Spatial filters that changed order leave the
     panel with something else to apply, and one that filters by itself is asked its pass. Discard, and a session that
-    moves nothing, write nothing. The Undo of a turn still takes back what the turn did to a panel whose widgets the
-    user only reordered since, and keeps their order (`turn_panels.taken_back`); a panel that filtered again since is
-    left, as after any Filter.
+    moves nothing, write nothing. A project saved before Done takes the order shown in its file, as it takes the layout
+    (`LayoutEditor._order_in_file`): QGIS closed without Done asks nothing, and the project opened again shows and says
+    the same order. The open session is not touched: its rows are as before once the file is written. The Undo of a
+    turn still takes back what the turn did to a panel whose widgets the user only reordered since, and keeps their
+    order (`turn_panels.taken_back`); a panel that filtered again since is left, as after any Filter.
     The turn keeps the lines of the panels around its calls (effect `rows`, `turn_effects.py`), a panel removed
     included: undone, the widgets go back in line; moved by the user since, under a layout session, or in a panel
     left as the user has it, they stay, and it is said (`LayoutEditor.rows_back`). Without a dock (the bench), the
@@ -933,6 +940,11 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
     set it is named among what is left. A panel put back apart floats or docks where QGIS kept its place under its name;
     one put back in the dock is folded there, as by « Bring back to the dock »: the section open then stays open. A turn
     that changed a panel too has the panels read again, and the one that was open is folded, as by any Undo of a panel.
+  - Any change of the panels gives a layout to a project that has none, and the project then stops following the
+    profile. Undone, the turn takes that layout away too (`LayoutEditor.without_layout`, `layout_of_turn`,
+    `follow_again`), once everything stands as it did before the call that made it, and the profile keeps the same. Of
+    several turns, the Undo that brings that back takes it away. Anything the user placed otherwise since (the tiles of
+    an empty panels window too), or another project opened meanwhile, keeps the layout.
   - The card that asks says it in words (`agent_card_texts.dashboard_words`, `margin_words`), an empty `margin` too, and
     the step done names the page kept, shown again, renamed or forgotten (`page_named`).
 - `set_module` takes `margin`, `{"zoom": false}`: the buttons its margin shows, as the menu of the margin sets them, one

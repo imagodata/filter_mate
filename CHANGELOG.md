@@ -57,6 +57,10 @@ All notable changes to FilterMate will be documented in this file.
   agent or an export read the order of before. Once the session is done, the project keeps the order shown; the panel
   says it has changes to apply, and one that filters by itself filters again. Discard changes nothing. The Undo of an
   agent's request still works after you reordered the widgets, and keeps your order, unless the panel filtered again.
+  A project saved during the session keeps the order shown too, even when QGIS is closed without « Done ».
+- **Undo of a request of AGENT that changed the panels leaves nothing of it in the project**: in a project whose panels
+  and sections had never been arranged, the request wrote an arrangement, and Undo left it there. The project then no
+  longer showed the sections as you arrange them in the others. It stays when you moved something since.
 - **The agent knows which fields of a large layer were not read**: the values of the first 40 fields of a layer are
   read to tell what each is worth; past them nothing was, and nothing said it. The description of a layer now counts
   them and says from which field, and past 500 fields it counts and names those it does not list. No more values are
@@ -151,7 +155,8 @@ All notable changes to FilterMate will be documented in this file.
 - AGENT stops trying after a tool fails the same way five times in a row, even with different values each time.
 - The fields AGENT reads of a layer and the links it guesses between layers are read again after five minutes, so that a
   table changed outside QGIS with the same number of features does not stay as it was read; AGENT is told so for a
-  database, SAP HANA included.
+  database, SAP HANA included. The fields of a GeoPackage, a Shapefile, a MapInfo file or a SpatiaLite base are read
+  again as soon as the file is written, and AGENT is no longer told that those of SpatiaLite may be late.
 - The mode menu, the question before the first use of Auto and its tooltip say all that Auto still asks.
 - **AGENT puts a panel on the dashboard and lays that page out**: « put the Sites panel on the dashboard », « take it off
   the dashboard », « make the chart larger, at the right », « show the map on the dashboard », « keep this page as Meeting »
