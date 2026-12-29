@@ -267,7 +267,7 @@ def feature_ids_refusal(layer: Any) -> str:
 
 
 def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Optional[str] = None,
-                        deadline: Optional[float] = None) -> Optional[bool]:
+                        deadline: Optional[float] = None, again: bool = False) -> Optional[bool]:
     """Whether every feature has a value of ``name``, all different: True, False or None (unknown).
 
     One scan of the field per layer and data source, stopped at the first
@@ -287,6 +287,8 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
         scan: False to answer from the verdicts known, without a read.
         layer_id: The id its verdicts are kept under, when ``layer`` is a copy of the layer of that id.
         deadline: When the main thread stops reading (time.monotonic); MAIN_THREAD_SECONDS from now without it.
+        again: True to read again a key known not to be unique: no signal of QGIS says that another program put its
+            table right. That verdict stays when the reading gives none.
     """
     try:
         layer_id, source = _data_key(layer, layer_id)
@@ -296,7 +298,7 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
     whole = (layer_id, source, name)
     filtered = whole + ('filtered',)
     for cache_key in (whole, filtered) if subset else (whole,):
-        if cache_key in _UNIQUE_CACHE:
+        if cache_key in _UNIQUE_CACHE and not (again and _UNIQUE_CACHE[cache_key] is False):
             return _UNIQUE_CACHE[cache_key]
     if not scan:
         return None

@@ -219,6 +219,24 @@ class TestUniqueness:
         assert PROBE.key_field_is_unique(layer, 'population') is False
         assert PROBE.key_field_is_unique(layer, 'id') is True and layer.scans == 2, "cached"
 
+    def test_a_key_that_repeats_is_read_again_when_asked(self, monkeypatch):
+        """29/12/2026: no signal of QGIS says that another program put a table right."""
+        rows = [('a', 1), ('b', 1)]
+        layer = _Layer('ogr', '/data/again.gpkg', [('nom', False), ('id', True)], rows)
+        assert PROBE.key_field_is_unique(layer, 'id') is False and layer.scans == 1
+        assert PROBE.key_field_is_unique(layer, 'id', again=True) is False and layer.scans == 2
+        layer._rows[1]['id'] = 2
+        assert PROBE.key_field_is_unique(layer, 'id') is False and layer.scans == 2, "cached"
+        with monkeypatch.context() as slow:  # what is known stays when the time is up before the end
+            slow.setattr(PROBE, "MAIN_THREAD_SECONDS", -1.0)
+            slow.setattr(PROBE, "_CLOCK_EVERY", 1)
+            assert PROBE.key_field_is_unique(layer, 'id', again=True) is None
+        assert PROBE.key_field_is_unique(layer, 'id', scan=False) is False
+        assert PROBE.key_field_is_unique(layer, 'id', again=True) is True
+        assert PROBE.key_field_is_unique(layer, 'id') is True
+        scans = layer.scans
+        assert PROBE.key_field_is_unique(layer, 'id', again=True) is True and layer.scans == scans  # a key is kept
+
     def test_null_value_is_no_key(self):
         rows = [('a', '1', 1, 1), ('b', '2', 2, _Null())]
         assert PROBE.key_field_is_unique(_Layer('ogr', '/data/x.shp', COMMUNE_COLUMNS, rows), 'id') is False
