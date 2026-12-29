@@ -550,6 +550,26 @@ def test_the_map_never_comes_back_by_itself_sooner_than_it_should(page, view, pu
     assert page._retry.interval() >= 40000
 
 
+def test_a_hidden_map_does_not_come_back_by_itself(page, view, pure, monkeypatch):
+    """Fourth review of 29/12/2026: no test saw its timer go on under another tab, nor start there."""
+    ready_duos = importlib.import_module(PKG + ".adapters.modules.ready_duos")
+    monkeypatch.setattr(ready_duos, "next_retry", lambda clock=None: 0.0)
+    monkeypatch.setattr(ready_duos, "RETRY", 0.05)
+    read = []
+    page.source = lambda: read.append(1) or (_drawn(pure), NAMES, FIGURES)
+    page.refresh()
+    assert page._retry.isActive()
+    page.hide()
+    assert not page._retry.isActive()
+    page.refresh()  # as the dock may ask, whatever shows
+    assert not page._retry.isActive() and read == [1, 1]
+    _wait(page, 400)
+    assert read == [1, 1]
+    page.show()
+    _wait(page, 400)
+    assert len(read) > 3  # it reads as it shows, then when it is due
+
+
 @pytest.mark.parametrize("left", [1, 0])
 def test_a_panel_taken_away_leaves_no_guess_to_wait_for(page, view, pure, monkeypatch, left):
     """Third review of 29/12/2026, A, from the panels of the dock to the timer of the page: a reading cut waits for its
@@ -573,7 +593,7 @@ def test_a_panel_taken_away_leaves_no_guess_to_wait_for(page, view, pure, monkey
     monkeypatch.setattr(ready_duos.links, "stated", lambda found, project=None: {})
     monkeypatch.setattr(ready_duos.links, "between", lambda found, project=None: [])
     monkeypatch.setattr(ready_duos, "_guessing", lambda *args, **more: readings.append(1) or types.SimpleNamespace(
-        sure=(), cut=True))
+        sure=(), cut=True, reached=frozenset()))
     monkeypatch.setattr(view, "figures_of", lambda criteria, found: {})
     page.source = lambda: view.read_project(dock)
     page.refresh()

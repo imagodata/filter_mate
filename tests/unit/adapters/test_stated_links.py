@@ -433,7 +433,7 @@ def proven(world, monkeypatch):
         return profile.ProjectProfile(tuple(_profile(layer) for name, layer in project.layers.items()
                                             if only is None or name in only))
     monkeypatch.setattr(adapter, "read_project", read_project)
-    monkeypatch.setattr(adapter, "_keys", lambda found, deadline, clock, most=None: ({}, False))
+    monkeypatch.setattr(adapter, "_keys", lambda found, deadline, clock, most=None: ({}, set()))
     monkeypatch.setattr(probe, "capability_for_layer", lambda layer: types.SimpleNamespace(is_remote=layer.remote))
     monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: None if layer.remote else layer.featureCount())
     world.towns.holds(code=(1, 2, 3), name=("Centre", "Gare", "Port"))
@@ -672,7 +672,7 @@ def test_the_map_and_plus_say_the_same_of_an_edit_saved(proven):
     _form(proven)
     for codes, link in (((1, 2, 2), GUESS), ((1, 2, 3), HELD), ((1, 2, 2), GUESS)):
         proven.towns.holds(code=codes, name=("Centre", "Gare", "Port"))
-        probe.forget_keys("towns")
+        probe.forget_keys("towns", saved=True)
         assert adapter.guesses(proven.project) == [link]
         assert adapter.guessed_between(proven.layers, proven.project) == (link,)
 

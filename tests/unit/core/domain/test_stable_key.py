@@ -307,10 +307,13 @@ class TestWhenAKeyIsProvenAgain:
         assert PROBE.stable_key_for_layer(layer).name == 'id'
         layer._rows.append(dict(layer._rows[0], nom='copy'))  # a feature copied, saved with the same id
         assert PROBE.stable_key_for_layer(layer).name == 'id', "kept until the layer is forgotten"
-        turns = PROBE.data_turns(layer.id())
+        turns, saved = PROBE.data_turns(layer.id()), PROBE.edits_saved(layer.id())
         PROBE.forget_keys(layer.id())
         assert PROBE.stable_key_for_layer(layer).name == FEATURE_ID_KEY
         assert PROBE.data_turns(layer.id()) == turns + 1  # what else was read of its data is old too
+        assert PROBE.edits_saved(layer.id()) == saved  # its data read anew: no edit
+        PROBE.forget_keys(layer.id(), saved=True)
+        assert (PROBE.data_turns(layer.id()), PROBE.edits_saved(layer.id())) == (turns + 2, saved + 1)
 
     def test_the_other_layers_keep_theirs(self):
         first, second = (_File('ESRI Shapefile', COMMUNE_COLUMNS, COMMUNES) for _ in range(2))

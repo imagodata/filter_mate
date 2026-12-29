@@ -112,7 +112,7 @@ def project(monkeypatch):
             return link in HOLDING
         return proofs._kept(link, (link.parent, link.child), read)
     monkeypatch.setattr(adapter, "read_project", read_project)
-    monkeypatch.setattr(adapter, "_keys", lambda found, deadline, clock, most=None: ({}, False))
+    monkeypatch.setattr(adapter, "_keys", lambda found, deadline, clock, most=None: ({}, set()))
     monkeypatch.setattr(adapter._Proofs, "holds", holds)
     monkeypatch.setattr(adapter, "_hints", lambda layer, form: None)
     monkeypatch.setattr(adapter.links, "labels", lambda _project: {})
@@ -200,15 +200,15 @@ def test_layers_the_map_draws_no_more_ask_for_no_other_turn(project, left):
 @pytest.mark.parametrize("failing", [False, True])
 def test_a_reading_left_again_waits_twice_as_long(project, monkeypatch, caplog, failing):
     """Third review of 29/12/2026, F: the whole reading was made again every ten seconds, for as long as a slow server
-    left a link unread."""
+    left a link unread. Fourth review, n° 6: then every 160 s, though it learnt nothing more."""
     qgis, layers, seen = project
-    left = [True]
+    left, reached = [True], [frozenset()]
 
     def reading(*_args, **_more):
         seen.profiles.append(1)
         if failing and left[0]:
             raise TypeError("a provider that answers nothing a layer should")
-        return types.SimpleNamespace(sure=(SURE[0],), cut=left[0])
+        return types.SimpleNamespace(sure=(SURE[0],), cut=left[0], reached=reached[0])
     monkeypatch.setattr(adapter, "_guessing", reading)
     drawn = [layers["districts"], layers["stops"]]
 
@@ -218,14 +218,27 @@ def test_a_reading_left_again_waits_twice_as_long(project, monkeypatch, caplog, 
         for _turn in range(turns):
             adapter.guessed_between(drawn, qgis, seen.clock)
             found.append(adapter.next_retry(seen.clock))
+            if found[-1] is None:
+                break
             read = len(seen.profiles)
             seen.now += found[-1] - 1
             adapter.guessed_between(drawn, qgis, seen.clock)
             assert len(seen.profiles) == read
             seen.now += 1
         return found
-    assert waits(7) == [10.0, 20.0, 40.0, 80.0, 160.0, 160.0, 160.0]
+    longest = [10.0, 20.0, 40.0, 80.0, 160.0]
+    assert waits(5) == longest
     assert adapter.RETRY_MOST < adapter.READ_MAX_AGE  # what was proved is still kept at the next reading
+    if not failing:
+        for step in range(3):  # one key more, or one link, at each reading
+            reached[0] |= {step}
+            assert waits(1) == [160.0]
+    assert waits(1) == [None]  # nothing more: its last one
+    read, seen.now = len(seen.profiles), seen.now + adapter.READ_MAX_AGE * 10
+    assert adapter.guessed_between(drawn, qgis, seen.clock) == (() if failing else (SURE[0],))
+    assert len(seen.profiles) == read and adapter.next_retry(seen.clock) is None
+    adapter.guessed_between(drawn[:1], qgis, seen.clock)  # one panel less, then as it was: read again
+    assert waits(7) == [*longest, None]
     layers["stops"].count += 1  # another reading: it has waited for nothing yet
     assert waits(2) == [10.0, 20.0]
     left[0] = False
@@ -242,12 +255,47 @@ def test_the_map_reads_again_what_an_edit_saved_changed(project):
     qgis, layers, seen = project
     drawn = [layers["districts"], layers["stops"]]
     adapter.guessed_between(drawn, qgis)
-    probe.forget_keys("trees")  # not drawn
+    probe.forget_keys("trees", saved=True)  # not drawn
     adapter.guessed_between(drawn, qgis)
     assert len(seen.profiles) == 1
-    probe.forget_keys("stops")  # adapters/qgis/key_verdicts.py: its edits are saved, its data were read again
+    probe.forget_keys("stops", saved=True)  # adapters/qgis/key_verdicts.py
     adapter.guessed_between(drawn, qgis)
     assert len(seen.profiles) == 2
+
+
+def test_layers_read_anew_take_no_link_off_the_map(project):
+    """Fourth review of 29/12/2026, n° 1: an Undo of FilterMate and a refresh of the map have each layer say that its data
+    changed. The map read them all again, and drew the links it had one after the other, over a minute."""
+    qgis, layers, seen = project
+    drawn, seen.takes = list(layers.values()), adapter.OPENED * 1.2  # one link a reading
+
+    def reloaded():
+        for name in layers:
+            probe.forget_keys(name)  # adapters/qgis/key_verdicts.py
+    waits = []
+    while not waits or waits[-1] is not None:
+        found = adapter.guessed_between(drawn, qgis, seen.clock)
+        waits.append(adapter.next_retry(seen.clock))
+        if len(waits) == 2:  # a reading waits for its turn: it is not made sooner, nor put off
+            read = len(seen.profiles)
+            for _second in range(5):
+                seen.now += 1
+                reloaded()
+                assert adapter.guessed_between(drawn, qgis, seen.clock) == found and len(seen.profiles) == read
+            assert adapter.next_retry(seen.clock) == waits[-1] - 5
+            seen.now -= 5
+        seen.now += waits[-1] or 0
+    assert waits[:3] == [10.0, 20.0, 40.0] and found == (SURE[0], NAMED[1], NAMED[2], NAMED[3])
+    read = len(seen.profiles)
+    for _second in range(60):  # a layer that refreshes itself each second
+        seen.now += 1
+        reloaded()
+        assert adapter.guessed_between(drawn, qgis, seen.clock) == found
+    assert len(seen.profiles) == read and adapter.next_retry(seen.clock) is None
+    # « + » reads its values again: what it offers is no older than what QGIS shows
+    held = len(seen.held)
+    adapter.guesses(qgis, clock=lambda: seen.now)
+    assert len(seen.held) > held
 
 
 def test_the_map_comes_back_to_the_keys_the_time_left(project, monkeypatch):
@@ -269,9 +317,59 @@ def test_the_map_comes_back_to_the_keys_the_time_left(project, monkeypatch):
         adapter.guessed_between(drawn, qgis, seen.clock)
         assert list(proved) == read and adapter.next_retry(seen.clock) == waits
         seen.now += adapter.RETRY
-    layers["stops"].count = 50000  # too big for its key to be read as the map opens: no other reading would do better
+    # The time is up, but no other reading would do better: the key of the lines is known, and the stops are too many for
+    # theirs to be read as the map opens
+    for name in ("districts", "places", "stops"):
+        del proved[name]
+    layers["stops"].count = 50000
     adapter.guessed_between(drawn, qgis, seen.clock)
-    assert adapter.next_retry(seen.clock) is None
+    assert list(proved) == ["lines", "districts", "places"] and adapter.next_retry(seen.clock) is None
+
+
+def test_a_key_never_read_to_its_end_does_not_bring_the_map_back_for_ever(project, monkeypatch):
+    """Fourth review of 29/12/2026, n° 6: nothing is kept of a key the second it has does not end (``key_field_is_unique``).
+    It took the time of the next ones at each reading, every 160 s for as long as the map showed."""
+    qgis, layers, seen = project
+    looked, ends = [], {"districts"}
+
+    def stable_key(layer, scan=True):
+        if scan:
+            looked.append(layer.id())
+            seen.now += 0.0 if layer.id() in ends else probe.MAIN_THREAD_SECONDS
+        return types.SimpleNamespace(is_field=scan and layer.id() in ends, name="id")
+    monkeypatch.setattr(probe, "stable_key_for_layer", stable_key)
+    monkeypatch.setattr(adapter, "_keys", read_keys)
+    drawn, waits = [layers["districts"], layers["places"], layers["stops"]], []
+    for _turn in range(6):
+        adapter.guessed_between(drawn, qgis, seen.clock)
+        waits.append(adapter.next_retry(seen.clock))
+        seen.now += waits[-1] or 3600
+    assert waits == [10.0, 20.0, 40.0, 80.0, 160.0, None] and "stops" not in looked
+    adapter.guessed_between(drawn, qgis, seen.clock)
+    assert looked == ["districts", "places"] * 6
+    layers["places"].count += 1  # a layer changes: read again
+    drawn.append(layers["lines"])
+    waits = []
+    for turn in range(7):
+        if turn == 5:
+            ends.add("places")  # a key more, once the wait is the longest: it goes on
+        adapter.guessed_between(drawn, qgis, seen.clock)
+        waits.append(adapter.next_retry(seen.clock))
+        seen.now += waits[-1] or 3600
+    assert waits == [10.0, 20.0, 40.0, 80.0, 160.0, 160.0, None] and looked[-1] == "stops"
+
+
+def test_a_slow_server_is_read_to_its_last_link(project, monkeypatch):
+    """The other side of it: one link a reading is something learnt, however many there are."""
+    qgis, layers, seen = project
+    named = [Link("districts", "id", "places", f"field_{rank}") for rank in range(8)]  # none holds: each one is tried
+    monkeypatch.setattr(adapter.ready_duos, "guessed", lambda *_args: ([], named))
+    seen.takes, waits = adapter.OPENED * 2, []
+    for _turn in named:
+        adapter.guessed_between([layers["districts"], layers["places"]], qgis, seen.clock)
+        waits.append(adapter.next_retry(seen.clock))
+        seen.now += waits[-1] or 0
+    assert seen.held == named and waits == [10.0, 20.0, 40.0, 80.0, 160.0, 160.0, 160.0, None]
 
 
 def test_a_layer_being_edited_has_no_link_guessed_nor_confirmed(project):
