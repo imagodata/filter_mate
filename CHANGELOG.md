@@ -10,10 +10,12 @@ All notable changes to FilterMate will be documented in this file.
   of the other field one of them, compared as the panels do (1 and 1.0 are one code, an empty text is none). « + » says
   what it comes from. Nothing follows it until you add it, as any guessed link: the panels of your projects keep and
   count what they did. A join is read the way its values tell (a town joined to its counts of each year is the parent of
-  them), and the way you wrote it when both hold; one code of no town does not turn it over. A key that repeats is never
-  proposed, nor a code written « 01001 » in one layer and 1001 in the other, nor a link of a layer whose edits are not
-  saved. When a project has too many links to read at once, « + » and the map go on from where they stopped, the map by
-  itself, less and less often. The fields a join brings are no longer taken for a link.
+  them), and the way you wrote it when both hold. Where each row has one of the other layer at most and some are missing
+  (towns joined to a table of counts that is not complete), the layer that has them all is the parent. A key that repeats
+  is never proposed, nor a code written « 01001 » in one layer and 1001 in the other, nor a link of a layer whose edits
+  are not saved. When a project has too many links to read at once, « + » and the map go on from where they stopped, the
+  map by itself, less and less often, until it learns nothing more. The fields a join brings are no longer taken for a
+  link.
 - **« + » reads a link again before it adds it**: values edited while the page was open could make it false. It then
   says so and adds nothing, as the map of the relations did.
 - **The agent knows what links your layers**: each request says the links between the layers it lists, twelve at most,
@@ -23,8 +25,8 @@ All notable changes to FilterMate will be documented in this file.
   relation whose parent has a key that repeats or is missing: it is told that the other way round may be the right one,
   or that neither layer has a unique key.
 - **The dashboards the agent proposes for a layer you name are about it**: those that show or link it come first on the
-  card, then the others. A dashboard that nothing can be made of before you confirm its link no longer takes the place
-  of another one.
+  card, then the others; a layer none of them speaks of has a dashboard of its own. A dashboard that nothing can be made
+  of before you confirm its link no longer takes the place of another one.
 - **A layer is named as your forms name it**: when the form of another layer lists the features of a layer by a field,
   the panels « + » offers and the agent choose them by that field, before the one QGIS shows them with.
 - **Closing a project while a filter runs no longer crashes QGIS**: the filter still read a layer QGIS had just removed.
