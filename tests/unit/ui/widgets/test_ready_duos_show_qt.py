@@ -159,6 +159,34 @@ def test_panels_made_above_filtering_open_with_it_and_say_what_could_not_be_set(
     assert scene.said == [("open", "module_m3"), ("opened", "module_m3")] and statuses == {}
 
 
+def test_a_link_its_values_no_longer_tell_is_not_written(scene, monkeypatch):
+    """Review of 29/12/2026, n° 3: « + » wrote the links of its offer as they were when it opened; the map of the
+    relations reads their values again. Nothing is written then, neither the other links nor the panels."""
+    module = importlib.import_module(PKG + ".ui.controllers.ready_duos")
+    adapter = importlib.import_module(PKG + ".adapters.modules.ready_duos")
+    store = importlib.import_module(PKG + ".adapters.modules.store")
+    model = importlib.import_module(PKG + ".core.modules.model")
+    Link = importlib.import_module(PKG + ".core.modules.facets").Link
+    good, old = Link("t", "code", "p", "town"), Link("t", "code", "s", "town")
+    names = {"t": "Towns", "p": "Plots", "s": "Streets"}
+    written, asked, saved = [], [], []
+    monkeypatch.setattr(store, "writable", lambda project=None: True)
+    monkeypatch.setattr(adapter, "still_holds", lambda link, project: asked.append(project) or link == good)
+    monkeypatch.setattr(adapter, "add_links", lambda found, project: written.extend(found) or ["r"])
+    monkeypatch.setattr(adapter, "panels", lambda modules, duos, words, project, form: (list(modules) + PAIR[:2], ["m3"]))
+    panels = scene.panels
+    panels._project = SimpleNamespace(mapLayer=lambda name: SimpleNamespace(name=lambda: names[name]))
+    panels._feedback, panels._closed, panels._loading = None, False, False
+    panels._flush_tabs, panels.modules, panels.save = lambda: None, lambda: [], saved.append
+    page = SimpleNamespace(_panels=panels)
+    with pytest.raises(model.ModuleError) as refused:
+        module.ReadyDuos.made(page, ["duo"], (good, old))
+    assert str(refused.value) == "Streets.town → Towns.code: The values of its two layers no longer tell it."
+    assert written == [] and saved == [] and scene.said == []
+    module.ReadyDuos.made(page, ["duo"], (good,))
+    assert written == [good] and len(saved) == 1 and asked == [panels._project] * 3
+
+
 # --- « 2 panels added · Undo » (PR 3 of the simplified creation, 22/12/2026) ------------------------------------------
 
 MADE = [dict(id="m3", place="top", duo="filtering", title="Arbres", rows=[dict(id="m3.w1", kind="pick", layer_id="a")]),

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """The card of a plan and its Build (ui/controllers/agent_panels.py): the order of the user, sent with the widgets of
-the panels ticked; one plan waits at a time. The chat and the card are stand-ins, ``core`` is the real one."""
+the panels ticked; one plan waits at a time. And what the card of the dashboards asks « + » for. The chat and the card
+are stand-ins, ``core`` is the real one."""
 import importlib.util
 import pathlib
 import sys
@@ -129,3 +130,24 @@ def test_the_widgets_unticked_are_told_as_not_to_build(panels):
     order, told = held._sent[0]
     assert order == "Build these panels of the plan: “Sites” (below)."
     assert "“Sites” (below): bars (usage) [unticked by the user, do not build: a count]" in told[0]
+
+
+@pytest.mark.parametrize("arguments, asked", [
+    ({}, ("sites", 3, False)), ({"layer": " Plots ", "limit": 1}, ("plots", 1, True)), ({"limit": 8}, ("sites", 3, False))])
+def test_the_dashboards_are_those_of_the_layer_named_that_no_click_has_to_confirm(panels, monkeypatch, arguments, asked):
+    """Third review of 29/12/2026, B and C: the ones that make nothing without a guessed link were left out once the
+    places were given, and the layer the user named was no more than the one they work on."""
+    calls = []
+    offers = types.ModuleType(f"{_PKG}.adapters.modules.ready_duos")
+    offers.offers = lambda **more: calls.append(more) or []
+    modules = types.ModuleType(f"{_PKG}.adapters.modules")
+    modules.ready_duos = offers
+    for module in (modules, offers):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    monkeypatch.setattr(panels.modules_tools, "offers_answer", lambda found, words, board: found, raising=False)
+    held = chat(panels)
+    held._active_layer = lambda: types.SimpleNamespace(id=lambda: "sites")
+    held._memory_layer = lambda name: types.SimpleNamespace(id=lambda: name.lower())
+    assert panels.propose(held, arguments) == []
+    current, limit, named = asked
+    assert calls == [dict(current=current, limit=limit, named=named, unconfirmed=False)]

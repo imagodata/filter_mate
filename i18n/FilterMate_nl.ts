@@ -23480,6 +23480,16 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <translation>Geraden koppelingen: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Gekoppeld via een formulier: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Gekoppeld via een tabelkoppeling: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Geen koppeling met een andere laag</translation>
     </message>

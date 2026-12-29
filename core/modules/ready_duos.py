@@ -8,8 +8,9 @@ turns them into two or three ``Offer``, each of one to three SHORT duos:
 - ``KEYS``: a layer in the middle of the links (the places), what holds it (the districts), what it holds (the
   visits): choose and count, compare, then one by one;
 - ``NEAR``: a layer that no key links to that one, filtered by its distance to what is kept there;
-- ``GUESSED``: layers whose fields look linked though nothing in the project says so. The links are written on the
-  offer and stay to be confirmed: without them the duos are made of one layer alone;
+- ``GUESSED``: layers whose fields look linked though the project does not declare it: a form or a join says it, or
+  only their values. The links are written on the offer and stay to be confirmed: without them the duos are made of
+  one layer alone;
 - ``AROUND``: a layer no family speaks of, as FILTERING filters (asked on 18/12/2026, an extract of OpenStreetMap
   without any link): above its best category to click and its names, below the other layers within a distance of what
   is chosen above;
@@ -27,7 +28,7 @@ import copy
 from dataclasses import dataclass, replace
 import math
 import re
-from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
 from . import profile
 from .facets import Link
@@ -67,6 +68,8 @@ CHOOSE, FIGURES, COMPARED = "Choose", "In figures", "Against the whole"
 CARD, LIST, COUNT, MEAN, PER = "Card", "Results", "{} (count)", "{} (average)", "{} per {}"
 WHY_KEYS, WHY_KEY = "Keys {}", "Key {}"
 WHY_GUESSED, WHY_GUESSES = "Guessed link: {}", "Guessed links: {}"
+# The same, when a form (« Value relation ») or a join of the project says every link of the offer (28/12/2026)
+WHY_STATED = {"form": "Linked by a form: {}", "join": "Linked by a join: {}"}
 WHY_NEAR, WHY_ALONE = "No key: by the distance", "No link with another layer"
 # Decided on 20/12/2026: the invitation alone, without a distance nor a number of layers
 WHY_AROUND = "Tick the layers to filter"
@@ -91,10 +94,17 @@ Words = Callable[[str], str]
 
 @dataclass(frozen=True)
 class Hints:
-    """What the project itself says of a layer: the field its style is drawn by, the one its features are named by."""
+    """What the project itself says of a layer: the field its style is drawn by, the one its features are named by (a
+    guess of QGIS when no one set it), the one the forms of the other layers name them by."""
 
     style: str = ""
     label: str = ""
+    form: str = ""
+
+    @property
+    def names(self) -> Tuple[str, str]:
+        """The fields its features may be named by, the surest first: a form lists them by its own, to choose one."""
+        return self.form, self.label
 
 
 @dataclass(frozen=True)
@@ -160,6 +170,16 @@ class Offer:
     def made(self, confirmed: bool = False) -> Tuple[Duo, ...]:
         """The duos to create: those of the links only once they are ``confirmed``."""
         return self.duos if confirmed or not self.links else self.plain
+
+
+def layers_of(duos: Iterable[Duo]) -> Set[str]:
+    """The ids of the layers the widgets of ``duos`` read: their own, the one whose features they count beside it
+    (``related``, ``per``), those a spatial filter reaches (``targets``)."""
+    found: Set[Any] = set()
+    for widget in (widget for duo in duos for widget in (*duo.above, *duo.below)):
+        found.update((widget.get("layer"), widget.get("per"), (widget.get("related") or {}).get("layer")))
+        found.update(widget.get("targets") or ())
+    return {name for name in found if name}
 
 
 def said(text: Sequence[Any], words: Words = str) -> str:
@@ -239,7 +259,7 @@ class _Layer:
     def _label(self, read: profile.LayerProfile) -> Optional[profile.FieldProfile]:
         """The field its features are named by: the one the project shows them with, else an almost unique text."""
         texts = [item for item in read.fields if item.kind == profile.TEXT and profile._readable(item)]
-        shown = next((item for item in texts if item.name == self.hints.label and (
+        shown = next((item for name in self.hints.names for item in texts if item.name == name and (
             item.distinct is None or item.capped or 2 * item.distinct > self.count)), None)
         named = next((item for item in texts if item.distinct is None and any(
             hint in item.name.casefold() for hint in profile.NAME_HINTS)), None)
@@ -315,7 +335,7 @@ def _known_by(layer: _Layer) -> str:
     # « type_economie » were taken for names)
     texts = [item for item in layer.fields if item.kind == profile.TEXT and profile._readable(item)
              and item not in layer.kinds]
-    found = next((item for item in texts if item.name == layer.hints.label), None) or next(
+    found = next((item for name in layer.hints.names for item in texts if item.name == name), None) or next(
         (item for item in texts if any(hint in item.name.casefold() for hint in profile.NAME_HINTS)), None)
     return found.name if found is not None else ""
 
@@ -712,7 +732,8 @@ def there(duo: Duo, modules: Sequence[Dict[str, Any]]) -> bool:
 
 def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: Optional[Mapping[str, Hints]] = None,
            keys: Optional[Mapping[str, str]] = None, modules: Sequence[Dict[str, Any]] = (), current: str = "",
-           limit: int = MOST_OFFERS, guesses: Optional[Sequence[Link]] = None) -> List[Offer]:
+           limit: int = MOST_OFFERS, guesses: Optional[Sequence[Link]] = None,
+           stated: Optional[Mapping[Link, str]] = None, named: bool = False, unconfirmed: bool = True) -> List[Offer]:
     """The duos to offer, the best first; none when nothing can be chosen nor filtered.
 
     Args:
@@ -722,10 +743,15 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
         modules: The panels of the project: a duo already there is not offered again, and each takes room.
         current: The layer the user works on.
         guesses: The links guessed, checked by the caller; None to read them in the values of the profile.
+        stated: Those of ``guesses`` a form or a join of the project says, and which of the two (``WHY_STATED``).
+        named: Whether the user named ``current``: the offers with a widget or a link of it come before the others.
+        unconfirmed: False to leave out what makes nothing without its guessed links (``Offer.made``), for a caller that
+            cannot confirm them: it takes the place of no other offer.
     """
-    read = _Project(project, links, hints or {}, keys or {}, guesses)
+    read, stated = _Project(project, links, hints or {}, keys or {}, guesses), stated or {}
     shown = _shown(modules)
     found: List[Offer] = []
+    own: List[Offer] = []  # those with a widget or a link of the layer the user named
     told: set = set()  # the layers an offer already speaks of
     # Those the panels of the project choose in: a layer only counted under another one is still to offer
     used = {layer_id for kind, layer_id, _field in shown if kind != "stat"}
@@ -736,9 +762,13 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
         if kept:
             found.append(Offer(kind, name(kept) if callable(name) else name, why, kept, tuple(guesses), tuple(plain)))
             told.update(layers)
+            if named and current in {*layers, *layers_of((*kept, *plain))}:
+                own.append(found[-1])
 
     first, lead = None, []
-    for kind, followable in ((KEYS, read.links), (GUESSED, read.links + read.guessed)):
+    said = [link for link in read.guessed if link in stated]
+    # What a form or a join says before what is only guessed, as what the project declares before both
+    for kind, followable in ((KEYS, read.links), (GUESSED, read.links + said), (GUESSED, read.links + read.guessed)):
         for centre_id in _centres(read, followable, current):
             centre = read.layers[centre_id]
             if centre_id in told:
@@ -750,17 +780,25 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
             family = {side for link in followed for side in (link.parent, link.child)}
             if first is not None and family <= told | used:
                 continue  # the same links seen from their other end
+            plain = (read.family(centre_id, read.links)[0] or _alone(read, centre)) if guesses else ()
+            if guesses and not plain and not unconfirmed:
+                continue  # its layers stay to offer
             first = first or (centre if duos else None)
             told.update(family if duos else ())
             fields = list(dict.fromkeys(link.child_field for link in guesses or followed))
-            why = ((WHY_GUESSES if len(fields) > 1 else WHY_GUESSED) if guesses else
+            says = {stated.get(link) for link in guesses}
+            why = (WHY_STATED[says.pop()] if len(says) == 1 and says <= set(WHY_STATED) else
+                   (WHY_GUESSES if len(fields) > 1 else WHY_GUESSED) if guesses else
                    WHY_KEYS if len(fields) > 1 else WHY_KEY)
-            plain = (read.family(centre_id, read.links)[0] or _alone(read, centre)) if guesses else ()
             before = len(found)
             add(kind, duos, lambda kept, centre=centre: _named(centre, kept), (why, ", ".join(fields)),
                 family, guesses, plain)
             if centre is first:
                 lead.extend(found[before:])
+
+    def more(count: int, *layers: _Layer) -> bool:
+        """Whether an offer about ``layers`` is worth making beside ``count`` others: a layer named has its own."""
+        return count < limit or named and current in {layer.id for layer in layers}
 
     # What no key links to the first family, around what it keeps.
     joined = {side for link in read.links + read.guessed for side in (link.parent, link.child)}
@@ -772,7 +810,7 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
             if duo is not None:
                 near.append((layer, duo))
     for layer, duo in near:
-        if layer.id not in told and len(found) < limit:
+        if layer.id not in told and more(len(found), layer, first):
             add(NEAR, [duo], (NAME_NEAR, layer.name, first.name), (WHY_NEAR,), [layer.id])
             break  # one: the other layers no key links are those around what is chosen in them, below
     # A layer no offer speaks of, with something to choose: the other layers around what is chosen in it. One that has
@@ -789,7 +827,7 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
     # user works on, or asks about, is chosen first: its offer is made, with the best layers around it.
     sources: Dict[str, Tuple[_Layer, List[_Layer]]] = {}
     for layer in candidates:
-        if len(found) + len(sources) >= limit:
+        if not more(len(found) + len(sources), layer):
             break
         others = [other for other in spatial if other is not layer and other.id not in sources][:COUNTED]
         if others and not any(layer in around for _source, around in sources.values()):
@@ -808,14 +846,23 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
     def place(offer: Offer) -> int:
         return -1 if offer is best else order[offer.kind]
 
-    ranked = sorted(found, key=place)
-    if len(ranked) > limit:  # one of each kind before a second family
-        firsts = [next(offer for offer in ranked if offer.kind == kind) for kind in dict.fromkeys(
-            offer.kind for offer in ranked)]
-        ranked = sorted((firsts + [offer for offer in ranked if offer not in firsts])[:limit],
-                        key=place)
-    room = (MAX_MODULES - len(modules)) // 2
-    return [offer for offer in ranked if max(len(offer.duos), len(offer.plain)) <= room]
+    def first_of(ranked: List[Offer], limit: int) -> List[Offer]:
+        """Those of ``ranked`` that take the ``limit`` places."""
+        if len(ranked) <= limit:
+            return ranked
+        # One of each kind before a second family. But with a link a form or a join says: a table of codes takes the
+        # place of no family the project declares, nor does a guess, which would stand where what is said does not
+        aside = {offer.kind for offer in ranked} >= {KEYS, GUESSED} and any(
+            link in stated for offer in ranked for link in offer.links)
+        asked = [offer for offer in ranked if not (aside and offer.kind == GUESSED)]
+        firsts = [next(offer for offer in asked if offer.kind == kind) for kind in dict.fromkeys(
+            offer.kind for offer in asked)]
+        return sorted((firsts + [offer for offer in ranked if offer not in firsts])[:limit], key=place)
+
+    room = (MAX_MODULES - len(modules)) // 2  # what the project has no room for takes the place of no other offer
+    ranked = [offer for offer in sorted(found, key=place) if max(len(offer.duos), len(offer.plain)) <= room]
+    before = first_of([offer for offer in ranked if offer in own], limit)
+    return before + first_of([offer for offer in ranked if offer not in own], limit - len(before))
 
 
 def _alone(read: _Project, layer: _Layer) -> List[Duo]:

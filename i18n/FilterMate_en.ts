@@ -23485,6 +23485,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Guessed links: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Linked by a form: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Linked by a join: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>No link with another layer</translation>
     </message>

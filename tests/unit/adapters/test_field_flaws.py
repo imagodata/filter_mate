@@ -113,6 +113,7 @@ def read_here(monkeypatch):
     monkeypatch.setattr(project_profile, "QgsVectorLayer", Layer)
     monkeypatch.setattr(project_profile, "_facts", _facts)
     monkeypatch.setattr(project_profile, "_READ", {})
+    monkeypatch.setattr(duos.links, "labels", lambda _project: {})  # what the forms of the project say
 
 
 class MapsLayer(Layer):
@@ -240,6 +241,14 @@ def test_the_fields_worth_a_widget_are_read_with_its_flaws_in_one_reading(read_h
     assert duos.layer_fits(layer, project=object()) == dict(name="name", categories={"kind": 4, "state": 2})
     assert layer.read == read  # the reading kept: nothing read again
     assert duos.layer_told(object()) == ({}, {}) and duos.layer_fits(object()) == {}  # what is no vector layer
+
+
+def test_the_field_the_forms_of_the_project_name_a_layer_by_is_the_one_told(read_here, monkeypatch):
+    """28/12/2026: a form of another layer lists the forts by their number, a name nothing here would guess."""
+    layer = Layer(["name", "number"], [(f"Fort {n}", f"F{n:03}") for n in range(40)])
+    assert duos.layer_told(layer, project="project")[1]["name"] == "name"
+    monkeypatch.setattr(duos.links, "labels", lambda project: {layer.id(): "number"} if project == "project" else {})
+    assert duos.layer_told(layer, project="project")[1]["name"] == "number"
 
 
 def test_a_layer_not_read_whole_is_told_no_field_worth_a_widget(read_here, monkeypatch):
@@ -409,10 +418,10 @@ def test_a_database_layer_with_only_fields_to_avoid_says_that_they_may_be_late(r
 def test_the_links_guessed_between_layers_are_read_again_after_five_minutes(monkeypatch):
     read = []
     monkeypatch.setattr(duos, "_GUESSED", {})
-    monkeypatch.setattr(duos, "_GUESSED_AT", {})
     monkeypatch.setattr(duos, "_state", lambda layer: layer.id())
     monkeypatch.setattr(duos, "_readable", lambda layer: True)
-    monkeypatch.setattr(duos, "_guessing", lambda *args, **kwargs: (None, None, None, None, read.append(1) or ()))
+    monkeypatch.setattr(duos, "_guessing", lambda *args, **kwargs: types.SimpleNamespace(
+        sure=read.append(1) or (), cut=False))
     layers = [Layer([], [], name="A"), Layer([], [], name="B")]
     ticks = [0.0]
     for now, reads in ((0.0, 1), (299.0, 1), (301.0, 2), (302.0, 2)):

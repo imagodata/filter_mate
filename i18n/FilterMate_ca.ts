@@ -23480,6 +23480,16 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
         <translation>Enllaços suposats: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Enllaçat per un formulari: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Enllaçat per una unió: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Cap enllaç amb una altra capa</translation>
     </message>

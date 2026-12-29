@@ -96,7 +96,7 @@ from ...adapters.agent.settings import (
 from ...core.agent.conversations import shown_path
 from ...core.agent.providers.base import without_credentials
 from ...core.agent.providers.filtermate_cloud import MAX_IMAGE_CHARS
-from ...core.agent.project_summary import project_state, project_summary, project_update
+from ...core.agent.project_summary import MAX_LAYERS, project_state, project_summary, project_update
 from ...core.agent.request_context import (
     ContextMemory, ContextParts, compose, decided_part, modules_part, protected_part,
 )
@@ -499,6 +499,7 @@ class AgentChatController(QObject):
         self._settings_open = False  # the settings dialog is open: nothing opens a second one (_build_engine)
         self._transcript = []
         self._seen = None  # project_state when the last answer ended
+        self._state_sent = None  # project_state the last request told
         self._suggested = set()  # the keys of the map suggestions offered in this conversation (core/agent/map_advice.py)
         self._layers_before_request = set()
         # Changes of the sources or the model asked for during a request: applied when it ends.
@@ -4323,7 +4324,7 @@ class AgentChatController(QObject):
         self._connector_labels = {}
         self._connectors = None
         self._connectors_shown = set()
-        self._seen = None  # another conversation has seen nothing yet
+        self._seen = self._state_sent = None  # another conversation has seen nothing yet
         self._suggested = set()
         self._context_memory.forget()
 
@@ -4639,7 +4640,23 @@ class AgentChatController(QObject):
             view["custom_order"] = bool(QgsProject.instance().layerTreeRoot().hasCustomLayerOrder())
         except Exception:  # noqa: BLE001
             view["custom_order"] = False
+        view["links"] = self._layer_links(layers[:MAX_LAYERS])
         return layers, view.get("selections") or [], view
+
+    @staticmethod
+    def _layer_links(rows) -> Optional[list]:
+        """The links between the layers of ``rows`` (those the state lists), with what says each: those the panels follow
+        and those only a form or a join says (adapters/modules/links.py ``told``). No value of a layer is read, no
+        database asked. None when they cannot be read."""
+        try:
+            from ...adapters.modules import links
+            project = QgsProject.instance()
+            layers = [project.mapLayer(row["layer_id"]) for row in rows if row["layer_kind"] == LayerKind.VECTOR.value]
+            found = links.told([layer for layer in layers if layer is not None], project)
+            return [dict(link._asdict(), origin=origin) for link, origin in found.items()]
+        except Exception:
+            logger.debug("Agent: links between the layers not read", exc_info=True)
+            return None
 
     @staticmethod
     def _active_fields(layer_id) -> list:
@@ -4713,6 +4730,7 @@ class AgentChatController(QObject):
             summary = ""
         else:
             summary = project_summary(*read, before=self._seen) if full else project_update(*read, before=self._seen)
+        self._state_sent = None if read is None else project_state(*read, previous=self._seen)
         try:
             notes = notes_block(read_notes())
         except Exception:  # the request goes without them
@@ -4790,9 +4808,16 @@ class AgentChatController(QObject):
             return PROTECTION_UNREADABLE if changes_layers(call.name, call.arguments) else ""
 
     def _remember_project(self) -> None:
-        """The project as the agent leaves it: what differs at the next request is the user's doing."""
+        """The project as the agent leaves it: what differs at the next request is the user's doing.
+
+        But for the links between its layers, those the request told: a key of the database the panels found while the
+        answer ran, a link added meanwhile, is news to the agent."""
         read = self._read_project()
-        self._seen = None if read is None else project_state(*read, previous=self._seen)
+        if read is None:
+            self._seen = None
+            return
+        layers, selections, view = read
+        self._seen = project_state(layers, selections, dict(view, links=None), previous=self._state_sent or self._seen)
 
     def _on_stop(self) -> None:
         if self._look.busy:  # the look at the map is the request under way: it ends, nothing of the chat is touched
