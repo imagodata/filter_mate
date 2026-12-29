@@ -11,6 +11,10 @@ and their places, in GeoPackages, in as many projects:
 - a district joined to its three readings, of which QGIS takes the first: the link offered is the other way round, and
   the map of the relations adds it;
 - a key that repeats, numbers written « 00001 »: nothing is offered, by « + » nor by the map;
+- a key being edited, the edit not saved: QGIS gives its values as if none repeated; nothing is offered nor confirmed
+  until it is saved or undone, and « + » left open writes no link its values no longer tell (review of 29/12/2026);
+- a whole number kept as a real: offered, and followed once added, as the same number; a join one of whose values has no
+  parent: offered neither way;
 - a relation and the same form: one link, that of the project;
 - a project of before, two panels that are no duo and a filter saved with it: with a form or without, each keeps the
   same features and says the same figures, before it is closed and once it is open again;
@@ -398,10 +402,10 @@ def main():
     sys.excepthook = exception
     project, iface = QgsProject.instance(), qgis.utils.iface
 
-    def layers_of(tag):
+    def layers_of(tag, zone="integer"):
         """The two layers of a scene, in the project: the active one is that of the places."""
         districts = stored(f"{tag}_quartiers", "Quartiers", ("id:integer", "nom:string(30)"), DISTRICTS, "Polygon")
-        places = stored(f"{tag}_lieux", "Lieux", ("id:integer", "zone:integer", "nom:string(60)", "type:string(20)",
+        places = stored(f"{tag}_lieux", "Lieux", ("id:integer", f"zone:{zone}", "nom:string(60)", "type:string(20)",
                                                   "ref:integer"), PLACES, "Point")
         project.addMapLayers([districts, places])
         return districts, places
@@ -480,28 +484,31 @@ def main():
 
     def told_to_the_agent(tag, origin):
         """``describe_layer`` from both sides, then the state of a request: what says the link, and if it is followed."""
-        followed = origin in links.FOLLOWED
+        followed, join = origin in links.FOLLOWED, origin == links.JOIN  # of a join, no side is said to be the parent
         said = dict(dict(name="") if origin == links.RELATION else dict(origin=origin), followed=followed)
-        ways = [(places, dict(said, role="child", layer="Quartiers", fields=[dict(field="zone", other_field="id")])),
-                (districts, dict(said, role="parent", layer="Lieux", fields=[dict(field="id", other_field="zone")]))]
+        ways = [(places, dict(said, role="unknown" if join else "child", layer="Quartiers",
+                              fields=[dict(field="zone", other_field="id")])),
+                (districts, dict(said, role="unknown" if join else "parent", layer="Lieux",
+                                 fields=[dict(field="id", other_field="zone")]))]
         for layer, wanted in ways:
             relations = [dict(row, name="") if "name" in row else row for row in describe_layer(layer.id())["relations"]]
             check(f"{tag}: describe_layer says it of {layer.name()}, once, {'followed' if followed else 'not followed'}",
                   relations == [wanted], relations)
         note(f"describe_layer: {json.dumps(describe_layer(places.id())['relations'], ensure_ascii=False)}")
-        chat, line = dock._agent_chat, f"- Quartiers.id ← Lieux.zone ({origin})"
+        chat = dock._agent_chat
+        line = "- Quartiers.id = Lieux.zone (join, parent unknown)" if join else f"- Quartiers.id ← Lieux.zone ({origin})"
         header = project_summary.LINKS_HEADER + ("" if followed else project_summary.LIKELY) + ":"
         state = chat._project_context(full=True)
         note(state)
         lines = state.splitlines()
         check(f"{tag}: the state of the project says it after the layers, and what the panels follow", line in lines
               and lines.index(line) == lines.index(header) + 1 > 2 + lines.index(project_summary.LAYERS_HEADER)
-              and state.count("Quartiers.id ←") == 1, state)
+              and state.count("Quartiers.id ") == 1, state)
         chat._remember_project()  # the answer ends
         chat._context_memory.sent()
         again = chat._project_context(full=False)
-        check(f"{tag}: and not again while it stays the same", project_summary.UNCHANGED in again and "←" not in again,
-              again)
+        check(f"{tag}: and not again while it stays the same", project_summary.UNCHANGED in again
+              and "Quartiers.id" not in again, again)
 
     def follows(tag):
         """The project follows the link of the places and their district: a district chosen, Filter, the card, the map."""
@@ -572,13 +579,13 @@ def main():
         told_to_the_agent(f"{tag}, once added", links.RELATION)
         follows(tag)
 
-    def another(tag):
+    def another(tag, **fields):
         """Another project, the same two layers in other files."""
         nonlocal districts, places
         iface.newProject(False)
         settle(1500)
         until(idle, 20)
-        districts, places = layers_of(tag)
+        districts, places = layers_of(tag, **fields)
         settle(300)
 
     def readings():
@@ -655,6 +662,82 @@ def main():
         places.setEditorWidgetSetup(places.fields().lookupField("zone"), QgsEditorWidgetSetup("TextEdit", {}))
         joins(places, "zone", padded, "cle")
         offered("« 00001 » and 1, by a join", ["join"])
+
+    def edited():
+        """The key of the districts made to repeat: not saved, then saved while « + » is open, then repaired."""
+        another("edited")
+        shows(places, "zone", districts, "id", "nom")
+        iface.setActiveLayer(places)
+        settle(900)
+        link, index = Link(districts.id(), "id", places.id(), "zone"), districts.fields().lookupField("id")
+        second = next(feature.id() for feature in districts.getFeatures() if feature["id"] == 2)
+
+        def offered():
+            """By « + », by the map, once more at the click."""
+            return (ready_duos.guesses(project) == [link], ready_duos.guessed_between([districts, places], project) == (
+                link,), ready_duos.still_holds(link, project))
+
+        def writes(value, layer=None, feature=None, field=None):
+            layer = layer or districts
+            assert layer.isEditable() or layer.startEditing()
+            assert layer.changeAttributeValue(feature or second, index if field is None else field, value)
+            settle(300)
+        check("edited: the link is offered while nothing is", offered() == (True,) * 3, offered())
+        writes(1)
+        check("edited: two districts of one key, and QGIS gives as many values as districts",
+              len(districts.uniqueValues(index)) == districts.featureCount() == len(DISTRICTS)
+              and sorted(feature["id"] for feature in districts.getFeatures())[:2] == [1, 1], districts.uniqueValues(index))
+        check("edited: a key that repeats, not saved, proves nothing", offered() == (False,) * 3, offered())
+        assert districts.rollBack()
+        settle(300)
+        check("edited: the edit undone, it is offered again", offered() == (True,) * 3, offered())
+        zone, first = places.fields().lookupField("zone"), next(places.getFeatures())
+        writes(3, places, first.id(), zone)
+        check("edited: nor do the places being edited", offered() == (False,) * 3, offered())
+        assert places.rollBack()
+        settle(300)
+
+        # --- « + » open while the key is made to repeat, and saved
+        page = plus()
+        require("a link gone meanwhile: « + » offers it", linked_cards(page)[:1] == page.cards[:1] != [])
+        QTest.mouseClick(page.cards[0], Qt.MouseButton.LeftButton)
+        page.cards[0].confirm.setChecked(True)
+        writes(1)
+        assert districts.commitChanges()
+        settle(300)
+        require("a link gone meanwhile: its card is still there", page.isVisible() and page.add.isEnabled()
+                and page.cards[0].confirm.isChecked())
+        QTest.mouseClick(page.add, Qt.MouseButton.LeftButton)
+        settle(900)
+        told, written = page.notice.text(), (list(project.relationManager().relations()), store.read_modules(project))
+        note(told)
+        check("a link gone meanwhile: Add writes neither the link nor its panels, and says why", page.isVisible()
+              and "Lieux.zone → Quartiers.id: " in told and written == ([], []), (page.isVisible(), told, written))
+        shot("edited_1_refused.png")
+        page.close_page()
+        settle(300)
+        check("a link gone meanwhile: it is offered no more", offered() == (False,) * 3, offered())
+        writes(2)
+        assert districts.commitChanges()
+        settle(300)
+        check("the key repaired and saved, it is offered again at once", offered() == (True,) * 3, offered())
+
+    def orphan():
+        """A note for each district, and one of a district that is gone: the notes are not the parent of the districts."""
+        another("orphan")
+        rows = [dict(id=key, quartier=key, note=f"Note {key}") for key in range(1, 10)]  # the ninth has no district
+        notes = stored("notes", "Notes", ("id:integer", "quartier:integer", "note:string(20)"), rows, "None")
+        whole = stored("notes_justes", "Notes justes", ("id:integer", "quartier:integer", "note:string(20)"), rows[:8],
+                       "None")
+        project.addMapLayers([notes, whole])
+        for layer in (notes, whole):
+            joins(layer, "quartier", districts, "id")
+        wanted = [Link(districts.id(), "id", layer.id(), "quartier") for layer in (notes, whole)]
+        said = links.stated([districts, notes, whole], project)
+        check("one value of no district: the joins are said", said == dict.fromkeys(wanted, links.JOIN), said)
+        found = [ready_duos.guesses(project, [districts.id(), layer.id()]) for layer in (notes, whole)]
+        check("one value of no district: the join is not turned over, and the one that holds is offered as it is said",
+              found == [[], wanted[1:]], found)
 
     def of_before(says):
         """What the two panels of a project keep and say, at each step: they are no duo. ``says``: what makes the link."""
@@ -739,6 +822,17 @@ def main():
     scene("join", links.JOIN)
     readings()
     unproven()
+    edited()
+    orphan()
+
+    # --- a form between a whole number and the same one kept as a real
+    another("real", zone="double")
+    shows(places, "zone", districts, "id", "nom")
+    iface.setActiveLayer(places)
+    settle(900)
+    types = [layer.fields().field(name).typeName() for layer, name in ((districts, "id"), (places, "zone"))]
+    check("a real: the two fields are of two types", types == ["Integer", "Real"], types)
+    scene("real", links.FORM)
 
     # --- a relation, and the same link said by a form; another one a form says between the same two layers
     another("relation")

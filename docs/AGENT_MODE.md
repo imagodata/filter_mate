@@ -425,23 +425,34 @@ Rules worth keeping:
   message, so the cached prefix does not change. Three levels:
   - always: the project CRS, the scale, the visible extent, the active layer; up to 30 layers in the order of the layer
     tree with kind, feature count, CRS when it is not the project's, group, hidden, filter; the links between these
-    layers, up to 12 (`links.told`, `adapters/modules/links.py`): `parent.field ← child.field` and what says it, sent
-    again only when they change; the selections;
+    layers, up to 12 (`links.told`, `adapters/modules/links.py`): `parent.field ← child.field` and what says it, or
+    `a.field = b.field (join, parent unknown)`; past 12 the state says that there are more, not how many. They are sent
+    again only when they differ from those the last request told, whatever the panels found meanwhile; the selections;
   - what changed since the last answer, when something did: layers added or removed, filters, visibility, selections,
     active layer, view. The project is read when an answer ends and compared at the next request, so these are changes
     made outside the conversation;
   - on demand, `describe_layer`: place in the tree, extent, style (renderer, its field, how many classes, labels,
     opacity, scale range), joins and relations (a link no relation of the project declares has its `origin`; `followed`
-    says whether the panels follow it). No attribute value is in the style: class values and labels stay out,
+    says whether the panels follow it; the `role` is `unknown` for a join). No attribute value is in the style: class values and labels stay out,
     as `field_values` does when values are not shared. The extent of a web service is not read.
 - **What links two layers.** The panels follow a `relation` of the project and a foreign key of the `database`, nothing
   else (`links.between`). What a `form` (« Value relation ») or a `join` says is a likely link: neither proves one. It is
   the first of those « + », `propose_panels` and the map of the relations offer (`ready_duos.guesses`), once the values of
   the two layers prove it, as for a link guessed by the names, and the panels follow it when the user adds it: it is then
-  a relation of the project. A join is tried both ways, since QGIS takes the first of several rows: the parent is the
-  layer that has each value once. When both have (one to one), the layer joined is the parent, as its author wrote it.
-  The state and `describe_layer` tell both kinds apart; they read no value and ask no database: a foreign key is told
-  once the panels, « + » or the map have found it.
+  a relation of the project. The proof: each feature of the parent has a key, its own; every value of the child, two at
+  least, is one of them. The two sides are compared as the panels compare them (12, 12.0 and « 12 » are one key; NULL,
+  an empty text and blanks are none), and in a file read by OGR SQL two keys that differ by their case are one. A layer
+  that is filtered or being edited proves nothing: its values are not its own. A join is tried both ways, since QGIS
+  takes the first of several rows: as its author wrote it first, the layer joined being the parent; the other way round
+  only when a value of the layer joined repeats. The small layers are read first, for 1.5 s in « + » and 0.5 s in the map;
+  each proof is kept while its layers stay as they are, so the next reading goes on from there. The values are read again
+  at the click that adds the link (`still_holds`), by « + » as by the map.
+- **A PostgreSQL table is read as a local one** (`_readable`): the time is looked at between two readings, not during one,
+  as for the profile of the project. Web services, files read over a network, SQL Server, Oracle and HANA are not read.
+- The state and `describe_layer` tell both kinds of links apart; they read no value and ask no database: a foreign key is
+  told once the panels, « + » or the map have found it. Neither says which side of a join is the parent. `relations` with
+  `add` refuses a parent whose key repeats or is missing (`key_field_is_unique`: one second at most, no web service; what
+  is not known is not refused).
 - **What a request took** shows under the thread when it ends: *Took 14 s*, and *· 12 740 tokens* (read and written,
   as the service counted them: `messages.request_usage`) when it counted; nothing of tokens when it counted none. The
   detail (tokens read, from the cache, written) is the tooltip of the line. No price: prices change, and the
