@@ -384,8 +384,9 @@ class LayoutEditor(QObject):
         self._moved, self._lines_at_start, self._to_order = set(), {}, set()
         # The panels as the session has them, and as the file being written takes them (``_order_in_file``)
         self._in_file = None
-        # What a project without a layout of its own showed before a call of the agent gave it one (``layout_of_turn``)
-        self._found = None
+        # What the project showed without a layout of its own, and what the profile kept then, before each call of the
+        # agent that gave it one (``layout_of_turn``)
+        self._found = []
         # The two panels the session of a duo began with: Discard puts back the link between them, even once an agent
         # undid it; Undo and Redo do not (``_carry_live_changes``).
         self._halves = ()
@@ -483,6 +484,9 @@ class LayoutEditor(QObject):
         self._write_signal = getattr(self.project, "writeProject", None)
         if self._write_signal is not None:
             self._write_signal.connect(self._before_project_write)
+        self._saved_signal = getattr(self.project, "projectSaved", None)
+        if self._saved_signal is not None:
+            self._saved_signal.connect(self._project_written)
         self._collect()
         if not self._version:
             self._state = self.capture()
@@ -1309,7 +1313,7 @@ class LayoutEditor(QObject):
         return state
 
     def _project_clearing(self):
-        self._found = None  # not as the panels alone are read again (``before_project_change``), which an Undo does
+        self._found = []  # not as the panels alone are read again (``before_project_change``), which an Undo does
         self.before_project_change()
         if self._early_project_signal == "removeAll":
             # QGIS 3.22 has no aboutToBeCleared. removeAll precedes layer
@@ -2412,6 +2416,7 @@ class LayoutEditor(QObject):
         if self.editing or getattr(modules, "_feedback", None) is not None:  # a save is refused while a pass runs
             self._order_timer.start()
             return
+        self._order_back()  # a project saved meanwhile: what it has to order is what the session left
         wanted, self._to_order = self._to_order, set()
         before = modules.modules()
         after, changed = self._as_shown(before, wanted)
@@ -2443,7 +2448,9 @@ class LayoutEditor(QObject):
         """The project saved before Done: its file takes the rows in the order shown, as it takes the layout, and as Done
         would leave them. QGIS closed without Done is asked nothing (the project is saved): the file then showed the
         widgets in one order and said another one of the panel (29/12/2026). The session goes on as it was: the rows
-        are put back once the file is written (``_order_back``), for Done to order them, or Discard to have nothing to."""
+        are put back once the file is written (``_project_written``), for Done to order them, or Discard to have
+        nothing to."""
+        from ...adapters.project_identity import loop_level
         from ...adapters.modules import store
         from ...core.modules.apply_plan import settings
         self._order_back()
@@ -2461,7 +2468,26 @@ class LayoutEditor(QObject):
                  for module in after]
         if store.write_modules(after, self.project):
             self._in_file = (held, store.read_modules(self.project))
-            QTimer.singleShot(0, self._order_back)
+            self._order_back_later(loop_level())
+
+    def _project_written(self):
+        """QgsProject.projectSaved: the file holds the project, a .qgz too (its archive takes what is written)."""
+        self._quietly(self._order_back)
+
+    def _order_back_later(self, level, delay=0):
+        """A project that could not be saved says nothing: its rows go back a turn of the event loop later. Not in the box
+        another one opens before QGIS writes the file (AGENT asks what to do of its layers): it runs a loop of its own,
+        deeper than the ``level`` of the save."""
+        from ...adapters.project_identity import loop_level
+
+        def back():
+            if self._in_file is None:
+                return
+            if loop_level() > level:
+                self._order_back_later(level, 200)
+            else:
+                self._quietly(self._order_back)
+        QTimer.singleShot(delay, back)
 
     def _order_back(self):
         """The rows as the session has them again, the project as saved as it was; not when the panels changed since."""
@@ -2883,33 +2909,47 @@ class LayoutEditor(QObject):
         return self._arrangement(self.capture())
 
     def layout_of_turn(self, found):
-        """A call of the agent just ran in a project that showed ``found`` (``without_layout``): kept when that call gave
-        the project its first layout, for the Undo of its turn to take away (``follow_again``)."""
-        if found is not None and self._version:
-            self._found = found
+        """A call of the agent, or the Redo of its turn, just ran in a project that showed ``found`` (``without_layout``):
+        kept when that gave the project a layout, for an Undo to take away (``follow_again``), with what the profile kept
+        then: what the project would show without a layout."""
+        entry = (found, self._followed())
+        if found is not None and self._version and entry not in self._found:
+            self._found = self._found[-19:] + [entry]
+
+    def _followed(self):
+        """What a project without a layout of its own follows: the sections apart and the order of the tabs."""
+        kept = self._profile_now()
+        return {"panels": kept["panels"], "rails": kept["rails"]}
 
     def follow_again(self):
         """A turn of the agent was undone (29/12/2026: any change of the panels gives a project its layout, and Undo left
         it there): once everything stands as before the call that made it, the project has none again and follows the
-        profile, as after a Discard (``_forget_layout``). Anything placed otherwise since keeps the layout."""
-        if (self._found is None or self._version != panel_layout.VERSION or self._save_error or self.closed
+        profile, as after a Discard (``_forget_layout``). Anything placed otherwise since, there or in the profile, keeps
+        the layout."""
+        if (not self._found or self._version != panel_layout.VERSION or self._save_error or self.closed
                 or self.editing or self.restoring or self._project_changing
-                or self._arrangement(self.capture()) != self._found):
+                or (self._arrangement(self.capture()), self._followed()) not in self._found):
             return
         layout_store.remove(self.project)
         self._version = 0
 
     @staticmethod
     def _arrangement(layout):
-        """``layout`` without what stays in it of nothing shown: the tabs of the panels gone, a panels window that holds
-        none (it keeps where it stood)."""
+        """``layout`` without what stays in it of nothing the user did: the tabs of the panels gone, and of the panels
+        window what it has when it was only opened (where it stood, unless he sized it, and its page, which is how it
+        opens). Its tiles, its map, its columns and its size are his, though it holds no panel any more."""
         shown = panel_layout.clean(layout)
         shown["rails"] = {zone: [key for key in line if REGISTRY.get(key) is not None]
                           for zone, line in shown["rails"].items()}
         groups = [[key for key in group if REGISTRY.get(key) is not None] for group in shown["panels"]]
         shown["panels"] = [group for group in groups if group]
-        if not (shown.get("window") or {}).get("members"):
-            shown.pop("window", None)
+        window = {name: value for name, value in shown.pop("window", {}).items() if value}
+        if not window.get("sized"):
+            window.pop("geometry", None)
+        if window.get("layout") == "grid":
+            del window["layout"]
+        if window:
+            shown["window"] = window
         return shown
 
     def changed(self, but=""):
@@ -4322,6 +4362,12 @@ class LayoutEditor(QObject):
             except (RuntimeError, TypeError):
                 pass
             self._write_signal = None
+        if self._saved_signal is not None:
+            try:
+                self._saved_signal.disconnect(self._project_written)
+            except (RuntimeError, TypeError):
+                pass
+            self._saved_signal = None
         if self._new_project_signal is not None:
             try:
                 self._new_project_signal.disconnect(self._follow_profile)

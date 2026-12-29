@@ -12,6 +12,7 @@ or blobs of keys and values (the other tags of OpenStreetMap).
 import dataclasses
 import logging
 import math
+import os
 import time
 
 from qgis.core import (QgsCoordinateTransform, QgsDataSourceUri, QgsFeatureRequest, QgsGeometry, QgsProject,
@@ -276,6 +277,8 @@ def read_project(project=None, budget=BUDGET, max_layers=MAX_LAYERS, clock=time.
 # ``READ_MAX_AGE``.
 _READ = {}
 _WATCHED = set()  # the ids of the layers whose changes forget their reading
+# The file that holds the values of a layer, where it is not the one it is opened by: Shapefile, MapInfo
+_VALUES_BESIDE = {".shp": ".dbf", ".tab": ".dat", ".mif": ".mid"}
 
 
 def forget():
@@ -306,8 +309,10 @@ def _written(layer):
     provider = getattr(layer, "providerType", str)()  # "" for a stand-in
     path = (layer.source().split("|")[0] if provider == "ogr"
             else QgsDataSourceUri(layer.source()).database() if provider == "spatialite" else "")
-    if path[-4:].lower() == ".shp":  # its values are in the file beside it
-        path = path[:-3] + ("DBF" if path[-3:].isupper() else "dbf")
+    stem, suffix = os.path.splitext(path)
+    beside = _VALUES_BESIDE.get(suffix.lower())
+    if beside:
+        return _file_times(stem + beside) or _file_times(stem + beside.upper())
     return _file_times(path) if path else None
 
 

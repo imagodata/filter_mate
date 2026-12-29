@@ -39,7 +39,7 @@ import time
 import traceback
 
 from qgis.core import Qgis, QgsApplication, QgsProject, QgsVectorLayer
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QEventLoop, QSettings, QTimer
 from qgis.PyQt.QtTest import QTest
 import qgis.utils
 
@@ -552,7 +552,19 @@ def main():
     check("saved in a session: two widgets, as made", rows() == ([one, two], [one, two]), rows())
     check("saved in a session: the session opens and moves one", editor.begin_panel(key) and editor._step_row(one, 1)
           and rows() == ([one, two], [two, one]), rows())
-    check("saved in a session: the project is saved", project.write(own))
+    boxes = []
+
+    def box(*_document):
+        """What AGENT does with its layers as a project is saved: a question, before QGIS writes the panels."""
+        loop = QEventLoop()
+        QTimer.singleShot(400, loop.quit)
+        loop.exec() if hasattr(loop, "exec") else loop.exec_()
+        boxes.append(rows())
+    project.writeProject.connect(box)
+    check("saved in a session: the project is saved, a box open before its file is written", project.write(own)
+          and boxes == [([two, one], [two, one])], boxes)
+    project.writeProject.disconnect(box)
+    check("saved in a session: the rows are back as soon as it is", rows() == ([one, two], [two, one]), rows())
     settle(400)
     check("saved in a session: it goes on as it was, nothing more to save", editor.editing and not project.isDirty()
           and rows() == ([one, two], [two, one]), (editor.editing, project.isDirty(), rows()))

@@ -1540,6 +1540,9 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
     if pages:
         ordered.append(("dashboard", "", _dashboard(), pages))
     ordered.extend(effect for effect in effects if effect[0] == "dashboard" and not effect[2])
+    # Done again, what changes the panels gives a layout to a project that has none, as the call did (``_follow_again``)
+    arranged = any(effect[0] in ("modules", "tabs", "rows", "dashboard") for effect in ordered)
+    found = _without_layout() if arranged and not undo else None
     panels_left = False  # the panels could not be put back: nor the page that holds them
     rows_left = False  # the widgets of a panel stayed as the user has them: said once, and the others still go back
     for effect in ordered:
@@ -1911,8 +1914,10 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
         except Exception:  # noqa: BLE001 - one effect that fails must not stop the others, nor the undo half way
             logger.warning("Agent undo: %s not put back", kind, exc_info=True)
             left.append(_left_name(project, effect))
-    if undo and any(effect[0] in ("modules", "tabs", "rows", "dashboard") for effect in ordered):
+    if arranged and undo:
         _follow_again()
+    elif found is not None:
+        _layout_of_turn(found)
     left.of = ""
     for title in stayed.values():  # once each, though several calls changed them
         left.append(title, CHANGED)

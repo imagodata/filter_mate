@@ -799,10 +799,11 @@ features, or why it is not proven: more than 2 000 values, a filter, an estimate
 feature has its own of). The values of the first 40 fields are read: `fields_unread` counts the others, and names
 those past the 500 listed. A virtual or joined field says so (`origin`). One reading for it and
 for `avoid`, kept until the layer changes (its filter, its features, its fields by name and type, an edit, its
-data, its local file written by another program: GeoPackage, Shapefile, SpatiaLite…, `project_profile._written`), and
-for five minutes at most (28/12/2026: nothing cheap tells that a table of a server was changed outside QGIS with the
-same count of features; of such a layer, SAP HANA included, the key `read` says so, beside the fields to avoid too). The links guessed between layers are read again after the same five minutes. A web service, a layer too big or one the time ran out on has no `widget_fields`: the skill then reads the
-fields it plans with (`field_values`, `layer_statistics`). Of a filtered layer the key `read` says the fields are
+data, its local file written by another program: GeoPackage, Shapefile, MapInfo, SpatiaLite,
+`project_profile._written`), and for five minutes at most (28/12/2026: nothing cheap tells that a table of a server was
+changed outside QGIS with the same count of features; of such a layer, SAP HANA included, the key `read` says so, beside
+the fields to avoid too). The links guessed between layers are read again after the same five minutes. A web service, a
+layer too big or one the time ran out on has no `widget_fields`: the skill then reads the fields it plans with (`field_values`, `layer_statistics`). Of a filtered layer the key `read` says the fields are
 those the filter left. `show_plan` (26/12/2026, `core/agent/plan_card.py`) shows the plan of `panel-studio` on a
 card: four panels at most, each a line to tick with its widgets under it, then Build and Dismiss. The tool makes
 nothing and only reads; Build sends the order of the user as their next request (« Build these panels of the plan:
@@ -934,8 +935,9 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
     that changed a panel too has the panels read again, and the one that was open is folded, as by any Undo of a panel.
   - Any change of the panels gives a layout to a project that has none, and the project then stops following the
     profile. Undone, the turn takes that layout away too (`LayoutEditor.without_layout`, `layout_of_turn`,
-    `follow_again`), once everything stands as it did before the call that made it: after the Undo of the first of
-    several turns, not before. Anything placed otherwise since, or another project opened meanwhile, keeps the layout.
+    `follow_again`), once everything stands as it did before the call that made it, and the profile keeps the same. Of
+    several turns, the Undo that brings that back takes it away. Anything the user placed otherwise since (the tiles of
+    an empty panels window too), or another project opened meanwhile, keeps the layout.
   - The card that asks says it in words (`agent_card_texts.dashboard_words`, `margin_words`), an empty `margin` too, and
     the step done names the page kept, shown again, renamed or forgotten (`page_named`).
 - `set_module` takes `margin`, `{"zoom": false}`: the buttons its margin shows, as the menu of the margin sets them, one

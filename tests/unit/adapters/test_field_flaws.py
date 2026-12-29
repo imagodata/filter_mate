@@ -402,6 +402,8 @@ def test_a_layer_changed_outside_qgis_is_read_again_after_five_minutes(read_here
 @pytest.mark.parametrize("provider, file, source, wal", [
     ("ogr", "forts.gpkg", "{}|layername=forts", ""), ("ogr", "forts.gpkg", "{}|layername=forts", "-wal"),
     ("ogr", "forts.dbf", "{folder}/forts.shp", ""), ("ogr", "FORTS.DBF", "{folder}/FORTS.SHP", ""),
+    ("ogr", "forts.dbf", "{folder}/forts.SHP", ""), ("ogr", "forts.dat", "{folder}/forts.tab", ""),
+    ("ogr", "forts.mid", "{folder}/forts.mif", ""),
     ("spatialite", "forts.sqlite", "{}", "")])
 def test_a_file_written_outside_qgis_is_read_again_at_once(read_here, monkeypatch, tmp_path, provider, file, source, wal):
     """29/12/2026: a script that changes the values of a GeoPackage was not seen for five minutes."""

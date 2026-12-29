@@ -215,6 +215,49 @@ def test_panels_changed_right_after_a_save_are_not_put_back(panel, monkeypatch):
     assert panel.ctrl.modules()[0]["title"] == "Renamed"
 
 
+def test_the_rows_wait_for_the_file_while_a_box_is_open(panel, monkeypatch):
+    """Review of 29/12/2026: AGENT asks what to do of its layers as the project is saved, before QGIS writes the file."""
+    assert panel.editor.begin_panel(HOST)
+    assert panel.editor.move_row(THIRD, HOST, 1)
+    seen = []
+
+    def loop(ends=None):
+        """An event loop, that of QGIS or that of a box, until ``ends`` ran (50 ms without one)."""
+        box = QtCore.QEventLoop()
+        QtCore.QTimer.singleShot(0 if ends else 50, lambda: (ends and ends(), box.quit()))
+        box.exec() if hasattr(box, "exec") else box.exec_()
+
+    def save():
+        _file, dirty = _saved(panel, panel.editor.project, monkeypatch)
+        loop()  # the box
+        seen.append(_stored(panel))
+        panel.editor._project_written()  # QgsProject.projectSaved
+        seen.append((_stored(panel), dirty["dirty"]))
+    loop(save)
+    assert seen == [[FIRST, THIRD, SECOND], ([FIRST, SECOND, THIRD], False)]
+
+
+def test_a_save_that_fails_leaves_the_session_and_the_project_as_they_were(panel, monkeypatch):
+    assert panel.editor.begin_panel(HOST)
+    assert panel.editor.move_row(THIRD, HOST, 1)
+    _file, dirty = _saved(panel, panel.editor.project, monkeypatch)
+    dirty["dirty"] = True  # QGIS could not write it, and says nothing
+    QtCore.QCoreApplication.processEvents()
+    assert _stored(panel) == [FIRST, SECOND, THIRD] and dirty["dirty"] is True
+
+
+def test_an_order_that_waited_for_a_pass_is_not_lost_to_a_save(panel, monkeypatch):
+    assert panel.editor.begin_panel(HOST)
+    assert panel.editor.move_row(THIRD, HOST, 0)
+    panel.ctrl._feedback = object()  # a pass runs: Done keeps the order for its end
+    panel.editor.finish()
+    _saved(panel, panel.editor.project, monkeypatch)
+    panel.ctrl._feedback = None
+    panel.editor._order_panels()  # its timer, before the rows are back
+    QtCore.QCoreApplication.processEvents()
+    assert _stored(panel) == _shown(panel) == [THIRD, FIRST, SECOND]
+
+
 def test_a_project_saved_without_a_widget_moved_writes_nothing_in_the_panels(panel, monkeypatch):
     assert panel.editor.place_row(THIRD, 0)  # on screen only, as a session of before left it
     assert panel.editor.begin_panel(HOST)
