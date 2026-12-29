@@ -809,7 +809,8 @@ data, its local file written by another program: GeoPackage, Shapefile, MapInfo,
 `project_profile._written`), and for five minutes at most (28/12/2026: nothing cheap tells that a table of a server was
 changed outside QGIS with the same count of features; of such a layer, SAP HANA included, the key `read` says so, beside
 the fields to avoid too). The links guessed between layers are read again after the same five minutes. A web service, a
-layer too big or one the time ran out on has no `widget_fields`: the skill then reads the fields it plans with (`field_values`, `layer_statistics`). Of a filtered layer the key `read` says the fields are
+layer too big or one the time ran out on has no `widget_fields`: the skill then reads the fields it plans with
+(`field_values`, `layer_statistics`). Of a filtered layer the key `read` says the fields are
 those the filter left. `show_plan` (26/12/2026, `core/agent/plan_card.py`) shows the plan of `panel-studio` on a
 card: four panels at most, each a line to tick with its widgets under it, then Build and Dismiss. The tool makes
 nothing and only reads; Build sends the order of the user as their next request (« Build these panels of the plan:
