@@ -155,11 +155,11 @@ def check_map_details(introspection, project, gpkg, shp, plain):
         {"layer": "routes", "field": "nom", "target_field": "nom", "prefix": "r_"}], details["joins"])
     check("describe: parent of a relation", details["relations"] == [{
         "name": "routes des communes", "role": "parent", "layer": "routes",
-        "fields": [{"field": "taux", "other_field": "pop"}]}], details["relations"])
+        "fields": [{"field": "taux", "other_field": "pop"}], "followed": True}], details["relations"])
     child = introspection.describe_layer("routes")["relations"]
     check("describe: child of a relation", child == [{
         "name": "routes des communes", "role": "child", "layer": "communes",
-        "fields": [{"field": "pop", "other_field": "taux"}]}], child)
+        "fields": [{"field": "pop", "other_field": "taux"}], "followed": True}], child)
     places = introspection.tree_places()
     check("tree: order of the tree, groups and visibility", (places[shp.id()], places[gpkg.id()]) ==
           ((0, "", True), (1, "Fonds / Admin", False)), places)

@@ -23480,6 +23480,16 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <translation>Legături presupuse: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Legat printr-un formular: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Legat printr-o uniune: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Nicio legătură cu un alt strat</translation>
     </message>

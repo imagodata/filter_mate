@@ -204,7 +204,8 @@ def build(modules: Sequence[Mapping[str, Any]], pairs: Mapping[str, str], names:
             apart.update(band.panel for band in pair if band is not None)
     linked = {frozenset((link.parent, link.child)) for link in links}
     guessed: Dict[FrozenSet[str], Link] = {}
-    for link in guessed_of(read) if guessed_of is not None and len(read) > 1 else ():
+    # Asked for one layer or none too: nothing is to wait any more for what was drawn before (``guessed_between``)
+    for link in guessed_of(read) if guessed_of is not None else ():
         pair = frozenset((link.parent, link.child))
         if link.parent in read and link.child in read and len(pair) == 2 and pair not in linked:
             guessed.setdefault(pair, link)

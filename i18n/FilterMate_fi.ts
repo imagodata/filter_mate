@@ -23480,6 +23480,16 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <translation>Arvatut yhteydet: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Lomakkeen yhdistämä: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Liitoksen yhdistämä: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Ei yhteyttä toiseen tasoon</translation>
     </message>

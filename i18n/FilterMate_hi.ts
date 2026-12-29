@@ -23480,6 +23480,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>अनुमानित संबंध: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>फ़ॉर्म द्वारा संबद्ध: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>जोड़ द्वारा संबद्ध: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>किसी अन्य परत से कोई संबंध नहीं</translation>
     </message>

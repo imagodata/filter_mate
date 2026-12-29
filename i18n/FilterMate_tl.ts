@@ -23480,6 +23480,16 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <translation>Mga hinulaang link: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Naka-link sa pamamagitan ng form: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Naka-link sa pamamagitan ng pagdurugtong: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Walang link sa ibang layer</translation>
     </message>

@@ -23480,6 +23480,16 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <translation>Taxminiy bogʻlanishlar: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Shakl orqali bogʻlangan: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Birlashtirish orqali bogʻlangan: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Boshqa qatlam bilan bogʻlanish yoʻq</translation>
     </message>

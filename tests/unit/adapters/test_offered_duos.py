@@ -67,9 +67,10 @@ def test_the_model_reads_each_dashboard_in_a_few_words(offers):
                "below": "the values of type to tick; how many features of Places are left"}
     assert answer["proposed"][0] == {"title": "Places", "reason": "Key district_id", "duos": [
         dict(title="Places", **plainly), dict(title="Visits", **plainly)]}
-    # A link only guessed is confirmed in « + »: the card makes the duos without it, and the model is told
+    # A link guessed, or said by a form or a join, is confirmed in « + »: the card makes the duos without it, and the
+    # model is told
     assert answer["proposed"][1]["duos"] == [dict(title="Stops", **plainly)]
-    assert "+ button" in answer["proposed"][1]["guessed_link"]
+    assert "+ button" in answer["proposed"][1]["unconfirmed_link"] and "guess" not in str(answer["proposed"])
     assert "which one" in answer["note"] and "Do not repeat" in answer["note"]
     assert all(word in answer["note"] for word in ("a duo", "above and one below", "single panel"))
     assert len(str(answer)) < 1200  # three pairs said in plain words
