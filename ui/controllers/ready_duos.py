@@ -27,6 +27,13 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("ReadyDuos", text)
 
 
+def _link_line(link: Any, project: Any) -> str:
+    """« Stops.district → Districts.name »."""
+    child, parent = (layer.name() if layer is not None else "" for layer in (
+        project.mapLayer(link.child), project.mapLayer(link.parent)))
+    return f"{child}.{link.child_field} → {parent}.{link.parent_field}"
+
+
 @dataclass
 class Made:
     """What one Add made, for its Undo: ``uppers`` the first panel of each duo (what ``create`` returns); ``new`` the
@@ -319,11 +326,8 @@ class ReadyDuos(QObject):
 
     @staticmethod
     def _link_text(offer: ready_duos.Offer, project: Any) -> str:
-        """« Stops.district → Districts.name », one line for each link to confirm."""
-        names = {link_id: project.mapLayer(link_id).name() for link in offer.links for link_id in (
-            link.parent, link.child) if project.mapLayer(link_id) is not None}
-        return "\n".join(f"{names.get(link.child, '')}.{link.child_field} → "
-                         f"{names.get(link.parent, '')}.{link.parent_field}" for link in offer.links)
+        """The links to confirm, one a line (``_link_line``)."""
+        return "\n".join(_link_line(link, project) for link in offer.links)
 
     def _add(self, rank: int, confirmed: bool) -> None:
         if not 0 <= rank < len(self._offers):
@@ -410,7 +414,8 @@ class ReadyDuos(QObject):
             What was made, for its Undo (``Made``).
 
         Raises:
-            model.ModuleError: The project cannot take them, or a filter runs.
+            model.ModuleError: The project cannot take them, a filter runs, or the values of the two layers of a link,
+                read again, no longer tell it: its offer may be older than an edit.
         """
         from ...adapters.modules import ready_duos as adapter, store
         panels = self._panels
@@ -424,6 +429,10 @@ class ReadyDuos(QObject):
         layout = getattr(panels._dock, "_fm_layout_editor", None)
         if layout is not None and layout.editing and not layout.finish(say=True):
             raise model.ModuleError(_tr("The panels are being rearranged."))
+        for link in found:
+            if not adapter.still_holds(link, project):  # as the map of the relations, and in its words
+                raise model.ModuleError(f"{_link_line(link, project)}: " + QCoreApplication.translate(
+                    "SectionPanels", "The values of its two layers no longer tell it."))
         panels._flush_tabs()
         made = adapter.add_links(found, project)
         before = {module["id"] for module in panels.modules()}

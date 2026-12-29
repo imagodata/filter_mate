@@ -750,7 +750,9 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
             told.update(layers)
 
     first, lead = None, []
-    for kind, followable in ((KEYS, read.links), (GUESSED, read.links + read.guessed)):
+    said = [link for link in read.guessed if link in stated]
+    # What a form or a join says before what is only guessed, as what the project declares before both
+    for kind, followable in ((KEYS, read.links), (GUESSED, read.links + said), (GUESSED, read.links + read.guessed)):
         for centre_id in _centres(read, followable, current):
             centre = read.layers[centre_id]
             if centre_id in told:
@@ -824,8 +826,11 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
 
     ranked = sorted(found, key=place)
     if len(ranked) > limit:  # one of each kind before a second family
-        # But a link a form or a join says: a table of codes takes the place of no family the project declares
-        asked = [offer for offer in ranked if not any(link in stated for link in offer.links)]
+        # But with a link a form or a join says: a table of codes takes the place of no family the project declares, nor
+        # does a guess, which would stand where what is said does not
+        aside = {offer.kind for offer in ranked} >= {KEYS, GUESSED} and any(
+            link in stated for offer in ranked for link in offer.links)
+        asked = [offer for offer in ranked if not (aside and offer.kind == GUESSED)]
         firsts = [next(offer for offer in asked if offer.kind == kind) for kind in dict.fromkeys(
             offer.kind for offer in asked)]
         ranked = sorted((firsts + [offer for offer in ranked if offer not in firsts])[:limit],

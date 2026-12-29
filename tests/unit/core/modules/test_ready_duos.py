@@ -340,26 +340,52 @@ def test_an_offer_says_what_its_links_are_said_by():
         return ready.offers(every, keys=KEYS, guesses=LINKS, stated=stated)[0].reason()
     assert reason(dict.fromkeys(LINKS, "form")) == "Linked by a form: quartier_id, lieu_id"
     assert reason(dict.fromkeys(LINKS, "join")) == "Linked by a join: quartier_id, lieu_id"
-    for stated in (None, {}, {LINKS[0]: "form"}, {LINKS[0]: "form", LINKS[1]: "join"}):  # not the same for them all
+    for stated in (None, {}, {LINKS[0]: "form", LINKS[1]: "join"}):  # not the same for them both
         assert reason(stated) == "Guessed links: quartier_id, lieu_id"
+    assert reason({LINKS[0]: "form"}) == "Linked by a form: quartier_id"  # by itself: the other is only guessed
 
 
 def test_past_three_offers_a_link_a_form_says_takes_the_place_of_no_family():
-    """« + » keeps one offer of each kind before a second family of relations: a form is no kind worth it."""
+    """« + » keeps one offer of each kind before a second family of relations: a form is no kind worth it. Nor is a
+    guess then, which stood where what the form says did not (review of 29/12/2026, n° 9)."""
+    every, found, keys = _families("Lots", "Voies", "Puits", "Ponts")
+
+    def offered(links, **more):
+        return [offer.kind for offer in ready.offers(every, links, keys=keys, **more)]
+    assert offered(found[:3], guesses=[]) == [ready.KEYS] * 3
+    assert offered(found[:3], guesses=found[3:]) == [ready.KEYS, ready.KEYS, ready.GUESSED]  # as before
+    assert offered(found[:3], guesses=found[3:], stated={found[3]: "form"}) == [ready.KEYS] * 3
+    # Two families: what the form says is the third, not what is only guessed
+    for said, guess in (found[2:], found[:1:-1]):
+        assert offered(found[:2], guesses=[said, guess], stated={said: "form"}) == [ready.KEYS, ready.KEYS, ready.GUESSED]
+        assert ready.offers(every, found[:2], keys=keys, guesses=found[2:], stated={said: "form"})[2].links == (said,)
+
+
+def test_asked_for_one_offer_what_a_form_says_comes_before_what_is_guessed():
+    """Review of 29/12/2026, n° 9: asked for one offer about a layer its form links, the agent got a guess elsewhere."""
+    every, found, keys = _families("Lots", "Voies")
+
+    def offered(current, limit, **more):
+        return [offer.links for offer in ready.offers(every, keys=keys, guesses=found, current=current, limit=limit, **more)]
+    assert offered("c0", 1) == [(found[0],)] and offered("c1", 1) == [(found[1],)]
+    for said in found:
+        guess = next(link for link in found if link != said)
+        assert offered(said.child, 1, stated={said: "form"}) == [(said,)]
+        assert offered(said.child, 3, stated={said: "form"})[:2] == [(said,), (guess,)]
+    assert offered("c1", 1, stated=dict.fromkeys(found, "form")) == [(found[1],)]
+
+
+def _families(*names):
+    """(a project of a list of codes and a table that holds them for each of ``names``, their links, the keys)."""
     layers, found, keys = [], [], {}
-    for rank, name in enumerate(("Lots", "Voies", "Puits", "Ponts")):
+    for rank, name in enumerate(names):
         parent, child = f"p{rank}", f"c{rank}"
         layers += [L(parent, f"Zone {name}", p.NONE, 8, key="id", fields=(
             F("id", p.INTEGER, technical=True, **few(*range(8))), F("nom", p.TEXT, **few(*NAMES)))),
             L(child, name, p.NONE, 300, fields=(F("zone", p.INTEGER, **few(*range(8))), F("type", p.TEXT, **few(*"abcd"))))]
         found.append(Link(parent, "id", child, "zone"))
         keys[parent] = "id"
-
-    def offered(**more):
-        return [offer.kind for offer in ready.offers(p.ProjectProfile(tuple(layers)), found[:3], keys=keys, **more)]
-    assert offered(guesses=[]) == [ready.KEYS] * 3
-    assert offered(guesses=found[3:]) == [ready.KEYS, ready.KEYS, ready.GUESSED]  # as before
-    assert offered(guesses=found[3:], stated={found[3]: "form"}) == [ready.KEYS] * 3
+    return p.ProjectProfile(tuple(layers)), found, keys
 
 
 def test_the_field_a_form_lists_the_features_by_names_them_before_the_one_qgis_shows():
