@@ -445,14 +445,21 @@ Rules worth keeping:
   that is filtered or being edited proves nothing: its values are not its own. A join is tried both ways, since QGIS
   takes the first of several rows: as its author wrote it first, the layer joined being the parent; the other way round
   only when a value of the layer joined repeats. The small layers are read first, for 1.5 s in « + » and 0.5 s in the map;
-  each proof is kept while its layers stay as they are, so the next reading goes on from there. The values are read again
-  at the click that adds the link (`still_holds`), by « + » as by the map.
+  each proof is kept while its layers stay as they are (an edit saved, data QGIS read anew make it old), so the next
+  reading goes on from there. The map comes back by itself to what the time left: 10 s later, then twice as long each
+  time, up to 160 s. « + » and the click read layers of up to 500 000 features, the map of up to 100 000, and a key of up
+  to 100 000 values: past them a link is not read, which is not false, so no guess takes the place of what a form or a
+  join says. The values are read again at the click that adds the link (`still_holds`), by « + » as by the map.
+- **`propose_panels` with a layer** puts the offers with a widget or a link of that layer first, then the others as
+  « + » orders them (`offers`, `named`): the layer that is only active changes no more than before. What makes nothing
+  before its link is confirmed is left out first, and takes no place (`unconfirmed`).
 - **A PostgreSQL table is read as a local one** (`_readable`): the time is looked at between two readings, not during one,
   as for the profile of the project. Web services, files read over a network, SQL Server, Oracle and HANA are not read.
 - The state and `describe_layer` tell both kinds of links apart; they read no value and ask no database: a foreign key is
   told once the panels, « + » or the map have found it. Neither says which side of a join is the parent. `relations` with
-  `add` refuses a parent whose key repeats or is missing (`key_field_is_unique`: one second at most, no web service; what
-  is not known is not refused).
+  `add` refuses a parent whose key repeats or is missing (`key_field_is_unique`: one second a layer at most, no web
+  service; what is not known is not refused). The refusal proposes the other way round unless the key of the child is
+  known to repeat too, says when two codes only differ by their case, and never stands on what was read before.
 - **What a request took** shows under the thread when it ends: *Took 14 s*, and *· 12 740 tokens* (read and written,
   as the service counted them: `messages.request_usage`) when it counted; nothing of tokens when it counted none. The
   detail (tokens read, from the cache, written) is the tooltip of the line. No price: prices change, and the

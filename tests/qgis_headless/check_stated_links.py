@@ -13,6 +13,9 @@ and their places, in GeoPackages, in as many projects:
 - a key that repeats, numbers written « 00001 »: nothing is offered, by « + » nor by the map;
 - a key being edited, the edit not saved: QGIS gives its values as if none repeated; nothing is offered nor confirmed
   until it is saved or undone, and « + » left open writes no link its values no longer tell (review of 29/12/2026);
+  once it is saved, the map reads it again by itself;
+- a reading of the map the time cut: the map comes back to it, and to nothing once a panel is taken away;
+- 50 towns and 120 000 plots in Shapefiles: « + » offers their link, guessed then said by a form, as a click reads it;
 - a whole number kept as a real: offered, and followed once added, as the same number; a join one of whose values has no
   parent: offered neither way;
 - a relation and the same form: one link, that of the project;
@@ -150,11 +153,11 @@ def memory(name, fields, rows=(), geometry="None"):
     return layer
 
 
-def stored(file, name, fields, rows, geometry):
-    """A GeoPackage of ``rows``."""
+def stored(file, name, fields, rows, geometry, driver="GPKG"):
+    """A GeoPackage of ``rows``, or a Shapefile."""
     options = QgsVectorFileWriter.SaveVectorOptions()
-    options.driverName, options.fileEncoding = "GPKG", "UTF-8"
-    path = str(WORK / f"{file}.gpkg")
+    options.driverName, options.fileEncoding = driver, "UTF-8"
+    path = str(WORK / f"{file}.{'gpkg' if driver == 'GPKG' else 'shp'}")
     result = QgsVectorFileWriter.writeAsVectorFormatV3(
         memory(name, fields, rows, geometry), path, QgsProject.instance().transformContext(), options)
     assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
@@ -721,6 +724,83 @@ def main():
         assert districts.commitChanges()
         settle(300)
         check("the key repaired and saved, it is offered again at once", offered() == (True,) * 3, offered())
+        for value, left in ((1, ()), (2, (link,))):  # no click between: nothing else tells the map to read again
+            writes(value)
+            assert districts.commitChanges()
+            settle(300)
+            told = ready_duos.guessed_between([districts, places], project)
+            check(f"the key {'repaired' if left else 'made to repeat'} and saved, the map says so by itself", told == left,
+                  told)
+
+    def waiting():
+        """The map of the relations when the time cuts its reading, then once one layer is left to draw."""
+        another("waiting")
+        shows(places, "zone", districts, "id", "nom")
+        link = Link(districts.id(), "id", places.id(), "zone")
+        modules.create("Quartiers", place="top", widget=dict(kind="values", layer=districts.id(), field="nom",
+                                                             title="Quartier"))
+        below = modules.create("Lieux", place="bottom", widget=dict(kind="stat", layer=places.id(), aggregate="count",
+                                                                    title="Compte"))
+        settle(900)
+        page, read, kept = relations_view.RelationsPage(), [], (ready_duos.OPENED, ready_duos.RETRY)
+        page.source = lambda: read.append(1) or relations_view.read_project(dock)
+        try:
+            ready_duos._GUESSED.clear()
+            ready_duos._PROVED.clear()
+            ready_duos.OPENED, ready_duos.RETRY = -1.0, 1.0  # the time is up before the first value
+            page.show()
+            page.refresh()
+            check("a reading cut: the map is drawn without the link, and waits", page.map.drawn.guessed == ()
+                  and len(page.map.drawn.cards) == 2 and 0 < ready_duos.next_retry() <= 1, ready_duos.next_retry())
+            ready_duos.OPENED = kept[0]
+            check("a reading cut: the map comes back to it by itself", until(lambda: page.map.drawn.guessed == (link,), 5),
+                  page.map.drawn.guessed)
+            ready_duos._GUESSED.clear()
+            ready_duos._PROVED.clear()
+            ready_duos.OPENED = -1.0
+            page.refresh()
+            require("a reading cut again", ready_duos.next_retry() is not None)
+            modules.delete(below)
+            settle(300)
+            page.refresh()
+            read.clear()
+            QTest.qWait(3000)
+            check("one layer left: the map waits for nothing, and reads nothing more", len(page.map.drawn.cards) == 1
+                  and read == [] and ready_duos.next_retry() is None, (len(read), ready_duos.next_retry()))
+        finally:
+            ready_duos.OPENED, ready_duos.RETRY = kept
+            page.hide()
+            page.deleteLater()
+            settle(300)
+
+    def big():
+        """More plots than the map reads (100 000), in a file whose filter takes « ab » for « AB »."""
+        iface.newProject(False)
+        settle(1500)
+        until(idle, 20)
+        names = [f"Commune {number:02}" for number in range(50)]
+        towns = stored("communes", "Communes", ("code:integer", "nom:string(20)"), [
+            dict(code=number, nom=name, at=(650000 + number, 6860000)) for number, name in enumerate(names)], "Point",
+            "ESRI Shapefile")
+        plots = stored("parcelles", "Parcelles", ("insee:integer", "commune:string(20)"), [
+            dict(insee=number % 50, commune=names[number % 50], at=(650000 + number % 400, 6860000 + number // 400))
+            for number in range(120000)], "Point", "ESRI Shapefile")
+        project.addMapLayers([towns, plots])
+        settle(900)
+
+        def offered(link, how):
+            start = time.perf_counter()
+            found = ready_duos.guesses(project)
+            read = time.perf_counter() - start
+            start = time.perf_counter()
+            holds = ready_duos.still_holds(link, project)
+            note(f"120 000 plots, {how}: « + » reads them in {read:.2f} s, a click in {time.perf_counter() - start:.2f} s")
+            check(f"120 000 plots, {how}: the link is offered, and a click would add it", found == [link] and holds,
+                  (found, holds))
+        offered(Link(towns.id(), "nom", plots.id(), "commune"), "guessed by their names")
+        shows(plots, "insee", towns, "code", "nom")
+        offered(Link(towns.id(), "code", plots.id(), "insee"), "said by a form")
+        check("120 000 plots: the map does not read them", ready_duos.guessed_between([towns, plots], project) == ())
 
     def orphan():
         """A note for each district, and one of a district that is gone: the notes are not the parent of the districts."""
@@ -823,7 +903,9 @@ def main():
     readings()
     unproven()
     edited()
+    waiting()
     orphan()
+    big()
 
     # --- a form between a whole number and the same one kept as a real
     another("real", zone="double")
