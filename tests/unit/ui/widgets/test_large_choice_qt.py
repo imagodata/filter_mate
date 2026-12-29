@@ -10,14 +10,15 @@ import importlib
 import random
 import sys
 import threading
+import time
 from contextlib import nullcontext
 from types import MethodType, SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
 
-from .test_feature_list_follows_filter import (  # noqa: F401 - offers is a fixture
-    TREES, Checked, Layer, Request, Row, click, offers, rows, shown, ticked)
+from .test_feature_list_follows_filter import (  # noqa: F401 - offers and canvas are fixtures
+    TREES, Checked, Layer, Request, Row, canvas, click, offers, rows, shown, ticked)
 from .test_module_tab_qt import _APP, PKG, ROOT, real_qt  # noqa: F401 - real_qt is a fixture
 
 pytestmark = pytest.mark.unit
@@ -97,9 +98,11 @@ def many(offers, monkeypatch):  # noqa: F811
         return SimpleNamespace(when_settled=slot.over.append)
 
     def selected_in(layer):
-        """What is selected in it now, in the layer as it is now."""
+        """What is selected in it now, in the layer as it is now: OGR gives what the filter hides of it too."""
         copy = as_now(layer)
         copy.chosen = set(layer.selected)
+        if layer.provider == "ogr":
+            copy.subset = ""
         return copy
     monkeypatch.setattr(module, "ROWS_AT_ONCE", 8)
     monkeypatch.setattr(module, "QgsFeatureRequest", Asked)
@@ -113,7 +116,7 @@ def many(offers, monkeypatch):  # noqa: F811
     monkeypatch.setattr(facets, "variables_of", lambda _layer, column: None if column[1] in unknown else [])
     monkeypatch.setattr(facets, "evaluated_in", lambda _layer, _variables: lambda _fields: None)
     monkeypatch.setattr(reads, "geopackage", lambda _layer: None)
-    monkeypatch.setattr(reads, "read_in", lambda task, request, gather, _file, source=None: gather(
+    monkeypatch.setattr(reads, "read_in", lambda task, request, gather, _file, source=None, some=False: gather(
         task.features(request, source)))
     monkeypatch.setattr(tasks, "read_now", lambda source, compute, quiet: (True, compute(SimpleNamespace(
         features=lambda request: features(source, request)))))
@@ -413,7 +416,7 @@ def test_the_rows_of_the_list_come_with_those_to_tick_after_another_filter(many,
     _APP.processEvents()
     turns(widget)
     assert at.told == [KEYS[10:40]] and not widget.awaitsTicks() and not widget.said
-    assert widget.read == ["8-50"] * 2, "by the task, and no more"
+    assert widget.read == ["", "8-50"], "by the task, and no more: those selected, that OGR finds by their ids, then the list"
     got = state(widget)
     expected = state(_under_another_filter(many, monkeypatch, few=True, typed=typed, limit=limit).widget)
     left = {(row[0], row[1]) for row in expected["rows"]} - {(row[0], row[1]) for row in got["rows"]}
@@ -524,6 +527,18 @@ def test_what_was_selected_with_the_filter_of_now_is_known_to_be_shown(many):
     assert not widget.showsTicks()
 
 
+@pytest.mark.parametrize("provider, known", [("ogr", False), ("memory", True)])
+def test_a_file_says_nothing_of_what_its_filter_hides_of_the_selection(many, canvas, provider, known):  # noqa: F811
+    """2026-12-29: OGR gives by their ids the features selected that its filter hides."""
+    layer = Trees(provider=provider)
+    layer.subset, layer.selected = "20-60", KEYS[10:40]
+    widget = many(layer, 20, KEYS[:2])
+    widget.tickSelected(lambda _keys: None)
+    widget.submitted[-1].end()
+    _APP.processEvents()
+    assert widget.showsTicks() is known
+
+
 # --- the reading itself: nothing is replaced between the list and QGIS --------------------------------------------------
 
 class Given(Asked):
@@ -581,6 +596,9 @@ class Places(Trees):
 
     def expressionField(self, index):  # noqa: N802 - QGIS name
         return "'Tree ' || 1" if self.calculated and index else ""
+
+    def vectorJoins(self):  # noqa: N802 - QGIS name
+        return []
 
     def dataProvider(self):  # noqa: N802 - QGIS name
         return SimpleNamespace(storageType=lambda: "GeoJSON")
@@ -743,7 +761,9 @@ class Selected(Trees):
         return len(self.selected)
 
     def getSelectedFeatures(self, request):  # noqa: N802 - QGIS name
-        return iter([Picked(id=key) for key in self.selected if self.lets_through(self.rows[key - 1])][:request.limit])
+        """By their ids: OGR gives those its filter hides too (adapters/qgis/selected_features.py)."""
+        return iter([Picked(id=key) for key in self.selected
+                     if self.provider == "ogr" or self.lets_through(self.rows[key - 1])][:request.limit])
 
     def selectedFeatures(self):  # noqa: N802 - QGIS name
         assert len(self.selected) <= 8, "read whole, geometry and all, on the thread of the interface"
@@ -776,10 +796,10 @@ def test_a_large_selection_of_the_map_is_not_read_here(sync):
 
 @pytest.mark.parametrize("subset, one", [("1-5", None), ("40-60", 40), ("39-60", None)],
                          ids=["none of them", "a single one", "two of them"])
-def test_what_the_filter_hides_of_a_large_selection_does_not_count(sync, subset, one):
+def test_what_the_filter_hides_of_a_large_selection_does_not_count(sync, canvas, subset, one):  # noqa: F811
     """Selected on the map, then hidden by a filter: 2026-12-28, past 5,000 of them, « Several » opened for a single one
-    left, and lost what it held when none was."""
-    layer = Selected()
+    left, and lost what it held when none was. Of a layer in memory: a file gives them all (the test below)."""
+    layer = Selected(provider="memory")
     layer.selected = KEYS[10:40]
     at = sync(layer, 1000, [1, 2])
     layer.subset, at.dock.current_exploring_groupbox = subset, "single_selection"
@@ -794,6 +814,18 @@ def test_what_the_filter_hides_of_a_large_selection_does_not_count(sync, subset,
     assert at.widget.getCheckedFeatureIds() == ([1, 2] if one is None else [one])
 
 
+def test_a_file_gives_a_large_selection_whatever_its_filter_hides(sync):
+    """OGR finds a feature by its id, hidden or not: « Several » opens, as it does for a few."""
+    layer = Selected()
+    layer.selected = KEYS[10:40]
+    at = sync(layer, 1000, [1, 2])
+    layer.subset, at.dock.current_exploring_groupbox = "1-5", "single_selection"
+    opened = at.explored._configure_groupbox = MagicMock()
+    at.explored._sync_widgets_from_qgis_selection()
+    opened.assert_called_once_with("multiple_selection")
+    assert at.widget.awaitsTicks() and at.explored._sync_single_selection_from_qgis.call_args.args[1] == 30
+
+
 def test_the_list_is_not_read_again_here_for_a_large_selection(sync):
     layer = Selected()
     at = sync(layer, 20, [1, 2])
@@ -804,6 +836,40 @@ def test_the_list_is_not_read_again_here_for_a_large_selection(sync):
     at.widget.submitted[-1].end()
     assert at.widget.getCheckedFeatureIds() == KEYS[10:40] and listed(at.widget).getSubsetString() == "8-50"
     assert len(at.widget.read) == 2  # by the task
+
+
+@pytest.mark.parametrize("fails", [False, True])
+@pytest.mark.parametrize("collects", [True, False])
+def test_python_frees_its_memory_after_the_turn_that_ticks_a_large_selection(sync, monkeypatch, collects, fails):
+    """2026-12-29: it went through all it holds as the rows were ticked, or as the band told of them in the same turn:
+    0.15 to 0.18 s of the 0.33 s QGIS was held (QGIS 4.4)."""
+    layer, seen = Selected(), []
+    layer.selected = KEYS[10:40]
+    at = sync(layer)
+    real = at.widget.setCheckedFeatureIds
+
+    def ticks(*given, **options):
+        seen.append(gc.isenabled())
+        if fails:
+            raise RuntimeError("the list went")
+        return real(*given, **options)
+    monkeypatch.setattr(at.widget, "setCheckedFeatureIds", ticks)
+    at.dock.refresh_selection_strip.side_effect = lambda: seen.append(gc.isenabled())
+    at.explored._sync_widgets_from_qgis_selection()
+    was = gc.isenabled()
+    try:
+        gc.enable() if collects else gc.disable()
+        try:
+            at.widget.submitted[-1].end()
+        except RuntimeError:
+            assert fails
+        assert seen == [False] * (1 if fails else 2) and not gc.isenabled()
+        until = time.monotonic() + 5
+        while gc.isenabled() is not collects and time.monotonic() < until:
+            _APP.processEvents()
+        assert gc.isenabled() is collects
+    finally:
+        gc.enable() if was else gc.disable()
 
 
 def test_a_short_selection_of_the_map_is_ticked_at_once(sync):
@@ -898,6 +964,19 @@ def test_those_selected_on_the_map_are_not_counted_again(counts):
     assert at.looked == [30] and at.dock.get_current_features.called
 
 
+def test_those_a_file_hides_are_not_taken_for_too_many(counts):
+    """2026-12-29: selected on the map while a filter hides most of them, the layers to filter lost their numbers: OGR
+    gives them all the same, and they were said to be shown."""
+    layer = Edited()
+    layer.subset, layer.selected = "35-60", KEYS[10:40]
+    at = counts(layer, [1])
+    at.widget.tickSelected(lambda _keys: None)
+    at.widget.submitted[-1].end()
+    _APP.processEvents()
+    at.told._chosen(layer, "replace")
+    assert at.looked == [30] and at.dock.get_current_features.called  # 6 of them are left
+
+
 def test_the_numbers_wait_for_the_features_being_read(counts):
     layer = Edited()
     layer.selected = KEYS[10:40]
@@ -943,26 +1022,63 @@ def test_the_words_of_the_choice_stay_until_the_rows_come(many, monkeypatch):
     assert card.hidden.called
 
 
-def test_the_map_goes_to_many_features_without_reading_them_here(many, monkeypatch):
+@pytest.fixture
+def zoom(real_qt, monkeypatch):  # noqa: F811
+    """``zoom(layer, ids, file)``: the map goes to them; ``(canvas, what the task runs, what gives it to the map)``."""
     tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
     node = next(node for node in ast.walk(tree) if getattr(node, "name", "") == "_zoom_to_many")
-    space = {"__package__": PKG + ".ui.controllers", "QgsFeatureRequest": MagicMock()}
+    space = {"__package__": PKG + ".ui.controllers", "QgsFeatureRequest": lambda: SimpleNamespace(
+        setFilterFids=lambda ids: SimpleNamespace(setNoAttributes=lambda: SimpleNamespace(
+            filterFids=lambda: ids, filterRect=lambda: SimpleNamespace(isNull=lambda: True))))}
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(SOURCE), "exec"), space)
-    tasks = importlib.import_module(PKG + ".adapters.qgis.async_query")
-    asked, layer = [], Trees()
+    asked = []
+
+    def make(layer, ids, file=None):
+        monkeypatch.setattr(importlib.import_module(PKG + ".adapters.qgis.async_query"), "submit_query",
+                            lambda *given, quiet: asked.append(given[4:6]))
+        monkeypatch.setattr(importlib.import_module(PKG + ".adapters.modules.long_reads"), "geopackage", lambda _layer: file)
+        view = MagicMock()
+        dock = SimpleNamespace(current_layer=layer, tr=lambda text: text, iface=SimpleNamespace(mapCanvas=lambda: view))
+        space["_zoom_to_many"](SimpleNamespace(_dockwidget=dock, _remote_loading=None), layer, ids)
+        assert not view.method_calls
+        return (view, *asked.pop())
+    return make
+
+
+def test_the_map_goes_to_many_features_without_reading_them_here(zoom):
+    layer = Trees()
     layer.selected, layer.selectedFeatureIds = KEYS, lambda: layer.selected
-    monkeypatch.setattr(tasks, "submit_query", lambda *given, quiet: asked.append(given[5]))
-    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.modules.long_reads"), "geopackage", lambda _layer: None)
-    canvas = MagicMock()
-    dock = SimpleNamespace(current_layer=layer, tr=lambda text: text, iface=SimpleNamespace(mapCanvas=lambda: canvas))
-    space["_zoom_to_many"](SimpleNamespace(_dockwidget=dock, _remote_loading=None), layer, KEYS)
-    assert not canvas.method_calls
-    deliver, = asked
+    view, _compute, deliver = zoom(layer, KEYS)
     deliver(MagicMock(**{"isEmpty.return_value": False}))
-    canvas.zoomToFeatureExtent.assert_called_once()
+    view.zoomToFeatureExtent.assert_called_once()
     deliver(MagicMock(**{"isEmpty.return_value": True}))  # one place many times: the canvas knows how
-    canvas.zoomToFeatureIds.assert_called_once_with(layer, KEYS)
-    canvas.reset_mock()
+    view.zoomToFeatureIds.assert_called_once_with(layer, KEYS)
+    view.reset_mock()
     layer.selected = KEYS[:4]  # chosen otherwise meanwhile
     deliver(MagicMock(**{"isEmpty.return_value": False}))
-    assert not canvas.method_calls
+    assert not view.method_calls
+
+
+@pytest.mark.parametrize("ids, given, readings", [
+    (KEYS, [[], KEYS], 3), (range(-60, -1), [range(-60, -1)] * 2, 4), ([-5, 3], [[-5], [-5, 3]], 3)],
+    ids=["a file opened without its tables", "none of them saved", "one of them saved"])
+def test_the_places_the_map_goes_to_are_read_again_when_the_file_gave_none(zoom, monkeypatch, ids, given, readings):
+    """2026-12-28: a GeoPackage opened as another layer of it is given its first filter gives nothing, once. 2026-12-29:
+    features pasted, not saved yet, are none of the file: the map did not go to them, without a word."""
+    reads = importlib.import_module(PKG + ".adapters.modules.long_reads")
+    anywhere = MagicMock()
+    anywhere.setFlags.return_value.setNoAttributes.return_value = anywhere
+    monkeypatch.setattr(reads, "QgsFeatureRequest", type("Anywhere", (), {
+        "Flag": SimpleNamespace(NoGeometry=1), "__new__": lambda _cls: anywhere}))
+    monkeypatch.setattr(reads, "time", SimpleNamespace(sleep=lambda _seconds: None))
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.qgis.feature_count"), "count_in_file", lambda *_asked: 60)
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.qgis.async_query"), "extent_of",
+                        lambda features: [feature.id() for feature in features])
+    made, given = [], iter(given)
+
+    def features(request, _source=None):
+        made.append(request)
+        return iter([SimpleNamespace(id=lambda key=key: key) for key in (KEYS if request is anywhere else next(given))])
+    _canvas, compute, _deliver = zoom(Trees(), list(ids), SimpleNamespace(subsetString=lambda: ""))
+    assert compute(SimpleNamespace(features=features, isCanceled=lambda: False)) == list(ids)
+    assert len(made) == readings

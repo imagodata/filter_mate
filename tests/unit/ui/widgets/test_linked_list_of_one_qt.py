@@ -40,6 +40,9 @@ class Request:
         self.ids = ids
         return self
 
+    def setFilterFid(self, fid):  # noqa: N802 - QGIS name
+        return self.setFilterFids([fid])
+
     def setSubsetOfAttributes(self, indexes):  # noqa: N802 - QGIS name
         assert indexes == [0]  # the key alone
         self.light.append("no field")
@@ -57,7 +60,7 @@ class Request:
 class Places(Layer):
     """Counts the rows it gives. ``selected``: the ids in QGIS of what is selected on the map, hidden or not, as a file
     gives a feature asked by its id."""
-    given, selected = 0, ()
+    given, selected, file = 0, (), None
 
     def selectedFeatureIds(self):  # noqa: N802 - QGIS name
         return list(self.selected)
@@ -92,6 +95,10 @@ class Places(Layer):
         return SimpleNamespace(id=lambda: fid, isValid=lambda: row is not None, attribute=lambda index: row[index])
 
 
+class Link(SimpleNamespace):
+    """The controller: a timer of Qt keeps no hold on it."""
+
+
 @pytest.fixture
 def linked(offers, monkeypatch):  # noqa: F811
     """``make(layer, ticked, group)``: the list of several, and what « One » offers once linked."""
@@ -101,11 +108,13 @@ def linked(offers, monkeypatch):  # noqa: F811
     probe = importlib.import_module(PKG + ".adapters.qgis.source_capability_probe")
     monkeypatch.setattr(probe, "capability_for_layer",
                         lambda _layer: SimpleNamespace(is_remote_service=True, key_list_limit=4, in_list_max=None))
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.modules.long_reads"), "long_file", lambda layer: layer.file)
     tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
     controller = next(node for node in tree.body if getattr(node, "name", "") == "ExploringController")
-    space = {"__package__": PKG + ".ui.controllers", "logger": MagicMock(), "QgsExpression": Text}
+    space = {"__package__": PKG + ".ui.controllers", "logger": MagicMock(), "QgsExpression": Text,
+             "QgsFeatureRequest": Request, "MOST_LINKS_KNOWN": 2}
     names = ("exploring_link_widgets", "_expression_of_rows", "_multiple_filter", "_chosen_apart", "forget_ticks",
-             "_keys_of")
+             "_keys_of", "_link_read", "_link_again")
     found = [node for node in controller.body if getattr(node, "name", "") in names]
     assert len(found) == len(names)
     exec(compile(ast.Module(body=found, type_ignores=[]), str(SOURCE), "exec"), space)
@@ -126,8 +135,8 @@ def linked(offers, monkeypatch):  # noqa: F811
             PROJECT_LAYERS={"places": props},
             widgets={"EXPLORING": {"SINGLE_SELECTION_FEATURES": {"WIDGET": one},
                                    "MULTIPLE_SELECTION_FEATURES": {"WIDGET": several}}})
-        link = SimpleNamespace(
-            _dockwidget=dock, _choice_layer=lambda: whole or layer, _remote_selection_plan=lambda _layer, items: (
+        link = Link(
+            _dockwidget=dock, _link_reads=None, _link_known={}, _choice_layer=lambda: whole or layer, _remote_selection_plan=lambda _layer, items: (
                 None, '"id" IN (%s)' % ", ".join(str(row[1]) for row in items)))
         for name in names:
             setattr(link, name, MethodType(space[name], link))
@@ -326,3 +335,95 @@ def test_rows_that_cannot_be_read_do_not_limit_it(linked, monkeypatch):
     assert offered() == ["Bastille", "Concorde"]
     monkeypatch.setattr(layer, "getFeatures", MagicMock(side_effect=RuntimeError("the connection is lost")))
     assert offered() == NAMES
+
+
+# --- a long file ----------------------------------------------------------------------------------------------------
+
+class Filed(Places):
+    """A GeoJSON of 300 000 places: QGIS opens it again after each filter, and goes through it to find one of them."""
+    file, here = ("places.geojson", 1), True
+
+    def undoStack(self):  # noqa: N802 - QGIS name
+        return SimpleNamespace(index=lambda: 0, count=lambda: 0)
+
+    def getFeatures(self, request):  # noqa: N802 - QGIS name
+        assert not self.here, "read on the thread of the interface"
+        return super().getFeatures(request)
+
+    def getFeature(self, fid):  # noqa: N802 - QGIS name
+        raise AssertionError("read on the thread of the interface")
+
+
+class Reading:
+    """What ``submit_query`` makes, run when the test says so."""
+    error = None
+
+    def __init__(self, layer, compute, deliver):
+        self.layer, self.compute, self.deliver, self.settled = layer, compute, deliver, []
+        self.when_settled = self.settled.append
+
+    def isCanceled(self):  # noqa: N802 - QGIS name
+        return False
+
+    def features(self, request):
+        return self.layer.getFeatures(request)
+
+    def end(self, fails=False):
+        self.layer.here = False
+        found = self.compute(self)
+        self.layer.here = True
+        if fails:
+            self.error = OSError("the file is held")
+        else:
+            self.deliver(found)
+        for tell in self.settled:
+            tell()
+
+
+@pytest.fixture
+def filed(linked, monkeypatch):
+    """``linked``, on a long file: ``tasks``, those that read it; ``again``, each time the lists are told to follow."""
+    at = SimpleNamespace(tasks=[], again=[])
+
+    def submit(_owner, _attribute, layer, _description, compute, deliver, **_options):
+        at.tasks.append(Reading(layer, compute, deliver))
+        return at.tasks[-1]
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.qgis.async_query"), "submit_query", submit)
+    monkeypatch.setattr(importlib.import_module(PKG + ".ui.controllers.whole_choices"), "whole_choices",
+                        lambda _dock: SimpleNamespace(schedule=lambda: at.again.append(1)))
+    at.layer = Filed()
+    at.several, at.offered, at.one = linked(at.layer, [1, 2], "multiple_selection")
+    return at
+
+
+def test_a_long_file_is_read_in_a_task(filed):
+    """2026-12-29: after each filter QGIS was held 1.3 s by the link of the two lists, for 300 000 places of a GeoJSON."""
+    filed.one.text = '"id" IN (5)'
+    assert filed.offered() == ["Orsay"]  # as it was, until the task has read it
+    filed.tasks[0].end()
+    assert filed.again == [1] and filed.offered() == ["Bastille", "Concorde"]
+    assert filed.offered() == ["Bastille", "Concorde"] and len(filed.tasks) == 1  # nothing changed: nothing is read
+    filed.layer.subset = "museum"
+    filed.offered()
+    assert filed.one.text == '"id" IN (1, 2)' and len(filed.tasks) == 2
+    filed.tasks[1].end()
+    assert filed.offered() == MUSEUMS
+    filed.layer.subset = ""
+    assert filed.offered() == ["Bastille", "Concorde"] and len(filed.tasks) == 2  # read before, in the same file
+
+
+@pytest.mark.parametrize("chosen, kept", [("Orsay", None), ("Bastille", "Bastille")])
+def test_so_is_the_feature_chosen_in_one(filed, chosen, kept):
+    filed.one.choose(chosen)
+    for turn in range(2):
+        filed.offered()
+        assert not filed.one.text and filed.one.choose(None) == chosen and len(filed.tasks) == turn + 1
+        filed.tasks[turn].end()
+    assert filed.offered() == ["Bastille", "Concorde"] and filed.one.choose(None) == kept
+
+
+def test_a_long_file_that_cannot_be_read_does_not_limit_it(filed):
+    filed.one.text = '"id" IN (5)'
+    filed.offered()
+    filed.tasks[0].end(fails=True)
+    assert filed.offered() == NAMES and len(filed.tasks) == 1  # it is tried again later

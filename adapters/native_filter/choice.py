@@ -10,7 +10,8 @@ not here: ``read_choice`` refuses a web service source.
 import logging
 from dataclasses import dataclass, field
 from itertools import islice
-from typing import Any, Iterable, Iterator, List, Mapping, Optional, Sequence, Tuple
+from types import SimpleNamespace
+from typing import Any, Callable, Iterable, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 from qgis.core import QgsFeatureRequest
 
@@ -202,6 +203,23 @@ def keys_let_through(layer, infos: Mapping, keys: Sequence, at_most: int = 2) ->
                 _request(layer, looked_up, True, at_most)).featureCount() == at_most:
             return expression, at_most
     return expression, sum(1 for _feature in _matching(layer, expression, name, keys, bare=True, at_most=at_most))
+
+
+def let_through_apart(layer, infos: Mapping, keys: Sequence, at_most: int = 2) -> Tuple[Optional[str], Callable]:
+    """``keys_let_through``, for a task: the expression, and what counts the features it keeps once it is given
+    ``features(request)``. ``layer`` is asked for nothing then."""
+    name, keys, fields = _key_name(layer, infos), list(keys), layer.fields()
+    expression = key_expression(name, keys, infos.get("primary_key_is_numeric", True), in_list_max=_in_list_max(layer))
+    looked_up = len(keys) > MOST_COMPARED and compares_each(layer)  # as ``_matching``
+    request = None if looked_up or expression is None else _request(layer, expression, True, at_most)
+
+    def count(features: Callable[[Any], Iterable]) -> int:
+        if expression is None:
+            return 0
+        found = features(request) if request is not None else islice(features_of_keys(
+            SimpleNamespace(fields=lambda: fields, getFeatures=features), name, keys, geometry=False, key_only=True), at_most)
+        return sum(1 for _feature in found)
+    return expression, count
 
 
 def read_for_key(layer, infos: Mapping, ids: Sequence) -> List:

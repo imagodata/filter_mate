@@ -560,7 +560,7 @@ def other_tasks():
 
     def ticks(make, field='name'):
         """« Several » of EXPLORING ticks what is selected on the map: read by a task, then at once, as when Filter is
-        clicked meanwhile."""
+        clicked meanwhile, before the task read it and once it did: from the same source then."""
         def function():
             layer = make()
             picker = QgsCheckableComboBoxFeaturesListPickerWidget({})
@@ -576,14 +576,17 @@ def other_tasks():
                 pump(lambda: told)
                 picker.tickSelected(told.append)
                 picker.bringRows()
+                picker.tickSelected(told.append)
+                picker._lookup_query.task.deliver = lambda _read: picker.bringRows()
+                pump(lambda: len(told) > 2)
                 return told
             return act, lambda told: [sorted(keys) for keys in told]
         return function
 
     for kind, make in kinds.items():
-        case(f'C, the features selected, ticked in a list, {kind}', ticks(make), [[0, 1, 2, 3, 4, 5]] * 2)
+        case(f'C, the features selected, ticked in a list, {kind}', ticks(make), [[0, 1, 2, 3, 4, 5]] * 3)
         case(f'C, the features selected, ticked in a list by a calculated field, {kind}', ticks(said(make), 'said'),
-             [[0, 1, 2, 3, 4, 5]] * 2)
+             [[0, 1, 2, 3, 4, 5]] * 3)
         case(f'C, a read of the dock, {kind}', dock(make), six)
         case(f'C, the zoom on the layers filtered, {kind}', zoom(make), [(699975.0, 700075.0)])  # with a margin
         case(f'C, a custom selection, {kind}', custom(make), p(1, 2, 3, 4, 5))

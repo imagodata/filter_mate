@@ -1415,7 +1415,7 @@ def test_a_choice_is_told_from_another_one_whose_words_are_the_same():
         modules=lambda: modules, _closed=False,
         tab=lambda name: types.SimpleNamespace(picks=lambda: dict(picks.get(name, {}))))
     criteria = panel_criteria.PanelCriteria(panels)
-    reading = types.SimpleNamespace(joined=lambda here, there: {here, there} == {"D", "L"})
+    reading = types.SimpleNamespace(joined=lambda here, there: {here, there} == {"D", "L"}, covers=("D", "L", "M").__contains__)
     panels._view = types.SimpleNamespace(criteria=criteria)
     panels._driver = types.SimpleNamespace(
         facets=types.SimpleNamespace(known=lambda host: reading),

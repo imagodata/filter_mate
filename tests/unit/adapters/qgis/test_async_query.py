@@ -484,6 +484,39 @@ def _with_total(sources):
     return layer, make
 
 
+def test_a_field_joined_by_a_calculated_one_is_calculated_too(module, monkeypatch):
+    """2026-12-29: to read it QGIS evaluates the field the join goes by: read twice from one source, QGIS 4.4 crashes."""
+    sources = []
+    layer, make = _with_total(sources)
+    names, fields = ['kind', 'total', 'names_label'], layer.fields.return_value
+    fields.__len__.return_value = 3
+    fields.at.side_effect = lambda index: MagicMock(**{'name.return_value': names[index]})
+    fields.names.return_value = names
+    layer.expressionField.side_effect = lambda index: "'a' || 1" if names[index] == 'total' else ''
+    layer.dataProvider.return_value.fields.return_value.names.return_value = ['kind']
+    layer.vectorJoins.return_value = [MagicMock(**{'targetFieldName.return_value': 'kind'})]
+    assert module.calculated_fields(layer) == {'total'}
+    layer.vectorJoins.return_value.append(MagicMock(**{'targetFieldName.return_value': 'total'}))
+    monkeypatch.setattr(module, 'unsafe_virtual_fields', lambda layer: set())
+    monkeypatch.setattr(module, 'request_reads_fields', lambda request, names, fields: request in names)
+    source = module.task_source(layer, make)
+    (first, calculated), (second, _) = source.one('names_label'), source.one('names_label')
+    assert calculated and first is not second
+    assert source.one('kind') == (sources[0], False) == source.one('kind')
+
+
+@pytest.mark.parametrize('success', [True, False])
+def test_a_task_that_ends_lets_go_of_the_layer(module, monkeypatch, success):
+    """As one given up: no more source is made of it."""
+    layer, make = _with_total([])
+    monkeypatch.setattr(module, 'QgsVectorLayerFeatureSource', make)
+    monkeypatch.setattr(module, 'unsafe_virtual_fields', lambda layer: set())
+    task = module.SnapshotQueryTask('read', layer, lambda task: None, MagicMock())
+    assert task.source._held == [layer]
+    task.finished(success)
+    assert task.source._held == []
+
+
 def test_virtual_project_expression_is_rejected_before_worker_reads(module, monkeypatch):
     sources = []
     layer, make = _with_total(sources)
@@ -840,12 +873,17 @@ def turns(module, monkeypatch):
     """``turns(count)``: the event loop turns, ``count`` times or until nothing is due; each slice lasts 3 steps."""
     import sys
     from types import SimpleNamespace
-    due, clock = [], [0.0]
+    due, clock, beside, over = [], [0.0], [], []
+
+    def open_first(task):
+        list(task.features(MagicMock(name='one feature')))
+        return lambda: over.append(True)
     timer = SimpleNamespace(singleShot=lambda _wait, call: due.append(call))
     monkeypatch.setitem(sys.modules, 'qgis.PyQt.QtCore', SimpleNamespace(QTimer=timer, QCoreApplication=MagicMock()))
     monkeypatch.setitem(sys.modules, 'filter_mate.adapters.modules.long_reads', SimpleNamespace(
         long_file=lambda layer: 'its file' if layer.long is True else None,
-        open_first=lambda task: list(task.features(MagicMock(name='one feature')))))
+        WRITTEN_AFTER=('beforeEditingStarted', 'beforeCommitChanges'), beside=lambda layer: beside,
+        open_first=open_first))
 
     def monotonic():
         clock[0] += module.SLICE / 3.5
@@ -857,6 +895,7 @@ def turns(module, monkeypatch):
             count -= 1
             due.pop(0)()
         return len(due)
+    turn.beside, turn.over = beside, over  # ``over``: the times the other tasks were left to open the file
     return turn
 
 
@@ -915,6 +954,28 @@ def test_a_read_in_slices_is_given_up_with_what_it_holds_of_the_layer(module, tu
     there = list(seen)
     turns()
     assert seen == there and told == ([9] if end == 'another' else [])
+
+
+@pytest.mark.parametrize('written', ['beforeEditingStarted', 'beforeCommitChanges'])
+def test_a_read_in_slices_lets_go_of_a_file_written_for_another_layer(module, turns, written):
+    """2026-12-29: QGIS writes in a GeoPackage on the thread of the interface, where the iterator of the read holds it."""
+    owner, layer = _owner_layer()
+    other, seen, told, closed = MagicMock(), [], [], []
+    turns.beside.append(other)
+    task = module.submit_query(owner, 'query', layer, 'read', lambda read: _counted(read, seen, closed=closed),
+                               told.append, in_slices=True)
+    turns(1)
+    getattr(other, written).connect.call_args.args[0]()
+    assert closed == [True] and task.isCanceled() and task._layer is None
+    turns()
+    assert told == [] and not other.dataChanged.connect.called  # what the other layer holds is not read
+
+
+def test_a_task_goes_on_when_its_file_is_written_for_another_layer(module, turns):
+    owner, layer = _owner_layer()
+    turns.beside.append(MagicMock())
+    module.submit_query(owner, 'query', layer, 'read', lambda _: [1], MagicMock())
+    assert turns.beside[0].mock_calls == []
 
 
 def test_a_read_in_slices_given_up_by_what_it_evaluates_ends_once(module, turns):
@@ -980,6 +1041,32 @@ def test_a_read_in_slices_given_up_while_its_file_is_opened_reads_nothing(module
     task.finished(False)
     turns()
     assert seen == [] and told == [] and settled == [True]
+
+
+@pytest.mark.parametrize('end', ['read', 'given up as it is opened', 'given up once opened'])
+def test_no_other_task_opens_the_file_until_it_is_read_in_slices(module, turns, opening, end):
+    """2026-12-29: the task that waited for its turn took what the one before had opened, and the thread of the interface
+    opened the GeoJSON again, 0.45 s in a row."""
+    owner, layer = _owner_layer()
+    layer.long, told, over = True, [], []
+
+    def compute(read):
+        yield
+        over.append(list(turns.over))
+        return read.features('request')
+    layer.getFeatures.side_effect = lambda _request: over.append(list(turns.over)) or 'its features'
+    module.submit_query(owner, 'query', layer, 'read', compute, told.append, in_slices=True)
+    task, = opening
+    success = task.run()
+    if end == 'given up as it is opened':
+        owner.query.cancel()
+    task.finished(success)
+    if end == 'given up once opened':
+        assert turns.over == []
+        owner.query.cancel()
+    assert turns.over == ([] if end == 'read' else [True])
+    turns()
+    assert turns.over == [True] and (told, over) == ((['its features'], [[], []]) if end == 'read' else ([], []))
 
 
 def test_the_signals_that_give_a_read_up_can_be_chosen(module, turns):

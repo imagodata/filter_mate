@@ -47,10 +47,19 @@ def task_source(layer, make=None, lasting=False):
         make: Makes it: QgsVectorLayerFeatureSource by default.
         lasting: Whether its calculated fields are read more than CALCULATED_READINGS times: until it is released.
     """
-    make, fields = make or QgsVectorLayerFeatureSource, layer.fields()
+    make, fields, calculated = make or QgsVectorLayerFeatureSource, layer.fields(), calculated_fields(layer)
+    return _CalculatedSource(layer, make, fields, calculated, lasting) if calculated else _one_source([layer], make)
+
+
+def calculated_fields(layer):
+    """The names of the fields QGIS evaluates to read ``layer``: the calculated ones and, when it is joined by one of them,
+    those the provider does not hold: to read a field of a join, it evaluates the one the join goes by."""
+    fields = layer.fields()
     calculated = {fields.at(index).name() for index in range(len(fields))
                   if isinstance(layer.expressionField(index), str) and layer.expressionField(index)}
-    return _CalculatedSource(layer, make, fields, calculated, lasting) if calculated else _one_source([layer], make)
+    if calculated and any(join.targetFieldName() in calculated for join in layer.vectorJoins()):
+        calculated |= set(fields.names()) - set(layer.dataProvider().fields().names())
+    return calculated
 
 
 def _one_source(held, make):
@@ -223,6 +232,8 @@ class SnapshotQueryTask(QgsTask):
         finally:
             self.deliver = None
             self.compute = None
+            if isinstance(getattr(self, 'source', None), _CalculatedSource):
+                self.source.release()
             on_settled, self.on_settled = self.on_settled, None
             if on_settled is not None:
                 try:
@@ -254,7 +265,7 @@ class SlicedRead:
     def __init__(self, layer, compute, deliver):
         self._layer, self.compute, self.deliver = layer, compute, deliver
         self.on_settled, self._followers = None, []
-        self.result = self.error = self._steps = self._opening = None
+        self.result = self.error = self._steps = self._opening = self._turn = None
         self._cancelled = False
 
     def start(self):
@@ -265,8 +276,20 @@ class SlicedRead:
             self._later()
             return
         self._opening = SnapshotQueryTask('', self._layer, open_first, lambda _none: None)
-        self._opening.on_settled = self._later  # opened or not: this read tells what fails
+        self._opening.on_settled = self._opened
         QgsApplication.taskManager().addTask(self._opening)
+
+    def _opened(self):
+        """Or not: this read tells what fails. No other task opens the file until this one reads it, or is given up."""
+        self._turn = self._opening.result
+        if self._followers is None:
+            self._next_turn()
+        self._later()
+
+    def _next_turn(self):
+        turn, self._turn = self._turn, None
+        if turn is not None:
+            turn()
 
     def _later(self):
         from qgis.PyQt.QtCore import QTimer
@@ -277,7 +300,10 @@ class SlicedRead:
         return self._cancelled
 
     def features(self, request, source=None):
-        return (self._layer if source is None else source).getFeatures(request)
+        try:
+            return (self._layer if source is None else source).getFeatures(request)
+        finally:
+            self._next_turn()
 
     def _advance(self):
         if self._followers is None:
@@ -300,6 +326,7 @@ class SlicedRead:
     def _end(self, success):
         """Nothing is held of the layer any more: a file, a database written by QGIS would wait for its iterator."""
         self._steps = self._layer = None
+        self._next_turn()
         self.finished(success)
 
     def cancel(self):
@@ -403,7 +430,8 @@ def submit_query(owner, attribute, layer, description, compute, deliver, loading
     default. None at all: what it reads is no state of `layer` (the total of its
     file, without its filter), which may change or go before the end.
     `quiet`: a failure is not told to the user, who was told of it already.
-    `in_slices`: read on this thread, a part at a time (`SlicedRead`): `compute` is a generator function.
+    `in_slices`: read on this thread, a part at a time (`SlicedRead`): `compute` is a generator function. Another layer of
+    its file gives it up too, as QGIS is about to write in it.
     `given_up_by`: the signals of a layer that give the read up.
     """
     from qgis.core import QgsApplication
@@ -457,6 +485,11 @@ def submit_query(owner, attribute, layer, description, compute, deliver, loading
             signal = getattr(dependent, name, None)
             if signal is not None:
                 signal.connect(watch.changed)
+    if in_slices:
+        from ..modules.long_reads import WRITTEN_AFTER, beside
+        for other in beside(layer):
+            for name in WRITTEN_AFTER:
+                getattr(other, name).connect(watch.changed)
 
     def settled():
         if live[0]:

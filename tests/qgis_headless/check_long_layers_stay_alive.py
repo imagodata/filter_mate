@@ -17,7 +17,8 @@ ticked (FM_MANY), and Filter from them: of a GeoPackage, then of a Shapefile and
 No figure of a filter that is gone is shown, and what is shown in the end is right.
 
 What the panels read holds the event loop of QGIS for less than ``MOST_HELD`` seconds: before 2026-12-28 a panel opened
-there held it 0.9 s, two filters 0.7 to 1.2 s. « Several » and its rows: ``MOST_HELD_TICKS``.
+there held it 0.9 s, two filters 0.7 to 1.2 s. As a panel is opened or removed, ``MOST_HELD_REST`` longer than as one is
+opened on a short layer. « Several » and its rows: ``MOST_HELD_TICKS``.
 
 Before that, on 300 000 places (FM_REST) in a GeoPackage, then in memory, what the panels still read on the thread of the
 interface before 2026-12-28, for less than ``MOST_HELD_REST`` seconds in a row: a joined field, a virtual field, a variable
@@ -31,7 +32,7 @@ project being cleared; FM_TIMES says how many times each race is run. A virtual 
 place (``rest_nowhere``), as another layer of its GeoPackage is given its first filter (``rest_together``), in « Several »
 as Filter is clicked (``rest_meanwhile``), and as the project is cleared (``rest_cleared``); clicks one after the other on
 the panel of a long GeoJSON (in ``rest_served``); more places selected than ``ROWS_AT_ONCE``, hidden by a filter
-(``rest_hidden``).
+(``rest_hidden``); an edit saved in a layer as another one of its database is read (``rest_saved``).
 
 Told alone (METRIC), without a bound, for none of it is a reading: the dock laid out again as a panel is opened or removed,
 whatever is in it, and as a project is cleared. And the extent of a GeoJSON opened with a filter, which QGIS reads from end
@@ -50,15 +51,14 @@ import traceback
 from collections import Counter
 
 from qgis.core import (
-    Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsExpressionContextUtils, QgsFeature, QgsField, QgsGeometry,
-    QgsPointXY, QgsProject, QgsRectangle, QgsRelation, QgsVectorFileWriter, QgsVectorLayer, QgsVectorLayerJoinInfo,
+    Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsDataSourceUri, QgsExpressionContextUtils, QgsFeature, QgsField,
+    QgsGeometry, QgsPointXY, QgsProject, QgsRectangle, QgsRelation, QgsVectorFileWriter, QgsVectorLayer, QgsVectorLayerJoinInfo,
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer, QVariant
 from qgis.PyQt.QtTest import QTest
 import qgis.utils
 
 faulthandler.enable()
-faulthandler.dump_traceback_later(120, repeat=True)
 sys.dont_write_bytecode = True
 WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
 SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
@@ -77,8 +77,11 @@ MOST_HELD_TICKS = 5.0  # the rows themselves are read and drawn on this thread
 
 
 def note(line):
+    """And where Python is, once nothing more is told for 5 minutes. Not every 2 minutes: those stacks, read while it runs,
+    crashed it (« exit 139 » without « Fatal Python error », 2026-12-29)."""
     with (WORK / "checks.log").open("a", encoding="utf-8") as stream:
         stream.write(line + "\n")
+    faulthandler.dump_traceback_later(300)
 
 
 def save_report():
@@ -127,16 +130,19 @@ def settle(wait=150):
 
 class Held:
     """How long the event loop of QGIS was held at most, between two beats of a timer, and by what. ``most``: None when it
-    is told alone, for what holds it is not the reading of a panel."""
+    is told alone, for what holds it is not the reading of a panel. So is what Python takes to look for what nothing holds
+    any more: 0.05 s, up to 0.3 s after all these layers, in any turn of anything (2026-12-29)."""
 
     def __init__(self, label, most=MOST_HELD):
-        self.label, self.most, self.longest, self.by = label, most, 0.0, Counter()
-        self.collecting = self.collected = 0.0  # by Python, looking for what nothing holds any more: now, in the longest
+        self.label, self.most, self.longest, self.whole, self.by = label, most, 0.0, 0.0, Counter()
+        self.collecting = 0.0
 
     def beat(self):
         now = time.monotonic()
-        if now - self.last > self.longest:
-            self.longest, self.by, self.collected = now - self.last, self.seen, self.collecting
+        whole, held = now - self.last, now - self.last - self.collecting
+        self.whole = max(self.whole, whole)
+        if held > self.longest:
+            self.longest, self.by = held, self.seen
         self.last, self.seen, self.collecting = now, Counter(), 0.0
 
     def collect(self, phase, _told):
@@ -161,6 +167,7 @@ class Held:
         return " | ".join(f"{count} x {names}" for names, count in self.by.most_common(SEEN))
 
     def __enter__(self):
+        QCoreApplication.processEvents()  # what was due before: it came before the first beat, in the same turn
         self.seen, self.over = Counter(), threading.Event()
         self.began = self.last = time.monotonic()
         self.timer = QTimer()
@@ -176,7 +183,7 @@ class Held:
         gc.callbacks.remove(self.collect)
         self.over.set()
         note(f"METRIC {self.label}: held {self.longest:.2f} s at most, {self.last - self.began:.2f} s in all"
-             + (f", garbage collected {self.collected:.2f} s" if self.collected > .02 else "")
+             + (f", {self.whole:.2f} s with the garbage collected" if self.whole > self.longest + .02 else "")
              + (f"; by {self.blame}" if self.by else ""))
         if kind is None and self.most is not None:
             check(f"{self.label}: QGIS answers meanwhile", self.longest < self.most, f"{self.longest:.2f} s, {self.blame}")
@@ -273,7 +280,17 @@ def steps(dock, layer, explored):
             settle(900)
         QTest.mouseClick(choice.segments(choice.current()).button("multiple_selection"), Qt.MouseButton.LeftButton)
         settle(2500)
-    with Held(f"a panel opened on a long layer{where}", most):
+    # The dock laid out again, whatever is in the panel, takes 0.3 to 0.5 s of its own: more as the machine is busy
+    laid_out = None
+    if beside:
+        with Held("a panel opened on a short layer", None) as held:
+            short = panel("Short", explored)
+            show(short)
+            settle(900)
+        laid_out = held.longest + MOST_HELD_REST
+        modules.delete(short)
+        settle(900)
+    with Held(f"a panel opened on a long layer{where}", laid_out):
         pid = panel("Places", layer)
         show(pid)
         right = until(lambda: figure(pid) == str(LONG) and sum(bars(pid).values()) == LONG)
@@ -320,7 +337,7 @@ def steps(dock, layer, explored):
                                                         and not layer.selectedFeatureCount()), figure(pid))
 
     # A panel removed while a task reads
-    with Held(f"a panel removed while it is read{where}", most):
+    with Held(f"a panel removed while it is read{where}", laid_out):
         other = panel("Others", layer)
         show(other)
         queried("\"stars\" < 10")
@@ -570,11 +587,22 @@ def led(panels, explored):
     settle(1200)
 
 
+def beside(dock, layer, explored):
+    """``layer`` came in the project: the dock registers it, takes it for its own and lists it, which is no reading of a
+    panel. Then EXPLORING is back on ``explored``."""
+    require(f"{layer.name()} is registered", until(lambda: layer.id() in dock.PROJECT_LAYERS and idle()))
+    settle(2500)
+    dock.comboBox_filtering_current_layer.setLayer(explored)
+    settle(1500)
+    require(f"EXPLORING is on another layer than {layer.name()}", dock.current_layer is explored, dock.current_layer)
+
+
 def served(panels, explored):
-    """A GeoJSON filtered as the project opens: QGIS goes through all of it to count what its filter keeps."""
+    """A GeoJSON filtered as the project opens: QGIS goes through all of it to count what its filter keeps. Then a panel that
+    filters it by itself, while EXPLORING is on it: « Several » holds what its chart chooses, « One » offers these."""
     project, name = QgsProject.instance(), "a GeoJSON opened with a filter"
     panels.dock.comboBox_filtering_current_layer.setLayer(explored)  # else the dock takes the layer that comes for its own
-    settle(900)
+    settle(2500)  # the layers to filter are listed by then: later, that list would count the one that comes, on this thread
     layer = places("carried", "GeoJSON", ".geojson", REST)
     assert layer.setSubsetString("\"type\" = 'bar'")
     layer = QgsVectorLayer(layer.source(), "carried", "ogr")  # not counted yet
@@ -584,9 +612,8 @@ def served(panels, explored):
     note(f"METRIC {name}: its extent read by QGIS in {time.monotonic() - began:.2f} s")
     with Held(f"{name}: it comes in the project", MOST_HELD_REST):
         project.addMapLayer(layer)
-        settle(1500)
-    panels.dock.comboBox_filtering_current_layer.setLayer(explored)
-    settle(900)
+        until(lambda: layer.id() in panels.dock.PROJECT_LAYERS, 1.5)  # then the dock lists it (``beside``)
+    beside(panels.dock, layer, explored)
     pid = panels.open("Carried")
     with Held(f"{name}: a panel opened", MOST_HELD_REST):
         panels.add(pid, dict(kind="stat", layer=layer.id(), aggregate="count", title="Count"),
@@ -610,7 +637,9 @@ def served(panels, explored):
     assert layer.setSubsetString("")
     names = project.mapLayersByName("names")[0]
     joined_to(layer, names, "type", "type")
-    settle(900)
+    panels.dock.comboBox_filtering_current_layer.setLayer(layer)
+    settle(2500)
+    require(f"{name}: EXPLORING is on it", panels.dock.current_layer is layer, panels.dock.current_layer)
     pid = panels.open("Labels")
 
     def labels():
@@ -646,6 +675,9 @@ def served(panels, explored):
         settle(2500)
     source_refusal.unfiltered_copy = opens
     note(f"METRIC {name}: clicks one after the other: the last one shown after {took:.2f} s, {len(opened)} openings")
+    # None when what the choice before had opened serves again
+    check(f"{name}: clicks one after the other: it is opened once at most, for the last of them", len(opened) <= 1,
+          len(opened))
     check(f"{name}: it shows what the last click leaves", right, labels())
     check(f"{name}: and nothing is read any more", until(idle, 5), [
         task.description() for task in QgsApplication.taskManager().activeTasks()])
@@ -778,7 +810,27 @@ def nowhere(panels, layer, what):
 def together(panels):
     """Two layers of one GeoPackage. A task opens the file for the virtual field of the one as the other is given its first
     filter: QGIS may give it nothing, and the task reads again."""
-    project, path, wrong = QgsProject.instance(), WORK / "together.gpkg", []
+    from filter_mate.adapters.modules import facets, long_reads
+    from filter_mate.ui.controllers import widgets_driver
+    project, path, wrong, again = QgsProject.instance(), WORK / "together.gpkg", [], []
+    opens, read_in = threading.Event(), long_reads.read_in
+
+    def read(task, request, gather, file=None, *more, **options):
+        if file is not None:
+            long_reads._let_go(file)  # QGIS kept nothing of it open, as a minute after it last read it
+        opens.set()
+        return read_in(task, request, gather, file, *more, **options)
+
+    class Asked(tuple):
+        """The seconds a task waits before each time it reads the file: told from the second on."""
+
+        def __iter__(self):
+            for turn, seconds in enumerate(super().__iter__()):
+                if turn:
+                    again.append(turn)
+                yield seconds
+    waited, long_reads.ASKED_AGAIN = long_reads.ASKED_AGAIN, Asked(long_reads.ASKED_AGAIN)
+    facets.read_in = widgets_driver.read_in = read
     for name in ("read", "beside"):
         options = QgsVectorFileWriter.SaveVectorOptions()
         options.driverName, options.layerName, options.fileEncoding = "GPKG", name, "UTF-8"
@@ -787,23 +839,105 @@ def together(panels):
         result = QgsVectorFileWriter.writeAsVectorFormatV3(places(name, None, count=REST), str(path),
                                                            project.transformContext(), options)
         assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
-    every = tally(lambda number: f"ends by {number % 5}")
-    for turn in range(TIMES):
-        read, beside = (QgsVectorLayer(f"{path}|layername={name}", name, "ogr") for name in ("read", "beside"))
-        read.addExpressionField("'ends by ' || (\"id\" % 5)", QgsField("last", QVariant.String))
-        project.addMapLayers([read, beside])
+    every, turn = tally(lambda number: f"ends by {number % 5}"), 0
+    while turn < TIMES or not again and turn < 5 * TIMES:  # one time out of five
+        layer, beside = (QgsVectorLayer(f"{path}|layername={name}", name, "ogr") for name in ("read", "beside"))
+        layer.addExpressionField("'ends by ' || (\"id\" % 5)", QgsField("last", QVariant.String))
+        project.addMapLayers([layer, beside])
         settle(900)
         pid = panels.open("Together")
-        panels.add(pid, dict(kind="chart", layer=read.id(), field="last", mode="categories", title="Values"))
-        until(lambda: False, .01 * turn)
+        opens.clear()
+        panels.add(pid, dict(kind="chart", layer=layer.id(), field="last", mode="categories", title="Values"))
+        asked = time.monotonic()
+        while not opens.is_set() and time.monotonic() - asked < 20:
+            QCoreApplication.processEvents()
+        time.sleep(.001 * (turn % 10))  # the task opens the file meanwhile
         assert beside.setSubsetString('"stars" < 50')
         if not until(lambda: panels.bars(pid, "Values") == every, 20):
             wrong.append((turn, panels.bars(pid, "Values")))
         panels.modules.delete(pid)
-        project.removeMapLayers([read.id(), beside.id()])
-        del read, beside
+        project.removeMapLayers([layer.id(), beside.id()])
+        del layer, beside
         settle(900)
-    check(f"a virtual field, as another layer of its file is given its first filter, {TIMES} times", not wrong, wrong[:3])
+        turn += 1
+    long_reads.ASKED_AGAIN, facets.read_in, widgets_driver.read_in = waited, read_in, read_in
+    note(f"METRIC a virtual field, as another layer of its file is given its first filter: read again {len(again)} times"
+         f" out of {turn}")
+    check(f"a virtual field, as another layer of its file is given its first filter, {turn} times", not wrong, wrong[:3])
+    check("the file gave a task nothing, and was read again", again)
+
+
+def saved(panels, explored, driver, provider):
+    """Two layers of one database. The one is read a part at a time, for a joined field, as an edit of the other is saved:
+    the reading lets go of the file, the edit is saved, and the reading starts again. QGIS writes in a GeoPackage beside
+    whoever reads it (WAL); not in a SpatiaLite one."""
+    from filter_mate.adapters.qgis.async_query import SlicedRead
+    project, path, name = QgsProject.instance(), WORK / f"saved.{driver.lower()}", f"an edit saved beside, {driver}"
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.fileEncoding = driver, "UTF-8"
+    options.datasourceOptions = ["SPATIALITE=YES"] if provider == "spatialite" else []
+    for layer_name, count in (("read", REST), ("beside", 100)):
+        options.layerName = layer_name
+        result = QgsVectorFileWriter.writeAsVectorFormatV3(places(layer_name, None, count=count), str(path),
+                                                           project.transformContext(), options)
+        assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
+        options.actionOnExistingFile = QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteLayer
+
+    def opened(layer_name):  # once both are written: QGIS loses the fields of a layer whose file it adds a table to
+        uri = QgsDataSourceUri()
+        uri.setDatabase(str(path))
+        uri.setDataSource("", layer_name, "geometry", "", "ogc_fid")
+        return QgsVectorLayer(uri.uri() if provider == "spatialite" else f"{path}|layername={layer_name}", layer_name, provider)
+    read, other = opened("read"), opened("beside")
+    require(f"{name}: two layers of it", read.isValid() and other.isValid() and other.featureCount() == 100)
+    project.addMapLayers([read, other])
+    joined_to(read, project.mapLayersByName("names")[0], "type", "type")
+    beside(panels.dock, read, explored)
+    began, start = [], SlicedRead.start
+    SlicedRead.start = lambda self: began.append(self) or start(self)
+    pid, stars = panels.open("Saved"), other.fields().lookupField("stars")
+    panels.add(pid, dict(kind="chart", layer=read.id(), field="names_label", mode="categories", title="Labels"))
+
+    def labels():
+        return {value: count for value, count in panels.bars(pid, "Labels").items() if count}
+
+    def under_way():
+        return bool(began) and began[-1]._steps is not None
+    wrong, longest, again = [], 0.0, 0
+    for turn in range(TIMES):
+        kept = 50 + turn  # another filter: it is read again, too long to be at once
+        wanted = {kind.upper(): count for kind, count in tally(
+            lambda number: TYPES[number % 4], lambda number: number % 100 < kept).items()}
+        for saves in (False, True):  # the edits begun as it is read, then saved as it is
+            del began[:]
+            assert read.setSubsetString(f'"stars" < {kept}' + " AND 1 = 1" * saves)
+            if not until(under_way, 20):
+                wrong.append((turn, saves, "not read a part at a time"))
+            until(lambda: False, .01 * turn)
+            reading, before = under_way(), time.monotonic()
+            if saves:
+                done = other.commitChanges()
+            else:
+                done = other.startEditing() and other.changeAttributeValue(turn + 1, stars, 500 + turn)
+            longest = max(longest, time.monotonic() - before)
+            if not done:
+                wrong.append((turn, saves, other.commitErrors()))
+                other.rollBack()
+            if not until(lambda: labels() == wanted, 20):
+                wrong.append((turn, saves, labels()))
+            again += reading and len(began) > 1
+    SlicedRead.start = start
+    note(f"METRIC {name}: {longest:.2f} s at most, a reading under way started again {again} times out of {2 * TIMES}")
+    check(f"{name}: it is saved, and what is read is right, {TIMES} times", not wrong, wrong[:3])
+    there = QgsVectorLayer(other.source(), "", provider)
+    kept = {feature["stars"] for feature in there.getFeatures('"stars" >= 500')}
+    check(f"{name}: the file holds them all", kept == set(range(500, 500 + TIMES)), sorted(kept))
+    check(f"{name}: without waiting", longest < 1, longest)
+    check(f"{name}: the reading started again", again > 0, again)
+    panels.modules.delete(pid)
+    del began[:]
+    project.removeMapLayers([read.id(), other.id()])
+    settle(900)
 
 
 def meanwhile(panels, layer):
@@ -838,15 +972,17 @@ def meanwhile(panels, layer):
         layer.removeSelection()
         settle(1200)
     note(f"METRIC {name}: Filter was clicked as they were awaited {awaited} times out of {TIMES}")
+    check(f"{name}: Filter was clicked as a task read them", awaited > 0, awaited)
     layer.removeExpressionField(layer.fields().lookupField("said"))
     check(f"{name}: every place is back", layer.featureCount() == total, layer.featureCount())
     settle(900)
 
 
-def hidden(panels, layer):
+def hidden(panels, layer, what):
     """More places selected on the map than the list reads at once, and a filter that hides them: EXPLORING goes by those
-    it shows."""
-    dock, name = panels.dock, "a large selection that the filter hides"
+    QGIS still gives, as it does of a few. None of them in memory; every one of a file, that OGR finds by its id whatever
+    the filter (``whole_layer.among``)."""
+    dock, name = panels.dock, f"a large selection that the filter hides{what}"
     choice, picker = dock._fm_native.choice, dock.mFeaturePickerWidget_exploring_single_selection
     if "exploring" in dock._fm_sections._pages:
         dock._fm_sections.open_section("exploring")
@@ -863,10 +999,18 @@ def hidden(panels, layer):
         settle(900)
         assert layer.setSubsetString("\"type\" = 'bar'")
         settle(900)
+        until(lambda: picker.feature().isValid(), 5)  # else « One » has not read its list: it shows nothing yet
         before = picker.feature().id()
-        with Held(f"{name}: {step}", MOST_HELD_REST):
+        # Told alone in memory: a long list of « Several » filtered anew is read there on this thread (0.5 s)
+        with Held(f"{name}: {step}", MOST_HELD_REST if layer.providerType() == "ogr" else None):
             layer.selectByIds(ids)
             settle(2500)
+        given = len(layer.selectedFeatures())
+        if layer.providerType() == "ogr":
+            check(f"{name}: {step}: OGR gives them all the same", given == len(ids), (given, len(ids)))
+            group = "multiple_selection"
+        else:
+            check(f"{name}: {step}: none of them is given", given == len(ids) - len(cafes), (given, len(ids)))
         check(f"{name}: {step}: « One » or « Several »", dock.current_exploring_groupbox == group,
               dock.current_exploring_groupbox)
         if group == "single_selection":
@@ -949,7 +1093,7 @@ def edited(panels, layer, what):
     dropped(panels, layer, pid)
 
 
-def filtered_file(modules):
+def filtered_file(dock, modules, explored):
     """A GeoJSON filtered as the project opens: counted without its filter for the band, not on this thread."""
     from filter_mate.ui.controllers.panel_criteria import PanelCriteria
     project, read_on, copied = QgsProject.instance(), [], PanelCriteria._copied
@@ -957,18 +1101,21 @@ def filtered_file(modules):
     served = places("served", "GeoJSON", ".geojson")
     assert served.setSubsetString("\"type\" = 'bar'")
     project.addMapLayer(served)
-    settle(1500)
+    beside(dock, served, explored)
     criteria, counted = PanelCriteria(modules), []
+
+    def said(kept):
+        """The band has its numbers: none until a task counted what its filter keeps."""
+        counted.append([tuple(map(digits, told[2:4])) for told in criteria.counted([served])])
+        return counted[-1] == [(str(kept), str(LONG))]
     with Held("a GeoJSON filtered when the project opens, counted without its filter"):
-        right = until(lambda: counted.append(criteria.counted([served])[0][2:4]) or counted[-1][1] != "", 60)
-    check("the total of the file is said", right and [digits(text) for text in counted[-1]]
-          == [str(LONG // 4), str(LONG)], counted[-1])
+        right = until(lambda: said(LONG // 4))
+    check("the total of the file is said", right, counted[-1])
     check("the file is read without its filter in a task", read_on and threading.main_thread() not in read_on, read_on)
     opened = len(read_on)
     assert served.setSubsetString("\"stars\" < 10")
-    told = criteria.counted([served])[0][2:4]
-    check("and once, whatever filters its layer", [digits(text) for text in told] == [str(LONG // 10), str(LONG)]
-          and len(read_on) == opened, (told, opened, len(read_on)))
+    check("and once, whatever filters its layer", until(lambda: said(LONG // 10)) and len(read_on) == opened,
+          (counted[-1], opened, len(read_on)))
     project.removeMapLayer(served)
     settle(1500)
 
@@ -998,6 +1145,7 @@ def several(dock, layer, kept):
     require(f"{name} is the source", dock.current_layer is layer, dock.current_layer)
     QTest.mouseClick(choice.segments(choice.current()).button("multiple_selection"), Qt.MouseButton.LeftButton)
     settle(1200)
+    dock._fm_native.choose_here()  # as a click in its list, not by ``select_all``: a panel had the map since ``rest``
     layer.removeSelection()
     settle(600)
     with Held(f"{name}: every place ticked", MOST_HELD_TICKS):
@@ -1106,11 +1254,15 @@ def rest(dock, explored, layers):
         if plays("nowhere"):
             nowhere(panels, layer, what)
     if plays("hidden"):
-        hidden(panels, filed)
+        for layer, what in ((filed, ""), (memory, ", in memory")):
+            hidden(panels, layer, what)
     if plays("meanwhile"):
         meanwhile(panels, explored)
     if plays("together"):
         together(panels)
+    if plays("saved"):
+        for driver, provider in (("GPKG", "ogr"), ("SQLite", "spatialite")):
+            saved(panels, explored, driver, provider)
     if plays("led"):
         led(panels, explored)
     if plays("served"):
@@ -1155,7 +1307,7 @@ def main():
             check("no exception", not ERRORS, ERRORS[:2])
             return
     modules, pid, _show = steps(dock, layer, ticked[0])
-    filtered_file(modules)
+    filtered_file(dock, modules, ticked[0])
     modules.delete(pid)
     for one in ticked:
         several(dock, one, kept=one is ticked[0])

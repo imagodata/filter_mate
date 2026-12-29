@@ -23,6 +23,7 @@ Usage:
     selected_features = feature_picker.checkedItems()
 """
 
+import gc
 import logging
 import time
 import traceback
@@ -1373,7 +1374,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         rows_of = gather()
 
         def compute(task):
-            rows = read_in(task, request, rows_of, file, source)
+            rows = read_in(task, request, rows_of, file, source, some=True)
             return rows, follows and read_in(task, follows[0], gather(follows[1] + 1), file)
 
         def deliver(found):
@@ -1393,6 +1394,11 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
                     return
                 came.append(rows)
             self._awaited = None
+            if gc.isenabled():
+                # Not before the next turn does Python go through all it holds to free its memory: 0.1 to 0.2 s in one go,
+                # that these tens of thousands of rows bring on (2026-12-29)
+                gc.disable()
+                QTimer.singleShot(1, gc.enable)
             rows = [row for _fid, row in sorted(came[0], key=lambda row: row[0])]  # a layer in memory gives them in none
             keys = [row[1] for row in rows]
             self.setCheckedFeatureIds(keys, emit_signal=False, rows=rows)
@@ -1410,8 +1416,11 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
                      given_up_by=('willBeDeleted', *(WRITTEN_AFTER if in_slices else ()))).when_settled(settled)
 
     def showsTicks(self) -> bool:
-        """What is ticked was selected on the map with the filter the layer has now (``tickSelected``): it hides none."""
-        return self._ticked_with == (getattr(self, '_selection_revision', 0), self.layer.subsetString() or '')
+        """What is ticked was selected on the map with the filter the layer has now (``tickSelected``), that hides none of
+        it. Not said of a file that holds a filter: OGR gives those it hides too (adapters/qgis/selected_features.py)."""
+        subset = self.layer.subsetString() or ''
+        return (self._ticked_with == (getattr(self, '_selection_revision', 0), subset)
+                and not (subset and self.layer.providerType() == 'ogr'))
 
     def _rows_to_follow(self, list_widget, attributes):
         """``(request, how many rows, text searched, whether they come in their order)`` that read the rows of a list

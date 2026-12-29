@@ -17,7 +17,7 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from qgis.core import (  # noqa: E402
-    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsRelation, QgsVectorFileWriter,
+    Qgis, QgsApplication, QgsExpression, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsRelation, QgsVectorFileWriter,
     QgsVectorLayer,
 )
 
@@ -351,10 +351,19 @@ def edges():
     check("not when the panel filters it already", len(steps) == 1 and not left, (steps, left))
     places.rollBack()
 
+    project.setTitle("Towns")
     made_of = {text: engine.variables_of(places, (True, text)) for text in (
         'upper("type")', 'coalesce("type", \'?\') || "id"', "@project_title", "now()", 'count("id")', '"gone"', "$area")}
     check("an expression is kept while it only depends on its feature, or on the variables it names",
-          list(made_of.values()) == [(), (), (("project_title", project.title()),), None, None, None, None], made_of)
+          list(made_of.values()) == [(), (), (("project_title", "Towns"),), None, None, None, None], made_of)
+    said, text = [], "coalesce(@project_title, 'no title') || ' ' || length(@project_title)"
+    for title in ("Towns", ""):  # without a title QGIS gives none: a task reads what the project does
+        project.setTitle(title)
+        variables = engine.variables_of(places, (True, text))
+        said.append([QgsExpression(text).evaluate(engine.evaluated_in(places, known)(places.fields()))
+                     for known in (None, variables)])
+    check("a task reads the title of the project as the project gives it, and none without one",
+          said[0] == ["Towns 5"] * 2 and said[1][0] == said[1][1], said)
 
     path = HOLD / "places.csv"
     path.write_text("id,type\n" + "\n".join(f"{k},{TYPES[k % 3]}" for k in range(1, 7)), encoding="utf-8")

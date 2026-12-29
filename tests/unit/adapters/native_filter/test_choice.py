@@ -310,6 +310,18 @@ def test_two_features_let_through_are_enough_to_know(long_choice):
     assert layer.read == [2], "the layer is not read to its end"
 
 
+@pytest.mark.parametrize("provider, storage", [("ogr", "GeoJSON"), ("ogr", "GPKG")])
+@pytest.mark.parametrize("keys", [[], [1], [1, 2, 3], [7000], list(range(500)), list(range(4990, 5500))], ids=len)
+def test_a_task_finds_the_same_features_let_through(long_choice, provider, storage, keys):
+    """2026-12-29: two readings of a GeoJSON of 300,000 places for « One » and « Several », 1.3 s on the interface."""
+    choice, layer = long_choice, _Keyed(range(5000), provider=provider, storage=storage)
+    expression, count = choice.let_through_apart(layer, INFOS, keys)
+    assert layer.asked == [], "on the thread of the interface"
+    read = _Keyed(range(5000), provider=provider, storage=storage)
+    assert (expression, count(read.getFeatures)) == choice.keys_let_through(layer, INFOS, keys)
+    assert [request.expression for request in read.asked] == [request.expression for request in layer.asked[-1:]]
+
+
 def test_the_first_of_many_keys_are_looked_up_before_all_of_them(long_choice, monkeypatch):
     """2026-12-28: 0.2 s for the 75,000 of a click in a chart, whose first ones tell as much."""
     choice, layer, keys = long_choice, _Keyed(range(5000), provider="ogr", storage="GPKG"), list(range(3000))

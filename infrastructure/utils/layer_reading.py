@@ -250,11 +250,11 @@ class FeatureReading(LayerReading, Reading):
 
     def _open_features(self, layer: Any, provider: Any) -> None:
         from qgis.core import QgsVectorLayerFeatureSource, QgsVectorLayerSelectedFeatureSource
+        from ...adapters.qgis.async_query import calculated_fields
         from ...adapters.qgis.main_thread_reads import read_on_main
         self._wkb_type, self._editable = layer.wkbType(), layer.isEditable()
         self._on_main, self._unsafe_fields = read_on_main(layer, self._not_for_workers)
-        self._calculated = {self._fields.at(index).name() for index in range(self._fields.count())
-                            if layer.expressionField(index)}
+        self._calculated = calculated_fields(layer)
         self._selected_count = layer.selectedFeatureCount()
         if self._selected_count:
             self._selected = _Sources(partial(QgsVectorLayerSelectedFeatureSource, layer), bool(self._calculated))

@@ -61,6 +61,7 @@ def _with_layer_context(request, layer):
 
 # _remote_zoom_request: nothing narrows the zoom, use the provider extent.
 WHOLE_LAYER = object()
+MOST_LINKS_KNOWN = 4  # answers of a long file kept for the link of the two lists: it is made again at each gesture
 
 
 class ExploringController(BaseController, LayerSelectionMixin):
@@ -105,6 +106,9 @@ class ExploringController(BaseController, LayerSelectionMixin):
         # FIX 2026-01-15: Unified cache - always use dw._exploring_cache
         # The controller does NOT maintain its own cache to prevent regression bugs
         self._features_cache = features_cache  # Optional override for testing only
+
+        self._link_reads: Any = None  # what reads a long file for the link of the two lists (``_link_read``)
+        self._link_known: Dict[tuple, Any] = {}  # {what was asked: the answer}, the last ones
 
     # === BaseController Implementation ===
 
@@ -410,6 +414,9 @@ class ExploringController(BaseController, LayerSelectionMixin):
             slot = getattr(self, name, None)
             if slot is not None:
                 slot.cancel()
+        linking = getattr(self, '_link_reads', None)
+        if linking is not None:
+            linking.forget()
         # The reads of the dock hold the same lease of the wait cursor (_remote_loading) and deliver to its
         # current layer only: once it changed they would keep the cursor up for nothing (30 to 120 s on a slow
         # service), and the provider busy.
@@ -2992,17 +2999,23 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
     def _expression_of_rows(self, multiple_widget, rows):
         """``(expression, how many)``: what keeps the list of one feature to ``rows`` of the other list, and how many
-        of them the filter of the layer lets it offer (2 stands for more). 0 when that is not known.
+        of them the filter of the layer lets it offer (2 stands for more). 0 when that is not known, None while a task
+        reads it (``_link_read``).
 
         Nothing is read of a web service here: ``get_exploring_features`` reads one in a task, whose answer is taken for
         the choice made in the group in use. With several rows ticked, « One » closed again as it opened."""
-        from ...adapters.native_filter.choice import keys_let_through
+        from ...adapters.modules.long_reads import long_file
+        from ...adapters.native_filter.choice import keys_let_through, let_through_apart
         from ...adapters.qgis.source_capability_probe import capability_for_layer, counts_cheaply
         layer = self._dockwidget.current_layer
         if counts_cheaply(layer):
             try:
-                return keys_let_through(self._choice_layer(), self._dockwidget.PROJECT_LAYERS[layer.id()]["infos"],
-                                        [row[1] for row in rows])
+                read = self._choice_layer()
+                infos, keys = self._dockwidget.PROJECT_LAYERS[layer.id()]["infos"], [row[1] for row in rows]
+                if long_file(read) is None:
+                    return keys_let_through(read, infos, keys)
+                expression, count = let_through_apart(read, infos, keys)
+                return expression, self._link_read(read, ("shown", expression), lambda task: count(task.features), 0)
             except Exception as error:
                 logger.warning(f"exploring_link_widgets: the rows could not be read: {error}")
                 return None, 0
@@ -3014,23 +3027,75 @@ class ExploringController(BaseController, LayerSelectionMixin):
         _request, expression = self._remote_selection_plan(layer, rows)
         return (expression, offered) if expression else (None, 0)
 
-    def _chosen_apart(self, rows) -> bool:
-        """Whether the feature kept as the choice of « One » is none of ``rows``, ticked in the other list. Of a web
-        service, nothing is read: it is the one « One » shows, or it is not known."""
+    def _chosen_apart(self, rows):
+        """Whether the feature kept as the choice of « One » is none of ``rows``, ticked in the other list; None while a
+        task reads it (``_link_read``). Of a web service, nothing is read: it is the one « One » shows, or it is not
+        known."""
+        from ...adapters.modules.long_reads import long_file
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         dw = self._dockwidget
         layer, kept = dw.current_layer, getattr(dw, '_last_single_selection_fid', None)
         if kept is None or getattr(dw, '_last_single_selection_layer_id', None) != layer.id():
             return False
-        if counts_cheaply(layer):
-            feature = self._choice_layer().getFeature(kept)
-        else:
-            feature = dw.widgets["EXPLORING"]["SINGLE_SELECTION_FEATURES"]["WIDGET"].feature()
-        if not feature.isValid() or feature.id() != kept:
-            return False
         key = layer.fields().indexOf(dw.PROJECT_LAYERS[layer.id()]["infos"].get("primary_key_name") or "")
-        chosen = str(feature.attribute(key) if key >= 0 else kept)
-        return all(str(row[1]) != chosen for row in rows)
+        ticked = tuple(str(row[1]) for row in rows)
+
+        def apart(feature):
+            if feature is None or not feature.isValid() or feature.id() != kept:
+                return False
+            return str(feature.attribute(key) if key >= 0 else kept) not in ticked
+        if not counts_cheaply(layer):
+            return apart(dw.widgets["EXPLORING"]["SINGLE_SELECTION_FEATURES"]["WIDGET"].feature())
+        read = self._choice_layer()
+        if long_file(read) is None:
+            return apart(read.getFeature(kept))
+        request = QgsFeatureRequest().setFilterFid(kept)
+        request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
+        request.setSubsetOfAttributes([key] if key >= 0 else [])
+        return self._link_read(read, ("apart", kept, key, ticked),
+                               lambda task: apart(next(task.features(request), None)), False)
+
+    def _link_read(self, layer, asked, compute, unread):
+        """What ``compute(task)`` reads of ``layer``, a ``long_file``, for the link of the two lists, in a task: after each
+        filter QGIS opens it again, then goes through it to find one feature, 1.3 s in a row on the thread of the
+        interface for 300,000 places of a GeoJSON (2026-12-29).
+
+        Args:
+            asked: What it depends on, besides ``layer`` as it is now.
+            unread: What stands for it when it could not be read.
+
+        Returns:
+            None while it is being read: the lists are linked again once it is over (``_link_again``).
+        """
+        from ...adapters.modules.long_reads import LongReads, Unread, Waits, long_file, opening
+        edits = layer.undoStack()
+        asked = (layer.id(), layer.subsetString() or "", long_file(layer), edits.index(), edits.count(), *asked)
+        if asked in self._link_known:
+            return self._link_known[asked]
+        if self._link_reads is None:
+            self._link_reads = LongReads(self._link_again)
+
+        def read(task):
+            with opening(task):
+                return compute(task)
+        try:
+            found = self._link_reads.read(asked, layer, read)
+        except Waits:
+            return None
+        except Unread:
+            return unread
+        self._link_reads.settle()
+        while len(self._link_known) >= MOST_LINKS_KNOWN:
+            del self._link_known[next(iter(self._link_known))]
+        self._link_known[asked] = found
+        return found
+
+    def _link_again(self):
+        """A reading of the link is over: the lists follow what it says, « Several » too (``WholeChoices.follow``)."""
+        from .whole_choices import whole_choices
+        whole = whole_choices(self._dockwidget)
+        if whole is not None:
+            whole.schedule()
 
     def exploring_link_widgets(self, expression=None, change_source=None):
         """
@@ -3100,7 +3165,9 @@ class ExploringController(BaseController, LayerSelectionMixin):
                     _safe_set_single_filter(_within_custom(expression) if expression else custom_filter)
                 elif checked is not False:
                     checked_expression, offered = self._expression_of_rows(multiple_widget, checked)
-                    if not offered or (
+                    if offered is None:
+                        pass  # « One » is left as it is until the task has read them
+                    elif not offered or (
                             offered == 1 and self._dockwidget.current_exploring_groupbox == "single_selection"):
                         # 2026-12-16: one feature clicked on the map is checked in the multiple list too: the single
                         # list went down to that feature, and no other one could be chosen in it.
@@ -3111,7 +3178,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
                         # were hidden stays, with the list it was chosen in; others ticked since take its place: kept,
                         # it was selected on the map and used by Filter while « One » showed one of these.
                         apart = self._chosen_apart(checked)
-                        if not apart or self._dockwidget.current_exploring_groupbox != "single_selection":
+                        if apart is not None and (
+                                not apart or self._dockwidget.current_exploring_groupbox != "single_selection"):
                             _safe_set_single_filter(_within_custom(checked_expression))
                             if apart:
                                 self._dockwidget._last_single_selection_fid = None
@@ -3121,7 +3189,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 elif not custom_invalid and multiple_widget.currentVisibleFeatures() is not False:
                     visible_expression, offered = self._expression_of_rows(
                         multiple_widget, multiple_widget.currentVisibleFeatures())
-                    _safe_set_single_filter(visible_expression if offered else '')
+                    if offered is not None:
+                        _safe_set_single_filter(visible_expression if offered else '')
                 elif not custom_invalid:
                     _safe_set_single_filter('')
 

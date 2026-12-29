@@ -333,7 +333,10 @@ class WholeChoices(QObject):
         asked = (layer.id(), subset, [str(row[1]) for row in rows])
         if asked == self._hidden_by or several.list_widgets[layer.id()].getSubsetString() == subset:
             return False
-        shown = bool(controller._expression_of_rows(several, rows)[1])
+        offered = controller._expression_of_rows(several, rows)[1]
+        if offered is None:
+            return False  # a task reads it, then the lists follow again
+        shown = bool(offered)
         self._hidden_by = None if shown else asked
         return shown
 

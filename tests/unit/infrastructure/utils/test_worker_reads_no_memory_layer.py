@@ -416,8 +416,8 @@ def plugin(monkeypatch):
     core = _module(
         "qgis.core", QgsProject=types.SimpleNamespace(instance=lambda: PROJECT), QgsVectorLayer=NewLayer,
         QgsVectorLayerFeatureSource=Source, QgsVectorLayerSelectedFeatureSource=SelectedSource, QgsExpression=Expression,
-        QgsExpressionContext=Context, QgsFeatureRequest=Request, QgsTask=Task, QgsFeedback=Feedback, QgsApplication=None, QgsFeature=Feature,
-        QgsWkbTypes=types.SimpleNamespace(displayString=lambda _wkb: "Point"), QgsField=Field,
+        QgsExpressionContext=Context, QgsFeatureRequest=Request, QgsTask=Task, QgsFeedback=Feedback, QgsApplication=None, QgsProviderRegistry=None,
+        QgsFeature=Feature, QgsWkbTypes=types.SimpleNamespace(displayString=lambda _wkb: "Point"), QgsField=Field,
         QgsExpressionContextUtils=types.SimpleNamespace(globalProjectLayerScopes=lambda layer: layer.id()))
     qtcore = _module("qgis.PyQt.QtCore", QThread=types.SimpleNamespace(
         currentThread=lambda: "main thread" if on_main() else "worker"), QVariant=types.SimpleNamespace(String=10),

@@ -121,7 +121,8 @@ def _wait_for_workers(tasks: List[Any]) -> None:
         else:
             task._outlasted_the_wait = True
             logger.warning(f"'{task.description()}' still runs {WORKERS_LEAVE_SECONDS:g} s after its cancellation: "
-                           "its layers are kept until it ends")
+                           + ("its layers are kept until it ends" if getattr(task, 'calls_project_layers', False)
+                              else "it reads a copy of its layer, the project does not wait for it any longer"))
     if tasks:
         logger.info(f"{len(tasks)} canceled task(s) waited for: {(time.monotonic() - started) * 1000:.0f} ms")
 

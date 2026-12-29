@@ -2877,3 +2877,22 @@ def test_a_transaction_does_not_spend_the_first_try_of_a_reading(told, places, g
     places.shown = 57
     gpkg.now += gpkg.retry
     assert _shown(told, places) == "57"
+
+
+def test_a_choice_on_a_layer_the_panel_did_not_read_yet_is_said(duo, told, monkeypatch):
+    """2026-12-29: the panel was last read before the widget of the choice was put, for one of a table linked to the
+    layer Filter filters: the choice that filter is made from was said empty."""
+    def reading(*layers):
+        return types.SimpleNamespace(covers=layers.__contains__,
+                                     joined=lambda one, other: one in layers and other in layers)
+    asked, ctrl = [], duo.ctrl
+    facets = types.SimpleNamespace(known=lambda _host: reading("R"), of=lambda host: asked.append(host) or reading("L", "R"))
+    choose(duo, "m1", 3)
+    with monkeypatch.context() as patched:
+        patched.setattr(ctrl, "_view", types.SimpleNamespace(criteria=told))
+        patched.setattr(ctrl, "_driver", types.SimpleNamespace(facets=facets, _together=lambda host: [host]))
+        layers, chosen, _passing = ctrl.choice_said("module_m1", "R")
+        assert layers == ("L", "R") and [found[:2] for found in chosen] == [("module_m1", "m1.w2")]
+        assert asked == ["module_m1"]
+        facets.known = lambda _host: reading("L", "R")
+        assert ctrl.choice_said("module_m1", "R")[0] == ("L", "R") and len(asked) == 1, "read already"

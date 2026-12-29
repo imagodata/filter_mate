@@ -14,14 +14,15 @@ from __future__ import annotations
 
 import functools
 import logging
+import os
 import threading
 import time
 from collections import OrderedDict
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from types import SimpleNamespace
-from typing import Any, Callable, Dict, Hashable, Iterable, Iterator, Optional, Tuple
+from typing import Any, Callable, Dict, Hashable, Iterable, Iterator, List, Optional, Tuple
 
-from qgis.core import QgsFeatureRequest, QgsVectorLayer
+from qgis.core import QgsFeatureRequest, QgsProject, QgsProviderRegistry, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, QTimer
 
 logger = logging.getLogger("FilterMate.Modules")
@@ -45,8 +46,8 @@ LOOKS_AGAIN = 0.1  # seconds after which a task that waits for its turn to open 
 # {(the source of a layer, its filter in it, its file as it is): the features it shows, None when it could not be counted}
 _COUNTED: "OrderedDict[tuple, Optional[int]]" = OrderedDict()
 MOST_COUNTED = 64
-# The signals of a layer that also end a reading in slices, which holds its file: QGIS is about to write in it, on the same
-# thread
+# The signals of a layer, and of those of its file (``beside``), that also end a reading in slices, which holds that file: QGIS
+# is about to write in it, on the same thread
 WRITTEN_AFTER = ("beforeEditingStarted", "beforeCommitChanges")
 
 
@@ -96,6 +97,20 @@ def long_file(layer: Any) -> Optional[tuple]:
     return None if times is None or times[0][1] <= LONG_FILE else (path, name, index, times)
 
 
+def beside(layer: Any) -> List[Any]:
+    """The other layers of the project read from the file of ``layer``: QGIS writes in it for them too, on the thread of the
+    interface, where a reading of ``layer`` in slices holds the file open. Of a SpatiaLite one, QGIS waited for 5 s, then
+    refused the edits (3.44 and 4.4, 2026-12-29); it writes in a GeoPackage beside whoever reads it."""
+    path = _path_of(layer)
+    return [] if not path else [other for other in QgsProject.instance().mapLayers().values() if other is not layer
+                                and isinstance(other, QgsVectorLayer) and _path_of(other) == path]
+
+
+def _path_of(layer: Any) -> Optional[str]:
+    parts = QgsProviderRegistry.instance().decodeUri(layer.providerType(), layer.source()) or {}
+    return os.path.normcase(os.path.normpath(parts["path"])) if parts.get("path") else None
+
+
 def filtered_file(layer: Any) -> Optional[tuple]:
     """What tells a long file that holds a filter, as it is now, from another: QGIS goes through all of it to count what
     ``layer`` shows, on the thread of the interface (1.1 s for a GeoJSON of 480 000 places opened with a filter,
@@ -143,12 +158,19 @@ def count_filtered(task: Any, file: tuple, layer: Any) -> None:
         _COUNTED.popitem(last=False)
 
 
-def open_first(task: Any) -> None:
+def open_first(task: Any) -> Callable[[], None]:
     """In the task: QGIS opens the ``long_file`` it reads, and keeps it open for a minute for whoever reads it next. On the
-    thread of the interface that was 0.4 to 0.6 s in a row after each filter (300,000 places of a GeoJSON, 2026-12-28)."""
-    with opening(task):
+    thread of the interface that was 0.4 to 0.6 s in a row after each filter (300,000 places of a GeoJSON, 2026-12-28).
+
+    Returns:
+        What lets go of ``OPENING``, held until then: the task that waited for it would take what this one opened, and the
+        thread of the interface open the file again (0.45 s, 2026-12-29).
+    """
+    with ExitStack() as held:
+        held.enter_context(opening(task))
         next(task.features(QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes().setLimit(1)),
              None)
+        return held.pop_all().close
 
 
 def file_count(file: tuple, layer: Any) -> Optional[int]:
@@ -191,7 +213,8 @@ def geopackage(layer: Any) -> Any:
     return apart(layer) if _is_geopackage(layer) else None
 
 
-def read_in(task: Any, request: Any, gather: Callable[[Iterable[Any]], Any], file: Any = None, source: Any = None) -> Any:
+def read_in(task: Any, request: Any, gather: Callable[[Iterable[Any]], Any], file: Any = None, source: Any = None,
+            some: bool = False) -> Any:
     """What ``gather`` makes of the features of a long layer, in the task that reads it (``task.features``).
 
     2026-12-28: a GeoPackage the task opens while another layer of the same file is given its first filter opens without
@@ -201,6 +224,8 @@ def read_in(task: Any, request: Any, gather: Callable[[Iterable[Any]], Any], fil
 
     Args:
         file: The GeoPackage (``geopackage``). None for any other layer: one without a feature is believed.
+        source: What it is read from instead of the layer of the task.
+        some: ``source`` gives the features selected alone, as a ``request`` of ids does: the file may hold none of them.
 
     Returns:
         None too, without a reading, for a GeoPackage whose filter keeps as many features as ``request``, that asks for
@@ -234,10 +259,12 @@ def read_in(task: Any, request: Any, gather: Callable[[Iterable[Any]], Any], fil
         if file is None or given or task.isCanceled():
             return found
         before, answers = answers, False
-        if not request.filterRect().isNull():
-            # Nothing in that part of the map: believed from a file that gave a feature of elsewhere before and after
+        part = not request.filterRect().isNull()
+        if part or some or request.filterFids():
+            # Nothing in that part of the map, or among those features, none of which is saved: 5,000 pasted in a layer.
+            # Believed from a file that gave a feature of elsewhere before and after
             anywhere = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes()
-            answers = any(feature.id() >= 0 for feature in task.features(anywhere, source))
+            answers = any(feature.id() >= 0 for feature in task.features(anywhere, source if part else None))
             if before and answers:
                 return found
         if not answers and count_in_file(file, FILE_BUDGET) == 0:

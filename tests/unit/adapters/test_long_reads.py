@@ -547,6 +547,38 @@ def test_a_part_of_the_map_read_without_the_tables_is_read_again(tasks):
     assert len(read_part(layer, tasks)) == 20 and layer.reads == 3
 
 
+@pytest.mark.parametrize("ids", [range(-60, -2), (), range(-60, 1)], ids=["not saved yet", "all hidden", "one saved"])
+@pytest.mark.parametrize("by_id", [True, False], ids=["asked for by their ids", "those selected"])
+def test_features_the_file_does_not_hold_are_believed_from_a_file_that_answers(tasks, monkeypatch, ids, by_id):
+    """2026-12-29: more than 5,000 features pasted in a GeoPackage, not saved yet: neither the zoom nor « Several » had
+    them, for the file gave none of them."""
+    monkeypatch.setattr(feature_count, "count_in_file", lambda _file, _seconds: 20)
+    layer = Layer("L", 20)
+    source = types.SimpleNamespace(getFeatures=lambda _request: iter(
+        [types.SimpleNamespace(id=lambda key=key: key) for key in ids]))
+    request = Request(fids=list(ids) or [1]) if by_id else Request()
+    found = long_reads.read_in(Task(layer, None, None), request, list, long_reads.geopackage(layer), source, some=not by_id)
+    assert len(found) == len(ids) and not Opened.made and layer.reads == (0 if 0 in ids else 2)
+
+
+def test_the_layers_beside_another_are_those_of_its_file(monkeypatch):
+    """2026-12-29: those QGIS writes in the file for, as another is read in slices."""
+    def layer(key, provider, **parts):
+        return types.SimpleNamespace(providerType=lambda: provider, source=lambda: parts, name=key)
+    read = layer("read", "ogr", path="/data/a.gpkg", layerName="one")
+    there = [read, layer("another table", "ogr", path="/data/x/../a.gpkg", layerName="two"),
+             layer("by SpatiaLite", "spatialite", path="/data/a.gpkg"), layer("another file", "ogr", path="/data/b.gpkg"),
+             layer("in memory", "memory"), layer("not known", "")]
+    raster = object()
+    monkeypatch.setattr(long_reads, "QgsVectorLayer", types.SimpleNamespace)
+    monkeypatch.setattr(long_reads, "QgsProject", types.SimpleNamespace(instance=lambda: types.SimpleNamespace(
+        mapLayers=lambda: dict(enumerate([*there, raster])))))
+    monkeypatch.setattr(long_reads, "QgsProviderRegistry", types.SimpleNamespace(instance=lambda: types.SimpleNamespace(
+        decodeUri=lambda provider, source: source if provider != "" else None)))
+    assert [other.name for other in long_reads.beside(read)] == ["another table", "by SpatiaLite"]
+    assert long_reads.beside(there[4]) == []  # in memory: no file
+
+
 def test_who_waits_for_the_reading_of_another_is_told_once_it_is_over(tasks):
     told, layer = [], Layer("L", 20)
     reads = LongReads(lambda: told.append("asked again"))
@@ -975,11 +1007,13 @@ def test_a_task_has_qgis_open_a_long_file_with_one_feature(tasks):
     layer, asked_for = Layer("B", 30), []
     read = layer.getFeatures
     layer.getFeatures = lambda request: asked_for.append((request.most, long_reads.OPENING.locked())) or read(request)
-    long_reads.open_first(Task(layer, None, None))
-    assert asked_for == [(1, True)] and not long_reads.OPENING.locked()
+    let_go = long_reads.open_first(Task(layer, None, None))
+    assert asked_for == [(1, True)] and long_reads.OPENING.locked(), "another task would take what it opened"
+    let_go()
+    assert not long_reads.OPENING.locked()
     layer.count = 0  # its filter keeps nothing: opened all the same
-    long_reads.open_first(Task(layer, None, None))
-    assert len(asked_for) == 2
+    long_reads.open_first(Task(layer, None, None))()
+    assert len(asked_for) == 2 and not long_reads.OPENING.locked()
 
 
 def test_a_long_file_with_a_joined_field_is_opened_by_a_task_and_read_a_part_at_a_time(tables, tasks, copied, project,
