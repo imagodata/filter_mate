@@ -5,7 +5,8 @@
 ``offers`` worked out by itself before: the links two fields tell by their values, then those their names tell and
 their values hold, one between two layers, while the time lasts. The map asks at each turn of its timer: the values of
 its layers are read again only when one of them changes, never through a filter, a network or a big layer, and a
-link is read again on its values before it is written. QGIS stays mocked by the root conftest; the profile of the
+link is read again on its values before it is written. What the time leaves unread is read the next time (review of
+29/12/2026). QGIS stays mocked by the root conftest; the profile of the
 project and the values of its layers are stand-ins (tests/qgis_headless/check_relations_guess.py reads real ones).
 """
 import importlib
@@ -20,7 +21,7 @@ pytestmark = pytest.mark.unit
 adapter = importlib.import_module(_PKG + ".adapters.modules.ready_duos")
 probe = importlib.import_module(_PKG + ".adapters.qgis.source_capability_probe")
 Link = importlib.import_module(_PKG + ".core.modules.facets").Link
-read_values = adapter._holds  # ``project`` stands in for it: the values as the layers give them
+read_values = adapter._Proofs.holds  # ``project`` stands in for it: the values as the layers give them
 
 SURE = [Link("districts", "name", "stops", "district")]  # by their values
 NAMED = [Link("districts", "id", "places", "district_id"), Link("districts", "id", "places", "quarter_id"),
@@ -40,7 +41,7 @@ class _Field:
 
 
 class _Fields(list):
-    def lookupField(self, name):  # noqa: N802 - QGIS name
+    def indexFromName(self, name):  # noqa: N802 - QGIS name
         return next((index for index, field in enumerate(self) if field.name() == name), -1)
 
     def fieldOrigin(self, _index):  # noqa: N802 - QGIS name
@@ -52,13 +53,16 @@ class _Layer:
 
     def __init__(self, layer_id, values=None, count=40, remote=False):
         self._id, self.values, self.count, self.subset, self.remote = layer_id, dict(values or {}), count, "", remote
-        self.read = []  # the fields whose values were read
+        self.read, self.edited = [], False  # the fields whose values were read; an edit not saved
 
     def id(self):
         return self._id
 
     def subsetString(self):  # noqa: N802 - QGIS name
         return self.subset
+
+    def isModified(self):  # noqa: N802 - QGIS name
+        return self.edited
 
     def source(self):
         return f"/data/{self._id}.gpkg"
@@ -77,8 +81,10 @@ class _Layer:
 
 @pytest.fixture
 def project(monkeypatch):
-    """A project of five layers: what is read of it, and how many times."""
-    seen = types.SimpleNamespace(profiles=[], declared=[], offered=[], held=[], known=[])
+    """A project of five layers: what is read of it, and how many times. ``takes``: the seconds the values of a link
+    take, on the clock ``clock``."""
+    seen = types.SimpleNamespace(profiles=[], declared=[], offered=[], held=[], known=[], now=100.0, takes=0.0)
+    seen.clock = lambda: seen.now
     layers = {name: _Layer(name) for name in ("districts", "places", "stops", "lines", "trees")}
     qgis = types.SimpleNamespace(mapLayer=layers.get)
 
@@ -97,12 +103,15 @@ def project(monkeypatch):
             return {link.parent, link.child} <= read and frozenset((link.parent, link.child)) not in linked
         return [link for link in SURE if free(link)], [link for link in NAMED if free(link)]
 
-    def holds(link, _project):
-        seen.held.append(link)
-        return link in HOLDING
+    def holds(proofs, link):
+        def read():
+            seen.held.append(link)
+            seen.now += seen.takes
+            return link in HOLDING
+        return proofs._kept(link, (link.parent, link.child), read)
     monkeypatch.setattr(adapter, "read_project", read_project)
     monkeypatch.setattr(adapter, "_keys", lambda found, deadline, clock, most=None: {})
-    monkeypatch.setattr(adapter, "_holds", holds)
+    monkeypatch.setattr(adapter._Proofs, "holds", holds)
     monkeypatch.setattr(adapter, "_hints", lambda layer, form: None)
     monkeypatch.setattr(adapter.links, "labels", lambda _project: {})
     monkeypatch.setattr(adapter.ready_duos, "guessed", guessed)
@@ -127,10 +136,69 @@ def test_the_links_guessed_are_those_offers_hands_to_the_duos(project):
 
 
 def test_the_values_are_read_while_the_time_lasts(project):
-    qgis, _layers, seen = project
-    ticks = iter([0.0, 0.0, 0.0, adapter.BUDGET + 1, adapter.BUDGET + 1, adapter.BUDGET + 1])
-    assert adapter.guesses(qgis, clock=lambda: next(ticks)) == [SURE[0], NAMED[1]]
+    qgis, layers, seen = project
+    seen.takes = adapter.BUDGET * 0.6
+    assert adapter.guesses(qgis, clock=seen.clock) == [SURE[0], NAMED[1]]
     assert seen.held == NAMED[:2]
+    # The next time goes on from there: what was read is not read again while its layers stay as they are
+    assert adapter.guesses(qgis, clock=seen.clock) == [SURE[0], NAMED[1], NAMED[2], NAMED[3]]
+    assert seen.held == NAMED
+    layers["places"].count += 1
+    adapter.guesses(qgis, clock=seen.clock)
+    assert seen.held == [*NAMED, *NAMED[:2]]
+    seen.now += adapter.READ_MAX_AGE + 1  # a table of a server can change without QGIS knowing
+    adapter.guesses(qgis, clock=seen.clock)
+    assert len(seen.held) == 8
+
+
+def test_the_map_goes_on_reading_what_the_time_cut(project):
+    """Review of 29/12/2026, n° 2: a reading cut was kept five minutes as if it were whole."""
+    qgis, layers, seen = project
+    drawn = list(layers.values())
+    seen.takes = adapter.OPENED * 0.6
+    assert adapter.guessed_between(drawn, qgis, seen.clock) == (SURE[0], NAMED[1])
+    assert adapter.next_retry(seen.clock) == adapter.RETRY
+    seen.now += adapter.RETRY - 1
+    assert adapter.guessed_between(drawn, qgis, seen.clock) == (SURE[0], NAMED[1]) and len(seen.profiles) == 1
+    seen.now += 2
+    assert adapter.guessed_between(drawn, qgis, seen.clock) == (SURE[0], NAMED[1], NAMED[2], NAMED[3])
+    assert seen.held == NAMED and adapter.next_retry(seen.clock) is None
+
+
+def test_a_reading_the_time_always_cuts_ends_all_the_same(project):
+    """A slow server: what the first readings proved is as good as read now for the one that goes on from them."""
+    qgis, layers, seen = project
+    seen.takes = adapter.READ_MAX_AGE * 0.6  # one link a time, and the proof of the first is old before the last one
+    for turn in range(1, len(NAMED) + 1):
+        found = adapter.guesses(qgis, clock=seen.clock)
+        assert seen.held == NAMED[:turn]
+    assert found == [SURE[0], NAMED[1], NAMED[2], NAMED[3]]
+
+
+def test_layers_the_map_draws_no_more_ask_for_no_other_turn(project):
+    """Their guesses cut were asked for again and again, though nothing read them."""
+    qgis, layers, seen = project
+    seen.takes = adapter.OPENED * 2
+    adapter.guessed_between(list(layers.values()), qgis, seen.clock)
+    assert adapter.next_retry(seen.clock) is not None
+    adapter.guessed_between([layers["districts"], layers["stops"]], qgis, seen.clock)
+    assert adapter.next_retry(seen.clock) is None
+
+
+def test_a_layer_being_edited_has_no_link_guessed_nor_confirmed(project):
+    """Review of 29/12/2026, n° 4: with an edit not saved, QGIS gives the values of before with those of now."""
+    qgis, layers, seen = project
+    districts, stops = layers["districts"], layers["stops"]
+    districts.count, districts.values = 3, {"name": ("Port", "Gare", "Lac")}
+    stops.values = {"district": ("Port", "Gare")}
+    drawn = [districts, stops]
+    for layer in drawn:
+        assert adapter.guesses(qgis, ["districts", "stops"]) == [SURE[0]] and adapter.still_holds(SURE[0], qgis)
+        assert adapter.guessed_between(drawn, qgis) == (SURE[0],)
+        layer.edited = True
+        assert adapter.guesses(qgis, ["districts", "stops"]) == [] and not adapter.still_holds(SURE[0], qgis)
+        assert adapter.guessed_between(drawn, qgis) == ()
+        layer.edited = False
 
 
 def test_the_links_guessed_between_some_layers_read_those_only(project):
@@ -248,19 +316,33 @@ def test_values_are_read_no_further_than_the_limit_whatever_the_count_says(proje
     read on the main thread. Past the limit, nothing is guessed nor confirmed: what was read is not all."""
     qgis, layers, _seen = project
     monkeypatch.setattr(adapter, "MOST_VALUES", 3)
-    monkeypatch.setattr(adapter, "_holds", read_values)
+    monkeypatch.setattr(adapter._Proofs, "holds", read_values)
     districts, stops = layers["districts"], layers["stops"]
     districts.values, stops.values = {"name": ("A", "B", "C")}, {"district": ("A", "B")}
     districts.count = stops.count = 3
-    assert adapter._holds(SURE[0], qgis) and adapter.still_holds(SURE[0], qgis)
+
+    def holds():
+        adapter.forget()
+        return adapter._Proofs(qgis, lambda: 0.0, adapter.BUDGET).holds(SURE[0])
+    assert holds() and adapter.still_holds(SURE[0], qgis)
     read = []
     more = tuple("ABCDEFGH")
     layers[long].values = {name: more for name in layers[long].values}
     unique = _Layer.uniqueValues
     monkeypatch.setattr(_Layer, "uniqueValues", lambda self, *args: read.append(len(unique(self, *args))) or unique(
         self, *args))
-    assert not adapter._holds(SURE[0], qgis) and not adapter.still_holds(SURE[0], qgis)
+    assert holds() is False and not adapter.still_holds(SURE[0], qgis)
     assert max(read) == 4
+
+
+def test_a_link_plus_offers_between_layers_the_map_does_not_read_can_be_confirmed(project):
+    """« + » guesses by the values of layers of up to ``MAX_STAT_FEATURES`` features, the map of ``MOST_VALUES``."""
+    qgis, layers, _seen = project
+    layers["districts"].count, layers["districts"].values = 3, {"name": ("Port", "Gare", "Lac")}
+    layers["stops"].count, layers["stops"].values = adapter.MOST_VALUES + 1, {"district": ("Port", "Gare")}
+    assert adapter.still_holds(SURE[0], qgis)
+    layers["stops"].count = adapter.MAX_STAT_FEATURES + 1
+    assert not adapter.still_holds(SURE[0], qgis)
 
 
 def test_a_relation_is_taken_back_only_as_it_was_added():

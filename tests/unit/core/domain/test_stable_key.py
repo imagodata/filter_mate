@@ -289,8 +289,10 @@ class TestWhenAKeyIsProvenAgain:
         assert PROBE.stable_key_for_layer(layer).name == 'id'
         layer._rows.append(dict(layer._rows[0], nom='copy'))  # a feature copied, saved with the same id
         assert PROBE.stable_key_for_layer(layer).name == 'id', "kept until the layer is forgotten"
+        turns = PROBE.data_turns(layer.id())
         PROBE.forget_keys(layer.id())
         assert PROBE.stable_key_for_layer(layer).name == FEATURE_ID_KEY
+        assert PROBE.data_turns(layer.id()) == turns + 1  # what else was read of its data is old too
 
     def test_the_other_layers_keep_theirs(self):
         first, second = (_File('ESRI Shapefile', COMMUNE_COLUMNS, COMMUNES) for _ in range(2))
@@ -505,11 +507,12 @@ class TestTextsOgrSqlFindsEqual:
 
     @pytest.mark.parametrize("storage, unique", [('ESRI Shapefile', False), ('GeoJSON', False), ('GPKG', True)])
     def test_two_keys_that_differ_by_their_case(self, storage, unique):
-        assert PROBE.key_field_is_unique(_File(storage, self.COLUMNS, self.ROWS), 'id') is unique
+        layer = _File(storage, self.COLUMNS, self.ROWS)
+        assert PROBE.key_field_is_unique(layer, 'id') is unique is not PROBE.folds_case(layer)
 
     def test_the_other_providers_keep_the_case(self):
         layer = _Layer('memory', 'Point?crs=EPSG:2154', self.COLUMNS, self.ROWS)
-        assert PROBE.key_field_is_unique(layer, 'id') is True
+        assert PROBE.key_field_is_unique(layer, 'id') is True and PROBE.folds_case(layer) is False
 
 
 # ---------------------------------------------------------------------------

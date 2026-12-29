@@ -4,11 +4,13 @@
 Many projects declare no relation, but show a field as « Value relation » or join a table. Neither proves a link: a key
 that repeats, a join that takes the first of ten rows. Followed by themselves, they changed what the panels of a
 project keep without a word (review of 28/12/2026): they are proposed first, once their values prove them, and followed
-when the user adds one. QGIS stays mocked by the root conftest; the layers are stand-ins that hold their rows
+when the user adds one. What proves them, and what the agent is told of a join, was reviewed again on 29/12/2026. QGIS
+stays mocked by the root conftest; the layers are stand-ins that hold their rows
 (tests/qgis_headless/check_stated_links.py reads real ones, and counts the features kept).
 """
 import importlib
 import types
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -69,7 +71,7 @@ class _Layer:
 
     def __init__(self, name, *fields):
         self.name, self.joins, self.valid, self.rows, self.read = name, [], True, [], []
-        self.subset, self.remote = "", False
+        self.subset, self.remote, self.edited = "", False, False
         self._fields = _Fields(field if isinstance(field, _Field) else _Field(field) for field in fields)
 
     def id(self):
@@ -94,6 +96,13 @@ class _Layer:
         self.read.append(self._fields[index].said)
         found = list(dict.fromkeys(row.get(self._fields[index].said) for row in self.rows))
         return set(found[:limit] if limit >= 0 else found)
+
+    def isModified(self):  # noqa: N802 - QGIS name
+        return self.edited
+
+    def getFeatures(self, _request=None):  # noqa: N802 - QGIS name
+        return (types.SimpleNamespace(attributes=lambda row=row: [row.get(field.said) for field in self._fields])
+                for row in self.rows)
 
     def vectorJoins(self):  # noqa: N802 - QGIS name
         return [types.SimpleNamespace(joinLayerId=lambda one=one: one[0], joinFieldName=lambda one=one: one[1],
@@ -383,11 +392,12 @@ def test_a_join_no_filter_can_follow_says_none(world, join):
     assert links.stated(world.layers, world.project) == {}
 
 
-def test_two_layers_joined_to_each_other_by_the_same_two_fields_say_one_link(world):
+def test_two_layers_joined_to_each_other_by_the_same_two_fields_say_both_ways(world):
+    """Each as its author wrote it: which of the two holds, their values say."""
     world.towns.joins = [("plots", "town", "code")]
     _join(world)
     assert links.stated(world.layers, world.project) == links.stated(world.layers[::-1], world.project) == {
-        HELD: links.JOIN}
+        HELD: links.JOIN, links.reverse(HELD): links.JOIN}
     world.plots.joins = []
     assert links.stated(world.layers, world.project) == {links.reverse(HELD): links.JOIN}
 
@@ -411,7 +421,8 @@ def _profile(layer):
     def field(name):
         values = [row.get(name) for row in layer.rows]
         kind = profile.INTEGER if values and all(isinstance(value, int) for value in values) else profile.TEXT
-        return profile.FieldProfile(name, kind, values=tuple(dict.fromkeys(values)), distinct=len(set(values)))
+        return profile.FieldProfile(name, kind, values=tuple(dict.fromkeys(values)), distinct=len(
+            {value for value in values if not adapter._empty(value)}))
     return profile.LayerProfile(layer.name, layer.name, profile.NONE, len(layer.rows), remote=layer.remote,
                                 fields=tuple(field(item.said) for item in layer.fields()))
 
@@ -424,6 +435,7 @@ def proven(world, monkeypatch):
                                             if only is None or name in only))
     monkeypatch.setattr(adapter, "read_project", read_project)
     monkeypatch.setattr(adapter, "_keys", lambda found, deadline, clock, most=None: {})
+    monkeypatch.setattr(adapter, "QgsFeatureRequest", MagicMock())
     monkeypatch.setattr(probe, "capability_for_layer", lambda layer: types.SimpleNamespace(is_remote=layer.remote))
     monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: None if layer.remote else layer.featureCount())
     world.towns.holds(code=(1, 2, 3), name=("Centre", "Gare", "Port"))
@@ -441,7 +453,8 @@ GUESS = Link("towns", "name", "plots", "owner")  # what the values alone say of 
 def test_what_a_form_or_a_join_says_is_offered_first_once_its_values_prove_it(proven, say):
     assert adapter.guesses(proven.project) == [GUESS]
     say(proven)
-    expected = [HELD, BY_STREET] if say is _both else [HELD]  # one link between two layers: the guess gives way
+    # One link between two layers: the guess gives way. The small layers are read first
+    expected = [BY_STREET, HELD] if say is _both else [HELD]
     assert adapter.guesses(proven.project) == expected
     assert adapter.guessed_between(proven.layers, proven.project) == tuple(expected)
     offer = next(offer for offer in adapter.offers(proven.project, modules=[]) if HELD in offer.links)
@@ -454,7 +467,7 @@ def test_what_a_form_or_a_join_says_is_offered_first_once_its_values_prove_it(pr
 @pytest.mark.parametrize("say", [_form, _join])
 @pytest.mark.parametrize("codes, held", [
     ((1, 2, 2), (1, 1, 2, None)),  # a key that repeats
-    ((1, 2, None), (1, 1, 2, None)),  # a town without a code
+    ((1, 2, None), (1, 1, 2, None)), (("A", "B", ""), ("A", "A", "B", "")), (("A", "B", " "), "ABBA"),  # a town without
     ((1, 2, 3), (1, 1, 9, None)),  # a value that is no town
     ((1001, 1002, 1003), ("01001", "01001", "01002", None)),
     ((1, 2, 3), (1, 1, 1, None)), ((1, 2, 3), (None,) * 4)])  # one value or none: it tells nothing
@@ -480,12 +493,165 @@ def test_a_join_is_tried_both_ways_and_a_form_as_it_says(proven):
     assert adapter.guesses(proven.project, ["towns", "counts"]) == [right]
     counts.holds(id=(1, 2, 3), insee=(1, 2, 3), year=(2024,) * 3)  # one count each: the way its author wrote it
     assert adapter.guesses(proven.project, ["towns", "counts"]) == [links.reverse(right)]
-    counts.holds(id=(1, 2), insee=(1, 2), year=(2024,) * 2)  # a town without a count: no key of the towns
-    assert adapter.guesses(proven.project, ["towns", "counts"]) == [right]
+    # A town without a count: one of the two rows of each is missing, which says nothing of who holds the key
+    counts.holds(id=(1, 2), insee=(1, 2), year=(2024,) * 2)
+    assert adapter.guesses(proven.project, ["towns", "counts"]) == []
     counts.holds(id=(1, 2, 3, 4), insee=(1, 1, 2, 3), year=(2019, 2024, 2024, 2024))
     proven.towns.joins = []
     proven.towns.shows("code", counts, key="insee")
     assert adapter.guesses(proven.project, ["towns", "counts"]) == []
+
+
+def test_one_value_of_no_parent_does_not_turn_a_join_over(proven):
+    """Review of 29/12/2026, n° 6: a plot in no town, and the plots became the parent of the towns."""
+    proven.towns.holds(code=(1, 2), name=("Centre", "Gare"))
+    proven.plots.holds(id=(10, 11, 12), town=(1, 2, 9), owner="xyz")
+    _join(proven)
+    assert adapter.guesses(proven.project) == []
+    # Nor two towns without a code: no value is no value that repeats
+    proven.towns.holds(code=(1, 2, None, None, ""), name="abcde")
+    adapter.forget()
+    assert adapter.guesses(proven.project) == []
+    proven.towns.holds(code=(1, 2, 2), name="abc")  # it repeats: several rows for one plot
+    adapter.forget()
+    assert adapter.guesses(proven.project) == [links.reverse(HELD)]
+
+
+def test_the_values_are_compared_as_the_panels_compare_them(proven):
+    """Review of 29/12/2026, n° 7: a whole number kept as a real, an empty text, hid links the panels would follow."""
+    core = importlib.import_module(_PKG + ".core.modules.facets")
+    _form(proven)
+    for codes, held, true in (((1, 2, 3), (1.0, 1.0, 2.0, None), True), ((1.0, 2.0, 3.0), (1, 1, 2, None), True),
+                              ((1, 2, 3), ("1", "1", "2", ""), True), (("A", "B", "C"), ("A", "A", "B", " "), True),
+                              ((1, 2, 3), (1.5, 1.0, 2.0, None), False), ((1, 2, 3), ("01", "01", "02", ""), False)):
+        proven.towns.holds(code=codes, name=("Centre", "Gare", "Port"))
+        proven.plots.holds(id=(10, 11, 12, 13), town=held, owner="xxyy")
+        adapter.forget()
+        assert (HELD in adapter.guesses(proven.project)) is adapter.still_holds(HELD, proven.project) is true, held
+        column = dict(zip((10, 11, 12, 13), held))
+        assert (core.holding(column, codes) == {key for key, value in column.items() if value not in (
+            None, "", " ")}) is true
+
+
+def test_two_codes_the_filter_of_a_file_takes_for_one_are_no_key(proven, monkeypatch):
+    """Review of 29/12/2026, n° 10: OGR SQL (a Shapefile) finds « ab » and « AB » equal."""
+    proven.towns.holds(code=("ab", "AB", "cd"), name=("Centre", "Gare", "Port"))
+    proven.plots.holds(id=(10, 11, 12, 13), town=("ab", "AB", "cd", None), owner="xxyy")
+    for says in (lambda: None, lambda: _form(proven)):  # guessed by the values alone, then said
+        says()
+        monkeypatch.setattr(probe, "folds_case", lambda layer: False)
+        adapter.forget()
+        assert adapter.guesses(proven.project) == [HELD] and adapter.still_holds(HELD, proven.project)
+        monkeypatch.setattr(probe, "folds_case", lambda layer: layer is proven.towns)
+        adapter.forget()
+        assert adapter.guesses(proven.project) == [] and not adapter.still_holds(HELD, proven.project)
+    monkeypatch.setattr(probe, "folds_case", lambda layer: layer is proven.plots)  # the parent alone is to have a key
+    adapter.forget()
+    assert adapter.guesses(proven.project) == [HELD]
+
+
+def test_the_proof_reads_the_field_the_form_names(proven):
+    """Review of 29/12/2026, n° 11: the first field of the same letters, or of that alias, was read for it."""
+    towns = _Layer("towns", "CODE", "code", "name")
+    towns.holds(CODE=(1, 2, 3), code=(1, 1, 2), name=("Centre", "Gare", "Port"))
+    proven.project.layers["towns"] = towns
+    _form(proven)
+    proven.plots.holds(id=(10, 11, 12, 13), town=(1, 1, 2, None), owner="xxyy")
+    assert links.stated(proven.project.layers.values(), proven.project) == {HELD: links.FORM}
+    assert HELD not in adapter.guesses(proven.project) and not adapter.still_holds(HELD, proven.project)
+    assert set(towns.read) == {"code"}
+
+
+def test_a_layer_being_edited_proves_nothing(proven):
+    """Review of 29/12/2026, n° 4: a key made to repeat, not saved, was proven unique by the values of before."""
+    _form(proven)
+    for layer in (proven.towns, proven.plots):
+        assert adapter.guesses(proven.project) == [HELD] and adapter.still_holds(HELD, proven.project)
+        layer.edited = True
+        assert adapter.guesses(proven.project) == [] and not adapter.still_holds(HELD, proven.project)
+        assert adapter.guessed_between(proven.layers, proven.project) == ()
+        layer.edited = False
+
+
+def test_a_link_an_edit_repaired_is_offered_at_once(proven):
+    """What was read is kept while the data stay: a value saved, or read anew, makes it old whatever the count."""
+    _form(proven)
+    proven.towns.holds(code=(1, 2, 2), name=("Centre", "Gare", "Port"))
+    assert HELD not in adapter.guesses(proven.project)
+    proven.towns.holds(code=(1, 2, 3), name=("Centre", "Gare", "Port"))
+    probe.forget_keys("towns")
+    assert HELD in adapter.guesses(proven.project)
+
+
+class _Clock:
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+
+def test_the_time_the_database_takes_is_taken_from_no_form(proven, monkeypatch):
+    """Review of 29/12/2026, n° 2: the first reading of the catalogue of a server left none, and the map kept what the
+    values alone guessed in the place of what the form says."""
+    _form(proven)
+    clock, between = _Clock(), links.between
+
+    def slow(layers, project=None):
+        clock.now += adapter.BUDGET + 0.1
+        return between(layers, project)
+    monkeypatch.setattr(links, "between", slow)
+    assert adapter.guesses(proven.project, clock=clock) == [HELD]
+    assert adapter.guessed_between(proven.layers, proven.project, clock) == (HELD,)
+
+
+def _slowed(monkeypatch, clock, seconds):
+    unique = _Layer.uniqueValues
+
+    def slow(self, index, limit=-1):
+        clock.now += seconds
+        return unique(self, index, limit)
+    monkeypatch.setattr(_Layer, "uniqueValues", slow)
+
+
+def test_no_guess_takes_the_place_of_a_link_said_and_not_read_yet(proven, monkeypatch):
+    _form(proven)
+    proven.streets.shows("town", proven.towns)
+    clock = _Clock()
+    _slowed(monkeypatch, clock, adapter.BUDGET * 0.6)
+    assert adapter.guesses(proven.project, clock=clock) == [BY_STREET]  # neither HELD nor GUESS
+    assert adapter.guesses(proven.project, clock=clock) == [BY_STREET, HELD]
+
+
+def test_plus_goes_on_reading_from_one_opening_to_the_next(proven, monkeypatch):
+    """Review of 29/12/2026, n° 2: each opening proved the same first lists again, and stopped there."""
+    lists = [_Layer(f"a{rank}_list", "code") for rank in range(6)]
+    cables = _Layer("b_cables", *(f"kind{rank}" for rank in range(6)))
+    cables.holds(**{f"kind{rank}": (1, 2) for rank in range(6)})
+    for rank, one in enumerate(lists):
+        one.holds(code=(1, 2))
+        cables.shows(f"kind{rank}", one)
+    _form(proven)
+    proven.project.layers = {layer.name: layer for layer in (*lists, cables, *proven.layers)}
+    monkeypatch.setattr(ready, "guessed", lambda *_a, **_k: ([], []))
+    clock = _Clock()
+    _slowed(monkeypatch, clock, 0.2)
+    found = [adapter.guesses(proven.project, clock=clock) for _opening in range(3)]
+    assert len(found[0]) < len(found[1]) == 7 and found[1] == found[2] and HELD in found[1]
+    assert all(one.read == ["code"] for one in lists)  # each once
+
+
+def test_the_key_several_forms_name_is_read_once(proven):
+    """Review of 29/12/2026, n° 2."""
+    _form(proven)
+    proven.streets.shows("town", proven.towns)
+    assert adapter.guesses(proven.project) == [BY_STREET, HELD] and proven.towns.read == ["code"]
+    proven.towns.holds(code=(1, 1, 3), name=("Centre", "Gare", "Port"))
+    adapter.forget()
+    proven.towns.read.clear()
+    proven.streets.read.clear()
+    assert adapter.guesses(proven.project) == [GUESS]
+    assert proven.towns.read.count("code") == 1 and proven.streets.read == []  # one that repeats too
 
 
 def test_the_fields_a_join_brings_prove_no_link_with_the_layer_joined(proven):
@@ -551,10 +717,12 @@ def test_a_field_of_lists_breaks_nothing_and_the_time_bounds_the_reading(proven,
             raise TypeError("unhashable type: 'list'")
         return unique(self, index, limit)
     monkeypatch.setattr(_Layer, "uniqueValues", listed)
-    assert adapter.guesses(proven.project) == [BY_STREET, GUESS]
+    assert adapter.guesses(proven.project) == [BY_STREET, GUESS] and not adapter.still_holds(HELD, proven.project)
     monkeypatch.setattr(_Layer, "uniqueValues", unique)
-    ticks = iter([0.0, 0.0] + [adapter.BUDGET + 1] * 9)  # the time is up after the first one
-    assert adapter.guesses(proven.project, clock=lambda: next(ticks)) == [HELD]
+    adapter.forget()
+    clock = _Clock()
+    _slowed(monkeypatch, clock, adapter.BUDGET * 0.6)
+    assert adapter.guesses(proven.project, clock=clock) == [BY_STREET]  # the time is up after the first one
 
 
 # --- what the agent is told, without a request to a database
@@ -570,6 +738,25 @@ def test_the_agent_is_told_the_links_followed_then_those_only_said(world, say):
     # What a form says of two layers a relation joins is not offered: it is not told either
     assert links.told(world.layers, world.project) == {
         by_owner: links.RELATION, **{link: origin for link, origin in said.items() if link == BY_STREET}}
+
+
+def test_the_same_two_fields_said_both_ways_are_told_once(world):
+    """Review of 29/12/2026, n° 13: a form and the join the other way round, two layers joined to each other."""
+    world.towns.joins = [("plots", "town", "code")]
+    _join(world)
+    assert links.told(world.layers, world.project) == {HELD: links.JOIN}
+    _form(world)
+    world.plots.joins = []
+    assert links.told(world.layers, world.project) == links.around(world.plots, world.project) == {HELD: links.FORM}
+
+
+def test_a_relation_of_a_layer_with_itself_is_not_told_as_followed(world):
+    """Review of 29/12/2026, n° 13: the panels follow none (core/modules/facets.py)."""
+    core = importlib.import_module(_PKG + ".core.modules.facets")
+    world.project.relations["r"] = _Relation(world.plots, world.plots, {"owner": "id"})
+    assert links.told(world.layers, world.project) == links.around(world.plots, world.project) == {}
+    link = Link("plots", "id", "plots", "owner")
+    assert core.Facets({"plots": frozenset((1,))}, [link], lambda *_a: {}, [], "plots").links == ()
 
 
 def test_the_agent_asks_no_catalogue_of_a_database(world):
@@ -621,6 +808,16 @@ def test_the_forms_of_the_other_layers_say_what_names_the_features_of_one(world)
     assert links.labels(world.project) == {"towns": "label"}
     world.plots.shows("owner", world.towns, AllowMulti=True)  # no link, but a name all the same: most of them
     assert links.labels(world.project) == {"towns": "name"}
+
+
+def test_a_layer_found_by_its_name_is_named_by_its_forms_too(world):
+    """Review of 29/12/2026, n° 13: its link was found again, not the field that names its features."""
+    world.project.called = {"towns": "Communes"}
+    world.plots.shows("town", "communes_of_yesterday", LayerName="Communes", Value="label")
+    assert links.stated(world.layers, world.project) == {HELD: links.FORM}
+    assert links.labels(world.project) == {"towns": "label"}
+    world.project.called["streets"] = "Communes"  # which of the two, nothing says
+    assert not {"towns", "streets"} & set(links.labels(world.project))
 
 
 def test_a_form_that_shows_the_key_names_nothing(world):

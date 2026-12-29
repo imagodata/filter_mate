@@ -68,6 +68,11 @@ def forget_keys(layer_id: str) -> None:
         _UNIQUE_CACHE.pop(key, None)
 
 
+def data_turns(layer_id: str) -> int:
+    """How many times the data of a layer changed (``forget_keys``): what was read of them at another turn is old."""
+    return _FORGOTTEN.get(layer_id, 0)
+
+
 def _is_raster(layer: Any) -> bool:
     try:
         from qgis.core import QgsRasterLayer, QgsVectorLayer
@@ -129,6 +134,12 @@ def reads_ogr_sql(layer: Any) -> bool:
     """Whether the subset of ``layer`` is read by OGR SQL: a file, but for GeoPackage and SQLite."""
     storage = _storage(layer)
     return storage is not None and not _is_sqlite(storage) and storage not in _DATABASES
+
+
+def folds_case(layer: Any) -> bool:
+    """Whether the SQL that reads the subset of ``layer`` finds "ab" and "AB" equal: OGR SQL and MySQL do."""
+    storage = _storage(layer)
+    return storage is not None and not _is_sqlite(storage)
 
 
 def _in_source(fields: Any, index: int) -> bool:
@@ -296,7 +307,7 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
         deadline = None
     elif deadline is None:
         deadline = time.monotonic() + MAIN_THREAD_SECONDS
-    started = _FORGOTTEN.get(layer_id, 0)
+    started = data_turns(layer_id)
     try:
         from qgis.core import QgsFeatureRequest
         fields = layer.fields()
@@ -305,10 +316,8 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
         # The key a view declares has no other proof: read whatever its size
         most = None if declares_unproven_key(layer) else UNIQUE_SCAN_MAX_FEATURES
         whole_layer = _without_subset(layer) if subset else None
-        storage = _storage(layer)
-        # OGR SQL (and MySQL) compares a-z without the case; lower() folds "é" too, which only refuses a key it could
-        # have had.
-        folds_case = storage is not None and not _is_sqlite(storage)
+        # lower() folds "é" too, which OGR SQL does not: that only refuses a key it could have had
+        folded = folds_case(layer)
         request = QgsFeatureRequest()
         no_geometry = getattr(getattr(QgsFeatureRequest, 'Flag', None), 'NoGeometry', None)
         if no_geometry is not None:
@@ -330,7 +339,7 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
             if is_null_value(value):
                 verdict = False
                 break
-            if folds_case and isinstance(value, str):
+            if folded and isinstance(value, str):
                 if '\ufffd' in value:  # not read in the encoding of the file: written so, it is not found again
                     verdict = False
                     break
@@ -350,7 +359,7 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
     cache_key = whole
     if verdict is not False and subset and whole_layer is None:
         verdict, cache_key = None, filtered
-    if _FORGOTTEN.get(layer_id, 0) != started:  # its data changed meanwhile
+    if data_turns(layer_id) != started:  # its data changed meanwhile
         return verdict
     if len(_UNIQUE_CACHE) >= _CACHE_MAX:
         _UNIQUE_CACHE.clear()

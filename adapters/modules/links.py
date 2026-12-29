@@ -132,6 +132,15 @@ def _forms(layer: QgsVectorLayer) -> Iterator[_Form]:
         yield _Form(field.name(), layer_id, layer_name, key, value, several.casefold() not in ("", "0", "false"))
 
 
+def _holder(form: _Form, project: QgsProject) -> str:
+    """The id of the layer ``form`` chooses in, found by its name when its id is gone; "" when two layers bear that
+    name: nothing says which."""
+    if not form.layer_name or project.mapLayer(form.layer_id) is not None:
+        return form.layer_id
+    named = project.mapLayersByName(form.layer_name)
+    return named[0].id() if len(named) == 1 else ""
+
+
 def labels(project: Optional[QgsProject] = None) -> Dict[str, str]:
     """``{layer: the field the forms of ``project`` name its features by}`` (their ``Value``), the one most of them
     choose; none for a form that shows the key itself, which names nothing."""
@@ -141,7 +150,7 @@ def labels(project: Optional[QgsProject] = None) -> Dict[str, str]:
         if isinstance(layer, QgsVectorLayer):
             for form in _forms(layer):
                 if form.value not in ("", form.key):
-                    said.setdefault(form.layer_id, Counter())[form.value] += 1
+                    said.setdefault(_holder(form, project), Counter())[form.value] += 1
     return {layer_id: min(counts, key=lambda name: (-counts[name], name)) for layer_id, counts in said.items()}
 
 
@@ -169,10 +178,7 @@ def _of_forms(layer: QgsVectorLayer, layers: Mapping[str, QgsVectorLayer], proje
     """What the forms of ``layer`` say; not a field that holds several keys."""
     found = []
     for form in _forms(layer):
-        name = form.layer_id
-        if form.layer_name and project.mapLayer(name) is None:
-            named = project.mapLayersByName(form.layer_name)
-            name = named[0].id() if len(named) == 1 else ""  # of two layers of that name, nothing says which
+        name = _holder(form, project)
         parent = layers.get(name)
         if parent is not None and parent is not layer and not form.several and _held(layer, form.field) and _held(
                 parent, form.key):
@@ -202,8 +208,7 @@ def stated(layers: Iterable[QgsVectorLayer], project: Optional[QgsProject] = Non
 
     A form says which side holds the key. A join does not: QGIS takes the first row that has the value, so the layer
     joined may have several (a year each) for one feature. It is taken for the parent here, as its author wrote it;
-    ``ready_duos`` tries both ways on the values, this one first, which it keeps for a join of one to one. Two layers
-    joined to each other by the same two fields say one link."""
+    ``ready_duos`` tries both ways on the values, this one first, which it keeps for a join of one to one."""
     project = QgsProject.instance() if project is None else project
     names = {layer.id(): layer for layer in layers}
     found: Dict[Link, str] = {}
@@ -216,8 +221,7 @@ def stated(layers: Iterable[QgsVectorLayer], project: Optional[QgsProject] = Non
                 logger.debug("The links a layer says were not read", exc_info=True)
                 continue
             for link in links:
-                if found.get(reverse(link)) != JOIN:
-                    found.setdefault(link, origin)
+                found.setdefault(link, origin)
     return found
 
 
@@ -226,16 +230,20 @@ def stated(layers: Iterable[QgsVectorLayer], project: Optional[QgsProject] = Non
 
 def told(layers: Iterable[QgsVectorLayer], project: Optional[QgsProject] = None) -> Dict[Link, str]:
     """The links between ``layers`` the agent is told of, and what says each: those the panels follow (``FOLLOWED``),
-    then what a form or a join says of two layers none of them joins.
+    then what a form or a join says of two layers none of them joins. The same two fields said both ways (a form and
+    the join the other way round, two layers joined to each other) are one link, that of the form. No panel follows a
+    layer linked to itself: it is not told. Which side of a ``JOIN`` holds the key is not known (``stated``).
 
     Read at each request, on the main thread: no value of a layer, and no request to a database. A foreign key is told
     once the panels, « + » or the map of the relations have found it (``between``): each layer added or taken away,
     which the agent does often, would ask the catalogue of the server again."""
     names = {layer.id(): layer for layer in layers}
     found = _followed(names, project, list(_KEYS))
+    found = {link: origin for link, origin in found.items() if link.parent != link.child}
     joined = {frozenset((link.parent, link.child)) for link in found}
-    found.update((link, origin) for link, origin in stated(names.values(), project).items()
-                 if frozenset((link.parent, link.child)) not in joined)
+    for link, origin in stated(names.values(), project).items():
+        if frozenset((link.parent, link.child)) not in joined and reverse(link) not in found:
+            found[link] = origin
     return found
 
 
