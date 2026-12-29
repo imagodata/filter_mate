@@ -406,8 +406,9 @@ def relation_layers(reference: str) -> List[str]:
 
 
 def _no_key(layer, field: str) -> bool:
-    """Whether some features of ``layer`` are known to share a value of ``field``, or to have none. A refusal never
-    stands on what was read before: another program may have put the table right since, which QGIS does not say."""
+    """Whether some features of ``layer`` are known to share a value of ``field``, or to have none. What was read before
+    is read again first: another program may have put the table right since, which QGIS does not say. It still stands
+    where that reading tells nothing: too long, or through the filter of a table of a database."""
     from ..qgis.source_capability_probe import key_field_is_unique
     if key_field_is_unique(layer, field, scan=False) is False:
         return key_field_is_unique(layer, field, again=True) is not True

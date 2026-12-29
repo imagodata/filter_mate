@@ -14,10 +14,11 @@ and their places, in GeoPackages, in as many projects:
 - a key being edited, the edit not saved: QGIS gives its values as if none repeated; nothing is offered nor confirmed
   until it is saved or undone, and « + » left open writes no link its values no longer tell (review of 29/12/2026);
   once it is saved, the map reads it again by itself;
-- a reading of the map the time cut: the map comes back to it, and to nothing once a panel is taken away;
+- a reading of the map the time cut: the map comes back to it, and to nothing once a panel is taken away; the layers read
+  anew by QGIS (Refresh): the map keeps its links, and reads none of them again;
 - 50 towns and 120 000 plots in Shapefiles: « + » offers their link, guessed then said by a form, as a click reads it;
-- a whole number kept as a real: offered, and followed once added, as the same number; a join one of whose values has no
-  parent: offered neither way;
+- a whole number kept as a real: offered, and followed once added, as the same number; a join of one row for one where
+  some are missing: offered, the layer that has them all the parent;
 - a relation and the same form: one link, that of the project;
 - a project of before, two panels that are no duo and a filter saved with it: with a form or without, each keeps the
   same features and says the same figures, before it is closed and once it is open again;
@@ -425,6 +426,7 @@ def main():
     modules, sections = dock._fm_modules, dock._fm_sections
     from filter_mate.adapters.modules import links, ready_duos, store
     from filter_mate.adapters.public_api.introspection import describe_layer
+    from filter_mate.adapters.qgis.source_capability_probe import data_turns
     from filter_mate.core.agent import project_summary
     from filter_mate.core.modules import model
     from filter_mate.core.modules.ready_duos import GUESSED, KEYS, WHY_STATED
@@ -773,6 +775,41 @@ def main():
             page.deleteLater()
             settle(300)
 
+    def refreshed():
+        """The map of the relations open while QGIS reads every layer anew: Refresh, or an Undo of FilterMate."""
+        another("refreshed")
+        shows(places, "zone", districts, "id", "nom")
+        link = Link(districts.id(), "id", places.id(), "zone")
+        for layer, name in ((districts, "Quartiers"), (places, "Lieux")):
+            modules.create(name, place="bottom", widget=dict(kind="stat", layer=layer.id(), aggregate="count", title="N"))
+        settle(900)
+        page, read, guessing, turns = relations_view.RelationsPage(), [], ready_duos._guessing, []
+        page.source, page.watched = lambda: turns.append(1) or relations_view.read_project(dock), lambda: project
+        ready_duos._guessing = lambda *args, **more: read.append(1) or guessing(*args, **more)
+        try:
+            ready_duos._GUESSED.clear()
+            page.show()
+            page.refresh()
+            require("refreshed: the map draws the link, its layers read once", page.map.drawn.guessed == (link,)
+                    and len(read) == 1, (page.map.drawn.guessed, len(read)))
+            settle(1500)
+            before, drawn_links = [data_turns(layer.id()) for layer in (districts, places)], []
+            turns.clear()
+            for _time in range(3):
+                iface.mapCanvas().refreshAllLayers()  # as adapters/undo_redo_handler.py
+                settle(1500)
+                drawn_links.append(page.map.drawn.guessed)
+            after = [data_turns(layer.id()) for layer in (districts, places)]
+            check("refreshed: QGIS says that the data of each layer changed, and the map turns", turns and all(
+                now > then for then, now in zip(before, after)), (before, after, len(turns)))
+            check("refreshed: the map keeps its link and reads no layer again", drawn_links == [(link,)] * 3
+                  and len(read) == 1 and ready_duos.next_retry() is None, (drawn_links, len(read)))
+        finally:
+            ready_duos._guessing = guessing
+            page.hide()
+            page.deleteLater()
+            settle(300)
+
     def big():
         """More plots than the map reads (100 000), in a file whose filter takes « ab » for « AB »."""
         iface.newProject(False)
@@ -803,21 +840,31 @@ def main():
         check("120 000 plots: the map does not read them", ready_duos.guessed_between([towns, plots], project) == ())
 
     def orphan():
-        """A note for each district, and one of a district that is gone: the notes are not the parent of the districts."""
+        """A note for each district, and one of a district that is gone: each has one row, and the notes have them all.
+        Decided on 29/12/2026: the layer that has them all is offered as the parent, whichever is joined."""
         another("orphan")
         rows = [dict(id=key, quartier=key, note=f"Note {key}") for key in range(1, 10)]  # the ninth has no district
         notes = stored("notes", "Notes", ("id:integer", "quartier:integer", "note:string(20)"), rows, "None")
         whole = stored("notes_justes", "Notes justes", ("id:integer", "quartier:integer", "note:string(20)"), rows[:8],
                        "None")
-        project.addMapLayers([notes, whole])
+        some = stored("notes_en_partie", "Notes en partie", ("id:integer", "quartier:integer", "note:string(20)"), rows[:6],
+                      "None")  # two districts have none
+        project.addMapLayers([notes, whole, some])
         for layer in (notes, whole):
             joins(layer, "quartier", districts, "id")
         wanted = [Link(districts.id(), "id", layer.id(), "quartier") for layer in (notes, whole)]
         said = links.stated([districts, notes, whole], project)
         check("one value of no district: the joins are said", said == dict.fromkeys(wanted, links.JOIN), said)
         found = [ready_duos.guesses(project, [districts.id(), layer.id()]) for layer in (notes, whole)]
-        check("one value of no district: the join is not turned over, and the one that holds is offered as it is said",
-              found == [[], wanted[1:]], found)
+        check("one value of no district: the notes have them all, they are the parent; the join that holds stays as it is said",
+              found == [[links.reverse(wanted[0])], wanted[1:]], found)
+        joins(districts, "id", some, "quartier")
+        link = Link(districts.id(), "id", some.id(), "quartier")
+        said = links.stated([districts, some], project)
+        found = ready_duos.guesses(project, [districts.id(), some.id()])
+        check("districts joined to notes where two are missing: offered, the districts the parent, and followed by nothing",
+              said == {links.reverse(link): links.JOIN} and found == [link] and ready_duos.still_holds(link, project)
+              and links.between([districts, some], project) == [], (said, found))
 
     def of_before(says):
         """What the two panels of a project keep and say, at each step: they are no duo. ``says``: what makes the link."""
@@ -904,6 +951,7 @@ def main():
     unproven()
     edited()
     waiting()
+    refreshed()
     orphan()
     big()
 

@@ -38,7 +38,7 @@ class KeyVerdicts(QObject):
             if not isinstance(layer, QgsVectorLayer) or layer.id() in self._watched:
                 continue
             layer_id = layer.id()
-            signals = ((layer.afterCommitChanges, lambda layer_id=layer_id: forget_keys(layer_id)),
+            signals = ((layer.afterCommitChanges, lambda layer_id=layer_id: forget_keys(layer_id, saved=True)),
                        (layer.dataChanged, lambda layer_id=layer_id: self._changed(layer_id)),
                        (layer.subsetStringChanged, lambda layer_id=layer_id: self._filtered(layer_id)))
             for signal, slot in signals:
