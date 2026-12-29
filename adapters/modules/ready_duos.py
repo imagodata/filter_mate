@@ -471,19 +471,22 @@ def era() -> int:
 
 
 def offers(project: Any = None, current: str = "", limit: int = ready_duos.MOST_OFFERS, modules: Any = None,
-           clock: Callable[[], float] = time.monotonic) -> List[ready_duos.Offer]:
+           clock: Callable[[], float] = time.monotonic, named: bool = False,
+           unconfirmed: bool = True) -> List[ready_duos.Offer]:
     """The duos to offer for ``project`` (the open one by default), as « + » and the agent show them.
 
     Args:
         current: The id of the layer the user works on.
         modules: The panels it has; None to read them.
+        named: Whether the user named that layer (``core/modules/ready_duos.py`` ``offers``).
+        unconfirmed: False to leave out what makes nothing without its guessed links.
     """
     project = QgsProject.instance() if project is None else project
     found, labels = _guessing(project, clock), links.labels(project)
     return ready_duos.offers(
         found.read, found.known, {layer.id(): _hints(layer, labels.get(layer.id(), "")) for layer in found.layers},
         found.keys, read_modules(project) if modules is None else modules, current, limit, guesses=found.sure,
-        stated=found.said)
+        stated=found.said, named=named, unconfirmed=unconfirmed)
 
 
 def add_links(found: Sequence[Link], project: Any = None) -> List[str]:

@@ -8,7 +8,7 @@ from ...core.modules import (duos, icon_choice, icons, kinds, margin_tools, mode
                              profile, roles, row_look, split, twins, widget_fit)
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
-from ...core.modules.ready_duos import ABOVE, DASHBOARD, DUO, FORMS, SINGLE, explained, there
+from ...core.modules.ready_duos import ABOVE, DASHBOARD, DUO, FORMS, SINGLE, explained, layers_of, there
 from ...core.modules import choosers
 from ...core.modules.spatial import MAX_EXPRESSION, MODES, SETTING_KEYS, fits as setting_fits, is_display_expression
 from ..modules import rows, runner, store, twins_store
@@ -207,13 +207,8 @@ def offers_answer(offers, words=str, dashboard=False):
 
 
 def offer_layers(offer):
-    """The ids of the layers the widgets of an offer read: their own, the one whose features they count beside it
-    (``related``, ``per``), those a spatial filter reaches (``targets``)."""
-    found = set()
-    for widget in (widget for duo in offer.made() for widget in (*duo.above, *duo.below)):
-        found.update((widget.get("layer"), widget.get("per"), (widget.get("related") or {}).get("layer")))
-        found.update(widget.get("targets") or ())
-    return {name for name in found if name}
+    """The ids of the layers the widgets of an offer read (``ready_duos.layers_of``)."""
+    return layers_of(offer.made())
 
 
 def as_shown(dock, modules):

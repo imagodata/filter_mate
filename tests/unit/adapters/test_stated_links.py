@@ -599,6 +599,15 @@ def test_a_key_of_too_many_values_is_neither_proved_nor_refuted(proven, monkeypa
     assert adapter.guesses(proven.project) == [Link("towns", "code", "counts", "insee")]
 
 
+def test_the_agent_asks_for_the_layer_named_and_for_what_no_click_confirms(proven, monkeypatch):
+    """Third review of 29/12/2026, B and C: what core/modules/ready_duos.py does of it is read in its own tests."""
+    asked = []
+    monkeypatch.setattr(ready, "offers", lambda *_args, **more: asked.append((more["named"], more["unconfirmed"])))
+    adapter.offers(proven.project, modules=[])
+    adapter.offers(proven.project, "towns", modules=[], named=True, unconfirmed=False)
+    assert asked == [(False, True), (True, False)]
+
+
 def test_what_one_reading_finds_too_big_another_still_reads(proven):
     """The map reads smaller layers than « + »: what it leaves is not kept as said."""
     def holds(most):
