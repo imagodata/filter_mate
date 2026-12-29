@@ -1049,7 +1049,7 @@ class FilterMateApp:
     #
     # 1. LAYER STORE SIGNALS (MapLayerStore):
     #    - layersAdded -> _on_layers_added() -> manage_task('add_layers')
-    #    - layersWillBeRemoved -> manage_task('remove_layers')
+    #    - layersWillBeRemoved -> _on_layers_will_be_removed() -> manage_task('remove_layers')
     #    - allLayersRemoved -> manage_task('remove_all_layers')
     #    Connected via: _connect_layer_store_signals()
     #
@@ -1081,7 +1081,7 @@ class FilterMateApp:
         self._disconnect_layer_store_slots(store)
         self._layer_store_slots = {
             'layersAdded': self._on_layers_added,
-            'layersWillBeRemoved': lambda layers: self.manage_task('remove_layers', layers),
+            'layersWillBeRemoved': lambda layers: self._on_layers_will_be_removed(layers),
             'allLayersRemoved': lambda: self.manage_task('remove_all_layers'),
         }
         self._layer_store_slots_owner = store
@@ -1329,6 +1329,13 @@ class FilterMateApp:
         self._add_layers_queue.clear()
         self._pending_add_layers_tasks = self._layer_recoveries = 0
 
+    def _on_layers_will_be_removed(self, layer_ids):
+        """Before QGIS deletes these layers: kept for the tasks still calling them, then unregistered."""
+        service = self._get_task_management_service()
+        if service:
+            service.keep_layers_of_running_tasks(layer_ids)
+        self.manage_task('remove_layers', layer_ids)
+
     def _handle_remove_all_layers(self):
         """Delegates to LayerLifecycleService.handle_remove_all_layers()."""
         if getattr(self, '_removing_all_layers', False):
@@ -1344,7 +1351,9 @@ class FilterMateApp:
             return
 
         service.handle_remove_all_layers(
-            cancel_tasks_callback=self._safe_cancel_all_tasks,
+            # QGIS deletes the layers as soon as this slot returns: no worker may be calling one (2026-12-28). From
+            # QGIS 3.34 the plugin has waited already, at aboutToBeCleared.
+            cancel_tasks_callback=lambda: self._safe_cancel_all_tasks(wait=True),
             dockwidget=self.dockwidget
         )
         self.PROJECT_LAYERS.clear()
@@ -2262,11 +2271,12 @@ class FilterMateApp:
         logger.debug(f"Using legacy dispatch for {task_name}")
         self._legacy_dispatch_task(task_name, data)
 
-    def _safe_cancel_all_tasks(self, keep_exports=False):
-        """Safely cancel all tasks via TaskManagementService (``keep_exports``: F5 leaves a running export)."""
+    def _safe_cancel_all_tasks(self, keep_exports=False, wait=False):
+        """Safely cancel all tasks via TaskManagementService (``keep_exports``: F5 leaves a running export; ``wait``:
+        until they have left the layers of the project)."""
         service = self._get_task_management_service()
         if service:
-            service.safe_cancel_all_tasks(keep_exports=keep_exports)
+            service.safe_cancel_all_tasks(keep_exports=keep_exports, wait=wait)
         else:
             logger.warning("TaskManagementService unavailable - cannot cancel tasks safely")
 

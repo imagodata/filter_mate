@@ -1620,6 +1620,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>The model chosen is not in your plan.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>This request needs no more than the smaller model.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>This request uses a skill or a tool that asks for the larger model.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>The reasoning effort you chose decides the model.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>You asked for more power for this request.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>The smaller model kept failing: the larger one took over.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>The units left, or the budget of the service for this month, do not cover the larger model.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
         <source>FilterMate Cloud has reached its limit for this month.</source>
         <translation>FilterMate Cloud has reached its limit for this month.</translation>
@@ -5553,6 +5583,16 @@ Use Auto?</translation>
         <translation>Automatic</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>More power for the next request</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>The larger model answers your next request only, as long as your units cover it.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>Do again the turn Undone last</translation>
@@ -5597,6 +5637,21 @@ Use Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>More effort can take longer and use more tokens.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>FilterMate Cloud chooses the model for each request.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>The smaller model answers.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>The larger model answers, as long as your units cover it.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>

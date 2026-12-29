@@ -1886,6 +1886,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Вибраної моделі немає у вашому тарифі.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>Для цього запиту достатньо меншої моделі.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>Цей запит використовує навичку або інструмент, якому потрібна більша модель.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>Модель визначається вибраним вами зусиллям міркування.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>Ви попросили більше потужності для цього запиту.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>Менша модель раз за разом не справлялася: за справу взялася більша.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>Залишку одиниць або бюджету сервісу на цей місяць не вистачає на більшу модель.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
         <source>FilterMate Cloud has reached its limit for this month.</source>
         <translation>FilterMate Cloud досяг свого ліміту на цей місяць.</translation>
@@ -5558,6 +5588,16 @@ Use Auto?</source>
         <translation>Автоматично</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>Більше потужності для наступного запиту</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>Більша модель відповість лише на ваш наступний запит, якщо на неї вистачає ваших одиниць.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>Повторити останній скасований хід</translation>
@@ -5602,6 +5642,21 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>Більші зусилля можуть потребувати більше часу й токенів.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>FilterMate Cloud вибирає модель для кожного запиту.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>Відповідає менша модель.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>Відповідає більша модель, доки на неї вистачає ваших одиниць.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>

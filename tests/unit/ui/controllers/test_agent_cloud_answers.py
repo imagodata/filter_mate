@@ -33,7 +33,7 @@ def chat(host, account, monkeypatch):  # noqa: F811
     host.panel._effort_label = lambda level: level.title()
     host.panel.units_gauge.left = None  # no count of the units yet
     host._record = MagicMock()
-    for name in ("on_served", "_answered_by", "_destination", "_say_lower_effort", "_flush_answer"):
+    for name in ("on_served", "_answered_by", "_destination", "_why_this_model", "_say_lower_effort", "_flush_answer"):
         setattr(host, name, MethodType(getattr(Controller, name), host))
     return host
 

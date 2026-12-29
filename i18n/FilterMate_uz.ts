@@ -1886,6 +1886,36 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
         <translation>Tanlangan model tarifingizda yo‘q.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>Bu so'rov uchun kichik model yetarli.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>Bu so'rov katta modelni talab qiladigan ko'nikma yoki vositadan foydalanadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>Modelni siz tanlagan fikrlash darajasi belgilaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>Siz bu so'rov uchun ko'proq quvvat so'radingiz.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>Kichik model qayta-qayta uddalay olmadi: ishni katta model davom ettirdi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>Qolgan birliklar yoki xizmatning shu oylik byudjeti katta modelga yetmaydi.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
         <source>FilterMate Cloud has reached its limit for this month.</source>
         <translation>FilterMate Cloud shu oy uchun o‘z limitiga yetdi.</translation>
@@ -5558,6 +5588,16 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Avtomatik</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>Keyingi so'rov uchun ko'proq quvvat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>Birliklaringiz yetsa, katta model faqat keyingi so'rovingizga javob beradi.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>Oxirgi bekor qilingan navbatni takrorlash</translation>
@@ -5602,6 +5642,21 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>Ko'proq urinish ko'proq vaqt va token talab qilishi mumkin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>FilterMate Cloud har bir so'rov uchun modelni tanlaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>Kichik model javob beradi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>Birliklaringiz yetguncha katta model javob beradi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>

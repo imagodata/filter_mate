@@ -36,6 +36,11 @@ REASON_UNREADABLE = "unreadable"  # an answer no parser expected
 REASON_SESSION = "session"  # the personal session of the service must be opened again (``message`` says why)
 REASON_IDENTITY = "identity"  # the session could not be renewed for now (``message`` says why)
 
+# The provider of the model refused a request for what it holds (ProviderError.code), and why, when FilterMate Cloud says
+# it (ProviderError.because): a reasoning block sent back no longer fits the conversation (``AgentSession.rethinking``).
+INFERENCE_REFUSED = "inference_refused"
+BECAUSE_THINKING = "thinking"
+
 
 @dataclass(frozen=True)
 class TextPart:
@@ -147,6 +152,10 @@ class ProviderError:
     # reservation that would have passed, in micro-USD; None when it does not say.
     left_micro_usd: Optional[int] = None
     needed_micro_usd: Optional[int] = None
+    # Why the service chose ``model`` (cloud_usage.MODEL_REASONS), and why the provider of the model refused
+    # (``BECAUSE_THINKING``); "" when it does not say.
+    model_why: str = ""
+    because: str = ""
 
     @property
     def short_of_units(self) -> bool:
@@ -202,6 +211,7 @@ class Served:
     max_tokens: Optional[int] = None
     asked_effort: str = ""  # what the request asked, "" when it named no level
     asked_tokens: int = 0
+    why: str = ""  # why it chose ``model`` (cloud_usage.MODEL_REASONS), "" when it does not say
 
 
 StreamEvent = Union[TextDelta, TurnComplete, StreamFailure, Served]

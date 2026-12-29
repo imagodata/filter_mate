@@ -99,6 +99,30 @@ def test_automatic_holds_only_while_the_account_says_the_service_can_choose(fake
     assert (config.model, config.model_by_service) == (HAIKU, False)
 
 
+def test_left_to_choose_the_service_is_not_named_a_model_of_another_plan(fake_qgs_settings):
+    """Saved with Pro, the larger model is not one the smaller plan may name: the service would refuse the request, while
+    the menu says « Automatic ». It may still choose that model itself."""
+    smaller = {"model_by_request": True, "models": [HAIKU], "subscription_status": "active"}
+    values = replace(read(fake_qgs_settings, smaller, model_auto=True), model=SONNET)
+    config = agent_settings.provider_config(values, stored_session())
+    assert (config.model, config.model_by_service) == (HAIKU, True)
+    request = built(FilterMateCloudProvider(config))
+    assert request.headers["X-Agent-Model"] == "auto" and b'"model":"claude-haiku-5-5"' in request.body
+    # The answer is asked no longer than the model named gives.
+    agent_settings.remember_service(CLOUD, {"max_output_tokens": {HAIKU: 4096, SONNET: 32000}})
+    agent_settings.remember_service(CLOUD, smaller, "key1")
+    assert agent_settings.provider_config(values, stored_session()).max_tokens == 4096
+    # A model the account may name stays the one named.
+    agent_settings.remember_service(CLOUD, PRO, "key1")
+    assert agent_settings.provider_config(values, stored_session()).model == SONNET
+    # Chosen by name, it stays too: the refusal says which plan gives it.
+    agent_settings.remember_service(CLOUD, smaller, "key1")
+    assert agent_settings.provider_config(replace(values, model_auto=False), stored_session()).model == SONNET
+    # An account that says no model leaves nothing to name in its place.
+    agent_settings.remember_service(CLOUD, {"model_by_request": True, "subscription_status": "active"}, "key1")
+    assert agent_settings.provider_config(values, stored_session()).model == SONNET
+
+
 def test_it_is_not_chosen_for_the_user(fake_qgs_settings):
     values = read(fake_qgs_settings, PRO)
     assert agent_settings.offers_automatic(values) and not agent_settings.chooses_model(values)

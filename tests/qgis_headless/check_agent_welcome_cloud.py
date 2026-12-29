@@ -28,6 +28,8 @@ What it holds (decided 18/12/2026: an account of FilterMate Cloud for the agent,
 - the account signed in has its gauge before any request: the units its page read, then the last ones known, without
   asking anything, as at the opening of QGIS; gone with the account. The model of another plan is greyed in the menu,
   with the name of that plan (2026-12-26);
+- under « Automatic », more power for the next request (28/12/2026): in the menu of the models only when the service says it
+  takes it, then the levels of the reasoning effort say which model they give, and the model that answered says why;
 - with a model set up, the welcome keeps to its requests; no exception.
 """
 import base64
@@ -279,6 +281,59 @@ def check_units(chat, panel, shot):
     settings.set_cloud_ref(ORIGIN[0], ref)
     chat._refresh_ready()
     check("signed in again: its units are back", gauge.isVisible() and gauge.label.text() == shown, gauge.label.text())
+
+
+def check_more_power(chat, panel, shot):
+    """« Automatic » on the plan of two models: the menu before the service takes more power for one request, then after."""
+    from dataclasses import replace
+    from filter_mate.adapters.agent import settings
+    from filter_mate.core.agent.messages import Served
+    from filter_mate.ui.controllers.agent_chat_controller import model_why_text
+    power, effort = tr("More power for the next request"), tr("Reasoning effort")
+    before, ref = settings.load_settings(), settings.cloud_ref(ORIGIN[0])
+    kept = settings._announced(ORIGIN[0])["account"]
+    of_two = dict(kept, models=["claude-haiku-5-5", "claude-sonnet-5-6"], model_by_request=True)
+    settings.save_settings(replace(before, consent=True, consent_target=before.target, model_auto=True))
+
+    def read(account):
+        """The account read again, then the menu opened: its entries, and what the levels say in both menus."""
+        settings.remember_service(ORIGIN[0], account, ref)
+        chat._refresh_ready()
+        chat._fill_options()
+        entries = {action.text(): action for action in panel.models_menu.actions()}
+        menus = (panel.effort_button.menu(), entries[effort].menu())
+        return entries, [[action.toolTip() for action in menu.actions()] for menu in menus], [
+            menu.toolTipsVisible() for menu in menus]
+
+    entries, said, visible = read(of_two)
+    check("a service of before: « Automatic », without more power, the levels as they were", list(entries)[:3] == [
+        tr("Automatic"), "claude-haiku-5-5", "claude-sonnet-5-6"] and power not in entries and visible == [False, False],
+        (list(entries), visible))
+    entries, said, visible = read(dict(of_two, power_more=True))
+    check("more power is under « Automatic », not ticked", list(entries)[:3] == [
+        tr("Automatic"), power, "claude-haiku-5-5"] and entries[power].isCheckable() and not entries[power].isChecked(),
+        list(entries))
+    chosen, smaller = tr("FilterMate Cloud chooses the model for each request."), tr("The smaller model answers.")
+    larger = tr("The larger model answers, as long as your units cover it.")
+    check("the levels say which model answers, in the menu of the button and in the other", visible == [True, True]
+          and said[0] == said[1] and said[0][:4] == [chosen, smaller, chosen, larger], said)
+    entries[power].trigger()
+    chat._fill_options()
+    entries = {action.text(): action for action in panel.models_menu.actions()}
+    check("ticked, it is still when the menu opens again", entries[power].isChecked() and chat._more_power)
+    panel.models_menu.popup(panel.mapToGlobal(panel.rect().topLeft()))
+    shot("04d_more_power.png", panel.models_menu)
+    panel.models_menu.hide()
+    entries[power].trigger()
+    check("and unticked with a click", not chat._more_power)
+    chat.on_served(Served("claude-sonnet-5-6", why="skill"))
+    label = chat._header_label if chat._header_label is not None else panel.destination
+    check("the model that answered says why", "sonnet-5-6" in label.text() and model_why_text("skill") in label.toolTip(),
+          (label.text(), label.toolTip()))
+    chat._drop_engine()
+    settings.remember_service(ORIGIN[0], kept, ref)
+    settings.save_settings(before)
+    chat._refresh_ready()
 
 
 def check_sign_in(chat, panel, account, settings, shot):
@@ -650,6 +705,7 @@ def main():
               and panel.offer_label.text() == tr("One analysis and one duo free."), panel.offer_label.isVisible())
         shot("04_consent_refused_trial_said.png")
         check_units(chat, panel, shot)
+        check_more_power(chat, panel, shot)
 
         SERVICE["profile"] = {"email": "bench@example.test", "subscription_status": "active", "plan": "essential",
                               "remaining_units": 12}

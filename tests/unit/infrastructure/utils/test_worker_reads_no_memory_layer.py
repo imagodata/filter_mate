@@ -73,6 +73,8 @@ class Fields(list):
     def lookupField(self, name):  # noqa: N802 - QGIS name
         return self.names().index(name) if name in self.names() else -1
 
+    indexOf = lookupField  # noqa: N815 - QGIS name
+
 
 class Feature:
     def __init__(self, fid, **values):
@@ -264,6 +266,9 @@ class Request:
     def setNoAttributes(self):  # noqa: N802 - QGIS name
         self.columns = ()
         return self
+
+    def setSubsetOfAttributes(self, names, _fields):  # noqa: N802 - QGIS name
+        self.columns = names
 
     def subsetOfAttributes(self):  # noqa: N802 - QGIS name
         return []
@@ -763,6 +768,16 @@ def test_the_registration_does_without_the_values_of_a_layer_that_looks_into_ano
     with pytest.raises(RuntimeError, match="Layer shown has no feature source"):
         in_worker(plugin, lambda: _ids(reading.getFeatures(Request())))
     assert in_worker(plugin, lambda: _ids(plain.getFeatures(Request()))) == [1, 3] and PROJECT.calls == []
+
+
+@pytest.mark.parametrize("provider", ["memory", "ogr"])
+def test_the_registration_proves_a_key_from_what_was_taken_of_the_layer(plugin, provider):
+    """A LayerReading was asked for its thread, as a layer is: no key was proven, the feature id was registered."""
+    probe = importlib.import_module(f"{_PKG}.adapters.qgis.source_capability_probe")
+    reading = plugin.reading.capture_layer_readings([Layer(PROJECT, "towns", provider=provider, pop=(10, 10, 20))])["towns"]
+    PROJECT.calls.clear()
+    assert in_worker(plugin, lambda: [probe.key_field_is_unique(reading, name) for name in ("id", "pop")]) == [True, False]
+    assert PROJECT.calls == []
 
 
 def test_the_layers_of_a_task_come_in_as_what_stands_for_them(plugin):

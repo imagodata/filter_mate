@@ -291,6 +291,22 @@ def chooses_model(values: AgentSettings) -> bool:
     return getattr(values, 'model_auto', False) is True and offers_automatic(values)
 
 
+def model_named(values: AgentSettings) -> str:
+    """The model a request names. Left to choose (« Automatic »), the service takes a request only with a model the
+    account may name: one saved under another plan would be refused, so the first one of the account goes in its place.
+    Chosen by name, it stays: its refusal says which plan gives it."""
+    if chooses_model(values):
+        named = account_models(_account_kept(values))
+        if named and values.model not in named:
+            return named[0]
+    return values.model
+
+
+def offers_more_power(values: AgentSettings) -> bool:
+    """Whether the user can ask for more power for one request: the service chooses the model, and said it takes it."""
+    return chooses_model(values) and _account_kept(values).get('power_more') is True
+
+
 def account_first_payment(values: AgentSettings) -> str:
     """A first payment at the last reading: "unfinished" (refused, or waiting for the bank: its page is open),
     "processing" (nothing left to do on it), "" otherwise."""
@@ -473,8 +489,10 @@ def provider_config(values: AgentSettings, key: Optional[str]) -> ProviderConfig
     optimized = values.optimized_haiku
     effort = read_effort(values)
     automatic = chooses_model(values)  # then a level is sent only when the user chose one ("" sends none)
-    return ProviderConfig(model=values.model, base_url=values.target, api_key=session.access_token,
-                          max_tokens=output_limit(values) or (haiku_optimization.MAX_OUTPUT_TOKENS if optimized else MAX_TOKENS),
+    named = model_named(values)
+    longest = (output_limits(_announced(values.target)) or {}).get(named)
+    return ProviderConfig(model=named, base_url=values.target, api_key=session.access_token,
+                          max_tokens=longest or (haiku_optimization.MAX_OUTPUT_TOKENS if optimized else MAX_TOKENS),
                           effort=effort if automatic or optimized or effort else None, haiku_optimized=optimized,
                           model_by_service=automatic)
 

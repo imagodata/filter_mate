@@ -25,7 +25,7 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain import layer_facts
 
-from .layer_reading import FeatureReading
+from .layer_reading import FeatureReading, LayerReading
 from .validation_utils import is_sip_deleted
 
 logger = logging.getLogger('FilterMate.Infrastructure.LayerFacts')
@@ -114,12 +114,13 @@ def worker_layer(layer: Any) -> Any:
     """``layer``; for a memory layer of the project, in a worker, what stands for it there (layer_reading.FeatureReading).
 
     Taken when the task was created, or now by the main thread when it was not (2026-12-28): the worker never reads
-    the features of a memory layer in the project, where the main thread changes them.
+    the features of a memory layer in the project, where the main thread changes them. What a task took already (a
+    LayerReading: that of the registration too) is given back.
 
     Raises:
         SourceSelectionError: The main thread did not answer: refused, in a text for the user.
     """
-    if layer is None or isinstance(layer, layer_facts.Reading) or not layer_facts.in_a_worker():
+    if layer is None or isinstance(layer, LayerReading) or not layer_facts.in_a_worker():
         return layer
     facts = layer_facts.facts_of(layer)
     if facts is not None and facts.provider_key != 'memory':

@@ -54,6 +54,8 @@ In detail:
 | Values already written in your filters and favorites | A filter with every request, a favorite when the agent reads it: the consent says so |
 | What a Python code prints and returns, and its error: 6 000 characters of each at most, your home folder written `~` | Only in the expert mode, off at first, and only for a code you accepted. Whatever it holds, even if attribute values are not allowed |
 | An identifier of your request, the same for all its calls, and its kind: one of twelve (a filter, a style, a layout…), read from the tools the agent used, never from your words | Every request, and a dictation through FilterMate Cloud |
+| An identifier of the conversation with the model, drawn at random when it starts or is taken up again: it is made from nothing you write, nor from your account or your project | Every request |
+| That you asked for more power | That request only |
 
 FilterMate Cloud sends each request on to Anthropic; the terms of Anthropic for its API apply to what it receives.
 
@@ -125,8 +127,9 @@ more, is deleted the first time the microphone settings are read.
 - **The last reading of your account** is kept in the settings of QGIS, so that the gauge and the models show before any
   request: your units (of the period and of the trial), when the period ends, whether a renewal is under way, the models
   of your account, the state of your subscription, whether a first payment is open or being confirmed, whether the
-  service can choose the model for you, the date of the reading and the reference of the session in the QGIS
-  authentication database. Neither your e-mail address nor the list of your requests is kept there.
+  service can choose the model for you, whether it takes more power asked for one request, the date of the reading and
+  the reference of the session in the QGIS authentication database. Neither your e-mail address nor the list of your
+  requests is kept there.
 - **Microphone recordings** stay in RAM for at most two minutes. After transcription or cancellation, the recording
   is discarded; FilterMate creates no audio file in the profile or a temporary folder. Recognized text is inserted
   into the draft and enters the conversation only when you press Send.

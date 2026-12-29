@@ -1886,6 +1886,36 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>የተመረጠው ሞዴል በዕቅድዎ ውስጥ የለም።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="324"/>
+        <source>This request needs no more than the smaller model.</source>
+        <translation>ይህ ጥያቄ ከትንሹ ሞዴል በላይ አያስፈልገውም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="326"/>
+        <source>This request uses a skill or a tool that asks for the larger model.</source>
+        <translation>ይህ ጥያቄ ትልቁን ሞዴል የሚጠይቅ ክህሎት ወይም መሳሪያ ይጠቀማል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="328"/>
+        <source>The reasoning effort you chose decides the model.</source>
+        <translation>የመረጡት የማመዛዘን ጥረት ሞዴሉን ይወስናል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="330"/>
+        <source>You asked for more power for this request.</source>
+        <translation>ለዚህ ጥያቄ ተጨማሪ ኃይል ጠይቀዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="332"/>
+        <source>The smaller model kept failing: the larger one took over.</source>
+        <translation>ትንሹ ሞዴል በተደጋጋሚ አልተሳካለትም፦ ትልቁ ተረክቧል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="334"/>
+        <source>The units left, or the budget of the service for this month, do not cover the larger model.</source>
+        <translation>የቀሩት ክፍሎች ወይም የዚህ ወር የአገልግሎቱ በጀት ትልቁን ሞዴል አይሸፍኑም።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="161"/>
         <source>FilterMate Cloud has reached its limit for this month.</source>
         <translation>FilterMate Cloud ለዚህ ወር ገደቡ ላይ ደርሷል።</translation>
@@ -5558,6 +5588,16 @@ Auto ይጠቀም?</translation>
         <translation>ራስ-ሰር</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2506"/>
+        <source>More power for the next request</source>
+        <translation>ለቀጣዩ ጥያቄ ተጨማሪ ኃይል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2509"/>
+        <source>The larger model answers your next request only, as long as your units cover it.</source>
+        <translation>ክፍሎችዎ እስከሸፈኑት ድረስ ትልቁ ሞዴል ቀጣዩን ጥያቄዎን ብቻ ይመልሳል።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="664"/>
         <source>Do again the turn Undone last</source>
         <translation>በመጨረሻ የተቀለበሰውን ዙር ድገም</translation>
@@ -5602,6 +5642,21 @@ Auto ይጠቀም?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1501"/>
         <source>More effort can take longer and use more tokens.</source>
         <translation>የበለጠ ጥረት ተጨማሪ ጊዜና ቶከኖች ሊፈልግ ይችላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2406"/>
+        <source>FilterMate Cloud chooses the model for each request.</source>
+        <translation>FilterMate Cloud ለእያንዳንዱ ጥያቄ ሞዴሉን ይመርጣል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2407"/>
+        <source>The smaller model answers.</source>
+        <translation>ትንሹ ሞዴል ይመልሳል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2408"/>
+        <source>The larger model answers, as long as your units cover it.</source>
+        <translation>ክፍሎችዎ እስከሸፈኑት ድረስ ትልቁ ሞዴል ይመልሳል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1903"/>
