@@ -362,7 +362,8 @@ def _relations(layer) -> List[Dict[str, Any]]:
     """The relations of the project this layer takes part in, as the child (it holds the key) or the parent; then its
     other links, with the ``origin`` that says each (``adapters/modules/links.py`` ``told``): a foreign key of its
     ``database``, the ``form`` of a field, a ``join``. ``followed``: whether the panels follow it by themselves; one a
-    form or a join says is only offered to the user."""
+    form or a join says is only offered to the user. The ``role`` of a layer in a join is ``unknown``: the layer joined
+    may have several rows for one feature."""
     from qgis.core import QgsProject
     project = QgsProject.instance()
     manager = _safe(project.relationManager)
@@ -400,6 +401,8 @@ def _relations(layer) -> List[Dict[str, Any]]:
             other = project.mapLayer(other)
             relations.append({**row(role, other, {link.child_field: link.parent_field}), 'origin': origin,
                               'followed': origin in links.FOLLOWED and followed(other)})
+            if origin == links.JOIN:
+                relations[-1]['role'] = 'unknown'
     return relations[:MAX_RELATIONS]
 
 

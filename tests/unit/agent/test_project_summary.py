@@ -368,12 +368,20 @@ def test_what_the_panels_do_not_follow_is_said_with_a_form_or_a_join_only(origin
     assert "values not checked" in LIKELY and "once the user adds it" in LIKELY
 
 
+def test_which_side_of_a_join_holds_the_key_is_not_said():
+    """Review of 29/12/2026, n° 1: a town joined to its counts of each year; told that a count holds the towns, the
+    agent wrote that relation. A form says which side does."""
+    lines = project_summary(TOWNS, view=_linked((*OF_TOWN[:4], "join"), OF_OWNER, OF_TOWN)).splitlines()
+    assert "- Towns.code = Plots.town (join, parent unknown)" in lines
+    assert "- Towns.id ← Plots.owner (relation)" in lines and "- Towns.code ← Plots.town (form)" in lines
+
+
 def test_the_links_are_twelve_at_most_and_their_names_are_cut():
     many = [("t", f"key{number}" + "x" * 200, "p", "town", "relation") for number in range(MAX_LINKS + 2)]
     many.append(("t", "id", "p", "owner", "form"))  # not listed: what it is worth is not said
     lines = project_summary([TOWNS[0], dict(TOWNS[1], name="T" * 300)], view=_linked(*many)).splitlines()
     first = lines.index(LINKS_HEADER + ":") + 1
-    assert MAX_LINKS == 12 and lines[first + MAX_LINKS] == "- and 3 more links"
+    assert MAX_LINKS == 12 and lines[first + MAX_LINKS] == "- and more links"
     assert all(line.startswith("- TTT") and len(line) < 160 for line in lines[first:first + MAX_LINKS])
 
 
@@ -399,6 +407,19 @@ def test_a_link_past_the_twelve_listed_sends_none_of_them_again():
     seen = project_state(TOWNS, [], _linked(*many))
     assert project_update(TOWNS, [], _linked(*many[:19]), before=seen) == UNCHANGED
     assert project_update(TOWNS, [], _linked(*many[1:]), before=seen).count("← Plots.town (relation)") == MAX_LINKS
+
+
+def test_that_there_are_more_links_than_those_listed_is_said_once_and_not_how_many():
+    """Review of 29/12/2026, n° 13: past the twelfth, no request said there was another."""
+    many = [("t", f"key{number}", "p", "town", "relation") for number in range(MAX_LINKS + 2)]
+    seen = project_state(TOWNS, [], _linked(*many[:MAX_LINKS]))
+    assert project_update(TOWNS, [], _linked(*many[:-1]), before=seen).splitlines()[-1] == "- and more links"
+    seen = project_state(TOWNS, [], _linked(*many[:-1]))
+    assert project_update(TOWNS, [], _linked(*many), before=seen) == UNCHANGED
+    kept = project_state(TOWNS, [], {"links": None}, previous=seen)
+    assert project_update(TOWNS, [], _linked(*many), before=kept) == UNCHANGED
+    assert "more links" not in project_update(TOWNS, [], _linked(*many[:MAX_LINKS]), before=seen)
+    assert LINKS_HEADER in project_update(TOWNS, [], _linked(*many[:MAX_LINKS]), before=seen)
 
 
 def test_links_not_read_once_are_those_told_before():

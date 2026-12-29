@@ -500,8 +500,9 @@ def linked(monkeypatch):
     said = {Link("towns", "code", "plots", "town"): "relation", Link("counties", "id", "plots", "county"): "database",
             Link("streets", "id", "plots", "street"): "form", Link("plots", "owner", "owners", "id"): "join"}
     package = types.ModuleType(_PKG + ".adapters.modules")
-    package.links = types.SimpleNamespace(RELATION="relation", FOLLOWED=("relation", "database"), around=lambda layer, _p: {
-        link: origin for link, origin in said.items() if layer.id() in (link.parent, link.child)})
+    package.links = types.SimpleNamespace(
+        RELATION="relation", JOIN="join", FOLLOWED=("relation", "database"),
+        around=lambda layer, _p: {link: origin for link, origin in said.items() if layer.id() in (link.parent, link.child)})
     monkeypatch.setitem(sys.modules, _PKG + ".adapters.modules", package)
     return types.SimpleNamespace(layers=layers, said=said, links=package.links, Link=Link, pairs=pairs, remote=remote)
 
@@ -515,12 +516,13 @@ def _said(role, layer, field, other, origin, followed):
 
 
 def test_a_layer_says_its_relations_then_its_other_links_what_says_them_and_which_the_panels_follow(linked):
+    """Which side of a join holds the key is not known (review of 29/12/2026, n° 1)."""
     assert introspection._relations(linked.layers["plots"]) == [
         {**OF_TOWN, "followed": True},  # once
         _said("child", "Counties", "county", "id", "database", True),
         _said("child", "Streets", "street", "id", "form", False),
-        _said("parent", "Owners", "owner", "id", "join", False)]
-    assert introspection._relations(linked.layers["owners"]) == [_said("child", "Plots", "id", "owner", "join", False)]
+        _said("unknown", "Owners", "owner", "id", "join", False)]
+    assert introspection._relations(linked.layers["owners"]) == [_said("unknown", "Plots", "id", "owner", "join", False)]
     assert introspection._relations(linked.layers["towns"]) == [
         {"name": "of_town", "role": "parent", "layer": "Plots", "fields": [{"field": "code", "other_field": "town"}],
          "followed": True}]

@@ -1474,6 +1474,28 @@ def test_the_state_of_a_request_holds_the_links_between_the_layers_it_lists(ctrl
     assert controller._read_project()[2]["links"] is None  # the request goes without them
 
 
+def test_a_link_found_while_the_answer_runs_is_told_by_the_next_request(controller, monkeypatch):
+    """Review of 29/12/2026, n° 5: the panels find the key of a database, or the user adds a link, during an answer: read
+    at its end, it was held as told, and no request said it."""
+    layers = [{"layer_id": "p", "name": "Plots"}, {"layer_id": "t", "name": "Towns"}]
+    link = dict(parent="t", parent_field="code", child="p", child_field="town", origin="form")
+    links = [link]
+    monkeypatch.setattr(controller, "_read_project", lambda: (layers, [], {"links": list(links)}))
+    assert "- Towns.code ← Plots.town (form)" in controller._project_context(full=True)
+    controller._context_memory.sent()  # the first request went: the next ones say what changed
+    links[0] = dict(link, origin="database")
+    controller._remember_project()
+    assert "- Towns.code ← Plots.town (database)" in controller._project_context(full=False)
+    controller._remember_project()
+    assert "Project unchanged" in controller._project_context(full=False)  # once
+    monkeypatch.setattr(controller, "_read_project", lambda: None)  # a request that read nothing told nothing
+    controller._project_context(full=False)
+    links[0] = dict(link, origin="relation")
+    monkeypatch.setattr(controller, "_read_project", lambda: (layers, [], {"links": list(links)}))
+    controller._remember_project()
+    assert "- Towns.code ← Plots.town (relation)" in controller._project_context(full=False)
+
+
 def test_the_memory_goes_with_the_context_of_a_request(ctrl_module, controller, monkeypatch):
     """The notes for every project and those of the sources of the project, once; nothing when the option is off, when
     none is kept, or when the file cannot be read."""

@@ -103,13 +103,16 @@ def _drawn_line(view: Mapping[str, Any]) -> str:
 
 
 def _link_lines(state: Mapping[str, Any]) -> List[str]:
-    """The links between the layers of a ``project_state``, under their header; [] without any."""
+    """The links between the layers of a ``project_state``, under their header; [] without any. Which side of a join
+    holds the key is said of none: the layer joined may have several rows for one feature (``links.stated``)."""
     links, names = state["links"], {key: _cut(row["name"], 60) for key, row in state["layers"].items()}
-    lines = [f"- {names.get(parent, parent)}.{_cut(field, 60)} ← {names.get(child, child)}.{_cut(key, 60)} ({origin})"
-             for parent, field, child, key, origin in links[:MAX_LINKS]]
-    if len(links) > MAX_LINKS:
-        lines.append(f"- and {len(links) - MAX_LINKS} more links")
-    likely = any(origin in ("form", "join") for *_ends, origin in links[:MAX_LINKS])
+    lines = ["- {}.{} {} {}.{} ({})".format(
+        names.get(parent, parent), _cut(field, 60), "=" if origin == "join" else "←", names.get(child, child),
+        _cut(key, 60), "join, parent unknown" if origin == "join" else origin)
+        for parent, field, child, key, origin in links]
+    if state["more_links"]:  # not how many: one more would send the same lines again
+        lines.append("- and more links")
+    likely = any(origin in ("form", "join") for *_ends, origin in links)
     return [LINKS_HEADER + (LIKELY if likely else "") + ":", *lines] if lines else []
 
 
@@ -143,7 +146,8 @@ def project_state(layers: Iterable[Mapping[str, Any]], selections: Iterable[Mapp
 
     ``previous``: the state before. A reading of the fields of the active layer that failed once (no field at all)
     keeps the fields of ``previous`` when the active layer is the same: the model was told them already. So do the
-    links between the layers when they were not read (None), but for those of a layer that went."""
+    links between the layers when they were not read (None), but for those of a layer that went. ``links`` are the
+    ``MAX_LINKS`` first ones, those the model is told, and ``more_links`` whether there are others."""
     view = view or {}
     layers = list(layers)
     rows: Dict[str, Dict[str, Any]] = {}
@@ -165,9 +169,11 @@ def project_state(layers: Iterable[Mapping[str, Any]], selections: Iterable[Mapp
     links = view.get("links", ())
     if links is None:
         state["links"] = tuple(link for link in (previous or {}).get("links", ()) if link[0] in rows and link[2] in rows)
+        state["more_links"] = (previous or {}).get("more_links", False)
     else:  # by the ids of the layers: a new name is a change of the layer, not of its links
         state["links"] = tuple((link["parent"], link["parent_field"], link["child"], link["child_field"],
-                                link["origin"]) for link in links)
+                                link["origin"]) for link in links[:MAX_LINKS])
+        state["more_links"] = len(links) > MAX_LINKS
     return {**state,
             "lines": {str(row.get("layer_id") or row.get("name", "")): _layer_line(row, project_crs) for row in layers},
             "drawn": _drawn_line(view),
@@ -362,8 +368,8 @@ def project_update(layers: Iterable[Mapping[str, Any]], selections: Iterable[Map
             current = current[:MAX_LAYERS] + [f"- and {len(current) - MAX_LAYERS} more changed layers (read the layers)"]
         if state["drawn"] != before.get("drawn", ""):
             current.append(state["drawn"] or "Objects drawn in the dock: none")
-        # Those it names: one more or one less past them would send the same lines again
-        if set(state["links"][:MAX_LINKS]) != set(before.get("links", ())[:MAX_LINKS]):
+        if set(state["links"]) != set(before.get("links", ())) or (
+                state["more_links"] != before.get("more_links", False)):
             current.extend(_link_lines(state) or ["Links between the layers: none"])
     if not changes and not current:
         return UNCHANGED

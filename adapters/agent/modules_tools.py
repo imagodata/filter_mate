@@ -93,7 +93,7 @@ OFFERS_NOTE = ("The user sees these dashboards on a card, each made of pairs of 
 # Where the panels window can take them (26/12/2026): the card has a fourth form, said after the three others
 OFFERS_BOARD = (" Here the card has a fourth form, Dashboard: single panels put on the Dashboard page of the panels "
                 "window, for a user who wants them beside the map rather than in the dock.")
-GUESSED_NOTE = "made without it: the user confirms a guessed link with the + button of the dock"
+LINK_NOTE = "made without it: the user confirms this link with the + button of the dock"
 NO_OFFER = ("No dashboard to offer now: the panels of the project show what could be offered already, or no vector "
             "layer has a field worth a widget. Do not build again what the project has (list_modules); ask the user "
             "what they want to see, then build that with create_module and create_widget.")
@@ -202,7 +202,7 @@ def offers_answer(offers, words=str, dashboard=False):
         return {"proposed": [], "reason": NO_OFFER}
     return {"proposed": [dict(title=offer.named(words), reason=offer.reason(words), duos=[
         dict(zip(("title", "above", "below"), (duo.named(words), *explained(duo)))) for duo in offer.made()],
-        **({"guessed_link": GUESSED_NOTE} if offer.links else {})) for offer in offers],
+        **({"unconfirmed_link": LINK_NOTE} if offer.links else {})) for offer in offers],
         "note": OFFERS_NOTE + (OFFERS_BOARD if dashboard else "")}
 
 

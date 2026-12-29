@@ -408,6 +408,7 @@ def relation_layers(reference: str) -> List[str]:
 def _add(manager, name: str, parent_layer: str, parent_field: str, child_layer: str, child_field: str,
          strength: str) -> Dict[str, Any]:
     from qgis.core import QgsProject, QgsRelation, QgsRelationContext
+    from ..qgis.source_capability_probe import key_field_is_unique
     if strength not in ("association", "composition"):
         raise ValueError("strength is association or composition")
     parent, child = _vector(parent_layer, "parent layer"), _vector(child_layer, "child layer")
@@ -427,6 +428,9 @@ def _add(manager, name: str, parent_layer: str, parent_field: str, child_layer: 
         raise ValueError(f"a name has {MAX_TEXT} characters at most")
     if any(relation.name() == name for relation in manager.relations().values()):
         raise ValueError(f"a relation is already named {name!r}")
+    if key_field_is_unique(parent, fields[0].name()) is False:  # None: not known, the user is left to say
+        raise ValueError(f"'{parent.name()}' cannot be the parent: some of its features share a value of "
+                         f"{fields[0].name()!r}, or have none. Is it the other way round, '{child.name()}' the parent?")
     project = QgsProject.instance()
     relation = QgsRelation(QgsRelationContext(project))
     relation.setName(name)
@@ -479,7 +483,8 @@ def relations(action: str, name: str = "", parent_layer: str = "", parent_field:
     remove one by its id or name. Nothing is written to the data.
 
     Raises:
-        ValueError: An unknown action, layer, field or relation, a link already there, a name taken.
+        ValueError: An unknown action, layer, field or relation, a link already there, a name taken, a parent whose
+            key repeats or is missing.
     """
     from qgis.core import QgsProject
     manager = QgsProject.instance().relationManager()
