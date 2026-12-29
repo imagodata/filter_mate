@@ -49,6 +49,7 @@ MAIN_THREAD_SECONDS = 1.0
 _CLOCK_EVERY = 1000  # features read between two looks at the clock
 _UNIQUE_CACHE: Dict[Tuple[Any, ...], Optional[bool]] = {}
 _FORGOTTEN: Dict[str, int] = {}  # layer id -> how many times its verdicts were forgotten: a scan running then keeps none
+_SAVED: Dict[str, int] = {}  # layer id -> how many times its edits were saved
 _VIEWS: Dict[str, bool] = {}  # source of a layer, without its subset -> whether it is a view
 # Databases that OGR opens: their subset is SQL of their own, where FID is a column like another
 _DATABASES = ('postgresql', 'postgresql/postgis', 'mysql', 'mssqlspatial', 'oci', 'odbc', 'pgeo', 'hana')
@@ -61,11 +62,23 @@ def clear_capability_cache() -> None:
     _VIEWS.clear()
 
 
-def forget_keys(layer_id: str) -> None:
-    """Forget the key verdicts of a layer: its data changed (2026-12-28, see adapters.qgis.key_verdicts)."""
+def forget_keys(layer_id: str, saved: bool = False) -> None:
+    """Forget the key verdicts of a layer: its data changed (2026-12-28, see adapters.qgis.key_verdicts), by edits
+    ``saved`` in QGIS or not."""
     _FORGOTTEN[layer_id] = _FORGOTTEN.get(layer_id, 0) + 1
+    _SAVED[layer_id] = _SAVED.get(layer_id, 0) + saved
     for key in [key for key in list(_UNIQUE_CACHE) if key[0] == layer_id]:
         _UNIQUE_CACHE.pop(key, None)
+
+
+def data_turns(layer_id: str) -> int:
+    """How many times the data of a layer changed (``forget_keys``): what was read of them at another turn is old."""
+    return _FORGOTTEN.get(layer_id, 0)
+
+
+def edits_saved(layer_id: str) -> int:
+    """How many times the edits of a layer were saved: not each time its data were only read anew (Refresh)."""
+    return _SAVED.get(layer_id, 0)
 
 
 def _is_raster(layer: Any) -> bool:
@@ -129,6 +142,12 @@ def reads_ogr_sql(layer: Any) -> bool:
     """Whether the subset of ``layer`` is read by OGR SQL: a file, but for GeoPackage and SQLite."""
     storage = _storage(layer)
     return storage is not None and not _is_sqlite(storage) and storage not in _DATABASES
+
+
+def folds_case(layer: Any) -> bool:
+    """Whether the SQL that reads the subset of ``layer`` finds "ab" and "AB" equal: OGR SQL and MySQL do."""
+    storage = _storage(layer)
+    return storage is not None and not _is_sqlite(storage)
 
 
 def _in_source(fields: Any, index: int) -> bool:
@@ -256,7 +275,7 @@ def feature_ids_refusal(layer: Any) -> str:
 
 
 def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Optional[str] = None,
-                        deadline: Optional[float] = None) -> Optional[bool]:
+                        deadline: Optional[float] = None, again: bool = False) -> Optional[bool]:
     """Whether every feature has a value of ``name``, all different: True, False or None (unknown).
 
     One scan of the field per layer and data source, stopped at the first
@@ -276,6 +295,8 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
         scan: False to answer from the verdicts known, without a read.
         layer_id: The id its verdicts are kept under, when ``layer`` is a copy of the layer of that id.
         deadline: When the main thread stops reading (time.monotonic); MAIN_THREAD_SECONDS from now without it.
+        again: True to read again a key known not to be unique: no signal of QGIS says that another program put its
+            table right. That verdict stays when the reading gives none.
     """
     try:
         layer_id, source = _data_key(layer, layer_id)
@@ -285,7 +306,7 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
     whole = (layer_id, source, name)
     filtered = whole + ('filtered',)
     for cache_key in (whole, filtered) if subset else (whole,):
-        if cache_key in _UNIQUE_CACHE:
+        if cache_key in _UNIQUE_CACHE and not (again and _UNIQUE_CACHE[cache_key] is False):
             return _UNIQUE_CACHE[cache_key]
     if not scan:
         return None
@@ -296,7 +317,7 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
         deadline = None
     elif deadline is None:
         deadline = time.monotonic() + MAIN_THREAD_SECONDS
-    started = _FORGOTTEN.get(layer_id, 0)
+    started = data_turns(layer_id)
     try:
         from qgis.core import QgsFeatureRequest
         fields = layer.fields()
@@ -305,10 +326,8 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
         # The key a view declares has no other proof: read whatever its size
         most = None if declares_unproven_key(layer) else UNIQUE_SCAN_MAX_FEATURES
         whole_layer = _without_subset(layer) if subset else None
-        storage = _storage(layer)
-        # OGR SQL (and MySQL) compares a-z without the case; lower() folds "é" too, which only refuses a key it could
-        # have had.
-        folds_case = storage is not None and not _is_sqlite(storage)
+        # lower() folds "é" too, which OGR SQL does not: that only refuses a key it could have had
+        folded = folds_case(layer)
         request = QgsFeatureRequest()
         no_geometry = getattr(getattr(QgsFeatureRequest, 'Flag', None), 'NoGeometry', None)
         if no_geometry is not None:
@@ -330,7 +349,7 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
             if is_null_value(value):
                 verdict = False
                 break
-            if folds_case and isinstance(value, str):
+            if folded and isinstance(value, str):
                 if '\ufffd' in value:  # not read in the encoding of the file: written so, it is not found again
                     verdict = False
                     break
@@ -350,7 +369,7 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
     cache_key = whole
     if verdict is not False and subset and whole_layer is None:
         verdict, cache_key = None, filtered
-    if _FORGOTTEN.get(layer_id, 0) != started:  # its data changed meanwhile
+    if data_turns(layer_id) != started:  # its data changed meanwhile
         return verdict
     if len(_UNIQUE_CACHE) >= _CACHE_MAX:
         _UNIQUE_CACHE.clear()

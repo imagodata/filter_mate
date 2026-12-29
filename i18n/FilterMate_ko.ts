@@ -23480,6 +23480,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>추정된 링크: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>양식으로 연결됨: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>조인으로 연결됨: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>다른 레이어와의 링크 없음</translation>
     </message>

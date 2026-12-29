@@ -23480,6 +23480,16 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
         <translation>Ligações presumidas: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Ligado por um formulário: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Ligado por uma junção: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Nenhuma ligação com outra camada</translation>
     </message>

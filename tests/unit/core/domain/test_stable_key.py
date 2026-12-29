@@ -219,6 +219,24 @@ class TestUniqueness:
         assert PROBE.key_field_is_unique(layer, 'population') is False
         assert PROBE.key_field_is_unique(layer, 'id') is True and layer.scans == 2, "cached"
 
+    def test_a_key_that_repeats_is_read_again_when_asked(self, monkeypatch):
+        """29/12/2026: no signal of QGIS says that another program put a table right."""
+        rows = [('a', 1), ('b', 1)]
+        layer = _Layer('ogr', '/data/again.gpkg', [('nom', False), ('id', True)], rows)
+        assert PROBE.key_field_is_unique(layer, 'id') is False and layer.scans == 1
+        assert PROBE.key_field_is_unique(layer, 'id', again=True) is False and layer.scans == 2
+        layer._rows[1]['id'] = 2
+        assert PROBE.key_field_is_unique(layer, 'id') is False and layer.scans == 2, "cached"
+        with monkeypatch.context() as slow:  # what is known stays when the time is up before the end
+            slow.setattr(PROBE, "MAIN_THREAD_SECONDS", -1.0)
+            slow.setattr(PROBE, "_CLOCK_EVERY", 1)
+            assert PROBE.key_field_is_unique(layer, 'id', again=True) is None
+        assert PROBE.key_field_is_unique(layer, 'id', scan=False) is False
+        assert PROBE.key_field_is_unique(layer, 'id', again=True) is True
+        assert PROBE.key_field_is_unique(layer, 'id') is True
+        scans = layer.scans
+        assert PROBE.key_field_is_unique(layer, 'id', again=True) is True and layer.scans == scans  # a key is kept
+
     def test_null_value_is_no_key(self):
         rows = [('a', '1', 1, 1), ('b', '2', 2, _Null())]
         assert PROBE.key_field_is_unique(_Layer('ogr', '/data/x.shp', COMMUNE_COLUMNS, rows), 'id') is False
@@ -289,8 +307,13 @@ class TestWhenAKeyIsProvenAgain:
         assert PROBE.stable_key_for_layer(layer).name == 'id'
         layer._rows.append(dict(layer._rows[0], nom='copy'))  # a feature copied, saved with the same id
         assert PROBE.stable_key_for_layer(layer).name == 'id', "kept until the layer is forgotten"
+        turns, saved = PROBE.data_turns(layer.id()), PROBE.edits_saved(layer.id())
         PROBE.forget_keys(layer.id())
         assert PROBE.stable_key_for_layer(layer).name == FEATURE_ID_KEY
+        assert PROBE.data_turns(layer.id()) == turns + 1  # what else was read of its data is old too
+        assert PROBE.edits_saved(layer.id()) == saved  # its data read anew: no edit
+        PROBE.forget_keys(layer.id(), saved=True)
+        assert (PROBE.data_turns(layer.id()), PROBE.edits_saved(layer.id())) == (turns + 2, saved + 1)
 
     def test_the_other_layers_keep_theirs(self):
         first, second = (_File('ESRI Shapefile', COMMUNE_COLUMNS, COMMUNES) for _ in range(2))
@@ -505,11 +528,12 @@ class TestTextsOgrSqlFindsEqual:
 
     @pytest.mark.parametrize("storage, unique", [('ESRI Shapefile', False), ('GeoJSON', False), ('GPKG', True)])
     def test_two_keys_that_differ_by_their_case(self, storage, unique):
-        assert PROBE.key_field_is_unique(_File(storage, self.COLUMNS, self.ROWS), 'id') is unique
+        layer = _File(storage, self.COLUMNS, self.ROWS)
+        assert PROBE.key_field_is_unique(layer, 'id') is unique is not PROBE.folds_case(layer)
 
     def test_the_other_providers_keep_the_case(self):
         layer = _Layer('memory', 'Point?crs=EPSG:2154', self.COLUMNS, self.ROWS)
-        assert PROBE.key_field_is_unique(layer, 'id') is True
+        assert PROBE.key_field_is_unique(layer, 'id') is True and PROBE.folds_case(layer) is False
 
 
 # ---------------------------------------------------------------------------

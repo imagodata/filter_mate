@@ -113,6 +113,7 @@ def read_here(monkeypatch):
     monkeypatch.setattr(project_profile, "QgsVectorLayer", Layer)
     monkeypatch.setattr(project_profile, "_facts", _facts)
     monkeypatch.setattr(project_profile, "_READ", {})
+    monkeypatch.setattr(duos.links, "labels", lambda _project: {})  # what the forms of the project say
 
 
 class MapsLayer(Layer):
@@ -240,6 +241,14 @@ def test_the_fields_worth_a_widget_are_read_with_its_flaws_in_one_reading(read_h
     assert duos.layer_fits(layer, project=object()) == dict(name="name", categories={"kind": 4, "state": 2})
     assert layer.read == read  # the reading kept: nothing read again
     assert duos.layer_told(object()) == ({}, {}) and duos.layer_fits(object()) == {}  # what is no vector layer
+
+
+def test_the_field_the_forms_of_the_project_name_a_layer_by_is_the_one_told(read_here, monkeypatch):
+    """28/12/2026: a form of another layer lists the forts by their number, a name nothing here would guess."""
+    layer = Layer(["name", "number"], [(f"Fort {n}", f"F{n:03}") for n in range(40)])
+    assert duos.layer_told(layer, project="project")[1]["name"] == "name"
+    monkeypatch.setattr(duos.links, "labels", lambda project: {layer.id(): "number"} if project == "project" else {})
+    assert duos.layer_told(layer, project="project")[1]["name"] == "number"
 
 
 def test_a_layer_not_read_whole_is_told_no_field_worth_a_widget(read_here, monkeypatch):
@@ -390,10 +399,44 @@ def test_a_layer_changed_outside_qgis_is_read_again_after_five_minutes(read_here
         assert len(layer.read) == reads, now
 
 
-@pytest.mark.parametrize("provider, late", [("postgres", True), ("spatialite", True), ("ogr", False)])
-def test_the_fields_of_a_database_layer_say_that_they_may_be_late(read_here, provider, late):
+@pytest.mark.parametrize("provider, file, source, wal", [
+    ("ogr", "forts.gpkg", "{}|layername=forts", ""), ("ogr", "forts.gpkg", "{}|layername=forts", "-wal"),
+    ("ogr", "forts.dbf", "{folder}/forts.shp", ""), ("ogr", "FORTS.DBF", "{folder}/FORTS.SHP", ""),
+    ("ogr", "forts.dbf", "{folder}/forts.SHP", ""), ("ogr", "forts.dat", "{folder}/forts.tab", ""),
+    ("ogr", "forts.mid", "{folder}/forts.mif", ""),
+    ("spatialite", "forts.sqlite", "{}", "")])
+def test_a_file_written_outside_qgis_is_read_again_at_once(read_here, monkeypatch, tmp_path, provider, file, source, wal):
+    """29/12/2026: a script that changes the values of a GeoPackage was not seen for five minutes."""
+    monkeypatch.setattr(project_profile, "QgsDataSourceUri", lambda text: types.SimpleNamespace(database=lambda: text))
+    held = tmp_path / file
+    held.write_bytes(b"before")
+    layer = Layer(["tourism"], [(n, ) for n in range(40)])
+    layer.providerType, layer.source = lambda: provider, lambda: source.format(held, folder=tmp_path)
+
+    def reads():
+        project_profile._read_fields(layer, project=object(), clock=lambda: 0.0)
+        return len(layer.read)
+    assert (reads(), reads()) == (1, 1)
+    (tmp_path / (file + "-wal")).write_bytes(b"")  # one that reads a GeoPackage may make an empty log
+    assert reads() == 1
+    (tmp_path / (file + wal)).write_bytes(b"and after")
+    assert (reads(), reads()) == (2, 2)
+
+
+@pytest.mark.parametrize("provider, source", [
+    ("postgres", "dbname='gis' table=\"forts\""), ("memory", "Point?crs=EPSG:2154"),
+    ("ogr", "/vsizip/forts.zip/forts.shp"), ("ogr", "")])
+def test_what_no_local_file_dates_waits_for_the_five_minutes(read_here, provider, source):
+    layer = Layer(["tourism"], [(n, ) for n in range(40)])
+    layer.providerType, layer.source = lambda: provider, lambda: source
+    assert project_profile._state(layer)[-1] is None
+
+
+@pytest.mark.parametrize("provider, late", [("postgres", True), ("spatialite", False), ("ogr", False)])
+def test_the_fields_of_a_layer_of_a_server_say_that_they_may_be_late(read_here, monkeypatch, provider, late):
+    monkeypatch.setattr(project_profile, "QgsDataSourceUri", lambda text: types.SimpleNamespace(database=lambda: text))
     layer = _forts()
-    layer.providerType = lambda: provider
+    layer.providerType, layer.source = lambda: provider, lambda: ""
     fits = duos.layer_told(layer, project=object())[1]
     assert fits and (duos.MAY_BE_LATE in fits.get("read", "")) is late
 
@@ -409,10 +452,10 @@ def test_a_database_layer_with_only_fields_to_avoid_says_that_they_may_be_late(r
 def test_the_links_guessed_between_layers_are_read_again_after_five_minutes(monkeypatch):
     read = []
     monkeypatch.setattr(duos, "_GUESSED", {})
-    monkeypatch.setattr(duos, "_GUESSED_AT", {})
     monkeypatch.setattr(duos, "_state", lambda layer: layer.id())
     monkeypatch.setattr(duos, "_readable", lambda layer: True)
-    monkeypatch.setattr(duos, "_guessing", lambda *args, **kwargs: (None, None, None, None, read.append(1) or ()))
+    monkeypatch.setattr(duos, "_guessing", lambda *args, **kwargs: types.SimpleNamespace(
+        sure=read.append(1) or (), cut=False, reached=frozenset()))
     layers = [Layer([], [], name="A"), Layer([], [], name="B")]
     ticks = [0.0]
     for now, reads in ((0.0, 1), (299.0, 1), (301.0, 2), (302.0, 2)):

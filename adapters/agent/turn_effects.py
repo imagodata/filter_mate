@@ -321,6 +321,36 @@ def _row_lines() -> Optional[Dict[str, Any]]:
         return None
 
 
+def _layout_editor() -> Any:
+    from ..public_api.panel_options import running_dock
+    return getattr(running_dock(), "_fm_layout_editor", None)
+
+
+def _without_layout() -> Optional[Dict[str, Any]]:
+    """What a project that has no layout of its own shows (``LayoutEditor.without_layout``); None in one that has."""
+    try:
+        return _layout_editor().without_layout()
+    except Exception:  # noqa: BLE001 - no dock, one going away: its layout is no part of the turn
+        logger.debug("Agent undo: the layout of the dock was not read", exc_info=True)
+        return None
+
+
+def _layout_of_turn(found: Dict[str, Any]) -> None:
+    """The call that just ran found the project without a layout, showing ``found`` (``LayoutEditor.layout_of_turn``)."""
+    try:
+        _layout_editor().layout_of_turn(found)
+    except Exception:  # noqa: BLE001 - the layout stays, as before
+        logger.debug("Agent undo: the layout of the dock was not kept", exc_info=True)
+
+
+def _follow_again() -> None:
+    """The layout a call gave to a project that had none goes with its turn (``LayoutEditor.follow_again``)."""
+    try:
+        _layout_editor().follow_again()
+    except Exception:  # noqa: BLE001 - the turn is undone whatever becomes of it
+        logger.debug("Agent undo: the layout of the dock was left", exc_info=True)
+
+
 def _dashboard() -> Optional[Dict[str, Any]]:
     """Where the panels are and the page of the panels window; None without a dock that has one, {} when it cannot be
     read. It never refuses a call of the agent."""
@@ -710,6 +740,8 @@ class EffectsRecorder:
         self._page_at_call: Optional[Dict[str, Any]] = None
         self._page_asked = False  # the call under way sets the page (``dashboard``)
         self._page_unread = False  # one that did was not read: what it changed is not known
+        # What the project showed before the call under way, when it had no layout of its own (``without_layout``)
+        self._no_layout: Optional[Dict[str, Any]] = None
         self._direct: Optional[bool] = None  # « Filter directly » before the first call that asked it (``auto``)
         # The ids of the favorites when the save_favorite under way began, and those that came during such calls.
         self._favorite_call: Optional[Set[str]] = None
@@ -1038,6 +1070,7 @@ class EffectsRecorder:
         """Each call from the first one on the panels: what the user moved since the one before is not its own."""
         if self._tabs_open:  # who runs the calls does not say when they end
             self._tabs_after_call()
+        self._no_layout = _without_layout()
         self._tabs_at_call, self._tabs_open = _tab_order(), True
         self._rows_at_call = _row_lines()
         self._page_at_call = _dashboard()
@@ -1075,6 +1108,8 @@ class EffectsRecorder:
 
     def _tabs_after_call(self) -> None:
         self._tabs_open = False
+        if self._no_layout is not None:
+            _layout_of_turn(self._no_layout)
         self._rows_after_call()
         self._page_after_call()
         before, after = self._tabs_at_call, _tab_order()
@@ -1505,6 +1540,9 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
     if pages:
         ordered.append(("dashboard", "", _dashboard(), pages))
     ordered.extend(effect for effect in effects if effect[0] == "dashboard" and not effect[2])
+    # Done again, what changes the panels gives a layout to a project that has none, as the call did (``_follow_again``)
+    arranged = any(effect[0] in ("modules", "tabs", "rows", "dashboard") for effect in ordered)
+    found = _without_layout() if arranged and not undo else None
     panels_left = False  # the panels could not be put back: nor the page that holds them
     rows_left = False  # the widgets of a panel stayed as the user has them: said once, and the others still go back
     for effect in ordered:
@@ -1876,6 +1914,10 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
         except Exception:  # noqa: BLE001 - one effect that fails must not stop the others, nor the undo half way
             logger.warning("Agent undo: %s not put back", kind, exc_info=True)
             left.append(_left_name(project, effect))
+    if arranged and undo:
+        _follow_again()
+    elif found is not None:
+        _layout_of_turn(found)
     left.of = ""
     for title in stayed.values():  # once each, though several calls changed them
         left.append(title, CHANGED)

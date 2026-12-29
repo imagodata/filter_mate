@@ -23480,6 +23480,16 @@ Procede de {1}, se comprueba con su suma SHA-256 y va a su perfil de QGIS. Despu
         <translation>Vínculos supuestos: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Vinculado por un formulario: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Vinculado por una unión: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Ningún vínculo con otra capa</translation>
     </message>

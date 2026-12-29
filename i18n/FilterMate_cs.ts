@@ -23473,6 +23473,16 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>Odhadnuté vazby: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Propojeno formulářem: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Propojeno připojením: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Žádná vazba na jinou vrstvu</translation>
     </message>

@@ -405,9 +405,20 @@ def relation_layers(reference: str) -> List[str]:
     return [relation.referencedLayerId(), relation.referencingLayerId()]
 
 
+def _no_key(layer, field: str) -> bool:
+    """Whether some features of ``layer`` are known to share a value of ``field``, or to have none. What was read before
+    is read again first: another program may have put the table right since, which QGIS does not say. It still stands
+    where that reading tells nothing: too long, or through the filter of a table of a database."""
+    from ..qgis.source_capability_probe import key_field_is_unique
+    if key_field_is_unique(layer, field, scan=False) is False:
+        return key_field_is_unique(layer, field, again=True) is not True
+    return key_field_is_unique(layer, field) is False
+
+
 def _add(manager, name: str, parent_layer: str, parent_field: str, child_layer: str, child_field: str,
          strength: str) -> Dict[str, Any]:
     from qgis.core import QgsProject, QgsRelation, QgsRelationContext
+    from ..qgis.source_capability_probe import folds_case
     if strength not in ("association", "composition"):
         raise ValueError("strength is association or composition")
     parent, child = _vector(parent_layer, "parent layer"), _vector(child_layer, "child layer")
@@ -427,6 +438,14 @@ def _add(manager, name: str, parent_layer: str, parent_field: str, child_layer: 
         raise ValueError(f"a name has {MAX_TEXT} characters at most")
     if any(relation.name() == name for relation in manager.relations().values()):
         raise ValueError(f"a relation is already named {name!r}")
+    if _no_key(parent, fields[0].name()):  # of a key nothing is known of, the user is left to say
+        case = " (upper and lower case count as one in this file)" if folds_case(parent) and not fields[
+            0].isNumeric() else ""
+        other = (f"Neither can '{child.name()}': {fields[1].name()!r} is no unique key there either."
+                 if _no_key(child, fields[1].name()) else
+                 f"Is it the other way round, '{child.name()}' the parent?")
+        raise ValueError(f"'{parent.name()}' cannot be the parent: some of its features share a value of "
+                         f"{fields[0].name()!r}, or have none{case}. {other}")
     project = QgsProject.instance()
     relation = QgsRelation(QgsRelationContext(project))
     relation.setName(name)
@@ -479,7 +498,8 @@ def relations(action: str, name: str = "", parent_layer: str = "", parent_field:
     remove one by its id or name. Nothing is written to the data.
 
     Raises:
-        ValueError: An unknown action, layer, field or relation, a link already there, a name taken.
+        ValueError: An unknown action, layer, field or relation, a link already there, a name taken, a parent whose
+            key repeats or is missing.
     """
     from qgis.core import QgsProject
     manager = QgsProject.instance().relationManager()

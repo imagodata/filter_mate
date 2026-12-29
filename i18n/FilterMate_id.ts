@@ -23480,6 +23480,16 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
         <translation>Tautan terkaan: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Ditautkan oleh formulir: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Ditautkan oleh join: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Tidak ada tautan ke layer lain</translation>
     </message>

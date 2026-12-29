@@ -23391,6 +23391,16 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
         <translation>Liens devinés : {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Lié par un formulaire : {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Lié par une jointure : {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Aucun lien avec une autre couche</translation>
     </message>

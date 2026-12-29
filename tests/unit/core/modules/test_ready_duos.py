@@ -204,6 +204,8 @@ def test_no_more_duos_than_the_project_has_room_for():
     full = [dict(rows=[])] * (model.MAX_MODULES - 2)
     assert [len(offer.duos) for offer in ready.offers(EVERY, LINKS, keys=KEYS, modules=full)] == [1, 1]
     assert ready.offers(EVERY, LINKS, keys=KEYS, modules=[dict(rows=[])] * model.MAX_MODULES) == []
+    # What there is no room for takes the place of no other offer: the family has three duos
+    assert [offer.links for offer in ready.offers(EVERY, LINKS, keys=KEYS, modules=full, limit=1)] == [(GUESS,)]
 
 
 def test_the_words_go_through_the_translation_of_the_caller():
@@ -305,6 +307,252 @@ def test_a_name_several_features_share_is_still_what_they_are_known_by():
                                        name_doubt="300 values for 1000 features: names repeat or are missing")
     shown = L("r", "Rues", p.LINE, 1000, BOX, fields=(F("voie", p.TEXT, distinct=300), F("sens", p.TEXT, **few("a", "b"))))
     assert "name" not in ready.fits(shown) and ready.fits(shown, ready.Hints(label="voie"))["name"] == "voie"
+
+
+STATES = L("e", "États", p.NONE, 3, key="code", fields=(
+    F("code", p.INTEGER, technical=True, **few(1, 2, 3)), F("libelle", p.TEXT, **few("Bon", "Moyen", "Mauvais"))))
+BY_STATE = Link("e", "code", "l", "etat")
+
+
+@pytest.mark.parametrize("held, below", [(F("etat", p.TEXT, **few("1", "2", "3")), "etat"),
+                                         (F("etat", p.INTEGER, minimum=1, maximum=3, **few(1, 2, 3)), "ouvert")])
+def test_a_table_of_codes_a_form_lists_takes_the_place_of_no_relation(held, below):
+    """Review of 28/12/2026, n° 4: the states of the places, listed by a form, stood in the lead for their districts,
+    and the text the form lists was offered no more."""
+    places = replace(PLACES, fields=PLACES.fields + (held,))
+    every, keys = p.ProjectProfile((DISTRICTS, places, VISITS, STATES)), dict(KEYS, e="code")
+    before = ready.offers(every, LINKS, keys=keys, current="l", guesses=[])
+    after = ready.offers(every, LINKS, keys=keys, current="l", guesses=[BY_STATE], stated={BY_STATE: "form"})
+    assert told(after[0])[:3] == told(before[0])[:3] and not after[0].links
+    assert [kinds(duo.above) for duo in after[0].duos] == [kinds(duo.above) for duo in before[0].duos]
+    assert kinds(after[0].duos[0].above)[0] == ("pick", "q", "nom")
+    # A number is the key of the other table (as with any link guessed): it is no more a list to tick
+    assert kinds(before[0].duos[0].below) == [("chart", "l", "type"), ("values", "l", "etat")]
+    assert kinds(after[0].duos[0].below) == [("chart", "l", "type"), ("values", "l", below)]
+    alone = ready.offers(p.ProjectProfile((places, STATES)), keys=keys, guesses=[BY_STATE], stated={BY_STATE: "form"})
+    assert (alone[0].kind, alone[0].links, alone[0].reason()) == (ready.GUESSED, (BY_STATE,), "Linked by a form: etat")
+    assert ("pick", "e", "libelle") in kinds(alone[0].made(confirmed=True)[0].above)
+    assert ("pick", "e", "libelle") not in kinds(alone[0].made()[0].above)
+
+
+def test_an_offer_says_what_its_links_are_said_by():
+    every = p.ProjectProfile((DISTRICTS, PLACES, VISITS))
+
+    def reason(stated):
+        return ready.offers(every, keys=KEYS, guesses=LINKS, stated=stated)[0].reason()
+    assert reason(dict.fromkeys(LINKS, "form")) == "Linked by a form: quartier_id, lieu_id"
+    assert reason(dict.fromkeys(LINKS, "join")) == "Linked by a join: quartier_id, lieu_id"
+    for stated in (None, {}, {LINKS[0]: "form", LINKS[1]: "join"}):  # not the same for them both
+        assert reason(stated) == "Guessed links: quartier_id, lieu_id"
+    assert reason({LINKS[0]: "form"}) == "Linked by a form: quartier_id"  # by itself: the other is only guessed
+
+
+def test_past_three_offers_a_link_a_form_says_takes_the_place_of_no_family():
+    """« + » keeps one offer of each kind before a second family of relations: a form is no kind worth it. Nor is a
+    guess then, which stood where what the form says did not (review of 29/12/2026, n° 9)."""
+    every, found, keys = _families("Lots", "Voies", "Puits", "Ponts")
+
+    def offered(links, **more):
+        return [offer.kind for offer in ready.offers(every, links, keys=keys, **more)]
+    assert offered(found[:3], guesses=[]) == [ready.KEYS] * 3
+    assert offered(found[:3], guesses=found[3:]) == [ready.KEYS, ready.KEYS, ready.GUESSED]  # as before
+    assert offered(found[:3], guesses=found[3:], stated={found[3]: "form"}) == [ready.KEYS] * 3
+    # Two families: what the form says is the third, not what is only guessed
+    for said, guess in (found[2:], found[:1:-1]):
+        assert offered(found[:2], guesses=[said, guess], stated={said: "form"}) == [ready.KEYS, ready.KEYS, ready.GUESSED]
+        assert ready.offers(every, found[:2], keys=keys, guesses=found[2:], stated={said: "form"})[2].links == (said,)
+
+
+def test_asked_for_one_offer_what_a_form_says_comes_before_what_is_guessed():
+    """Review of 29/12/2026, n° 9: asked for one offer about a layer its form links, the agent got a guess elsewhere."""
+    every, found, keys = _families("Lots", "Voies")
+
+    def offered(current, limit, **more):
+        return [offer.links for offer in ready.offers(every, keys=keys, guesses=found, current=current, limit=limit, **more)]
+    assert offered("c0", 1) == [(found[0],)] and offered("c1", 1) == [(found[1],)]
+    for said in found:
+        guess = next(link for link in found if link != said)
+        assert offered(said.child, 1, stated={said: "form"}) == [(said,)]
+        assert offered(said.child, 3, stated={said: "form"})[:2] == [(said,), (guess,)]
+    assert offered("c1", 1, stated=dict.fromkeys(found, "form")) == [(found[1],)]
+
+
+def test_the_offers_of_the_layer_the_user_named_come_first():
+    """Third review of 29/12/2026, C: asked for a dashboard of a layer (``propose_panels``), the card had three about
+    others, for a form was said elsewhere. What is said still comes before what is guessed on each side."""
+    every, found, keys = _families("Lots", "Voies", "Puits", "Ponts")
+
+    def offered(current, limit, said, **more):
+        return [offer.links or offer.named() for offer in ready.offers(
+            every, found[:2], keys=keys, guesses=found[2:], stated={said: "form"}, current=current, limit=limit, **more)]
+    said, guess = found[2:]
+    for limit in (1, 2, 3):
+        told = offered("c3", limit, said, named=True)
+        assert told == [(guess,), "Lots", "Voies"][:limit]  # then the others, as they come without it
+        assert (guess,) not in offered("c3", limit, said)  # the layer the user works on is no layer they named
+    assert offered("c1", 3, said, named=True) == ["Voies", "Lots", (said,)]
+    # Two offers of the layer named: what a form says of it, then what is guessed of it
+    more = [*every.layers, L("x", "Essais", p.NONE, 300, fields=(
+        F("puits", p.INTEGER, **few(*range(8))), F("ponts", p.INTEGER, **few(*range(8))), F("etat", p.TEXT, **few(*"abcd"))))]
+    both = [Link("p3", "id", "x", "ponts"), Link("p2", "id", "x", "puits")]
+    for first in both:
+        two = ready.offers(p.ProjectProfile(tuple(more)), found[:2], keys=keys, guesses=both, stated={first: "form"},
+                           current="x", named=True)
+        assert two[0].links == (first,)
+
+
+@pytest.mark.parametrize("name, kind", [
+    ("l", ready.KEYS), ("q", ready.KEYS), ("v", ready.KEYS), ("s", ready.GUESSED), ("t", ready.NEAR)])
+def test_one_offer_asked_of_a_layer_named_is_about_it(name, kind):
+    offer, = ready.offers(EVERY, LINKS, keys=KEYS, current=name, named=True, limit=1)
+    assert offer.kind == kind and name in ready.layers_of(offer.duos)
+
+
+@pytest.mark.parametrize("links", [dict(links=LINKS), dict(guesses=[*LINKS, GUESS])])
+def test_an_offer_whose_links_alone_are_of_the_layer_named_is_about_it(links):
+    """The panels show the duo of the districts already: those left are about the places and their visits, followed from
+    the districts all the same."""
+    family = ready.offers(EVERY, LINKS, keys=KEYS)[0]
+    offer, = ready.offers(EVERY, keys=KEYS, modules=_made(family.duos[:1]), current="q", named=True, limit=1, **links)
+    assert offer.named() == "Lieux, in 2 duos" and "q" not in ready.layers_of(offer.duos)
+
+
+def test_the_places_are_never_full_for_the_layer_named():
+    """What no key links is looked at while there is a place left: a family took the only one."""
+    every, found, keys = _families("Lots")
+    lone = replace(STOPS, fields=STOPS.fields[:3])  # without the name of its district
+
+    def offered(layers, links, **more):
+        return [(offer.kind, offer.duos[0].above[0]["layer"]) for offer in ready.offers(
+            p.ProjectProfile((*layers, *every.layers)), [*links, *found], keys=dict(KEYS, **keys), named=True, **more)]
+    assert offered((TREES, lone), (), current="s", limit=1) == [(ready.AROUND, "s")]
+    # The trees around the places speak of the places too: before another family
+    named = offered((DISTRICTS, PLACES, TREES), LINKS[:1], current="l", limit=2)
+    assert [kind for kind, _layer in named] == [ready.KEYS, ready.NEAR]
+
+
+@pytest.mark.parametrize("said", [False, True])
+@pytest.mark.parametrize("limit", [1, 2, 3])
+def test_an_offer_nothing_is_made_of_takes_the_place_of_no_other(limit, said):
+    """Third review of 29/12/2026, B: a table of codes without a name, and the readings of its sensors: without its
+    link there is nothing to make. The card of the agent leaves it out, and said « No dashboard to offer »."""
+    every, found, keys = _families("Trees")
+    codes, layers, bare = tuple(f"K{rank}" for rank in range(8)), [], []
+    for rank in range(limit):
+        layers += [L(f"s{rank}", f"Sensors {rank}", p.NONE, 8, fields=(F("code", p.TEXT, technical=True, **few(*codes)),)),
+                   L(f"r{rank}", f"Readings {rank}", p.NONE, 300, fields=(
+                       F("sensor", p.TEXT, technical=True, **few(*codes)), F("day", p.DATE, distinct=300)))]
+        bare.append(Link(f"s{rank}", "code", f"r{rank}", "sensor"))
+
+    def offered(**more):
+        return ready.offers(p.ProjectProfile((*layers, *every.layers)), keys=keys, guesses=[*bare, *found], limit=limit,
+                            stated=dict.fromkeys(bare, "form") if said else None, **more)
+    assert said is False or [offer.made() for offer in offered()] == [()] * limit  # « + », where a click confirms them
+    offers = offered(unconfirmed=False)
+    assert [offer.links for offer in offers] == [tuple(found)] and offers[0].made()
+    # With nothing else in the project, what each layer has by itself is offered: nothing speaks of it yet
+    alone = ready.offers(p.ProjectProfile(tuple(layers)), guesses=bare, unconfirmed=False, limit=limit)
+    assert alone and all(offer.kind == ready.ALONE and offer.made() for offer in alone)
+
+
+CODES = tuple(f"K{rank}" for rank in range(8))
+SENSORS = L("k", "Sensors", p.POINT, 8, BOX, fields=(F("code", p.TEXT, technical=True, **few(*CODES)),))  # nothing to choose
+READINGS = L("r", "Readings", p.NONE, 300, fields=(
+    F("sensor", p.TEXT, technical=True, **few(*CODES)), F("day", p.DATE, distinct=300)))
+LAMPS = L("m", "Lamps", p.POINT, 30000, BOX, fields=(  # more than MOST_AROUND: no offer turns around them
+    F("gid", p.INTEGER, technical=True, distinct=2000, capped=True), F("power", p.TEXT, **few(*"abcd"))))
+BY_SENSOR = Link("k", "code", "r", "sensor")
+
+
+def test_what_is_around_an_offer_left_out_is_still_offered():
+    """Fourth review of 29/12/2026, n° 2: the sensors left out, for nothing is made of them before their link is
+    confirmed, « Lamps around what is kept in Sensors » went with them."""
+    every, found, keys = _families("Trees")
+
+    def offered(*layers, links=(), modules=(), **more):
+        return [(offer.kind, offer.named()) for offer in ready.offers(
+            p.ProjectProfile(layers), keys=dict(keys, k="code", m="gid"), guesses=[BY_SENSOR, *links], modules=modules,
+            stated={BY_SENSOR: "form"}, unconfirmed=False, **more)]
+    near = (ready.NEAR, "Lamps around what is kept in Sensors")
+    assert near in offered(SENSORS, READINGS, LAMPS, *every.layers, links=found)
+    for name in ("k", "m"):
+        assert offered(SENSORS, READINGS, LAMPS, *every.layers, links=found, current=name, named=True, limit=1) == [near]
+    # The panels choose in the lamps and in the readings already: nothing was left
+    modules = [dict(rows=[dict(kind="values", layer_id="m", field="power")]),
+               dict(rows=[dict(kind="period", layer_id="r", field="day")])]
+    assert offered(SENSORS, READINGS, LAMPS, modules=modules) == [near]
+    # Its layers stay to offer by themselves: a table of codes, and readings that are points
+    points = replace(READINGS, geometry=p.POINT, extent=BOX, fields=READINGS.fields + (F("type", p.TEXT, **few(*"abcd")),))
+    assert (ready.AROUND, "Readings and the layers around") in offered(replace(SENSORS, geometry=p.NONE), points, LAMPS)
+
+
+def test_a_layer_named_that_no_offer_speaks_of_is_offered_by_itself():
+    """Fourth review of 29/12/2026, n° 3: asked for a dashboard of a table nothing links, the card had those of others,
+    where the same table alone in its project has its own."""
+    every, found, keys = _families("Trees")
+    budget = L("b", "Budget", p.NONE, 300, fields=(F("chapter", p.TEXT, **few(*"abcd")), F("amount", p.REAL, distinct=200)))
+    bare = L("x", "Bare", p.NONE, 10, fields=(F("id", p.INTEGER, technical=True, distinct=10),))
+    one = L("o", "One", p.NONE, 1, fields=(F("day", p.DATE, distinct=1),))
+    project = p.ProjectProfile((budget, bare, one, *every.layers))
+
+    def offered(current, modules=(), **more):
+        return [(offer.kind, offer.named(), offer.reason()) for offer in ready.offers(
+            project, found, keys=keys, current=current, modules=modules, **more)]
+    trees, own = (ready.KEYS, "Trees", "Key zone"), (ready.ALONE, "Budget", "No link with another layer")
+    assert offered("b", named=True) == [own, trees] and offered("b", named=True, limit=1) == [own]
+    assert offered("b") == [trees]  # the layer the user works on is no layer they named
+    assert offered("c0", named=True) == [trees]  # it has its own
+    assert offered("x", named=True) == offered("o", named=True) == [trees]  # no field to choose by, or one feature
+    assert offered("gone", named=True) == [trees]  # a raster, a web service
+    chosen = [dict(rows=[dict(kind="values", layer_id="b", field="chapter")])]
+    assert offered("b", chosen, named=True) == [trees]  # a panel chooses in it already
+
+
+@pytest.mark.parametrize("field", [READINGS.fields[1], F("type", p.TEXT, **few(*"abcd"))])  # the sensors make a duo, or none
+def test_an_offer_of_one_layer_does_not_say_that_nothing_links_it(field):
+    """« No link with another layer » was said of readings a form links to their sensors: that link waits for a click."""
+    every, found, keys = _families("Trees")
+    readings = replace(READINGS, fields=(READINGS.fields[0], field))
+
+    def reason(*layers, stated="", declared=(), **more):
+        offer = ready.offers(p.ProjectProfile((SENSORS, readings, *layers)), [*found, *declared], keys=dict(keys, k="code"),
+                             guesses=[] if declared else [BY_SENSOR], stated={BY_SENSOR: stated}, current="r",
+                             unconfirmed=False, **more)[0]
+        assert offer.kind == ready.ALONE and offer.named() == "Readings" and offer.made() and not offer.links
+        return offer.reason()
+    for layers, more in (((), {}), (every.layers, dict(named=True))):  # nothing else to offer, or a layer named
+        assert reason(*layers, stated="form", **more) == "Linked by a form: sensor"
+        assert reason(*layers, stated="join", **more) == "Linked by a join: sensor"
+        assert reason(*layers, **more) == "Guessed link: sensor"
+        if field.kind == p.TEXT:  # a key of the project that makes no duo
+            assert reason(*layers, declared=[BY_SENSOR], **more) == "Key sensor"
+
+
+def _families(*names):
+    """(a project of a list of codes and a table that holds them for each of ``names``, their links, the keys)."""
+    layers, found, keys = [], [], {}
+    for rank, name in enumerate(names):
+        parent, child = f"p{rank}", f"c{rank}"
+        layers += [L(parent, f"Zone {name}", p.NONE, 8, key="id", fields=(
+            F("id", p.INTEGER, technical=True, **few(*range(8))), F("nom", p.TEXT, **few(*NAMES)))),
+            L(child, name, p.NONE, 300, fields=(F("zone", p.INTEGER, **few(*range(8))), F("type", p.TEXT, **few(*"abcd"))))]
+        found.append(Link(parent, "id", child, "zone"))
+        keys[parent] = "id"
+    return p.ProjectProfile(tuple(layers)), found, keys
+
+
+def test_the_field_a_form_lists_the_features_by_names_them_before_the_one_qgis_shows():
+    """28/12/2026: « Value relation » says which text names a feature of the other table; QGIS guesses it."""
+    towns = L("c", "Communes", p.POLYGON, 400, BOX, fields=(
+        F("name_of_the_mayor", p.TEXT, distinct=400), F("libelle", p.TEXT, distinct=390), F("canton", p.TEXT, distinct=30)))
+    shown = ready.Hints(label="name_of_the_mayor")
+    assert ready.fits(towns, shown)["name"] == "name_of_the_mayor"
+    assert ready.fits(towns, ready.Hints(label="name_of_the_mayor", form="libelle"))["name"] == "libelle"
+    # One a few features share, a number, a field that is gone: as without it
+    for form in ("canton", "id", "parti"):
+        assert ready.fits(towns, ready.Hints(label="name_of_the_mayor", form=form)) == ready.fits(towns, shown)
+    streets = L("r", "Rues", p.LINE, 1000, BOX, fields=(F("voie", p.TEXT, distinct=300), F("tenant", p.TEXT, distinct=310)))
+    assert ready.fits(streets, ready.Hints(label="voie", form="tenant"))["name"] == "tenant"
 
 
 def test_no_more_than_the_best_fields_of_each_and_nothing_of_a_layer_not_read():

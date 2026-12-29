@@ -4,6 +4,31 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **« + » and the map of the relations propose the links your forms and your joins say**: a field shown as « Value
+  relation » in the form of its layer, or a table joined to a layer, often says that two layers go together. Such a link
+  is now the first one proposed, once its values prove it: each value of the key once and none missing, and every value
+  of the other field one of them, compared as the panels do (1 and 1.0 are one code, an empty text is none). « + » says
+  what it comes from. Nothing follows it until you add it, as any guessed link: the panels of your projects keep and
+  count what they did. A join is read the way its values tell (a town joined to its counts of each year is the parent of
+  them), and the way you wrote it when both hold. Where each row has one of the other layer at most and some are missing
+  (towns joined to a table of counts that is not complete), the layer that has them all is the parent. A key that repeats
+  is never proposed, nor a code written « 01001 » in one layer and 1001 in the other, nor a link of a layer whose edits
+  are not saved. When a project has too many links to read at once, « + » and the map go on from where they stopped, the
+  map by itself, less and less often, until it learns nothing more. The fields a join brings are no longer taken for a
+  link.
+- **« + » reads a link again before it adds it**: values edited while the page was open could make it false. It then
+  says so and adds nothing, as the map of the relations did.
+- **The agent knows what links your layers**: each request says the links between the layers it lists, twelve at most,
+  with the fields, what says each (a relation, the database, a form or a join) and which the panels follow, and says
+  them again only when they change. The description of a layer says it too. Names only: no value is read, and no
+  database is asked for them. Which layer of a join holds the key is said as not known, and the agent no longer adds a
+  relation whose parent has a key that repeats or is missing: it is told that the other way round may be the right one,
+  or that neither layer has a unique key.
+- **The dashboards the agent proposes for a layer you name are about it**: those that show or link it come first on the
+  card, then the others; a layer none of them speaks of has a dashboard of its own. A dashboard that nothing can be made
+  of before you confirm its link no longer takes the place of another one.
+- **A layer is named as your forms name it**: when the form of another layer lists the features of a layer by a field,
+  the panels « + » offers and the agent choose them by that field, before the one QGIS shows them with.
 - **Closing a project while a filter runs no longer crashes QGIS**: the filter still read a layer QGIS had just removed.
   The filter is now stopped first, and QGIS waits for it, three seconds at most. A layer removed from the project during
   a filter no longer does it either: the filter stops when it is its source, and goes on with the other targets otherwise.
@@ -11,6 +36,9 @@ All notable changes to FilterMate will be documented in this file.
 - **A list of features that shows a virtual field no longer risks a crash in QGIS 4.3 and 4.4**: on PostgreSQL or a web
   service, the ticked rows looked for beyond the end of the list evaluated that field a second time in the same reading.
   Nor does a field joined to the layer by a virtual field, which QGIS evaluates as well.
+- **Removing several layers at once no longer crashes QGIS**: « Remove Layer » on several selected layers could
+  close it, one of them leaving while FilterMate was still forgetting the one before. FilterMate could also keep that
+  one, with its settings and its history, as if it were still in the project.
 - **A request is no longer lost to the reasoning of the ones before it**: what the model thought came back to it with the
   tools or the instructions of another request, or after an earlier answer had lost its image or been shortened, which the
   newest Claude models refuse. That reasoning now leaves the conversation when what came before it changes, and a request
@@ -33,6 +61,10 @@ All notable changes to FilterMate will be documented in this file.
   agent or an export read the order of before. Once the session is done, the project keeps the order shown; the panel
   says it has changes to apply, and one that filters by itself filters again. Discard changes nothing. The Undo of an
   agent's request still works after you reordered the widgets, and keeps your order, unless the panel filtered again.
+  A project saved during the session keeps the order shown too, even when QGIS is closed without « Done ».
+- **Undo of a request of AGENT that changed the panels leaves nothing of it in the project**: in a project whose panels
+  and sections had never been arranged, the request wrote an arrangement, and Undo left it there. The project then no
+  longer showed the sections as you arrange them in the others. It stays when you moved something since.
 - **The agent knows which fields of a large layer were not read**: the values of the first 40 fields of a layer are
   read to tell what each is worth; past them nothing was, and nothing said it. The description of a layer now counts
   them and says from which field, and past 500 fields it counts and names those it does not list. No more values are
@@ -136,7 +168,8 @@ All notable changes to FilterMate will be documented in this file.
 - AGENT stops trying after a tool fails the same way five times in a row, even with different values each time.
 - The fields AGENT reads of a layer and the links it guesses between layers are read again after five minutes, so that a
   table changed outside QGIS with the same number of features does not stay as it was read; AGENT is told so for a
-  database, SAP HANA included.
+  database, SAP HANA included. The fields of a GeoPackage, a Shapefile, a MapInfo file or a SpatiaLite base are read
+  again as soon as the file is written, and AGENT is no longer told that those of SpatiaLite may be late.
 - The mode menu, the question before the first use of Auto and its tooltip say all that Auto still asks.
 - **AGENT puts a panel on the dashboard and lays that page out**: « put the Sites panel on the dashboard », « take it off
   the dashboard », « make the chart larger, at the right », « show the map on the dashboard », « keep this page as Meeting »

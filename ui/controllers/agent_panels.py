@@ -73,8 +73,8 @@ def propose(chat, arguments):
         raise ToolFailure(f"No layer {reference!r}: give the id of a layer, or a name only one layer has.")
     limit = min(int(arguments.get("limit", ready_duos.MOST_OFFERS)), ready_duos.MOST_OFFERS)
     # An offer that would make nothing without its guessed links is for « + », where they are confirmed
-    offers = [offer for offer in adapter.offers(current=layer.id() if layer is not None else "", limit=limit)
-              if offer.made()]
+    offers = adapter.offers(current=layer.id() if layer is not None else "", limit=limit, named=bool(reference),
+                            unconfirmed=False)
     board = bool(offers) and _window_takes(chat._parent_widget)
     if offers:
         _show(chat, offers, board)
