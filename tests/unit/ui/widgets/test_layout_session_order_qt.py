@@ -14,7 +14,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from .test_module_tab_qt import (  # noqa: F401 - fixtures
-    PKG, host, kinds, layout_editor, model, real_qt)
+    PKG, QtCore, controller_module, host, kinds, layout_editor, model, real_qt)
 from .test_turn_tabs_qt import dock, modules_tools, turn_effects  # noqa: F401 - dock is a fixture
 
 pytestmark = pytest.mark.unit
@@ -161,6 +161,68 @@ def test_done_while_a_pass_runs_puts_the_order_once_it_is_over(panel):
     panel.ctrl._feedback = None
     panel.editor._order_panels()  # what its timer calls
     assert _stored(panel) == [THIRD, FIRST, SECOND]
+
+
+def _saved(panel, project, monkeypatch):
+    """What the file of a project saved now holds of the panel m1, and whether the project is left as saved."""
+    dirty, file = {"dirty": True}, {}
+    monkeypatch.setattr(project, "isDirty", lambda: dirty["dirty"], raising=False)
+    monkeypatch.setattr(project, "setDirty", lambda value=True: dirty.update(dirty=value), raising=False)
+    store = controller_module.store
+    write = store.write_modules
+    monkeypatch.setattr(store, "write_modules", lambda *args, **kwargs: (dirty.update(dirty=True), write(*args, **kwargs))[1])
+    panel.editor._before_project_write()  # QgsProject.writeProject: the entries are written after it
+    file.update(next(tab for tab in store.read_modules() if tab["id"] == "m1"))
+    dirty["dirty"] = False  # the end of a save
+    return file, dirty
+
+
+def test_a_project_saved_before_done_has_the_order_shown_and_the_session_goes_on(panel, monkeypatch):
+    """29/12/2026: saved in a session, then QGIS closed without Done, the file kept the order shown on the screen and
+    another one in the rows of the panel."""
+    assert panel.editor.begin_panel(HOST)
+    assert panel.editor.move_row(THIRD, HOST, 1)
+    file, dirty = _saved(panel, panel.editor.project, monkeypatch)
+    assert [row["id"] for row in file["rows"]] == _shown(panel) == [FIRST, THIRD, SECOND]
+    assert file["applied_settings"] != apply_plan.settings(file)  # it says it has something else to apply
+    QtCore.QCoreApplication.processEvents()
+    assert _stored(panel) == [FIRST, SECOND, THIRD] and not _pending(panel)
+    assert dirty["dirty"] is False and panel.editor.editing  # QGIS asks nothing: the file holds it all
+    panel.editor.finish()
+    assert _stored(panel) == [FIRST, THIRD, SECOND] and _pending(panel)
+
+
+@pytest.mark.parametrize("keep", [True, False])
+def test_done_or_discard_right_after_a_save_do_what_they_would_have_done(panel, monkeypatch, keep):
+    panel.state.direct = True
+    panel.ctrl.save([dict(tab, auto=True) for tab in panel.ctrl.modules()])
+    panel.ctrl._auto.clear()
+    assert panel.editor.begin_panel(HOST)
+    assert panel.editor.move_row(THIRD, HOST, 1)
+    _saved(panel, panel.editor.project, monkeypatch)
+    panel.editor.finish() if keep else panel.editor.abandon()  # before the event loop runs
+    QtCore.QCoreApplication.processEvents()
+    assert _stored(panel) == _shown(panel) == ([FIRST, THIRD, SECOND] if keep else [FIRST, SECOND, THIRD])
+    assert list(panel.ctrl._auto) == (["m1"] if keep else [])  # a panel that filters by itself is still asked
+
+
+def test_panels_changed_right_after_a_save_are_not_put_back(panel, monkeypatch):
+    assert panel.editor.begin_panel(HOST)
+    assert panel.editor.move_row(THIRD, HOST, 1)
+    _saved(panel, panel.editor.project, monkeypatch)
+    panel.ctrl.rename("m1", "Renamed")
+    QtCore.QCoreApplication.processEvents()
+    assert panel.ctrl.modules()[0]["title"] == "Renamed"
+
+
+def test_a_project_saved_without_a_widget_moved_writes_nothing_in_the_panels(panel, monkeypatch):
+    assert panel.editor.place_row(THIRD, 0)  # on screen only, as a session of before left it
+    assert panel.editor.begin_panel(HOST)
+    file, _dirty = _saved(panel, panel.editor.project, monkeypatch)
+    assert [row["id"] for row in file["rows"]] == [FIRST, SECOND, THIRD]
+    panel.editor.finish()
+    file, _dirty = _saved(panel, panel.editor.project, monkeypatch)  # and out of a session
+    assert [row["id"] for row in file["rows"]] == [FIRST, SECOND, THIRD]
 
 
 def test_a_turn_of_the_agent_is_undone_after_a_session_and_the_order_of_the_user_stays(panel):

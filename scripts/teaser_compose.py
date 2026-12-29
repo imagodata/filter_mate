@@ -13,6 +13,8 @@ scripts/docker/site_videos.Dockerfile has both):
 Environment: FM_VIDEO_OUT (default /w/out, the takes are in its site/ folder), FM_TEASER_OUT (default /w/teaser),
 FM_COMPARE_CUT ("start,duration" of the Compare take). The cuts below are those of the teaser of 5.1.1, recorded
 on Toulouse Métropole on 2026-11-14; another recording needs its own times (read the <clip>-sheet.jpg of each take).
+Its captions name what 5.1.1 had and 5.2 no longer has (the REST API, MCP, a local model for AGENT) and the former
+address of the site: write them again, too, for the teaser of another release.
 """
 import os
 import subprocess
