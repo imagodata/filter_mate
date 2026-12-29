@@ -434,7 +434,7 @@ def proven(world, monkeypatch):
         return profile.ProjectProfile(tuple(_profile(layer) for name, layer in project.layers.items()
                                             if only is None or name in only))
     monkeypatch.setattr(adapter, "read_project", read_project)
-    monkeypatch.setattr(adapter, "_keys", lambda found, deadline, clock, most=None: {})
+    monkeypatch.setattr(adapter, "_keys", lambda found, deadline, clock, most=None: ({}, False))
     monkeypatch.setattr(adapter, "QgsFeatureRequest", MagicMock())
     monkeypatch.setattr(probe, "capability_for_layer", lambda layer: types.SimpleNamespace(is_remote=layer.remote))
     monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: None if layer.remote else layer.featureCount())
@@ -550,6 +550,64 @@ def test_two_codes_the_filter_of_a_file_takes_for_one_are_no_key(proven, monkeyp
     assert adapter.guesses(proven.project) == [HELD]
 
 
+def _of(layer, count):
+    """``layer`` of ``count`` features, more than the rows it holds."""
+    layer.featureCount = lambda: count
+
+
+def test_plus_guesses_in_a_file_as_far_as_a_click_reads(proven, monkeypatch):
+    """Third review of 29/12/2026, D: 50 towns and 150 000 plots of a Shapefile were offered nothing, for the proof
+    that « ab » and « AB » are two stopped at the layers of the map. In a GeoPackage they were."""
+    monkeypatch.setattr(probe, "folds_case", lambda layer: layer is proven.towns)
+    _of(proven.plots, adapter.MOST_VALUES + 1)
+    assert adapter.guesses(proven.project) == [GUESS] and adapter.still_holds(GUESS, proven.project)
+    _of(proven.plots, adapter.MAX_STAT_FEATURES + 1)
+    assert adapter.guesses(proven.project) == [] and not adapter.still_holds(GUESS, proven.project)
+
+
+@pytest.mark.parametrize("big, parent", [("plots", False), ("towns", True)])
+def test_no_guess_takes_the_place_of_a_link_said_and_too_big_to_be_read(proven, monkeypatch, big, parent):
+    """Third review of 29/12/2026, H: not read was taken for false, and what the values alone guessed stood in the
+    place of what the form says."""
+    _form(proven)
+    layer = proven.project.layers[big]
+    if not parent:
+        _of(layer, adapter.MOST_VALUES + 1)  # read, as a click reads it
+        assert adapter.guesses(proven.project) == [HELD] and adapter.still_holds(HELD, proven.project)
+    _of(layer, adapter.MAX_STAT_FEATURES + 1)
+    read = adapter._guessing(proven.project, lambda: 0.0)
+    assert (read.sure, read.cut) == ([], False)  # and no other reading would do better
+    monkeypatch.setattr(proven.plots, "rows", [dict(row, town=9) for row in proven.plots.rows])
+    del layer.featureCount
+    adapter.forget()
+    assert adapter.guesses(proven.project) == [GUESS]  # read, and false: the guess may stand
+
+
+def test_a_key_of_too_many_values_is_neither_proved_nor_refuted(proven, monkeypatch):
+    """Third review of 29/12/2026, H: the same for a parent whose values are not read to the end. One that repeats a
+    few of them is still no key, however many features it has: its join is tried the other way."""
+    _form(proven)
+    monkeypatch.setattr(adapter, "MOST_VALUES", 2)
+    assert adapter.guesses(proven.project) == []
+    monkeypatch.setattr(adapter, "MOST_VALUES", 3)
+    adapter.forget()
+    assert adapter.guesses(proven.project) == [HELD]
+    counts = _Layer("counts", "insee")
+    counts.holds(insee=(1, 1, 2, 2, 3))
+    proven.project.layers = {"towns": proven.towns, "counts": counts}
+    proven.towns.joins = [("counts", "insee", "code")]
+    assert adapter.guesses(proven.project) == [Link("towns", "code", "counts", "insee")]
+
+
+def test_what_one_reading_finds_too_big_another_still_reads(proven):
+    """The map reads smaller layers than « + »: what it leaves is not kept as said."""
+    def holds(most):
+        proofs = adapter._Proofs(proven.project, lambda: 0.0, 1.0, most)
+        return proofs.holds(HELD), proofs.cut
+    assert holds(len(proven.plots.rows) - 1) == (None, False) and not adapter._PROVED
+    assert holds(len(proven.plots.rows)) == (True, False)
+
+
 def test_the_proof_reads_the_field_the_form_names(proven):
     """Review of 29/12/2026, n° 11: the first field of the same letters, or of that alias, was read for it."""
     towns = _Layer("towns", "CODE", "code", "name")
@@ -581,6 +639,30 @@ def test_a_link_an_edit_repaired_is_offered_at_once(proven):
     proven.towns.holds(code=(1, 2, 3), name=("Centre", "Gare", "Port"))
     probe.forget_keys("towns")
     assert HELD in adapter.guesses(proven.project)
+
+
+def test_the_map_and_plus_say_the_same_of_an_edit_saved(proven):
+    """Third review of 29/12/2026, J."""
+    _form(proven)
+    for codes, link in (((1, 2, 2), GUESS), ((1, 2, 3), HELD), ((1, 2, 2), GUESS)):
+        proven.towns.holds(code=codes, name=("Centre", "Gare", "Port"))
+        probe.forget_keys("towns")
+        assert adapter.guesses(proven.project) == [link]
+        assert adapter.guessed_between(proven.layers, proven.project) == (link,)
+
+
+@pytest.mark.parametrize("changed", ["towns", "plots"])
+def test_a_link_a_click_refuses_is_offered_no_more(proven, changed):
+    """A value another program changed: no signal says it, and « + » offers what it proved before. The click reads it
+    again; its refusal is to forget the proof, or « + » would offer the link once more, to be refused again."""
+    _form(proven)
+    assert adapter.guesses(proven.project) == [HELD]
+    if changed == "towns":
+        proven.towns.holds(code=(1, 1, 2), name=("Centre", "Gare", "Port"))
+    else:
+        proven.plots.holds(id=(10, 11, 12, 13), town=(7, 8, 9, None), owner="xxyy")
+    assert adapter.guesses(proven.project) == [HELD] and not adapter.still_holds(HELD, proven.project)
+    assert HELD not in adapter.guesses(proven.project)
 
 
 class _Clock:

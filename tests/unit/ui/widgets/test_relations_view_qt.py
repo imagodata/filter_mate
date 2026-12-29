@@ -522,6 +522,7 @@ def test_the_links_guessed_that_failed_are_read_again_when_they_are_due(page, vi
     ready_duos = importlib.import_module(PKG + ".adapters.modules.ready_duos")
     due = [0.05]
     monkeypatch.setattr(ready_duos, "next_retry", lambda clock=None: due[0])
+    monkeypatch.setattr(ready_duos, "RETRY", 0.05)
     read = []
     page.source = lambda: read.append(1) or (_drawn(pure), NAMES, FIGURES)
     page.refresh()
@@ -531,6 +532,55 @@ def test_the_links_guessed_that_failed_are_read_again_when_they_are_due(page, vi
     assert read == [1, 1]  # read again once, when due; then nothing waits
     _wait(page, 300)
     assert read == [1, 1]
+
+
+def test_the_map_never_comes_back_by_itself_sooner_than_it_should(page, view, pure, monkeypatch):
+    """Third review of 29/12/2026, A: guesses due that a reading leaves as they are made it read again at once, ten times
+    a second, for as long as the map showed."""
+    ready_duos = importlib.import_module(PKG + ".adapters.modules.ready_duos")
+    monkeypatch.setattr(ready_duos, "next_retry", lambda clock=None: 0.0)
+    read = []
+    page.source = lambda: read.append(1) or (_drawn(pure), NAMES, FIGURES)
+    page.refresh()
+    assert page._retry.isActive() and page._retry.interval() >= ready_duos.RETRY * 1000
+    _wait(page, 500)
+    assert read == [1]
+    monkeypatch.setattr(ready_duos, "next_retry", lambda clock=None: 40.0)
+    page.refresh()
+    assert page._retry.interval() >= 40000
+
+
+@pytest.mark.parametrize("left", [1, 0])
+def test_a_panel_taken_away_leaves_no_guess_to_wait_for(page, view, pure, monkeypatch, left):
+    """Third review of 29/12/2026, A, from the panels of the dock to the timer of the page: a reading cut waits for its
+    turn, then the map draws one layer, or none."""
+    ready_duos = importlib.import_module(PKG + ".adapters.modules.ready_duos")
+    core, readings = importlib.import_module("qgis.core"), []
+
+    class Layer:
+        def __init__(self, name):
+            self.name = lambda: NAMES[name]
+            self.id = lambda: name
+    layers = {name: Layer(name) for name in NAMES}
+    rows = [_row(1, "values", "D", "name"), _row(2, "stat", "P")]
+    panels = [dict(id="m1", title="Places", place="top", rows=rows)]
+    project = types.SimpleNamespace(mapLayers=lambda: layers)
+    dock = types.SimpleNamespace(_fm_modules=types.SimpleNamespace(_project=project, modules=lambda: panels))
+    monkeypatch.setattr(core, "QgsVectorLayer", Layer, raising=False)
+    monkeypatch.setattr(ready_duos, "_GUESSED", {})
+    monkeypatch.setattr(ready_duos, "_state", lambda layer: (layer.id(),))
+    monkeypatch.setattr(ready_duos, "_readable", lambda layer: True)
+    monkeypatch.setattr(ready_duos.links, "stated", lambda found, project=None: {})
+    monkeypatch.setattr(ready_duos.links, "between", lambda found, project=None: [])
+    monkeypatch.setattr(ready_duos, "_guessing", lambda *args, **more: readings.append(1) or types.SimpleNamespace(
+        sure=(), cut=True))
+    monkeypatch.setattr(view, "figures_of", lambda criteria, found: {})
+    page.source = lambda: view.read_project(dock)
+    page.refresh()
+    assert readings == [1] and page._retry.isActive()
+    del rows[left:]
+    page.refresh()
+    assert ready_duos.next_retry() is None and not page._retry.isActive() and readings == [1]
 
 
 def test_tab_goes_through_the_map_in_the_order_it_is_drawn_after_a_widget_is_put_in_the_middle(editable, pure):
