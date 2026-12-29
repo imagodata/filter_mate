@@ -23480,6 +23480,16 @@ Pochodzi z {1}, jest sprawdzany przez SHA-256 i trafia do twojego profilu QGIS. 
         <translation>Odgadnięte powiązania: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Powiązane przez formularz: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Powiązane przez złączenie: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Brak powiązania z inną warstwą</translation>
     </message>

@@ -23480,6 +23480,16 @@ Den kommer fra {1}, kontrolleres mod sin SHA-256 og lægges i din QGIS-profil. D
         <translation>Gættede forbindelser: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Forbundet af en formular: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Forbundet af en sammenføjning: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Ingen forbindelse til et andet lag</translation>
     </message>

@@ -23480,6 +23480,16 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
         <translation>Vermutete Verknüpfungen: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Über ein Formular verknüpft: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Über eine Tabellenverknüpfung verknüpft: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Keine Verknüpfung zu einem anderen Layer</translation>
     </message>

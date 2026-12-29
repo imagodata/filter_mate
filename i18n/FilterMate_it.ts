@@ -23480,6 +23480,16 @@ Proviene da {1}, viene verificato con il suo SHA-256 e va nel tuo profilo QGIS. 
         <translation>Legami ipotizzati: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Legato da un modulo: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Legato da un'unione: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Nessun legame con un altro layer</translation>
     </message>

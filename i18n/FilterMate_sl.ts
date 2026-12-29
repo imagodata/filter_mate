@@ -23480,6 +23480,16 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <translation>Ugibane povezave: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Povezano z obrazcem: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Povezano s stikom: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Brez povezave z drugim slojem</translation>
     </message>

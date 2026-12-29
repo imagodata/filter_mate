@@ -23480,6 +23480,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Tahmin edilen bağlantılar: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Bir formla bağlı: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Bir birleştirmeyle bağlı: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Başka bir katmanla bağlantı yok</translation>
     </message>

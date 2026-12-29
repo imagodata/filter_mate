@@ -23480,6 +23480,16 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <translation>Feltételezett kapcsolatok: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Űrlap által kapcsolva: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Összekapcsolás által kapcsolva: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Nincs kapcsolat másik réteggel</translation>
     </message>
