@@ -49,6 +49,11 @@ _PLUGIN_PACKAGE = __name__.split('.')[0]
 # delete. A worker inside a long query of its database is not waited for further: its layers are kept for it.
 WORKERS_LEAVE_SECONDS = 3.0
 
+# 2026-12-29: the layers kept for the running tasks, [(their keeper, the tasks they wait for)]. The tasks themselves are
+# held here until their finished(): the app forgets a task when the next one of its kind starts, and QGIS holds the C++
+# task only. Kept on the task alone, they went with its Python object: deleted while QGIS was removing them.
+_kept_layers: List[Any] = []
+
 
 def calls_project_layers(cls):
     """Class decorator of a task whose run() calls layers of the project.
@@ -83,10 +88,12 @@ def _run_lock(task: Any) -> Any:
 
 def _delete_kept_layers(task: Any) -> None:
     """Delete the layers kept for ``task`` alone (main thread, its run() is over)."""
-    for keeper, users in task.__dict__.pop('_kept_layers', []):
-        users.discard(id(task))
+    for kept in [kept for kept in _kept_layers if task in kept[1]]:
+        keeper, users = kept
+        users.discard(task)
         if users:
             continue
+        _kept_layers.remove(kept)
         project = QgsProject.instance()
         for layer in keeper.children():  # one taken back meanwhile (takeMapLayer) is no longer a child
             if project.mapLayer(layer.id()) is layer:
@@ -227,9 +234,7 @@ class TaskManagementService:
             if not tasks:
                 return
             keeper = QObject()
-            kept = (keeper, {id(task) for task in tasks})
-            for task in tasks:
-                task.__dict__.setdefault('_kept_layers', []).append(kept)
+            _kept_layers.append((keeper, set(tasks)))
             project = QgsProject.instance()
             for layer in [project.mapLayer(layer_id) for layer_id in layer_ids]:
                 if layer is not None and layer.parent() is project.layerStore():  # not a layer lent to the project

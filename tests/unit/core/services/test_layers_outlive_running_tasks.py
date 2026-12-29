@@ -8,6 +8,7 @@ finished() instead of by the project. Real threads and real QObjects; the projec
 stand-ins that do what QGIS does, in its order.
 """
 import ast
+import gc
 import importlib
 import logging
 import os
@@ -144,6 +145,15 @@ class Task:
         return [self.source] if self.source is not None else []
 
 
+class Tasks(list):
+    """QgsTaskManager.tasks(). QGIS owns its tasks, not their Python objects: a weak reference stands for a task nothing
+    else in Python holds, and is left out once Python dropped it."""
+
+    def __iter__(self):
+        entries = (entry() if isinstance(entry, weakref.ref) else entry for entry in super().__iter__())
+        return iter([task for task in entries if task is not None])
+
+
 @pytest.fixture
 def world(monkeypatch):
     """The slots of the app as it connects them, on the real services; ``world.tasks``: the task manager."""
@@ -172,12 +182,13 @@ def world(monkeypatch):
                                for name in ("layersAdded", "layersWillBeRemoved", "allLayersRemoved")})
     app._connect_layer_store_slots(store)
 
-    tasks = []
+    tasks = Tasks()
     monkeypatch.setattr(tms, "QgsApplication", SimpleNamespace(taskManager=lambda: SimpleNamespace(tasks=lambda: list(tasks))))
     monkeypatch.setattr(tms, "QgsTask", SimpleNamespace(TaskStatus=Status))
     monkeypatch.setattr(tms, "sip", sip)
     monkeypatch.setattr(tms, "QObject", QtCore.QObject, raising=False)
     monkeypatch.setattr(tms, "WORKERS_LEAVE_SECONDS", 5.0, raising=False)
+    monkeypatch.setattr(tms, "_kept_layers", [], raising=False)
 
     def project(*layers):
         made = Project(app, tasks, *layers)
@@ -284,6 +295,38 @@ def test_a_layer_two_tasks_may_call_lives_until_the_second_ends(world):
     assert not sip.isdeleted(layer)
     second.end()
     assert sip.isdeleted(layer)
+
+
+@pytest.mark.parametrize("at_work", [False, True])
+def test_a_task_the_next_one_replaces_still_keeps_its_layer(world, at_work):
+    """2026-12-29, two layers removed one by one: the task of the second takes the place of the first in the app, the
+    only one that held it in Python. Dropped with its keeper, at once or as its run() ended, it deleted the layer, in the
+    middle of its removal in the first case, and its finished() never came."""
+    layer, stop, held = Layer("roads"), threading.Event(), {}
+    if not at_work:
+        stop.set()  # run() is over and QGIS has not told it yet
+    held["remove_layers"] = Task(lambda task: stop.wait(5)).start(layer)
+    if not at_work:
+        held["remove_layers"].thread.join(5)
+    first = weakref.ref(held["remove_layers"])
+    world.tasks.append(first)
+
+    def manage_task(name, data=None):
+        held[name] = Task()
+        gc.collect()
+
+    world.app.manage_task = manage_task
+    world.project(layer).remove("roads")
+
+    assert not sip.isdeleted(layer)
+    worker = first().thread
+    stop.set()
+    worker.join(5)
+    gc.collect()
+    assert first() is not None and not sip.isdeleted(layer)
+    first().end()
+    gc.collect()
+    assert sip.isdeleted(layer) and first() is None  # nothing is held any more
 
 
 def test_a_layer_taken_back_or_lent_is_not_deleted(world):
