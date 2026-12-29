@@ -23480,6 +23480,16 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
         <translation>Pautan agakan: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Dipautkan oleh borang: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Dipautkan oleh cantuman: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Tiada pautan dengan lapisan lain</translation>
     </message>

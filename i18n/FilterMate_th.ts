@@ -23480,6 +23480,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ความเชื่อมโยงที่คาดเดา: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>เชื่อมโยงโดยแบบฟอร์ม: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>เชื่อมโยงโดยการเชื่อมตาราง: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>ไม่มีความเชื่อมโยงกับเลเยอร์อื่น</translation>
     </message>

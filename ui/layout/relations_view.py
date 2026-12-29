@@ -172,8 +172,7 @@ def read_project(dock: Any) -> Optional[Tuple[Map, Dict[str, str], Dict[str, str
     def guessed_of(asked: List[str]) -> List[Any]:
         """Their values are read again only when a layer changes (``guessed_between``): not at each turn of the timer
         of the page."""
-        found = vectors_of(asked)
-        return list(ready_duos.guessed_between(found, project)) if len(found) > 1 else []
+        return list(ready_duos.guessed_between(vectors_of(asked), project))
 
     vectors = [key for key, layer in layers.items() if isinstance(layer, QgsVectorLayer)]
     drawn = relations_map.build(modules, model.duos(modules), names, links_of, vectors, guessed_of,
@@ -1371,13 +1370,14 @@ class RelationsPage(QWidget):
         self._retry_later()
 
     def _retry_later(self) -> None:
-        """Read again when the links guessed that failed are to be read again: no signal says it."""
+        """Read again when the links guessed that failed are to be read again: no signal says it. Never sooner than
+        ``RETRY`` seconds after this reading: one that left them waiting would be followed by another at once."""
         from ...adapters.modules import ready_duos
         due = ready_duos.next_retry()
         if due is None:
             self._retry.stop()
         elif self.isVisible():
-            self._retry.start(int(due * 1000) + 100)
+            self._retry.start(int(max(due, ready_duos.RETRY) * 1000) + 100)
 
     def changed(self, *_args: Any) -> None:
         """What it draws changed (the panels, the layers, their names, the relations): read again once,

@@ -1449,6 +1449,53 @@ def test_the_summary_does_not_count_a_web_service(ctrl_module, controller, monke
     assert {row["style"] for row in rows} == {"single #2a78d6"}  # how each layer is drawn, in a few words
 
 
+def test_the_state_of_a_request_holds_the_links_between_the_layers_it_lists(ctrl_module, controller, monkeypatch):
+    """28/12/2026: those followed and those only said (``told``, which asks no database), between the vector layers the
+    state names, and no others."""
+    from collections import namedtuple
+    Link = namedtuple("Link", "parent parent_field child child_field")
+    rows = [{"layer_id": f"l{number}", "name": f"L{number}", "layer_kind": "raster" if number == 1 else "vector"}
+            for number in range(40)]
+    FakeQgsProject.project.layers = {row["layer_id"]: row["layer_id"] for row in rows if row["layer_id"] != "l2"}
+    asked = []
+    _module(monkeypatch, ".adapters.modules")
+    _module(monkeypatch, ".adapters.modules.links", told=lambda layers, project: asked.append(layers) or {
+        Link("l0", "code", "l3", "town"): "form"})
+    monkeypatch.setattr(controller, "_layer_rows", lambda: rows)
+    monkeypatch.setattr(ctrl_module, "asdict", lambda _view: {"selections": []})
+    _layers, _selections, view = controller._read_project()
+    assert view["links"] == [dict(parent="l0", parent_field="code", child="l3", child_field="town", origin="form")]
+    assert asked == [["l0"] + [f"l{number}" for number in range(3, 30)]]  # nor a raster, nor a layer gone meanwhile
+    assert "- L0.code ← L3.town (form)" in controller._project_context(full=True)
+
+    def failing(_layers, _project):
+        raise RuntimeError("wrapped C/C++ object of type QgsVectorLayer has been deleted")
+    _module(monkeypatch, ".adapters.modules.links", told=failing)
+    assert controller._read_project()[2]["links"] is None  # the request goes without them
+
+
+def test_a_link_found_while_the_answer_runs_is_told_by_the_next_request(controller, monkeypatch):
+    """Review of 29/12/2026, n° 5: the panels find the key of a database, or the user adds a link, during an answer: read
+    at its end, it was held as told, and no request said it."""
+    layers = [{"layer_id": "p", "name": "Plots"}, {"layer_id": "t", "name": "Towns"}]
+    link = dict(parent="t", parent_field="code", child="p", child_field="town", origin="form")
+    links = [link]
+    monkeypatch.setattr(controller, "_read_project", lambda: (layers, [], {"links": list(links)}))
+    assert "- Towns.code ← Plots.town (form)" in controller._project_context(full=True)
+    controller._context_memory.sent()  # the first request went: the next ones say what changed
+    links[0] = dict(link, origin="database")
+    controller._remember_project()
+    assert "- Towns.code ← Plots.town (database)" in controller._project_context(full=False)
+    controller._remember_project()
+    assert "Project unchanged" in controller._project_context(full=False)  # once
+    monkeypatch.setattr(controller, "_read_project", lambda: None)  # a request that read nothing told nothing
+    controller._project_context(full=False)
+    links[0] = dict(link, origin="relation")
+    monkeypatch.setattr(controller, "_read_project", lambda: (layers, [], {"links": list(links)}))
+    controller._remember_project()
+    assert "- Towns.code ← Plots.town (relation)" in controller._project_context(full=False)
+
+
 def test_the_memory_goes_with_the_context_of_a_request(ctrl_module, controller, monkeypatch):
     """The notes for every project and those of the sources of the project, once; nothing when the option is off, when
     none is kept, or when the file cannot be read."""

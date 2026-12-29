@@ -23480,6 +23480,16 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <translation>Các liên kết suy đoán: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Liên kết bởi biểu mẫu: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Liên kết bởi phép nối: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Không có liên kết với lớp khác</translation>
     </message>

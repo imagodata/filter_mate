@@ -3,7 +3,7 @@
 
 It goes in the user's message, after the request: the cached prefix (system prompt, tools, earlier turns)
 stays the same, and the model starts from what the project holds now instead of an earlier answer.
-It says where the map looks, what each layer is, and what the user changed since the last answer.
+It says where the map looks, what each layer is, what links them, and what the user changed since the last answer.
 Plain Python: the caller reads the layers, the selections and the map.
 """
 from __future__ import annotations
@@ -27,6 +27,12 @@ CUSTOM_ORDER_HEADER = ("Layers in the order of the layer tree (the user set anot
                        "Order panel: the tree does not say what covers what):")
 MAX_ORDER_NAMES = 15  # layers named when the order changed
 MAX_STYLE_CHARS = 70  # of the style of one layer: its renderer, a colour, its labels
+LINKS_HEADER = ("Links between the layers (parent.field ← child.field, what says it). The panels follow a relation or a "
+                "database key, but none with a web service")
+# Said after it when a form or a join is all that says one of them (adapters/modules/links.py ``told``)
+LIKELY = ("; a form or a join only says a likely link, its values not checked here: the + button of the dock and the map "
+          "of the relations offer it when they match, and the panels follow it once the user adds it")
+MAX_LINKS = 12
 # Token diet, lot 3: a request after the first sends what changed only, or this line.
 UNCHANGED = "Project unchanged since the last request."
 NOW_HEADER = "As they are now:"
@@ -96,6 +102,20 @@ def _drawn_line(view: Mapping[str, Any]) -> str:
         f"{_cut(item.get('name', ''), 100)} ({item.get('count', 0)})" for item in drawn[:MAX_SELECTIONS])
 
 
+def _link_lines(state: Mapping[str, Any]) -> List[str]:
+    """The links between the layers of a ``project_state``, under their header; [] without any. Which side of a join
+    holds the key is said of none: the layer joined may have several rows for one feature (``links.stated``)."""
+    links, names = state["links"], {key: _cut(row["name"], 60) for key, row in state["layers"].items()}
+    lines = ["- {}.{} {} {}.{} ({})".format(
+        names.get(parent, parent), _cut(field, 60), "=" if origin == "join" else "←", names.get(child, child),
+        _cut(key, 60), "join, parent unknown" if origin == "join" else origin)
+        for parent, field, child, key, origin in links]
+    if state["more_links"]:  # not how many: one more would send the same lines again
+        lines.append("- and more links")
+    likely = any(origin in ("form", "join") for *_ends, origin in links)
+    return [LINKS_HEADER + (LIKELY if likely else "") + ":", *lines] if lines else []
+
+
 def _layer_line(row: Mapping[str, Any], project_crs: str) -> str:
     parts = [str(row.get("layer_kind") or "layer")]
     count = row.get("feature_count")
@@ -125,7 +145,9 @@ def project_state(layers: Iterable[Mapping[str, Any]], selections: Iterable[Mapp
     """What two requests are compared on: the layers with their filter and visibility, the selections, the view.
 
     ``previous``: the state before. A reading of the fields of the active layer that failed once (no field at all)
-    keeps the fields of ``previous`` when the active layer is the same: the model was told them already."""
+    keeps the fields of ``previous`` when the active layer is the same: the model was told them already. So do the
+    links between the layers when they were not read (None), but for those of a layer that went. ``links`` are the
+    ``MAX_LINKS`` first ones, those the model is told, and ``more_links`` whether there are others."""
     view = view or {}
     layers = list(layers)
     rows: Dict[str, Dict[str, Any]] = {}
@@ -144,6 +166,14 @@ def project_state(layers: Iterable[Mapping[str, Any]], selections: Iterable[Mapp
     if previous and not state["active_field_names"] and _same_layer(previous, state):
         state["active_fields"] = previous.get("active_fields", "")
         state["active_field_names"] = previous.get("active_field_names", frozenset())
+    links = view.get("links", ())
+    if links is None:
+        state["links"] = tuple(link for link in (previous or {}).get("links", ()) if link[0] in rows and link[2] in rows)
+        state["more_links"] = (previous or {}).get("more_links", False)
+    else:  # by the ids of the layers: a new name is a change of the layer, not of its links
+        state["links"] = tuple((link["parent"], link["parent_field"], link["child"], link["child_field"],
+                                link["origin"]) for link in links[:MAX_LINKS])
+        state["more_links"] = len(links) > MAX_LINKS
     return {**state,
             "lines": {str(row.get("layer_id") or row.get("name", "")): _layer_line(row, project_crs) for row in layers},
             "drawn": _drawn_line(view),
@@ -280,7 +310,8 @@ def project_summary(layers: Iterable[Mapping[str, Any]], selections: Iterable[Ma
         layers: Rows of ``list_layers``, in the order of the layer tree.
         selections: ``selections`` of ``map_context``.
         view: The rest of ``map_context`` (CRS, extent, scale, active layer); nothing is said of the map without it.
-            Its ``drawn_objects`` adds a line when objects drawn in the dock select on a raster.
+            Its ``drawn_objects`` adds a line when objects drawn in the dock select on a raster, its ``links`` one for
+            each link between the layers (the ids of the two, their fields, what says it).
         before: ``project_state`` when the previous answer ended; what differs now is listed as changed since.
     """
     rows = list(layers)
@@ -302,6 +333,8 @@ def project_summary(layers: Iterable[Mapping[str, Any]], selections: Iterable[Ma
     lines.extend(_layer_line(row, project_crs) for row in rows[:MAX_LAYERS])
     if len(rows) > MAX_LAYERS:
         lines.append(f"- and {len(rows) - MAX_LAYERS} more layers")
+    state = project_state(rows, chosen, view, before)
+    lines.extend(_link_lines(state))
     if chosen:
         lines.append("Selected: " + ", ".join(f"{_cut(item.get('name', ''), 100)} ({item.get('selected_count', 0)})"
                                               for item in chosen[:MAX_SELECTIONS]))
@@ -311,7 +344,7 @@ def project_summary(layers: Iterable[Mapping[str, Any]], selections: Iterable[Ma
     if drawn:
         lines.append(drawn)
     if before is not None:
-        changes = project_changes(before, project_state(rows, chosen, view))
+        changes = project_changes(before, state)
         if changes:
             lines.extend([CHANGES_HEADER] + changes)
     return "\n".join(lines)
@@ -323,7 +356,7 @@ def project_update(layers: Iterable[Mapping[str, Any]], selections: Iterable[Map
     the request after the first, whose history holds the whole state already (token diet, lot 3)."""
     rows = list(layers)
     chosen = [item for item in selections if isinstance(item, Mapping)]
-    state = project_state(rows, chosen, view or {})
+    state = project_state(rows, chosen, view, before)
     if before and too_many_renames(before, state):
         # The line cannot name them all: the whole state goes again, as after a rewrite of the history.
         return project_summary(rows, chosen, view)
@@ -335,6 +368,9 @@ def project_update(layers: Iterable[Mapping[str, Any]], selections: Iterable[Map
             current = current[:MAX_LAYERS] + [f"- and {len(current) - MAX_LAYERS} more changed layers (read the layers)"]
         if state["drawn"] != before.get("drawn", ""):
             current.append(state["drawn"] or "Objects drawn in the dock: none")
+        if set(state["links"]) != set(before.get("links", ())) or (
+                state["more_links"] != before.get("more_links", False)):
+            current.extend(_link_lines(state) or ["Links between the layers: none"])
     if not changes and not current:
         return UNCHANGED
     return "\n".join([CHANGES_HEADER] + changes + ([NOW_HEADER] + current if current else []))

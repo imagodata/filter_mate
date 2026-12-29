@@ -23480,6 +23480,16 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
         <translation>Gissade kopplingar: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Kopplad via ett formulär: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Kopplad via en tabellkoppling: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Ingen koppling till något annat lager</translation>
     </message>

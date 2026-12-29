@@ -658,6 +658,16 @@ def test_a_guessed_link_between_two_linked_layers_or_a_second_one_between_two_la
     assert with_stops([])[0].guessed == () and build([], {}, NAMES, links_of, guessed_of=lambda layers: [GUESS]).guessed == ()
 
 
+def test_the_guesses_are_asked_for_one_layer_or_none_too():
+    """Third review of 29/12/2026, A: a panel taken away left one layer, nothing told so to what waited for the links of
+    the two (adapters/modules/ready_duos.py ``guessed_between``), and the map read itself ten times a second."""
+    asked = []
+    for rows, layers in (([row(1, "values", "D", "name")], ["D"]), ([], [])):
+        drawn = build([dict(id="m1", title="A", place=TOP, rows=rows)], {}, NAMES, links_of,
+                      guessed_of=lambda read: asked.append(list(read)) or ())
+        assert asked.pop() == layers and drawn.guessed == ()
+
+
 def test_a_layer_only_a_guessed_link_holds_stands_under_the_layer_it_would_be_linked_to():
     found = with_stops([GUESS], first="S")[0]  # the stops read first: alone, they would stand at the top
     assert [card.layer for card in found.cards] == ["S", "D", "P", "V"]  # what the panels follow keeps its order

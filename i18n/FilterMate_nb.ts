@@ -23480,6 +23480,16 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <translation>Antatte koblinger: {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="90"/>
+        <source>Linked by a form: {}</source>
+        <translation>Koblet via et skjema: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="91"/>
+        <source>Linked by a join: {}</source>
+        <translation>Koblet via en tabellkobling: {}</translation>
+    </message>
+    <message>
         <source>No link with another layer</source>
         <translation>Ingen kobling til andre lag</translation>
     </message>
