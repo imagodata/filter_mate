@@ -125,7 +125,8 @@ try:
     logger.debug("✓ layer_lifecycle_service")
     from .core.services.task_management_service import (  # v4.0: Task management extraction
         TaskManagementService,
-        TaskManagementConfig
+        TaskManagementConfig,
+        hold_until_over
     )
     logger.debug("✓ task_management_service")
     from .adapters.undo_redo_handler import UndoRedoHandler  # v4.0: Undo/Redo extraction
@@ -167,6 +168,7 @@ except ImportError as e:
     def _init_hexagonal_services(config=None): pass
     def _cleanup_hexagonal_services(): pass
     def _hexagonal_initialized(): return False
+    def hold_until_over(task): pass
     get_filter_service = get_history_service = get_expression_service = validate_expression = parse_expression = None
 
 # Logger already initialized before hexagonal imports (line 78)
@@ -410,6 +412,9 @@ class FilterMateApp:
             self._key_verdicts = None
         self._stop_pending_layer_additions()
         self._safe_cancel_all_tasks()
+        service = self._get_task_management_service()
+        if service:
+            service.keep_layers_after_unload()
         # A filter task just canceled ends later (its run() returns at the next check): its
         # completion does nothing once unloading, the canvas it froze is thawed now.
         frozen_token = getattr(self, '_canvas_frozen_token', None)
@@ -660,6 +665,7 @@ class FilterMateApp:
         self._loading_new_project_timestamp = self._initializing_project_timestamp = self._last_layer_change_timestamp = self._pending_add_layers_tasks = 0
         self._add_layers_queue = []
         self._layer_recoveries = 0  # add_layers started again on a project of which no layer is known
+        self._leaving_layer_ids = []  # announced by QGIS as removed, not given to a task yet
         self.PROJECT_LAYERS = {}
 
         # Managers v4.1-4.7
@@ -1330,11 +1336,27 @@ class FilterMateApp:
         self._pending_add_layers_tasks = self._layer_recoveries = 0
 
     def _on_layers_will_be_removed(self, layer_ids):
-        """Before QGIS deletes these layers: kept for the tasks still calling them, then unregistered."""
+        """Before QGIS deletes these layers: kept for the tasks still calling them, then unregistered.
+
+        2026-12-29: the Layers panel removes the layers of a selection one by one. A task for each reloaded the dock and
+        wrote the settings as many times, the interface held from the first to the last (1 s for 30 layers, 4.5 s for
+        100). Those removed in one turn of the event loop are unregistered together, by one task.
+        """
         service = self._get_task_management_service()
         if service:
             service.keep_layers_of_running_tasks(layer_ids)
-        self.manage_task('remove_layers', layer_ids)
+        if getattr(self, '_removing_all_layers', False):  # a project being cleared announces its layers too
+            return
+        if not self._leaving_layer_ids:
+            weak_self = weakref.ref(self)
+            QTimer.singleShot(0, lambda: (s := weak_self()) and s._unregister_leaving_layers())
+        self._leaving_layer_ids.extend(layer_ids)
+
+    def _unregister_leaving_layers(self):
+        """One task for the layers removed since the event loop last turned (_on_layers_will_be_removed)."""
+        layer_ids, self._leaving_layer_ids = self._leaving_layer_ids, []
+        if layer_ids:
+            self.manage_task('remove_layers', layer_ids)
 
     def _handle_remove_all_layers(self):
         """Delegates to LayerLifecycleService.handle_remove_all_layers()."""
@@ -1344,6 +1366,7 @@ class FilterMateApp:
         # guard until the next project/addition so trailing signals and queued
         # task callbacks cannot rebuild UI or start per-layer removal work.
         self._removing_all_layers = True
+        self._leaving_layer_ids = []
         self._stop_pending_layer_additions()
         service = self._get_layer_lifecycle_service()
         if not service:
@@ -1539,6 +1562,7 @@ class FilterMateApp:
             # once it has left the task manager, whatever its end
             for ended in (self.appTasks[task_name].taskCompleted, self.appTasks[task_name].taskTerminated):
                 ended.connect(lambda: QTimer.singleShot(0, self.update_undo_redo_buttons))
+        hold_until_over(self.appTasks[task_name])
         QgsApplication.taskManager().addTask(self.appTasks[task_name])
         if not is_export:
             self.update_undo_redo_buttons()
@@ -1624,6 +1648,7 @@ class FilterMateApp:
         freeze_token = self._freeze_canvas_for_task(self.NATIVE_FILTER_TASK)
         task.taskCompleted.connect(lambda tok=freeze_token: self._unfreeze_canvas_after_task(tok))
         task.taskTerminated.connect(lambda tok=freeze_token: self._unfreeze_canvas_after_task(tok))
+        hold_until_over(task)
         QgsApplication.taskManager().addTask(task)
         return True
 
@@ -1760,6 +1785,7 @@ class FilterMateApp:
             )
 
         # Add to task manager
+        hold_until_over(self.appTasks[task_name])
         QgsApplication.taskManager().addTask(self.appTasks[task_name])
 
     def _layer_settings_question_service(self):
@@ -3656,6 +3682,8 @@ class FilterMateApp:
                     loading_new_project=self._loading_new_project,
                     changed_layer_ids=changed_layer_ids
                 )
+                if task_name == 'remove_layers':
+                    self._register_layers_back(changed_layer_ids or ())
                 return
             except Exception as e:
                 import traceback
@@ -3664,6 +3692,19 @@ class FilterMateApp:
 
         # v4.7: Minimal fallback
         logger.debug("Layer task completion skipped (handler unavailable)")
+
+    def _register_layers_back(self, layer_ids):
+        """Register again the layers a removal just forgot, that are back in the project under the same id.
+
+        2026-12-29: a turn of the agent undone brings a layer back. Handled while the removal was still at work, the
+        addition found it registered, and the end of the removal then forgot it until F5. A layer whose kind was turned
+        off is in the project too: the addition leaves it out (_filter_usable_layers).
+        """
+        project, waiting = QgsProject.instance(), getattr(self, '_pending_added_layers', ())
+        layers = [project.mapLayer(layer_id) for layer_id in layer_ids]
+        back = [layer for layer in layers if layer is not None and layer not in waiting]
+        if back:
+            self._on_layers_added(back)
 
     def _validate_layer_info(self, layer_key):
         """Validate layer structure and return layer info if valid, else None."""

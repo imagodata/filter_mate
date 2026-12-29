@@ -24,6 +24,7 @@ def _extract(names, namespace):
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FilterMateApp")
     methods = [node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name in names]
     assert len(methods) == len(names)
+    namespace.setdefault("hold_until_over", lambda task: None)
     exec(compile(ast.Module(body=methods, type_ignores=[]), str(_APP), "exec"), namespace)
     return namespace
 
@@ -91,7 +92,8 @@ def test_the_ids_reach_the_handler():
     namespace = _extract(["layer_management_engine_task_completed"], {
         "init_env_vars": lambda: None, "ENV_VARS": {"PROJECT": object()}, "logger": MagicMock(),
     })
-    app = types.SimpleNamespace(_layer_task_completion_handler=handler, _loading_new_project=False)
+    app = types.SimpleNamespace(_layer_task_completion_handler=handler, _loading_new_project=False,
+                                _register_layers_back=MagicMock())
 
     namespace["layer_management_engine_task_completed"](app, {"A": {}}, "remove_layers", ["B"])
     namespace["layer_management_engine_task_completed"](app, {"A": {}}, "add_layers")
@@ -99,6 +101,21 @@ def test_the_ids_reach_the_handler():
     first, second = handler.handle_task_completion.call_args_list
     assert first.kwargs["changed_layer_ids"] == ["B"]
     assert second.kwargs["changed_layer_ids"] is None
+    app._register_layers_back.assert_called_once_with(["B"])  # after a removal only
+
+
+def test_a_layer_back_before_the_end_of_its_removal_is_registered_again():
+    """2026-12-29, a turn of the agent undone while a removal lasts: the addition of the layer, back under its id, found
+    it registered, then the end of the removal forgot it until F5."""
+    project = _Project("back", "waiting")
+    namespace = _extract(["_register_layers_back"], {"QgsProject": MagicMock(instance=lambda: project)})
+    app = types.SimpleNamespace(_on_layers_added=MagicMock(), _pending_added_layers=[project.layers["waiting"]])
+    namespace["_register_layers_back"](app, ["back", "waiting", "gone"])
+    app._on_layers_added.assert_called_once_with([project.layers["back"]])  # the other is about to be registered
+
+    app._on_layers_added.reset_mock()
+    namespace["_register_layers_back"](app, ["gone"])
+    app._on_layers_added.assert_not_called()
 
 
 def test_no_slot_calls_a_missing_method(tasks_package):
