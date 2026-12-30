@@ -8,8 +8,9 @@ Three marks hold a page back, and each is searched in website/*.html:
 
 A page that holds none of them any more is one to be found: it must have left ``noindex`` and be in sitemap.xml.
 
-Exit 1 while any is left, or while a ready page is still hidden. Run it before publishing the site; ops/deploy_site.sh
-of the Cloud server refuses a marked site too.
+Exit 1 while any is left, or while a ready page is still hidden. The site to publish is the one build_release_site.py
+makes, which fills the blanks from a sheet or leaves a draft out, and checks what it wrote with this; ops/deploy_site.sh of
+the Cloud server refuses a marked site too.
 """
 import re
 import sys
@@ -57,7 +58,8 @@ def main():
     for page, why in kept:
         print(f'{page}: no mark left, but it {why}')
     if left:
-        print(f'Not ready to publish: {len({page for page, _, _ in left})} page(s) hold a mark.')
+        print(f'Not to publish as it is: {len({page for page, _, _ in left})} page(s) hold a mark. '
+              'scripts/build_release_site.py makes the site to publish.')
     if left or kept:
         return 1
     print('Nothing holds the site back.')
