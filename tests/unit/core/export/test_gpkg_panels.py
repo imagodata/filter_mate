@@ -53,24 +53,62 @@ def test_one_table_for_two_layers_is_that_of_neither(writer):
     assert writer.sole_tables(tables) == {"three": "rail"}
 
 
+def test_a_layer_named_as_the_second_of_two_is_in_its_own_table(writer):
+    names = [("one", "roads"), ("two", "roads"), ("three", "roads_2")]
+    written_once = writer.tables_of(names, {"roads": {}, "roads_2": {}})  # native:package: one table for a name
+    assert written_once == {"one": "roads", "two": "roads", "three": "roads_2"}
+    assert writer.sole_tables(written_once) == {"three": "roads_2"}
+    each = writer.tables_of(names, {"roads": {}, "roads_2": {}, "roads_2_2": {}})  # with a projection
+    assert each == {"one": "roads", "two": "roads_2", "three": "roads_2_2"}
+
+
 # --- what the file holds ----------------------------------------------------------------------------------------------
 
 
 def test_the_values_and_the_ends_are_read_in_the_file(writer, gpkg):
-    names = [("c", "communes"), ("q", 'a "b"')]
-    found = writer.read_domains(gpkg, names, {
-        ("c", "name"): "values", ("c", "People"): "range", ("c", "none"): "range", ("q", "it's"): "values",
-        ("c", "no column"): "values", ("away", "name"): "values"}, 50)
-    assert set(found.pop(("c", "name"))) == {"Albi", "Gaillac", None}
-    assert found == {("c", "People"): (3, 40), ("c", "none"): (None, None), ("q", "it's"): ["x"]}
+    tables = writer.tables_written(gpkg, [("c", "communes"), ("q", 'a "b"'), ("away", "Roads")])
+    assert tables == {"c": "Communes", "q": 'a "b"'}
+    found = writer.read_domains(gpkg, tables, {
+        ("c", "name", "values"): {"Albi", "Toulouse", None}, ("c", "People", "range"): set(),
+        ("c", "People", "values"): {3, 40, 41}, ("c", "none", "range"): set(), ("q", "it's", "values"): {"x"},
+        ("c", "no column", "values"): {"no column"}, ("away", "name", "values"): {"Albi"}})
+    assert found == {("c", "name", "values"): {"Albi", None}, ("c", "People", "range"): (3, 40),
+                     ("c", "People", "values"): {3, 40}, ("c", "none", "range"): (None, None),
+                     ("q", "it's", "values"): {"x"}}
 
 
-def test_a_list_with_more_values_than_it_may_hold_is_not_read(writer, gpkg):
-    assert writer.read_domains(gpkg, [("c", "Communes")], {("c", "name"): "values"}, 2) == {("c", "name"): None}
-    assert len(writer.read_domains(gpkg, [("c", "Communes")], {("c", "name"): "values"}, 3)["c", "name"]) == 3
+def test_an_infinite_number_is_no_end_of_a_range(writer, gpkg):
+    conn = sqlite3.connect(gpkg)
+    conn.executemany('UPDATE "Communes" SET none = ? WHERE fid = ?', [(1e999, 1), (-1e999, 2), (2.5, 3), (4, 4)])
+    conn.commit()
+    conn.close()
+    assert writer.read_domains(gpkg, {"c": "Communes"}, {("c", "none", "range"): set()}) == {
+        ("c", "none", "range"): (2.5, 4.0)}
+
+
+def test_the_values_of_a_list_are_found_among_many_others(writer, gpkg):
+    conn = sqlite3.connect(gpkg)
+    conn.executemany('INSERT INTO "Communes" (name) VALUES (?)', [(f"n{number}",) for number in range(500)])
+    conn.commit()
+    conn.close()
+    assert writer.read_domains(gpkg, {"c": "Communes"}, {("c", "name", "values"): {"n3", "n499", "gone"}}) == {
+        ("c", "name", "values"): {"n3", "n499"}}
 
 
 # --- the project ------------------------------------------------------------------------------------------------------
+
+
+def _reads(layer_ids, wanted=()):
+    """Panels m1, m2…: each a figure of its layer, and a list and a range of ``wanted`` ``(field, kind, options)``."""
+    from core.modules import carried, kinds, model
+    modules = []
+    for number, layer_id in enumerate(layer_ids, 1):
+        modules.append(dict(model.make_module(modules, f"P{number}"), rows=[]))
+        for place, (field, kind, options) in enumerate([("", "stat", {}), *wanted], 1):
+            base = {"id": f"m{number}.w{place}", "kind": kind, "layer_id": layer_id, "layer_name": "x", "field": field,
+                    "title": ""}
+            modules = model.with_row(modules, f"m{number}", kinds.get(kind).make(base, **options))
+    return carried.Carried(modules=modules, known=carried.names_of(modules))
 
 
 def _panels(layer_id="c", links=()):
@@ -104,6 +142,28 @@ def test_the_panels_are_kept_as_filtermate_keeps_them_in_a_project(writer):
     relation, = root.findall("relations/relation")
     assert (relation.get("referencedLayer"), relation.get("referencingLayer")) == (ids["Communes"], ids["Parcels"])
     assert dict(relation.find("fieldRef").attrib) == {"referencedField": "id", "referencingField": "commune"}
+
+
+def test_a_field_in_a_list_and_in_a_range_goes_as_both(writer, gpkg):
+    wanted = [("people", "values", {"values": [3, 7, 40, 99]}),
+              ("people", "range", {"minimum": 0, "maximum": 99, "integer": True})]
+    for order in (wanted, wanted[::-1]):
+        there, lost = writer.panels_of_the_file(gpkg, [("c", "Communes")], _reads(["c"], order))
+        rows = {row["kind"]: row for row in there.modules[0]["rows"]}
+        assert rows["values"]["values"] == [3, 7, 40] and (rows["range"]["low"], rows["range"]["high"]) == (3, 40)
+        assert lost == 0
+
+
+def test_panels_of_two_layers_in_one_table_do_not_go(writer, gpkg):
+    names = [("c", "Communes"), ("d", "communes")]
+    there, lost = writer.panels_of_the_file(gpkg, names, _reads(["c", "d"]))
+    assert there.modules == [] and lost == 2
+
+
+def test_a_widget_the_file_has_nothing_for_is_counted(writer, gpkg):
+    panels = _reads(["c"], [("name", "values", {"values": ["Toulouse"]})])
+    there, lost = writer.panels_of_the_file(gpkg, [("c", "Communes")], panels)
+    assert [row["kind"] for row in there.modules[0]["rows"]] == ["stat"] and lost == 1
 
 
 @pytest.mark.parametrize("options", [{}, {"panels": None}])
@@ -184,6 +244,19 @@ def test_no_project_without_groups_nor_panels(export):
     assert done == [] and "To open" not in message
 
 
+def test_panels_that_cannot_be_written_leave_the_groups(export, monkeypatch):
+    from core.export import gpkg_layer_tree_writer as writer_module
+    asked = []
+
+    def written(*_paths, **options):
+        asked.append(options["panels"] is not None)
+        return options["panels"] is None
+    monkeypatch.setattr(writer_module, "write_layer_tree_to_gpkg", written)
+    _done, message, warnings = export.run(_panels(), with_panels=True, preserve_groups=True)
+    assert asked == [True, False] and "with group structure" in message
+    assert len(warnings) == 1 and "their groups" in warnings[0]
+
+
 def test_a_project_that_cannot_be_written_is_said(export):
     export.written = False
     _done, message, warnings = export.run(_panels(), with_panels=True)
@@ -200,6 +273,8 @@ def test_a_main_thread_that_does_not_answer_leaves_the_project_to_the_end(export
     assert done == [] and warnings == [] and "with its panels" in message
     assert export.handler._pending_layer_tree_write["groups"] is False
     assert export.handler._pending_layer_tree_write["panels"].modules
+    _done, _message, warnings = export.run(_panels(), with_panels=True, zip_path="/tmp/out.zip")
+    assert len(warnings) == 1 and "ZIP" in warnings[0]
 
 
 @pytest.mark.parametrize("asked, datatype, wanted", [

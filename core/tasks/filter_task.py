@@ -3510,6 +3510,10 @@ class FilterEngineTask(QgsTask):
                         logger.info(f"Layer tree written to GPKG: {pending['gpkg_path']}")
                     else:
                         logger.warning("Failed to write layer tree to GPKG")
+                        # Said to be there by the message of the task, which ended before it was written
+                        from .task_completion_handler import display_warning_messages
+                        display_warning_messages(
+                            ["The QGIS project was not written in the GeoPackage: it holds the layers only."])
                 except Exception as e:
                     logger.error(f"Error writing layer tree to GPKG: {e}")
 

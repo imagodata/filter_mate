@@ -567,7 +567,7 @@ class ExportHandler:
         panels = self._panels_for(gpkg_output_path, layer_ids, project) if with_panels else None
         embedded = None  # whether the project is in the file; None: none is asked for, or it is written in finished()
         if preserve_groups or panels is not None:
-            embedded = self._embed_project({
+            pending = {
                 'gpkg_path': gpkg_output_path,
                 'layer_ids': layer_ids,
                 'project_title': project.title() or 'FilterMate Export',
@@ -575,7 +575,14 @@ class ExportHandler:
                 'save_styles': save_styles,
                 'panels': panels,
                 'groups': preserve_groups,
-            })
+            }
+            embedded = self._embed_project(pending)
+            if embedded is False and panels is not None and preserve_groups:  # the groups do not go with them
+                panels = None
+                embedded = self._embed_project(dict(pending, panels=None))
+                if embedded is not False:
+                    self._last_warnings.append("The panels were not written in the GeoPackage: it holds the layers "
+                                               "and their groups.")
             if embedded is False:
                 self._last_warnings.append("The QGIS project was not written in the GeoPackage: it holds the layers only.")
 
@@ -592,6 +599,9 @@ class ExportHandler:
             gpkg_dir = os.path.dirname(gpkg_output_path)
             if batch_exporter_class.create_zip_archive(zip_path, gpkg_dir):
                 message += f' and Zip file has been exported to <a href="file:///{zip_path}">{zip_path}</a>'
+                if getattr(self, '_pending_layer_tree_write', None):
+                    self._last_warnings.append("QGIS was busy: the QGIS project is written in the GeoPackage, and not "
+                                               "in the one of the ZIP file.")
 
         return True, message, None
 
@@ -600,17 +610,20 @@ class ExportHandler:
         user is told when those they asked for do not go; the layers are exported all the same."""
         try:
             from ...adapters.modules import carried_panels
-            from ..export.gpkg_layer_tree_writer import layer_names, read_domains
-            from ..modules import carried
-            from ..modules.widget_types import MAX_VALUES
+            from ..export.gpkg_layer_tree_writer import layer_names, panels_of_the_file
             panels = _on_main_thread(carried_panels.read, layer_ids, project)
             if panels is not None:
                 names = _on_main_thread(layer_names, project, layer_ids)
-                found = read_domains(gpkg_path, names, carried.wanted(panels.modules), MAX_VALUES)
-                panels = panels._replace(modules=carried.with_domains(panels.modules, found))
-                if panels.modules:
-                    return panels
+                there, lost = panels_of_the_file(gpkg_path, names, panels)
+                if there.modules:
+                    if lost:
+                        self._last_warnings.append(
+                            f"{lost} widget(s) of the panels did not go: the GeoPackage does not hold what they read.")
+                    return there
             self._last_warnings.append("No panel reads the features exported: the GeoPackage holds none.")
+        except TimeoutError:  # the export is canceled, or the main thread did not answer
+            logger.info("The panels were not read for the export: the main thread did not answer")
+            self._last_warnings.append("The panels were not written in the GeoPackage: QGIS was busy.")
         except Exception as exc:  # the layers are written: the panels must not lose them
             logger.error(f"The panels were not read for the export: {exc}", exc_info=True)
             self._last_warnings.append("The panels were not written in the GeoPackage: it holds the layers only.")

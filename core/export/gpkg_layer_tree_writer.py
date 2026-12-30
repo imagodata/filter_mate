@@ -14,6 +14,7 @@ import io
 import logging
 import os
 import sqlite3
+import sys
 import uuid
 import zipfile
 from datetime import datetime
@@ -318,10 +319,20 @@ def tables_of(names: List[Tuple[str, str]], gpkg_meta: Dict[str, dict]) -> Dict[
     """``{layer id: table}``: the table each layer was written in, under its name whatever the case.
 
     Of several layers of one name, the second is in ``name_2`` when the export gave each its table
-    (LayerExporter._export_to_gpkg_reproject); without that table, they are all said to be in the one there is.
+    (LayerExporter._export_to_gpkg_reproject). When it did not (``native:package``), they are all said to be in the
+    one there is, and a layer whose own name is « name_2 » in its own.
     """
-    result: Dict[str, str] = {}
     by_lower = {name.lower(): name for name in gpkg_meta}
+    given = _tables_given(names, gpkg_meta, by_lower)
+    if len(set(given.values())) == len(given):
+        return given
+    plain = {lid: name if name in gpkg_meta else by_lower.get(name.lower()) for lid, name in names}
+    return {lid: table for lid, table in plain.items() if table is not None}
+
+
+def _tables_given(names: List[Tuple[str, str]], gpkg_meta: Dict[str, dict], by_lower: Dict[str, str]) -> Dict[str, str]:
+    """``tables_of`` an export that gave each layer its table, in their order."""
+    result: Dict[str, str] = {}
     taken = set()
     for lid, name in names:
         wanted, index = name, 2
@@ -342,25 +353,34 @@ def sole_tables(layer_map: Dict[str, str]) -> Dict[str, str]:
     return {lid: table for lid, table in layer_map.items() if tables.count(table) == 1}
 
 
-def read_domains(gpkg_path: str, names: List[Tuple[str, str]], wanted: Dict[Tuple[str, str], str],
-                 most: int) -> Dict[Tuple[str, str], Any]:
+def tables_written(gpkg_path: str, names: List[Tuple[str, str]]) -> Dict[str, str]:
+    """``sole_tables`` of the layers ``names`` (``layer_names``) in the file: those whose panels can go."""
+    conn = sqlite3.connect(gpkg_path)
+    try:
+        written = {name: {} for (name,) in conn.execute("SELECT table_name FROM gpkg_contents")}
+    finally:
+        conn.close()
+    return sole_tables(tables_of(names, written))
+
+
+def read_domains(gpkg_path: str, tables: Dict[str, str], wanted: Dict[Tuple[str, str, str], Any]
+                 ) -> Dict[Tuple[str, str, str], Any]:
     """What the lists and the ranges of the panels say of the features exported (core/modules/carried.py). In the
     worker of the export: a large table takes a moment.
 
     Args:
-        names: ``layer_names`` of the layers exported.
-        wanted: ``{(layer id, field): "values" or "range"}``.
-        most: The values a list holds at most: more are not read (None).
+        tables: ``tables_written``.
+        wanted: ``carried.wanted``: ``{(layer id, field, "values" or "range"): the values to look for}``.
 
     Returns:
-        ``{(layer id, field): the values, or (lowest, highest)}``, for the fields the file has.
+        For the fields the file has, those of the values that are there, or ``(lowest, highest)``, which an infinite
+        number is not: a range cannot hold one.
     """
-    found: Dict[Tuple[str, str], Any] = {}
+    from ..modules.carried import as_written
+    found: Dict[Tuple[str, str, str], Any] = {}
     conn = sqlite3.connect(gpkg_path)
     try:
-        written = {name: {} for (name,) in conn.execute("SELECT table_name FROM gpkg_contents")}
-        tables = sole_tables(tables_of(names, written))
-        for (lid, field), kind in wanted.items():
+        for (lid, field, kind), values in wanted.items():
             if lid not in tables:
                 continue
             table = _quoted(tables[lid])
@@ -368,17 +388,35 @@ def read_domains(gpkg_path: str, names: List[Tuple[str, str]], wanted: Dict[Tupl
             columns = {row[1].lower() for row in conn.execute(f"PRAGMA table_info({table})")}
             if field.lower() not in columns:
                 continue
+            column = _quoted(field)
             if kind == "range":
-                found[lid, field] = conn.execute(
-                    f"SELECT MIN({_quoted(field)}), MAX({_quoted(field)}) FROM {table} "  # nosec B608 - quoted names
-                    f"WHERE typeof({_quoted(field)}) IN ('integer', 'real')").fetchone()
-            else:
-                values = [value for (value,) in conn.execute(
-                    f"SELECT DISTINCT {_quoted(field)} FROM {table} LIMIT ?", (most + 1,))]  # nosec B608
-                found[lid, field] = values if len(values) <= most else None
+                found[lid, field, kind] = conn.execute(
+                    f"SELECT MIN({column}), MAX({column}) FROM {table} "  # nosec B608 - quoted names
+                    f"WHERE typeof({column}) IN ('integer', 'real') AND abs({column}) <= ?",
+                    (sys.float_info.max,)).fetchone()
+                continue
+            there = set()
+            for (value,) in conn.execute(f"SELECT DISTINCT {column} FROM {table}"):  # nosec B608 - quoted names
+                if as_written(value) in values:
+                    there.add(as_written(value))
+                    if len(there) == len(values):
+                        break
+            found[lid, field, kind] = there
     finally:
         conn.close()
     return found
+
+
+def panels_of_the_file(gpkg_path: str, names: List[Tuple[str, str]], panels: Any) -> Tuple[Any, int]:
+    """``panels`` (``carried.Carried``) without what the file has nothing for, and how many widgets that takes away. In
+    the worker of the export."""
+    from ..modules import carried
+    tables = tables_written(gpkg_path, names)
+    there = carried.moved(panels, {lid: (lid, name) for lid, name in names if lid in tables})
+    found = read_domains(gpkg_path, tables, carried.wanted(there.modules))
+    there = there._replace(modules=carried.with_domains(there.modules, found))
+    before, after = (sum(len(module["rows"]) for module in one.modules) for one in (panels, there))
+    return there, before - after
 
 
 def _quoted(name: str) -> str:

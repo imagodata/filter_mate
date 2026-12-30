@@ -11,7 +11,8 @@ What it holds:
   filter left out;
 - a list there filters, and a district chosen keeps its places: the link of the project came with the panels;
 - the archive takes the file with its project;
-- the box unticked, the GeoPackage holds the layers only; the next export of the session proposes the same.
+- the box unticked, the GeoPackage holds the layers only; the next export of the session proposes the same;
+- with a file for each layer, no panel is offered.
 """
 import faulthandler
 import io
@@ -350,6 +351,9 @@ def steps(dock, layers, click, shot, view):
     def ticked(recap):
         return recap._panels_cb.isChecked()
     check("the next export proposes the same", export(ticked) is False)
+    dock.checkBox_batch_exporting_output_folder.setChecked(True)
+    settle(300)
+    check("a file for each layer: no panel is offered", export(lambda recap: recap.offers_panels()) is False)
 
 
 def main():

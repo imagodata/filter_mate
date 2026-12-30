@@ -7306,7 +7306,11 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         except Exception as e: show_error("FilterMate", self.tr("Error reloading plugin: {0}").format(str(e)))
 
     def _panels_to_export(self, layer_ids: list) -> int:
-        """How many panels read these layers: the box of the GeoPackage recap says it."""
+        """How many panels read these layers: the box of the GeoPackage recap says it. None go when each layer has its
+        own file."""
+        exporting = self.project_props.get('EXPORTING', {})
+        if exporting.get('BATCH_OUTPUT_FOLDER') or exporting.get('BATCH_ZIP'):
+            return 0
         try:
             from .adapters.modules.carried_panels import count
             return count(layer_ids)
@@ -8142,6 +8146,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 show_group_dialog = current_datatype in ('GPKG', 'KML')
 
                 if show_group_dialog and layers_to_export:
+                    # Said again when the recap is accepted: one that does not open must not take that of the last
+                    self.project_props.setdefault('EXPORTING', {})['HAS_PANELS_IN_EXPORT'] = False
                     config_key = f"{current_datatype}_PRESERVE_GROUPS"
                     preserve_default = self.CONFIG_DATA.get("APP", {}).get("OPTIONS", {}).get(
                         config_key, {}

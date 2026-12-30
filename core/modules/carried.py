@@ -16,14 +16,14 @@ import re
 from typing import Any, Callable, Collection, Dict, FrozenSet, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
 from . import kinds, model, page_state, panel_layout, twins
-from .choosers import OTHER_VIEW
+from .choosers import OTHER_VIEW, RELATED, TITLE
 from .facets import Link
 
 Reference = Mapping[str, Any]  # ``layer_id``, ``layer_name``
 Place = Tuple[str, str]  # the id and the name of a layer where the panels go
-Field = Tuple[str, str]  # the id of a layer, the name of a field
+Field = Tuple[str, str, str]  # the id of a layer, the name of a field, "values" or "range": two panels may have both
 StandsFor = Callable[[Reference], Optional[Place]]
-_TIME = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(?:Z|\+00:?00)?$")
+_TIME = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(Z|[+-]\d\d:?\d\d)?$")
 
 
 class Carried(NamedTuple):
@@ -65,7 +65,10 @@ def _with_related(row: Dict[str, Any], stands_for: StandsFor) -> Dict[str, Any]:
         return row
     related = _moved(row["related"], stands_for)
     rest = {name: value for name, value in row.items() if name != "related"}
-    return rest if related is None else dict(rest, related=related)
+    if related is not None:
+        return dict(rest, related=related)
+    # Sorted by what is linked, the most first: by their names now, from the first one
+    return dict(rest, sort=TITLE, descending=False) if rest.get("sort") == RELATED else rest
 
 
 def _row(row: Dict[str, Any], stands_for: StandsFor) -> Optional[Dict[str, Any]]:
@@ -89,6 +92,8 @@ def _row(row: Dict[str, Any], stands_for: StandsFor) -> Optional[Dict[str, Any]]
                             if target is not None and target["layer_id"] != moved["layer_id"]]
     if "by_layer" in moved:
         moved["by_layer"] = {}  # what was chosen in the other layers this filter started from
+    if moved["kind"] == "spatial":
+        moved["chosen"] = []  # what was chosen before an expression was written instead: ``model.neutral`` leaves it
     return moved
 
 
@@ -106,25 +111,33 @@ def carried(modules: Sequence[Dict[str, Any]], stands_for: StandsFor) -> List[Di
 # --- the values of a list, the ends of a range: those of the file ----------------------------------------------------
 
 
-def wanted(modules: Sequence[Mapping[str, Any]]) -> Dict[Field, str]:
-    """``{(layer, field): kind}``: the lists and the ranges whose values are read again in the file."""
-    return {(row["layer_id"], row["field"]): row["kind"] for module in modules for row in module["rows"]
-            if row["kind"] in ("range", "values") and row.get("field")}
+def wanted(modules: Sequence[Mapping[str, Any]]) -> Dict[Field, FrozenSet[Any]]:
+    """The lists and the ranges whose values are read again in the file, with the values to look for there
+    (``as_written``); none for a range."""
+    found: Dict[Field, FrozenSet[Any]] = {}
+    for row in (row for module in modules for row in module["rows"]):
+        if row["kind"] in ("range", "values") and row.get("field"):
+            key = (row["layer_id"], row["field"], row["kind"])
+            found[key] = found.get(key, frozenset()) | frozenset(map(as_written, row.get("values") or ()))
+    return found
 
 
-def _as_written(value: Any) -> Any:
+def as_written(value: Any) -> Any:
     """A value as a panel and a GeoPackage both write it: a time ends there with its thousandths and a Z; yes is 1 as
     it is."""
-    return _TIME.sub(r"\1", value) if isinstance(value, str) else value
+    time = _TIME.match(value) if isinstance(value, str) else None
+    if time is None:
+        return value
+    zone = (time[2] or "Z").replace(":", "")
+    return time[1] + ("" if zone in ("Z", "+0000", "-0000") else zone)
 
 
 def with_domains(modules: Sequence[Dict[str, Any]], found: Mapping[Field, Any]) -> List[Dict[str, Any]]:
     """``modules`` whose lists and ranges say what the file holds, and nothing of the features left out of it.
 
     Args:
-        found: For a list, the values of its field in the file, None when there are too many to read; for a range,
-            ``(lowest, highest)``. A field that was not read is not there: its widget does not go, for what it would
-            say of the others.
+        found: For a list, its values that are in the file (``as_written``); for a range, ``(lowest, highest)``. A
+            field that was not read is not there: its widget does not go, for what it would say of the others.
     """
     out = []
     for module in modules:
@@ -137,16 +150,13 @@ def with_domains(modules: Sequence[Dict[str, Any]], found: Mapping[Field, Any]) 
 def _with_domain(row: Dict[str, Any], found: Mapping[Field, Any]) -> Optional[Dict[str, Any]]:
     if row["kind"] not in ("range", "values") or not row.get("field"):
         return row
-    held = found.get((row["layer_id"], row["field"]))
+    held = found.get((row["layer_id"], row["field"], row["kind"]))
     if row["kind"] == "range":
         low, high = held or (None, None)
         if low is None or high is None:
             return None
         return dict(row, minimum=low, maximum=high, low=low, high=high)
-    if held is None:
-        return None
-    there = {_as_written(value) for value in held}
-    values = [value for value in row["values"] if _as_written(value) in there]
+    values = [value for value in row["values"] if as_written(value) in (held or ())]
     return dict(row, values=values, chosen=list(values)) if values else None
 
 
@@ -186,13 +196,29 @@ def entries(panels: Carried) -> Dict[str, Any]:
     if panels.layout is not None:
         out["ui_layout"] = panel_layout.dumps(_layout_left(panels.layout, gone))
     if panels.pages:
-        out["panel_pages"] = page_state.dump_pages(page_state.forgotten(
-            panels.pages, sorted(model.section_key(name) for name in gone if "." not in name),
-            sorted(name for name in gone if "." in name)))
+        left = page_state.forgotten(panels.pages, sorted(model.section_key(name) for name in gone if "." not in name),
+                                    sorted(name for name in gone if "." in name))
+        # A page that loses all its panels does not go: its name may say what they were
+        left = {name: page for name, page in left.items() if page["page"] or not panels.pages[name]["page"]}
+        if left:
+            out["panel_pages"] = page_state.dump_pages(left)
     apart = twins.still_apart(panels.modules, panels.apart)
     if apart:
         out["panel_twins_apart"] = twins.dump_apart(apart)
     return out
+
+
+def _renamed(row: Dict[str, Any], places: Mapping[str, Place]) -> Dict[str, Any]:
+    """``row`` whose expressions name the layers by their id where it goes: « aggregate('parcels_1a2b', …) »."""
+    ids = "|".join(re.escape(name) for name in sorted(places, key=len, reverse=True))
+
+    def said(name: str, value: Any) -> Any:
+        if name == OTHER_VIEW and isinstance(value, dict):
+            return {inner: said(inner, held) for inner, held in value.items()}
+        if ids and isinstance(value, str) and (name.endswith("expression") or name == "subtitle"):
+            return re.sub(rf"(?<!\w)(?:{ids})(?!\w)", lambda found: places[found.group()][0], value)
+        return value
+    return {name: said(name, value) for name, value in row.items()}
 
 
 def moved(panels: Carried, places: Mapping[str, Place]) -> Carried:
@@ -200,6 +226,8 @@ def moved(panels: Carried, places: Mapping[str, Place]) -> Carried:
     def stands_for(reference: Reference) -> Optional[Place]:
         return places.get(str(reference.get("layer_id") or ""))
 
-    return panels._replace(modules=carried(panels.modules, stands_for), links=tuple(
+    modules = [dict(module, rows=[_renamed(row, places) for row in module["rows"]])
+               for module in carried(panels.modules, stands_for)]
+    return panels._replace(modules=modules, links=tuple(
         link._replace(parent=places[link.parent][0], child=places[link.child][0])
         for link in panels.links if link.parent in places and link.child in places))

@@ -70,6 +70,12 @@ def test_nothing_chosen_nor_filtered_goes():
     assert pick["chosen"] == [] and "name" not in pick and "applied_pick" not in chart
 
 
+def test_what_was_chosen_before_an_expression_took_its_place_stays():
+    spatial = dict(row("m1.w1", "spatial", key="id"), mode="custom_selection", expression='"people" > 10', chosen=["SECRET"])
+    there = read_again(carried.carried(panels([spatial]), goes))[0]["rows"][0]
+    assert there["mode"] == "custom_selection" and there["expression"] == '"people" > 10' and there["chosen"] == []
+
+
 def test_a_spatial_filter_keeps_the_targets_that_go():
     spatial = row("m1.w1", "spatial", key="id", targets=[
         {"layer_id": "parcels_2", "layer_name": "Parcels", "centroid": True},
@@ -94,6 +100,26 @@ def test_what_a_widget_says_of_a_linked_layer_goes_with_that_layer():
         there = read_again(carried.carried(panels([results]), goes))[0]["rows"][0]
         assert (there.get("related") or {}).get("layer_id") == kept
         assert (there["other_view"].get("related") or {}).get("layer_id") == kept
+
+
+def test_results_sorted_by_a_layer_that_stays_are_by_their_names_from_the_first():
+    related = {"layer_id": "roads_3", "layer_name": "Roads", "fields": []}
+    results = row("m1.w1", "results", key="id", related=related)
+    assert (results["sort"], results["descending"]) == (":related", True)
+    for one, view in ((results, lambda there: there),
+                      (kinds.choosers.switched(results), lambda there: kinds.choosers.switched(there))):
+        there = view(read_again(carried.carried(panels([one]), goes))[0]["rows"][0])
+        assert (there["kind"], there["sort"], there["descending"]) == ("results", ":title", False)
+
+
+def test_an_expression_names_the_layers_where_it_goes():
+    text = "aggregate('parcels_2', 'sum', \"area\") + aggregate('parcels_25', 'sum', \"communes_1\")"
+    record = row("m1.w1", "record", key="id", subtitle=text)
+    there = carried.moved(carried.Carried(modules=panels([record])), THERE).modules[0]["rows"][0]
+    moved = text.replace("'parcels_2'", "'Parcels_cd'").replace("communes_1", "Communes_ab")
+    assert there["subtitle"] == moved and there["key"] == "id"
+    turned = carried.moved(carried.Carried(modules=panels([kinds.choosers.switched(record)])), THERE).modules[0]["rows"][0]
+    assert turned["other_view"]["subtitle"] == moved
 
 
 def test_a_figure_by_a_layer_that_stays_does_not_go():
@@ -130,16 +156,17 @@ def test_every_layer_the_widgets_read_is_named():
 def test_a_list_and_a_range_say_what_the_file_holds():
     here = panels([row("m1.w1", "values", values=["Albi", "Gaillac", None]),
                    row("m1.w2", "range", field="people", minimum=0, maximum=900, integer=True)])
-    assert carried.wanted(here) == {("communes_1", "name"): "values", ("communes_1", "people"): "range"}
-    names, people = carried.with_domains(here, {("communes_1", "name"): ["Albi"],
-                                                ("communes_1", "people"): (3, 40)})[0]["rows"]
+    assert carried.wanted(here) == {("communes_1", "name", "values"): {"Albi", "Gaillac", None},
+                                    ("communes_1", "people", "range"): set()}
+    names, people = carried.with_domains(here, {("communes_1", "name", "values"): {"Albi"},
+                                                ("communes_1", "people", "range"): (3, 40)})[0]["rows"]
     assert names["values"] == names["chosen"] == ["Albi"]
     assert [people[key] for key in ("minimum", "low", "high", "maximum")] == [3, 3, 40, 40]
 
 
 @pytest.mark.parametrize("found", [
-    {}, {("communes_1", "name"): None, ("communes_1", "people"): None},
-    {("communes_1", "name"): [], ("communes_1", "people"): (None, None)}])
+    {}, {("communes_1", "name", "values"): None, ("communes_1", "people", "range"): None},
+    {("communes_1", "name", "values"): set(), ("communes_1", "people", "range"): (None, None)}])
 def test_a_field_the_file_does_not_say_takes_its_widget_away(found):
     here = panels([row("m1.w1", "values", values=["Albi"]),
                    row("m1.w2", "range", field="people", minimum=0, maximum=9), row("m1.w3", "stat", field="")],
@@ -153,9 +180,38 @@ def test_yes_no_and_times_are_found_as_a_geopackage_writes_them():
                    row("m1.w2", "values", field="seen", values=["2026-01-02T03:04:05", "2026-01-03T00:00:00"]),
                    row("m1.w3", "values", field="day", values=["2026-01-02", "2026-01-03"])])
     built, seen, day = carried.with_domains(here, {
-        ("communes_1", "built"): [1], ("communes_1", "seen"): ["2026-01-02T03:04:05.000Z"],
-        ("communes_1", "day"): ["2026-01-03"]})[0]["rows"]
+        ("communes_1", "built", "values"): {1}, ("communes_1", "day", "values"): {"2026-01-03"},
+        ("communes_1", "seen", "values"): {carried.as_written("2026-01-02T03:04:05.000Z")}})[0]["rows"]
     assert built["values"] == [True] and seen["values"] == ["2026-01-02T03:04:05"] and day["values"] == ["2026-01-03"]
+
+
+@pytest.mark.parametrize("written, read", [
+    ("2026-01-02T10:00:00.000+02:00", "2026-01-02T10:00:00+02:00"), ("2026-01-02T10:00:00+0000", "2026-01-02T10:00:00"),
+    ("2026-01-02T10:00:00.5Z", "2026-01-02T10:00:00")])
+def test_a_time_is_the_same_however_it_is_written(written, read):
+    assert carried.as_written(written) == carried.as_written(read)
+
+
+def test_a_time_elsewhere_is_another_one():
+    assert carried.as_written("2026-01-02T10:00:00+02:00") != carried.as_written("2026-01-02T10:00:00Z")
+
+
+def test_a_field_may_be_a_list_in_a_panel_and_a_range_in_another():
+    both = [row("m1.w1", "values", field="stars", values=[1, 2, 3, 9])], [
+        row("m2.w1", "range", field="stars", minimum=1, maximum=9, integer=True)]
+    for here in (panels(*both), panels(*[[dict(one, id=f"m{number}.w1") for one in rows]
+                                         for number, rows in enumerate(reversed(both), 1)])):
+        assert carried.wanted(here) == {("communes_1", "stars", "values"): {1, 2, 3, 9},
+                                        ("communes_1", "stars", "range"): set()}
+        there = carried.with_domains(here, {("communes_1", "stars", "values"): {2, 3, 1},
+                                            ("communes_1", "stars", "range"): (1, 3)})
+        rows = {one["kind"]: one for module in there for one in module["rows"]}
+        assert rows["values"]["values"] == [1, 2, 3] and (rows["range"]["minimum"], rows["range"]["maximum"]) == (1, 3)
+
+
+def test_two_lists_of_a_field_look_for_the_values_of_both():
+    here = panels([row("m1.w1", "values", values=["Albi"])], [row("m2.w1", "values", values=["Gaillac"])])
+    assert carried.wanted(here) == {("communes_1", "name", "values"): {"Albi", "Gaillac"}}
 
 
 # --- the entries of the project -----------------------------------------------------------------------------------------
@@ -195,6 +251,16 @@ def test_the_entries_name_only_what_goes():
     assert page["page"] == ["module_m1"] and set(page["grid"]["items"]) == {"m1.w1"}
     for text in entries.values():
         assert "roads" not in json.dumps(text).lower() and "communes_1" not in json.dumps(text)
+
+
+def test_a_page_that_loses_all_its_panels_does_not_go():
+    project = _project()
+    morning = project.pages["Morning"]
+    pages = {"Secret roads": dict(morning, page=["module_m2"]), "Empty": dict(morning, page=[], grid={})}
+    text = carried.entries(carried.moved(project._replace(pages=pages), THERE))["panel_pages"]
+    assert set(page_state.read_pages(text)[0]) == {"Empty"}
+    del pages["Empty"]
+    assert "panel_pages" not in carried.entries(carried.moved(project._replace(pages=pages), THERE))
 
 
 def test_a_window_that_loses_a_panel_keeps_the_widths_of_the_others():
