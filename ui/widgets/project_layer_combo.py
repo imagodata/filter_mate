@@ -27,6 +27,7 @@ class ProjectLayerCombo(QgsMapLayerComboBox):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._unwanted, self._left_out = None, ()  # which layers are never offered, the ids of those (``leave_out``)
         # The last word of QGIS for each layer, right before its deletion: after layersWillBeRemoved, and after
         # layerWillBeRemoved(str), where another extension may turn the dock to another layer too (2026-12-30)
         QgsProject.instance().layerWillBeRemoved[QgsMapLayer].connect(self._forget)
@@ -43,3 +44,29 @@ class ProjectLayerCombo(QgsMapLayerComboBox):
             # A protected slot: Python may not call it, Qt does by its name
             QMetaObject.invokeMethod(model, "removeLayers", Qt.ConnectionType.DirectConnection,
                                      Q_ARG("QStringList", [layer_id]))
+        if layer_id in self._left_out:
+            self._tell_left_out(leaving=layer_id)
+
+    def leave_out(self, unwanted):
+        """Never offer the layers of the project that ``unwanted(layer)`` says, those added later included.
+
+        2026-12-30: QGIS keeps the layers to leave out by their addresses. Once one of them was removed, a layer added
+        next often took its address: a terrain model was not offered. QGIS is told them again, from the project, when
+        one comes or goes. What it holds is never read back: ``exceptedLayerList()`` makes Python objects of layers that
+        may be deleted, and QGIS 3.22 dies of it.
+        """
+        self._unwanted = unwanted
+        self._tell_left_out()
+        # Said for each layer before ``layersAdded``, where the list reads it: it is never in the list, even for a moment
+        QgsProject.instance().layerWasAdded.connect(self._arrived)
+
+    def _arrived(self, layer):
+        if self._unwanted(layer):
+            self._tell_left_out()
+
+    def _tell_left_out(self, leaving=None):
+        """``leaving``: the id of the layer about to be deleted, which is still in the project."""
+        layers = {layer_id: layer for layer_id, layer in QgsProject.instance().mapLayers().items()
+                  if layer_id != leaving and self._unwanted(layer)}
+        self._left_out = tuple(layers)
+        self.setExceptedLayerList(list(layers.values()))

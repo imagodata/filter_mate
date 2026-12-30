@@ -393,6 +393,7 @@ class SpatialRow(QWidget):
         # The id of the feature chosen in the layer the picker lists, None for none: what the picker and its field are
         # brought back to as soon as nothing is typed (``_follow``)
         self._fid = None
+        self._held = None  # the layer the picker of one feature lists, None once it let go of it (``_hold``)
         self._order = self._count = None  # (key, the features by name), (key, how many): ``_ordered``, ``_counted``
         self._data_watched = None  # the layer whose changes of data drop the order
         self.previous = self.next = None  # the buttons of the feature before and after, for one feature
@@ -633,6 +634,10 @@ class SpatialRow(QWidget):
                 self._commit_targets()
             self._fill_targets()
             self._show_summary()
+            # The picker follows its layer: out of the project, or back in it. Not at each layer that comes or goes: a
+            # name being typed would be lost.
+            if self.widget.get("mode") == SINGLE and not self._reads and self._held is not self._read_layer():
+                self.refill()
         except Exception:  # noqa: BLE001 - said by the project while it loads or closes: the row keeps its targets
             logger.warning("The layers to filter of a spatial filter were not listed again", exc_info=True)
         self._check_targets()
@@ -811,6 +816,9 @@ class SpatialRow(QWidget):
         self._timer.stop()  # an expression typed for the control that goes is not read from the next one
         self._user_acted = self._typed = False
         self._fid = None
+        if self._held is not None:
+            self.control.setLayer(None)  # deleted at a later turn of the loop, maybe after its layer
+            self._hold(None)
         self.previous = self.next = None
         if self._slot is not None:
             self._column.removeWidget(self._slot)
@@ -953,13 +961,40 @@ class SpatialRow(QWidget):
             self.control.reset()
         elif self.control is not None:
             self.control.setLayer(None)
+            self._hold(None)
 
     def _fill_single(self, layer):
         self._user_acted = False
         if self.widget.get("expression"):
             self.control.setDisplayExpression(self.widget["expression"])
         self.control.setLayer(layer)
+        self._hold(layer)
         self._show_chosen(layer)
+
+    def _hold(self, layer):
+        """The picker of one feature lists ``layer`` now (None: no layer): it is told when that one is deleted.
+
+        2026-12-30: up to 3.44.13 and 4.2.0, QGIS keeps the layer of a picker by its address alone, and reads it there
+        each time it draws the feature chosen. The layer removed, or the project closed, with the panel in view: QGIS
+        3.22 and 3.28 died. The picker of EXPLORING lets go the same way (``_connect_feature_picker_layer_deletion``).
+        """
+        if layer is self._held:
+            return
+        if self._held is not None:
+            try:
+                self._held.willBeDeleted.disconnect(self._layer_deleted)
+            except (RuntimeError, TypeError):  # deleted
+                pass
+        self._held = layer
+        if layer is not None:
+            layer.willBeDeleted.connect(self._layer_deleted)
+
+    def _layer_deleted(self):
+        """The layer of the picker, or the copy it read, is being deleted: the picker lets go of it at once. What it
+        reports from now on, a list that was being read or a name half typed, is no choice: the one made stays."""
+        self._held = None
+        self._user_acted = self._typed = False
+        self.control.setLayer(None)
 
     def _show_chosen(self, layer):
         """The picker on the feature chosen, or on its empty entry, and its field on its name."""
@@ -970,6 +1005,8 @@ class SpatialRow(QWidget):
 
     def _set_picker(self):
         """The picker on ``_fid`` (on its empty entry for none); what it reports of it is no choice."""
+        if self._held is None:
+            return  # QGIS makes the empty entry from the fields of the layer, and dies when there is none
         was, self._loading = self._loading, True
         try:
             if self._fid is not None:
@@ -1258,7 +1295,7 @@ class SpatialRow(QWidget):
     def _follow(self):
         """The picker on the choice again, its list whole, its field on its name, once it reloaded on its own: a feature
         beyond its fetch limit is not in the list it reads again, and it moves to its first entry."""
-        if self._typed or self._loading or self.widget.get("mode") != SINGLE or self.control is None:
+        if self._typed or self._loading or self._held is None:
             return
         self._unsearch()
         if self._current_id() != self._fid:

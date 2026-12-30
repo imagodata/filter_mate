@@ -71,6 +71,7 @@ class FakeLayer(QtCore.QObject):
     made = 0
     dataChanged = QtCore.pyqtSignal()
     layerModified = QtCore.pyqtSignal()
+    willBeDeleted = QtCore.pyqtSignal()
 
     def __init__(self, name="Zones", layer_id="Z", subset="", fields=("id", "name"), remote=False):
         super().__init__()
@@ -592,6 +593,141 @@ def test_a_source_gone_cannot_filter(world):
     control.set_stage('"id" < 10')
 
 
+def taken_out(world, layer_id, deleted=True):
+    """The layer leaves the project as QGIS does it: the store deletes it at once, then says it is removed. Deleted
+    later, it is out of the project all the same (a layer kept for a task that still reads it)."""
+    layer = world.layers.pop(layer_id)
+    if deleted:
+        layer.willBeDeleted.emit()
+    world.project.layersRemoved.emit([layer_id])
+    return layer
+
+
+def test_the_picker_lets_go_of_its_layer_as_it_is_deleted(world):
+    """2026-12-30: QGIS 3.22 and 3.28 read the deleted layer as they drew the picker, and died."""
+    control = world.build(make_row("single_selection", chosen=[4]))
+    held = []
+    world.project.layersRemoved.connect(lambda _ids: held.append(control.control.layer))
+    taken_out(world, "Z")
+    assert held == [None], "let go before the project says the layer is removed: nothing is drawn in between"
+    settle()
+    assert control.control.layer is None and not control.is_valid()
+    assert control.widget["chosen"] == [4] and control.widget["layer_id"] == "Z"  # for the day the layer comes back
+
+
+def test_the_picker_lets_go_of_a_layer_that_left_the_project_and_is_not_deleted_yet(world):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    kept = taken_out(world, "Z", deleted=False)
+    settle()
+    assert control.control.layer is None
+    kept.willBeDeleted.emit()
+    assert control.control.layer is None
+
+
+def test_the_picker_lists_its_layer_again_once_it_is_back(world):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    signals = collected(control)
+    taken_out(world, "Z")
+    settle()
+    back = world.layers["Z"] = FakeLayer()
+    world.project.layersAdded.emit([back])
+    settle()
+    assert control.control.layer is back and control.control.fid == 4 and control.is_valid() and signals == []
+    taken_out(world, "Z")
+    assert control.control.layer is None
+
+
+def test_the_copy_of_a_stage_is_let_go_with_the_source_it_copies(world):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    control.set_stage('"id" < 10')
+    copy = control.control.layer
+    assert copy is not world.layers["Z"]
+    gone = []
+    copy.destroyed.connect(lambda *_: gone.append(control.control.layer))
+    taken_out(world, "Z")
+    settle()
+    settle()
+    assert control.control.layer is None and gone == [None]
+
+
+def test_another_layer_that_comes_or_goes_leaves_the_picker_alone(world, monkeypatch):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    refilled = []  # a name being typed would be lost
+    monkeypatch.setattr(control, "refill", lambda: refilled.append(1))
+    taken_out(world, "Roads")
+    world.layers["Poles"] = FakeLayer("Poles", "Poles")
+    world.project.layersAdded.emit([world.layers["Poles"]])
+    settle()
+    assert refilled == [] and control.control.layer is world.layers["Z"]
+
+
+def test_a_layer_the_picker_no_longer_lists_may_go(world):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    control.set_widget(make_row("single_selection", layer_id="Roads", layer_name="Roads", targets=targets("Plots")))
+    taken_out(world, "Z")
+    assert control.control.layer is world.layers["Roads"]
+    before = control.control
+    control.set_widget(make_row("multiple_selection", layer_id="Roads", layer_name="Roads", targets=targets("Plots")))
+    assert before.layer is None, "deleted later than now, maybe after its layer"
+    listing = control.control
+    world.layers["Roads"].willBeDeleted.emit()
+    assert control.control is listing and listing.layer is world.layers["Roads"]
+
+
+def _let_go_of(control, world, monkeypatch):
+    """What the row asks of its picker from now on, whose entries stay (QGIS keeps them) once it let go of its layer."""
+    asked = []
+    monkeypatch.setattr(world.module, "clear_feature_picker_feature", asked.append)
+    monkeypatch.setattr(control.control, "setFeature", asked.append)
+    monkeypatch.setattr(control, "_current_id", lambda: 4)
+    return asked
+
+
+def test_a_picker_that_let_go_keeps_the_name_it_shows(world, monkeypatch):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    settle()
+    asked = _let_go_of(control, world, monkeypatch)
+    world.layers["Z"].willBeDeleted.emit()
+    control._update_steps()  # its list was being read: the picker says so once it is done
+    taken_out(world, "Z")
+    settle()
+    control._update_steps()
+    assert asked == [] and control.control.edit.text() == "F4"
+
+
+def test_what_a_picker_reports_once_it_let_go_is_no_choice(world):
+    """The user had just clicked in it, and its list was being read as the layer went: it comes, and it is empty."""
+    control = world.build(make_row("single_selection", chosen=[4]))
+    signals = collected(control)
+    press(control.control.edit)
+    world.layers["Z"].willBeDeleted.emit()
+    control.control.featureChanged.emit(None)
+    assert control.widget["chosen"] == [4] and signals == []
+
+
+def test_a_name_half_typed_as_the_layer_goes_is_forgotten(world):
+    control = world.build(make_row("single_selection", chosen=[4]))
+    signals = collected(control)
+    control.control.edit.setText("")
+    control._name_typed()
+    world.layers["Z"].willBeDeleted.emit()
+    QtWidgets.QApplication.sendEvent(control.control.edit, QtGui.QFocusEvent(QtCore.QEvent.Type.FocusOut))
+    assert control.widget["chosen"] == [4] and signals == []
+
+
+def test_no_empty_entry_is_asked_of_a_picker_without_a_layer(world, monkeypatch):
+    """QGIS makes the empty entry from the fields of the layer of the picker, without asking whether it has one: a
+    picker that let go as it read its list died of it, on every version."""
+    control = world.build(make_row("single_selection", chosen=[4]))
+    world.layers["Z"]._fields = FieldList(["name"])  # the key "id" was removed: the layer is there, not listed
+    control.refill()
+    assert control.control.layer is None
+    asked = _let_go_of(control, world, monkeypatch)
+    control._name_typed()
+    control._forget_typed()  # Escape
+    assert asked == []
+
+
 def test_a_web_service_source_cannot_filter_and_says_why(world):
     world.layers["Z"].remote = True
     control = world.build(make_row())
@@ -821,6 +957,18 @@ def test_beside_a_list_no_copy_of_the_source_is_held_for_the_control_that_is_awa
     control.set_reads([])
     assert control._clone is not None and control._clone is not held and control.control.layer is control._clone
     assert control._clone.subsetString() == '"id" < 10' and control.control.getCheckedFeatureIds() == [3]
+
+
+def test_beside_a_list_a_layer_that_comes_makes_no_copy_of_the_source(world):
+    source = world.layers["Z"]
+    control = world.build(make_row("single_selection", chosen=[4]))
+    control.set_stage('"id" < 10')
+    control.set_reads(["Types"])
+    made = len(source.clones)
+    world.layers["Poles"] = FakeLayer("Poles", "Poles")
+    world.project.layersAdded.emit([world.layers["Poles"]])
+    settle()
+    assert len(source.clones) == made and control.control.layer is None
 
 
 def test_beside_a_list_the_line_says_that_the_source_is_kept(world):

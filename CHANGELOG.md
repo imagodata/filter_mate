@@ -42,6 +42,12 @@ All notable changes to FilterMate will be documented in this file.
 - **Removing the layer shown no longer crashes QGIS**: when a script, another extension or the agent removed the
   layer FilterMate showed, and the next one was the first raster or point cloud of the session, QGIS closed at once or
   the next time a layer left the project.
+- **Removing the layer of a spatial filter no longer crashes QGIS**: when a panel in view held a spatial filter that
+  chooses one feature, QGIS (3.44.13 or older, 4.0 to 4.2.0) closed as soon as the layer of that feature was removed, or
+  its project closed. When « Undo » of the agent brings the layer back, the filter lists its features again.
+- **A terrain model just added is always offered**: when a background of tiles read by GDAL had left the project, the
+  list of terrain models of a raster or of a point cloud could miss the models added next. A background added once that
+  list was there no longer comes in it as a terrain model.
 - **A request is no longer lost to the reasoning of the ones before it**: what the model thought came back to it with the
   tools or the instructions of another request, or after an earlier answer had lost its image or been shortened, which the
   newest Claude models refuse. That reasoning now leaves the conversation when what came before it changes, and a request

@@ -30,8 +30,12 @@ scenes fail every time, the witnesses never.
 « prefix » is another story: the panel is there, a raster goes whose id begins the one of the raster chosen (ids given by
 hand, or by a tool). The first fix asked QGIS to take out a layer QGIS had taken out already, and lost the other one.
 
+« left_out » is another one (30/12/2026): the rasters GDAL reads from a tile service are not offered as terrain models. QGIS
+keeps them by their addresses: once removed, they hid the terrain models added next that took the address of one (a NOTE
+says how many did, by the luck of the memory). Those added once the panel was built were offered.
+
 FM_SCENES=name,name plays only those. When QGIS dies, the last NOTE of checks.log says where, and there may be no FAIL at
-all: a whole run is 111 PASS and no FAIL, 91 before QGIS 3.26 (FilterMate takes no point cloud there: « cloud » and
+all: a whole run is 120 PASS and no FAIL, 100 before QGIS 3.26 (FilterMate takes no point cloud there: « cloud » and
 « several » are not played, a NOTE says so).
 """
 import faulthandler
@@ -115,6 +119,14 @@ def points(name):
 
 def raster(name):
     return QgsRasterLayer(str(FIXTURES / "dem.tif"), name)
+
+
+def tiles(name):
+    return QgsRasterLayer("""<GDAL_WMS><Service name="TMS"><ServerUrl>http://127.0.0.1:9/${z}/${x}/${y}.png</ServerUrl></Service>
+        <DataWindow><UpperLeftX>-20037508.34</UpperLeftX><UpperLeftY>20037508.34</UpperLeftY>
+        <LowerRightX>20037508.34</LowerRightX><LowerRightY>-20037508.34</LowerRightY><TileLevel>3</TileLevel>
+        <TileCountX>1</TileCountX><TileCountY>1</TileCountY><YOrigin>top</YOrigin></DataWindow><Projection>EPSG:3857</Projection>
+        <BlockSizeX>256</BlockSizeX><BlockSizeY>256</BlockSizeY><BandsCount>3</BandsCount><Timeout>1</Timeout></GDAL_WMS>""", name)
 
 
 def cloud(name):
@@ -303,6 +315,35 @@ def play_prefix(app):
           chosen.id() if chosen is not None else None)
 
 
+def play_left_out(app):
+    """Rasters of tiles are there as the panel is built, another comes; terrain models take the place of the first ones."""
+    left_out = [tiles(f"tiles {number}") for number in range(20)]
+    require("left_out: the tiles are read", all(layer.isValid() for layer in left_out), [layer.name() for layer in left_out])
+    project.addMapLayers([raster("model"), *left_out])
+    require("left_out: FilterMate knows the model", until(
+        lambda: project.mapLayersByName("model")[0].id() in app.PROJECT_LAYERS, 60), app.PROJECT_LAYERS.keys())
+    QTest.qWait(1500)
+    app.dockwidget.comboBox_filtering_current_layer.setLayer(project.mapLayersByName("model")[0])
+    require("left_out: the raster panel is built", until(lambda: coverage_panel(app) is not None, 10))
+    check("left_out: rasters of tiles are not offered as terrain models", listed(app)[1] == ["model"], listed(app))
+    project.addMapLayer(tiles("late tiles"))
+    QTest.qWait(500)
+    check("left_out: nor is one added later", listed(app)[1] == ["model"], listed(app))
+    log("NOTE left_out: ten tiles go one by one, a model comes each time, then ten go at once and ten models come")
+    models, taken = [], 0
+    for leaving in (*([layer] for layer in left_out[:10]), left_out[10:]):
+        addresses = {sip.unwrapinstance(layer) for layer in leaving}
+        project.removeMapLayers([layer.id() for layer in leaving])
+        coming = [raster(f"model {len(models) + number:02}") for number in range(len(leaving))]
+        project.addMapLayers(coming)
+        taken += sum(sip.unwrapinstance(layer) in addresses for layer in coming)
+        models += coming
+    log(f"NOTE left_out: {taken} of the 20 models took the address of a raster of tiles removed right before")
+    QTest.qWait(1500)
+    check("left_out: the terrain models added next are all offered, and still no tiles",
+          listed(app)[1] == sorted(["model", *(layer.name() for layer in models)]), listed(app))
+
+
 def main():
     require("disposable QGIS profile", Path(QgsApplication.qgisSettingsDirPath()).is_relative_to(WORK))
     settings = QSettings()
@@ -321,13 +362,14 @@ def main():
     qgis.utils.showException = exception
     sys.excepthook = exception
     played = 0
-    for key in [key for key in (*SCENES, "prefix") if not ONLY or key in ONLY]:
+    alone = {"prefix": play_prefix, "left_out": play_left_out}
+    for key in [key for key in (*SCENES, *alone) if not ONLY or key in ONLY]:
         others = SCENES[key][0] if key in SCENES else ()
         if Qgis.QGIS_VERSION_INT < POINT_CLOUD_MIN_VERSION and any(make is cloud for _name, make in others):
             log(f"NOTE {key}: not played, FilterMate takes no point cloud before QGIS 3.26 ({Qgis.QGIS_VERSION})")
             continue
         app = start_plugin(running=played > 0)
-        play(key, app) if key in SCENES else play_prefix(app)
+        play(key, app) if key in SCENES else alone[key](app)
         played += 1
     check("no exception", not ERRORS, ERRORS[:2])
 
