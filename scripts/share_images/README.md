@@ -7,7 +7,7 @@ All nine cells represent documented source → target combinations, matching the
 | Source | Output | Size | Use |
 | --- | --- | --- | --- |
 | `directions.html` | `website/img/share/directions.png` | 1200 × 630 | `og:image` of the home pages and the roadmap (link previews) |
-| `directions-4x5.html` | not kept in the site (it named what FilterMate no longer offers: redraw before a render) | 1080 × 1350 | LinkedIn post, English |
+| `directions-4x5.html` | not kept in the site (render it for a post) | 1080 × 1350 | LinkedIn post, English |
 | `directions-4x5.fr.html` | `website/img/share/directions-4x5.fr.png` | 1080 × 1350 | LinkedIn post, French |
 
 The three pages read the identity tokens of the site (`website/assets/fm-tokens.css`) and its Barlow files
@@ -24,7 +24,8 @@ From WSL with a Windows browser, copy the HTML with `fonts.css` and the three `w
 Windows folder that keeps the same relative paths, and pass `wslpath -w` paths to `msedge.exe`.
 
 `linkedin_carousel.py` still writes its pages in the palette of the 5.0 posts, with fonts from Google Fonts: its
-PDFs are an archive of those posts, not a page of the site.
+PDFs are an archive of those posts, not a page of the site. They name the MCP server, the REST API and the former
+address of the site, gone since 5.2: write those lines again before a new post.
 
 ## LinkedIn scenarios (captures of the real dock)
 

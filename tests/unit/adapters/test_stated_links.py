@@ -10,7 +10,6 @@ stays mocked by the root conftest; the layers are stand-ins that hold their rows
 """
 import importlib
 import types
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -434,8 +433,7 @@ def proven(world, monkeypatch):
         return profile.ProjectProfile(tuple(_profile(layer) for name, layer in project.layers.items()
                                             if only is None or name in only))
     monkeypatch.setattr(adapter, "read_project", read_project)
-    monkeypatch.setattr(adapter, "_keys", lambda found, deadline, clock, most=None: ({}, False))
-    monkeypatch.setattr(adapter, "QgsFeatureRequest", MagicMock())
+    monkeypatch.setattr(adapter, "_keys", lambda found, deadline, clock, most=None: ({}, set()))
     monkeypatch.setattr(probe, "capability_for_layer", lambda layer: types.SimpleNamespace(is_remote=layer.remote))
     monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: None if layer.remote else layer.featureCount())
     world.towns.holds(code=(1, 2, 3), name=("Centre", "Gare", "Port"))
@@ -493,28 +491,47 @@ def test_a_join_is_tried_both_ways_and_a_form_as_it_says(proven):
     assert adapter.guesses(proven.project, ["towns", "counts"]) == [right]
     counts.holds(id=(1, 2, 3), insee=(1, 2, 3), year=(2024,) * 3)  # one count each: the way its author wrote it
     assert adapter.guesses(proven.project, ["towns", "counts"]) == [links.reverse(right)]
-    # A town without a count: one of the two rows of each is missing, which says nothing of who holds the key
-    counts.holds(id=(1, 2), insee=(1, 2), year=(2024,) * 2)
-    assert adapter.guesses(proven.project, ["towns", "counts"]) == []
     counts.holds(id=(1, 2, 3, 4), insee=(1, 1, 2, 3), year=(2019, 2024, 2024, 2024))
     proven.towns.joins = []
     proven.towns.shows("code", counts, key="insee")
     assert adapter.guesses(proven.project, ["towns", "counts"]) == []
 
 
-def test_one_value_of_no_parent_does_not_turn_a_join_over(proven):
-    """Review of 29/12/2026, n° 6: a plot in no town, and the plots became the parent of the towns."""
+def test_of_a_join_with_missing_rows_the_layer_that_has_them_all_is_the_parent(proven):
+    """Decided on 29/12/2026: towns joined to a table of counts where some are missing were offered nothing (third
+    review, K)."""
+    counts = _Layer("counts", "id", "insee")
+    proven.project.layers["counts"] = counts
+    proven.towns.joins = [("counts", "insee", "code")]
+    right, asked = Link("towns", "code", "counts", "insee"), ["towns", "counts"]
+    for insee, offered in (((1, 2), [right]), ((3, 1, None, None, ""), [right]),
+                           ((1, 2, 3), [links.reverse(right)]),  # none is missing: the way its author wrote it
+                           ((1, 2, 3, 9), [links.reverse(right)]),  # a town is missing: the counts have them all
+                           ((1, 2, 9), []),  # each misses one of the other
+                           ((1,), []), ((1, None), [])):  # one alone tells nothing
+        counts.holds(id=range(len(insee)), insee=insee)
+        adapter.forget()
+        assert adapter.guesses(proven.project, asked) == offered, insee
+        assert all(adapter.still_holds(link, proven.project) for link in offered)
+    counts.holds(id=(1, 2), insee=(1, 2))
+    for codes in ((1, 2, 2), (1, 2, None), (1, 2, "")):  # a town whose code repeats or is missing is no parent
+        proven.towns.holds(code=codes, name="abc")
+        adapter.forget()
+        assert right not in adapter.guesses(proven.project, asked), codes
+
+
+def test_one_value_of_no_parent_turns_a_join_over_when_there_is_one_row_for_one(proven):
+    """Review of 29/12/2026, n° 6: a plot in no town, a plot a town. Its values are those of the towns joined to their
+    counts, seen from the other side: decided with them, to be offered all the same."""
     proven.towns.holds(code=(1, 2), name=("Centre", "Gare"))
     proven.plots.holds(id=(10, 11, 12), town=(1, 2, 9), owner="xyz")
     _join(proven)
-    assert adapter.guesses(proven.project) == []
-    # Nor two towns without a code: no value is no value that repeats
-    proven.towns.holds(code=(1, 2, None, None, ""), name="abcde")
-    adapter.forget()
-    assert adapter.guesses(proven.project) == []
-    proven.towns.holds(code=(1, 2, 2), name="abc")  # it repeats: several rows for one plot
-    adapter.forget()
     assert adapter.guesses(proven.project) == [links.reverse(HELD)]
+    assert adapter.guessed_between(proven.layers, proven.project) == (links.reverse(HELD),)
+    assert links.between(proven.layers, proven.project) == []  # to confirm, as any link guessed
+    proven.plots.holds(id=(10, 11, 12, 13), town=(1, 2, 2, 9), owner="xyzt")  # several plots a town: no parent
+    adapter.forget()
+    assert adapter.guesses(proven.project) == []
 
 
 def test_the_values_are_compared_as_the_panels_compare_them(proven):
@@ -655,7 +672,7 @@ def test_the_map_and_plus_say_the_same_of_an_edit_saved(proven):
     _form(proven)
     for codes, link in (((1, 2, 2), GUESS), ((1, 2, 3), HELD), ((1, 2, 2), GUESS)):
         proven.towns.holds(code=codes, name=("Centre", "Gare", "Port"))
-        probe.forget_keys("towns")
+        probe.forget_keys("towns", saved=True)
         assert adapter.guesses(proven.project) == [link]
         assert adapter.guessed_between(proven.layers, proven.project) == (link,)
 

@@ -679,3 +679,138 @@ def test_the_icon_of_a_widget_is_set_told_and_undone(page, spatial_world):  # no
     assert done and not left and page.ctrl.modules()[0]["rows"][0]["icon"] == kinds.get("spatial").icon
     page.run(("set_widget", {"widget_id": "m2.w2", "options": {"icon": "tree"}}))
     assert page.answers[-1]["note"] == row_look.ICON_KEPT  # a range has no button
+
+
+# --- the layout a turn gave to a project that had none ----------------------------------------------------------------
+
+LAYOUT = ("FilterMate", "ui_layout")
+TURNS = {
+    "a panel made": ("create_module", {"title": "New"}),
+    "a panel renamed": ("set_module", {"module_id": "m2", "title": "Z"}),
+    "a tab moved": ("set_module", {"module_id": "m2", "position": 0}),
+    "a widget moved": ("set_widget", {"widget_id": "m1.w2", "options": {"position": 0}}),
+    "a panel on the page": _set("m2", on=True),
+    "a panel removed": ("remove_module", {"module_id": "m2"}),
+}
+
+
+def _without_layout(page):
+    """The project as one that has no layout of its own, saved so: its panels follow the profile."""
+    page.entries.pop(LAYOUT, None)
+    page.editor._state, page.editor._version = page.editor.capture(), 0
+
+
+@pytest.mark.parametrize("turn", list(TURNS))
+def test_undo_takes_away_the_layout_the_turn_gave_to_a_project_that_had_none(page, turn):
+    """29/12/2026: any change of the panels writes one, and Undo left it: the project no longer followed the profile."""
+    _without_layout(page)
+
+    def shown():
+        return page.editor.tab_order(), page.editor.row_lines(), page.shown()
+    before, effects = shown(), page.run(TURNS[turn])
+    after = shown()
+    assert LAYOUT in page.entries and page.editor._version == 1 and after != before or turn == "a panel renamed"
+    for _again in range(2):
+        assert page.back(effects)[1] == []
+        assert LAYOUT not in page.entries and page.editor._version == 0 and shown() == before
+        page.back(effects, undo=False)
+        assert shown() == after
+        page.ctrl.reload()  # the project opened again: the same, whether Redo needed a layout for it or not
+        _flush()
+        assert shown() == after
+
+
+def test_the_layout_of_the_first_of_two_turns_goes_with_the_first_one(page):
+    _without_layout(page)
+    first, second = page.run(TURNS["a tab moved"]), page.run(TURNS["a panel on the page"])
+    page.back(second)
+    assert LAYOUT in page.entries
+    page.back(first)
+    assert LAYOUT not in page.entries
+
+
+def test_a_layout_the_project_had_or_the_user_gave_it_since_stays(page):
+    assert LAYOUT in page.entries  # the panels of the fixture were made by hand
+    page.back(page.run(TURNS["a tab moved"]))
+    assert LAYOUT in page.entries
+    _without_layout(page)
+    effects = page.run(TURNS["a panel on the page"])
+    page.dock._fm_sections.bottom_rail.move("exporting", 0)  # a chip dragged by the user meanwhile
+    _flush()
+    page.editor.sections_changed()
+    page.back(effects)
+    assert LAYOUT in page.entries and json.loads(page.entries[LAYOUT])["rails"]["bottom"][0] == "exporting"
+
+
+def _tiles_set_on_the_page(page):
+    page.panels.put_on_page("module_m1", True)
+    _flush()
+    page.panels._panels_window.board.put_tiles({"m1.w1": {"wide": 7, "high": 9}})
+    _flush()
+
+
+def _columns_chosen(page):
+    page.panels.put_on_page("module_m1", True)
+    _flush()
+    page.panels._panels_window.chosen_layout = "columns"
+
+
+@pytest.mark.parametrize("set_up", [_tiles_set_on_the_page, _columns_chosen])
+@pytest.mark.parametrize("closed", [True, False])
+def test_what_the_user_set_in_the_panels_window_stays_once_it_is_empty(page, set_up, closed):
+    """Review of 29/12/2026: its tiles went with the layout, the panel being back in the dock when the turn was undone."""
+    _without_layout(page)
+    first = page.run(TURNS["a panel renamed"])
+    set_up(page)
+    if closed:
+        page.panels._panels_window.hide()
+        page.panels._on_window_closed()
+    else:
+        page.panels.put_on_page("module_m1", False)
+    _flush()
+    page.back(page.run(TURNS["a tab moved"]))
+    page.back(first)
+    assert page.shown() == ([], [], ["A", "B", "C"])
+    window = json.loads(page.entries[LAYOUT])["window"]
+    if set_up is _columns_chosen:
+        assert window["layout"] == "columns"
+    else:
+        assert window["grid"]["items"]["m1.w1"][2:] == [7, 9]
+
+
+def test_a_turn_done_again_after_the_user_arranged_his_sections_leaves_no_layout_either(page, monkeypatch):
+    """The project follows the profile: Undo of the Redo gives back what it showed just before it."""
+    from_profile = {"rails": 0}
+    monkeypatch.setattr(page.editor, "_profile_now", lambda: {"panels": (), "rails": dict(from_profile), "tools": {}})
+    _without_layout(page)
+    effects = page.run(TURNS["a panel on the page"])
+    page.back(effects)
+    assert LAYOUT not in page.entries
+    page.dock._fm_sections.bottom_rail.move("exporting", 0)
+    _flush()
+    page.entries.pop(LAYOUT, None)
+    page.editor._state, page.editor._version, from_profile["rails"] = page.editor.capture(), 0, 1
+    shown = page.editor.tab_order()
+    page.back(effects, undo=False)
+    assert LAYOUT in page.entries
+    page.back(effects)
+    assert LAYOUT not in page.entries and page.editor.tab_order() == shown
+
+
+def test_the_profile_changed_since_the_turn_keeps_the_layout(page, monkeypatch):
+    """What is shown is not what the project would show without it any more."""
+    _without_layout(page)
+    effects = page.run(TURNS["a tab moved"])
+    now = page.editor._profile_now()
+    monkeypatch.setattr(page.editor, "_profile_now", lambda: dict(now, rails={"top": ["agent"], "bottom": []}))
+    page.back(effects)
+    assert LAYOUT in page.entries
+
+
+def test_what_a_project_showed_is_not_kept_for_the_next_one(page):
+    _without_layout(page)
+    page.run(TURNS["a tab moved"])
+    assert page.editor._found
+    page.editor._project_clearing()
+    page.editor.project_reloaded()
+    assert not page.editor._found

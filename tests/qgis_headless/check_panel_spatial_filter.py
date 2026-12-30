@@ -1614,6 +1614,13 @@ def s_agent_dashboard_page():
             found[name] = next((cell for cell in board.shown_cells.values() if grid.rect_of(
                 cell, board.page_width(), board.shown_columns)[:2] == (place.x() - edge, place.y() - edge)), None)
         return found
+    # The project as one nobody arranged: it follows the profile, and the turn gives it a layout of its own
+    editor = dock()._fm_layout_editor
+    module('adapters.modules.layout_store').remove(project)
+    editor._state, editor._version = editor.capture(), 0
+
+    def own_layout():
+        return project.readEntry('FilterMate', 'ui_layout', '')[0] != ''
     before = panels.places()
     asked = {span: dict(column=6, row=0, wide=6, high=12), 'map': dict(column=0, row=30, wide=12, high=18)}
     checkpoint, answers = turn(('set_module', dict(module_id=first, dashboard=dict(on=True, map=True, tiles=asked))))
@@ -1638,11 +1645,14 @@ def s_agent_dashboard_page():
            controller().tab(first).in_view()))
     if panels._panels_window is not None:
         panels._panels_window.grab().save(os.path.join(work, 'dashboard_page.png'))
+    given = own_layout()
     done, left = checkpoint.undo()
     yield settled(1.5, over)
     check('page: the Undo of the turn puts the panel back in the dock, the page as it was', panels.places() == before
           and not panels._panels_window.isVisible() and dock().isAncestorOf(controller().tab(first)) and not left,
           (panels.places(), before, done, left))
+    check('page: the layout the turn gave to a project that had none goes with it', given and not own_layout()
+          and editor._version == 0, (given, own_layout(), editor._version))
     _done, left = checkpoint.redo()
     yield settled(2.0, over)
     check('page: its Redo sends it again, its tiles and the map where they were', panels.places() == after
