@@ -7,6 +7,9 @@ release notes and the pages of the site in English and French must not promise, 
 confirm: a trial, dictation by FilterMate Cloud, a plan at a price, a number of units. A sentence that says « when the
 service offers it » promises nothing.
 
+With ``--url``, the contact form the pages lead to (``/contact`` of the service) must answer too: a site published before
+the service that has it leads nowhere.
+
     python3 scripts/check_release_promises.py --url https://filtermate.cloud
     python3 scripts/check_release_promises.py --descriptor descriptor.json
     python3 scripts/check_release_promises.py --url https://filtermate.cloud --site build/site    # the site to publish
@@ -22,12 +25,15 @@ import html
 import json
 import re
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 DISCOVERY = "/.well-known/filtermate-agent"
+CONTACT = "/contact"
+SERVICE = "https://filtermate.cloud"  # as the pages write it
 PAGES = ("index", "cloud", "guide", "upgrade-{series}")
 OTHER_PAGES = ("terms.html", "cgv.fr.html")
 
@@ -168,16 +174,32 @@ def promises(root: Path, descriptor: dict, site: Path = None) -> list:
     return list(dict.fromkeys(found))
 
 
-def read_descriptor(url: str) -> dict:
-    """The document of the service at ``url`` (the service or the document itself)."""
+def _opened(url: str, path: str):
+    """``path`` of the service at ``url`` (its address, or that of its document)."""
     parts = urlsplit(url)
     if parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in ("127.0.0.1", "localhost")):
         raise ValueError("the service is read over https only")
-    if not url.rstrip("/").endswith(DISCOVERY):
-        url = url.rstrip("/") + DISCOVERY
-    request = urllib.request.Request(url, headers={"User-Agent": "filtermate-release-check"})
-    with urllib.request.urlopen(request, timeout=20) as answer:  # nosec B310 - scheme checked above
+    request = urllib.request.Request(url.rstrip("/").removesuffix(DISCOVERY) + path, headers={"User-Agent": "filtermate-release-check"})
+    return urllib.request.urlopen(request, timeout=20)  # nosec B310 - scheme checked above
+
+
+def read_descriptor(url: str) -> dict:
+    """What the service at ``url`` says of itself."""
+    with _opened(url, DISCOVERY) as answer:
         return json.load(answer)
+
+
+def unanswered(url: str, site: Path) -> list:
+    """The contact form, when a page of ``site`` leads to it and the service at ``url`` does not have it."""
+    leading = [path.name for path in sorted(site.glob("*.html")) if SERVICE + CONTACT in path.read_text(encoding="utf-8")]
+    if not leading:
+        return []
+    try:
+        _opened(url, CONTACT).close()
+    except urllib.error.HTTPError as exc:
+        return [f"{len(leading)} page(s) lead to {SERVICE}{CONTACT}, which answers {exc.code}: deploy the service that has "
+                "this form before the site"]
+    return []
 
 
 def main(argv=None) -> int:
@@ -195,6 +217,8 @@ def main(argv=None) -> int:
         if not isinstance(descriptor, dict):
             raise ValueError("the descriptor is not an object")
         found = promises(args.root, descriptor, args.site)
+        if args.url:
+            found += unanswered(args.url, args.site or args.root / "website")
     except (OSError, ValueError, configparser.Error) as exc:
         print(f"NOT CHECKED: {exc}")
         return 1
