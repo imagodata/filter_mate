@@ -414,7 +414,8 @@ def plugin(monkeypatch):
     PROJECT.calls.clear()
     PROJECT.layers.clear()
     core = _module(
-        "qgis.core", QgsProject=types.SimpleNamespace(instance=lambda: PROJECT), QgsVectorLayer=NewLayer,
+        "qgis.core", Qgis=types.SimpleNamespace(QGIS_VERSION_INT=40400),
+        QgsProject=types.SimpleNamespace(instance=lambda: PROJECT), QgsVectorLayer=NewLayer,
         QgsVectorLayerFeatureSource=Source, QgsVectorLayerSelectedFeatureSource=SelectedSource, QgsExpression=Expression,
         QgsExpressionContext=Context, QgsFeatureRequest=Request, QgsTask=Task, QgsFeedback=Feedback, QgsApplication=None, QgsProviderRegistry=None,
         QgsFeature=Feature, QgsWkbTypes=types.SimpleNamespace(displayString=lambda _wkb: "Point"), QgsField=Field,
@@ -619,7 +620,9 @@ def test_calculated_fields_are_never_read_twice_from_one_source(plugin, monkeypa
     reading = in_worker(plugin, lambda: plugin.refusal.own_reading(shops))
     for number in range(1, 5):
         assert in_worker(plugin, lambda: _ids(reading.getFeatures())) == [1, 2, 3]
-        assert PROJECT.calls == [("shops", "a source of features", True)] * max(0, number - 2)
+        made = [call for call in PROJECT.calls if call[1] == "a source of features"]
+        assert made == [("shops", "a source of features", True)] * max(0, number - 2)
+        assert all(on_the_main_thread for _layer, _call, on_the_main_thread in PROJECT.calls)
     assert task is not None
 
 
@@ -1014,3 +1017,18 @@ def test_what_is_applied_in_finished_is_applied_to_the_layers_of_the_project(plu
     namespace["_give_layers_back"](run)
     assert run.source_layer is shops and run.layers == {"memory": [[shops, {"layer": shops}]], "ogr": [[zones, {}]]}
     assert run._pending_subset_requests == [(shops, '"id" = 1'), (zones, "")] and task is not None
+
+
+@pytest.mark.parametrize("looks_into", ["towns", "roads"])
+def test_the_subset_of_a_temporary_layer_is_ready_before_a_worker_reads_it(plugin, looks_into):
+    """2026-12-30: the first reading of its source takes the variables of the project; also when the subset looks into a
+    layer that is no temporary one."""
+    Layer(PROJECT, "towns")
+    Layer(PROJECT, "roads", provider="ogr")
+    reads = importlib.import_module(f"{_PKG}.adapters.qgis.main_thread_reads")
+    source = Source(Layer(PROJECT, "shown", looks_into=looks_into))
+    where, read = [], source.getFeatures
+    source.getFeatures = lambda request=None: where.append(on_main()) or read(request)
+    given = reads.worker_source(source, PROJECT.named("shown"))
+    in_worker(plugin, lambda: _ids(given.getFeatures(Request())))
+    assert where == ([True] if looks_into == "towns" else [True, False])

@@ -278,14 +278,13 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
         name = found.name()
     except RuntimeError:  # removed meanwhile (the project closed)
         raise ValueError(f"{layer!r} was removed during its copy") from None
-    if ended is None and state['stopped_at'] is not None:
-        # The task winds down by itself (its file is removed when it ends): the layer is not changed.
+    if (ended is None or ended.result.record is None) and state['stopped_at'] is not None:
+        # A task that has not ended winds down by itself (its file is removed when it ends): the layer is not changed.
         advice = ("" if state['why'] == 'canceled'
                   else ". Nothing was changed: copy a smaller area, or filter the layer first")
         raise ValueError(f"'{name}' was not copied: {state['why']}{advice}")
     if ended is None or ended.result.record is None:
-        error = ended.result.error if ended is not None else 'FilterMate stopped during the copy'
-        raise ValueError(f"'{name}' was not copied: {error}")
+        raise ValueError(f"'{name}' was not copied: {_why_not_copied(ended)}")
     record = stream_copy.record_of(found)
     if record is None:
         raise ValueError(f"'{name}' was copied to {os.path.basename(ended.plan.path)} but does not read it")
@@ -376,6 +375,17 @@ def tell_changed(layer_id: str) -> None:
     actions = _get()
     if actions is not None:
         actions._changed(layer_id)
+
+
+def _why_not_copied(ended) -> str:
+    """Why the copy of ``ended`` was not made (None: the plugin stopped).
+
+    Canceled is said in English, whoever canceled: project_control reads it, and the error of the task is in the language
+    of QGIS. In French, an add that was stopped went on (2026-12-30).
+    """
+    if ended is None:
+        return 'FilterMate stopped during the copy'
+    return 'canceled' if ended.stopped else ended.result.error
 
 
 def _cancel(task) -> None:

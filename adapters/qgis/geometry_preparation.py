@@ -35,9 +35,9 @@ from qgis.core import (
 )
 
 try:
-    from ...filtermate_core.domain.layer_facts import provider_key_of
+    from ...filtermate_core.domain.layer_facts import layer_features, provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import provider_key_of
+    from filtermate_core.domain.layer_facts import layer_features, provider_key_of
 
 logger = logging.getLogger('FilterMate.Adapters.GeometryPreparation')
 
@@ -231,7 +231,7 @@ class GeometryPreparationAdapter:
         skipped = 0
         repaired = 0
 
-        for feature in layer.getFeatures():
+        for feature in layer_features(layer):
             geom = feature.geometry()
 
             if self._config.validate_geometries and geom and not geom.isEmpty():
@@ -343,7 +343,7 @@ class GeometryPreparationAdapter:
         skipped = 0
         repaired = 0
 
-        for feature in layer.getFeatures(request):
+        for feature in layer_features(layer, request):
             geom = feature.geometry()
 
             if self._config.validate_geometries and geom and not geom.isEmpty():
@@ -546,7 +546,7 @@ class GeometryPreparationAdapter:
         features_to_add = []
         skipped = 0
 
-        for feature in layer.getFeatures():
+        for feature in layer_features(layer):
             geom = feature.geometry()
             if not geom or geom.isEmpty():
                 skipped += 1

@@ -31,6 +31,11 @@ import time
 
 from ..logging import get_logger
 
+try:
+    from ...filtermate_core.domain.layer_facts import layer_features
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import layer_features
+
 logger = get_logger(__name__)
 
 
@@ -174,7 +179,7 @@ class FeatureBatchIterator:
         from qgis.core import QgsFeatureRequest
 
         request = self.request or QgsFeatureRequest()
-        features = self.layer.getFeatures(request)
+        features = layer_features(self.layer, request)
 
         batch = []
         for feature in features:

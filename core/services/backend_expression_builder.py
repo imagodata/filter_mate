@@ -24,6 +24,11 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.digest import md5
 
+try:
+    from ...filtermate_core.domain.layer_facts import layer_features
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import layer_features
+
 # Setup logger
 logger = setup_logger(
     'FilterMate.Services.BackendExpressionBuilder',
@@ -442,7 +447,7 @@ class BackendExpressionBuilder:
 
             # Get feature IDs from source layer (respects active subsetString)
             all_fids = []
-            for feature in _own_reading(self.source_layer).getFeatures():
+            for feature in layer_features(_own_reading(self.source_layer)):
                 try:
                     fid = feature[pk_field]
                     if fid is not None:

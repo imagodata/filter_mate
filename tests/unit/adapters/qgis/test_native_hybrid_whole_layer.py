@@ -201,6 +201,8 @@ def translation(monkeypatch):
     module.dialect = module.SQLITE
     monkeypatch.setattr(module, "native_dialect_for_layer", lambda layer: module.dialect)
     monkeypatch.setattr(module, "_own_reading", lambda layer: layer)  # the layers of the tests live in their thread
+    monkeypatch.setattr(module, "_layer_context", lambda layer: core.QgsExpressionContext(
+        core.QgsExpressionContextUtils.globalProjectLayerScopes(layer)))  # source_refusal.layer_context, there too
     module.copies = []
     module.probe = probe
     return module

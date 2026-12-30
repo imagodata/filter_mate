@@ -9,6 +9,7 @@ import importlib
 import os
 import pathlib
 import sys
+import threading
 import time
 import types
 
@@ -195,3 +196,19 @@ def test_a_ceiling_under_auto_features_copies_nothing_in_pieces(monkeypatch):
 
 def test_an_unreadable_ceiling_keeps_its_default(monkeypatch):
     assert _limits(monkeypatch, chat_max_features="many").chat_max_features == 100_000
+
+
+@pytest.mark.parametrize("stopped, said", [(True, "the copy was canceled"), (False, "the copy failed (TimeoutError)")])
+def test_a_copy_canceled_as_it_waits_for_the_main_thread_says_canceled(tmp_path, stopped, said):
+    """2026-12-30: what waits in a canceled task is a TimeoutError, no word of ours."""
+    task = object.__new__(stream_copy.StreamCopyTask)
+    task.plan = types.SimpleNamespace(kind="features", geojson=object(), layer_name="towns", path=str(tmp_path / "copy.gpkg"))
+    task.result, task._stop = stream_copy.CopyResult(), threading.Event()
+    task.isCanceled = lambda: False
+
+    def read():
+        if stopped:
+            task._stop.set()
+        raise TimeoutError("The main thread did not answer the worker of a task")
+    task._copy_geojson = read
+    assert task.run() is False and task.result.error == said and task.stopped is stopped

@@ -143,6 +143,27 @@ class TestDispatchTimeout:
         queued[0]()
         assert calls == []
 
+    def test_a_dropped_call_holds_nothing_of_what_it_was_given(self):
+        """2026-12-30: a layer of the worker held by the queued call was deleted on the main thread."""
+        import weakref
+
+        class Layer:
+            pass
+
+        def ask(queue, seen):
+            layer = Layer()
+            seen.append(weakref.ref(layer))
+            try:
+                main_thread._dispatch(queue.append, lambda *given, **named: None, (layer,), {"other": layer}, 0.05)
+            except main_thread.QGISBusy:
+                return True
+            return False
+
+        queued, seen = [], []
+        busy = ask(queued, seen)
+        gone = seen[0]() is None  # before the main thread reaches the call
+        assert (busy, len(queued), gone) == (True, 1, True)
+
     def test_busy_is_a_timeout_error(self):
         # Callers catching TimeoutError keep working.
         assert issubclass(main_thread.QGISBusy, TimeoutError)
@@ -172,3 +193,49 @@ class TestDispatchTimeout:
     def test_result_and_arguments_go_through(self):
         result = main_thread._dispatch(lambda wrapper: wrapper(), lambda a, b=0: a + b, (2,), {"b": 3}, 1.0)
         assert result == 5
+
+
+class TestHeld:
+    """``_hold`` is the Qt path of hold_main_thread minus Qt: ``post`` stands for the main thread queue."""
+
+    def test_the_main_thread_waits_until_it_is_let_go(self):
+        import threading
+        seen = []
+
+        def post(wrapper):
+            def main():
+                wrapper()
+                seen.append("goes on")
+            threads.append(threading.Thread(target=main))
+            threads[-1].start()
+
+        threads = []
+        let_go = main_thread._hold(post, 5.0)
+        threads[0].join(0.05)
+        seen.append("done")
+        let_go()
+        threads[0].join(5.0)
+        assert seen == ["done", "goes on"]
+
+    def test_a_main_thread_that_comes_too_late_does_not_wait(self):
+        queued = []
+        with pytest.raises(main_thread.QGISBusy):
+            main_thread._hold(queued.append, 0.05)
+        queued[0]()  # returns at once
+
+    def test_the_main_thread_goes_on_whatever_the_caller_does(self, monkeypatch):
+        import threading
+        monkeypatch.setattr(main_thread, "HELD_SECONDS", 0.05)
+        threads = []
+
+        def post(wrapper):
+            threads.append(threading.Thread(target=wrapper))
+            threads[-1].start()
+
+        main_thread._hold(post, 5.0)
+        threads[0].join(5.0)
+        assert not threads[0].is_alive()
+
+    def test_without_qt_nothing_waits(self, monkeypatch):
+        monkeypatch.setattr(main_thread, "_HAS_QT", False)
+        assert main_thread.hold_main_thread(timeout=0.05)() is None

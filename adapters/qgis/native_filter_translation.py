@@ -26,9 +26,9 @@ except ImportError:  # plugin root on sys.path in pure unit tests
     from filtermate_core.filter.pk_formatter import is_null_value
 
 try:
-    from ...filtermate_core.domain.layer_facts import provider_key_of
+    from ...filtermate_core.domain.layer_facts import layer_features, provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import provider_key_of
+    from filtermate_core.domain.layer_facts import layer_features, provider_key_of
 
 logger = logging.getLogger('FilterMate.NativeFilterTranslation')
 
@@ -241,13 +241,13 @@ def constant_variables(layer, names):
     not follow a later change of a variable (the filter must be applied
     again). A variable of the feature, the map, a layout... is not in these
     scopes and stays unknown (not written). Called from the filter task's
-    thread, as the hybrid subset already builds this context there.
+    thread: the scopes are read on the main one.
     """
     if not names:
         return {}
-    from qgis.core import QgsExpressionContextUtils
     values = {}
-    scopes = list(reversed(QgsExpressionContextUtils.globalProjectLayerScopes(layer)))
+    context = _layer_context(layer)
+    scopes = context.scopes()[::-1]
     for name in names:
         scope = next((scope for scope in scopes if scope.hasVariable(name)), None)
         if scope is None or not scope.isStatic(name):
@@ -476,7 +476,7 @@ def _hybrid_subset(layer, expression, result, native_sql, key_name, whole_layer=
     no list when they and the new list exceed ``HYBRID_MAX_KEYS``, checked
     before any feature is read when they alone reach it.
     """
-    from qgis.core import QgsExpression, QgsExpressionContext, QgsExpressionContextUtils, QgsFeatureRequest
+    from qgis.core import QgsExpression, QgsFeatureRequest
     from .main_thread_reads import evaluated, needs_main_thread, on_main_thread
     from .source_capability_probe import feature_count_or_none
     dialect = native_dialect_for_layer(layer)
@@ -493,7 +493,7 @@ def _hybrid_subset(layer, expression, result, native_sql, key_name, whole_layer=
     key = key_reference(key_name)
     numeric = fields.at(index).isNumeric()
 
-    context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+    context = _layer_context(layer)
     whole = QgsExpression(expression)
     native = QgsExpression(result.native_expression) if native_sql else None
     on_main = needs_main_thread(expression, layer.id())  # it looks into a memory layer of the project
@@ -540,7 +540,7 @@ def _hybrid_subset(layer, expression, result, native_sql, key_name, whole_layer=
 
     passing, failing, seen = [], ([] if native is not None else None), set()
     for number, (feature, kept, error) in enumerate(evaluated(
-            whole, context, _own_reading(source).getFeatures(request), on_main)):
+            whole, context, layer_features(_own_reading(source), request), on_main)):
         if is_canceled is not None and number % CANCEL_CHECK_INTERVAL == 0 and is_canceled():
             raise Unsupported('The task was canceled after {} features'.format(number))
         value = feature[key_name]
@@ -599,6 +599,15 @@ def _unfiltered_copy(layer):
     except ImportError:  # plugin root on sys.path in pure unit tests
         from adapters.backends.source_refusal import unfiltered_copy
     return unfiltered_copy(layer)
+
+
+def _layer_context(layer):
+    """source_refusal.layer_context: read on the main thread for a worker."""
+    try:
+        from ..backends.source_refusal import layer_context
+    except ImportError:  # plugin root on sys.path in pure unit tests
+        from adapters.backends.source_refusal import layer_context
+    return layer_context(layer)
 
 
 def _own_reading(layer):

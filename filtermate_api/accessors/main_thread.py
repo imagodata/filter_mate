@@ -34,6 +34,7 @@ from typing import Any, Callable, Optional
 logger = logging.getLogger("filtermate_api.accessors.main_thread")
 
 _DEFAULT_TIMEOUT_SECONDS = 30.0
+HELD_SECONDS = 10.0  # hold_main_thread: past them the main thread goes on, whatever the caller does
 
 
 class QGISBusy(TimeoutError):
@@ -98,6 +99,11 @@ if _HAS_QT:  # pragma: no cover - QGIS-only
                 _dispatcher.moveToThread(app.thread())
             return _dispatcher
 
+    def _post(wrapper: Callable[[], None]) -> None:
+        QMetaObject.invokeMethod(
+            _get_dispatcher(), "_run", Qt.ConnectionType.QueuedConnection, Q_ARG(object, wrapper)
+        )
+
 
 def run_on_main_thread(
     fn: Callable[..., Any],
@@ -133,16 +139,47 @@ def run_on_main_thread(
         return fn(*args, **kwargs)
 
     # QGIS path — exercised at runtime, not under unit tests.
-    dispatcher = _get_dispatcher()  # pragma: no cover
-    if QThread.currentThread() is dispatcher.thread():  # pragma: no cover
+    if QThread.currentThread() is _get_dispatcher().thread():  # pragma: no cover
         return fn(*args, **kwargs)
-
-    def _post(wrapper: Callable[[], None]) -> None:  # pragma: no cover
-        QMetaObject.invokeMethod(
-            dispatcher, "_run", Qt.ConnectionType.QueuedConnection, Q_ARG(object, wrapper)
-        )
-
     return _dispatch(_post, fn, args, kwargs, timeout)  # pragma: no cover
+
+
+def hold_main_thread(timeout: float = _DEFAULT_TIMEOUT_SECONDS) -> Callable[[], None]:
+    """Have the main thread wait, for what another thread does with objects of its own that read the project.
+
+    Call what is returned as soon as it is done, and ask nothing of the main thread before: it would answer only after
+    ``HELD_SECONDS``. On the main thread, and without Qt, nothing waits.
+
+    Raises:
+        QGISBusy: The main thread was not there after ``timeout`` seconds: it will not wait, not even later.
+    """
+    if not _HAS_QT:
+        return lambda: None
+    if QThread.currentThread() is _get_dispatcher().thread():  # pragma: no cover
+        return lambda: None
+    return _hold(_post, timeout)  # pragma: no cover
+
+
+def _hold(post: Callable[[Callable[[], None]], None], timeout: float) -> Callable[[], None]:
+    lock = threading.Lock()
+    state = {"abandoned": False}
+    held, over = threading.Event(), threading.Event()
+
+    def _wait() -> None:
+        with lock:
+            if state["abandoned"]:
+                return
+            held.set()
+        if not over.wait(HELD_SECONDS):
+            logger.warning("The main thread was held %.0f s, and goes on", HELD_SECONDS)
+
+    post(_wait)
+    if not held.wait(timeout):
+        with lock:
+            if not held.is_set():
+                state["abandoned"] = True
+                raise QGISBusy(f"the QGIS main thread was not there within {timeout:.0f}s")
+    return over.set
 
 
 def _dispatch(
@@ -160,6 +197,8 @@ def _dispatch(
     call already running is waited for until it ends.
     """
     lock = threading.Lock()
+    call = [fn, args, kwargs]
+    del fn, args, kwargs  # what is given up holds nothing: a layer of the worker is not to go on the main thread
     state = {"started": False, "abandoned": False}
     result_holder: list = []
     error_holder: list = []
@@ -170,8 +209,10 @@ def _dispatch(
             if state["abandoned"]:
                 return  # the caller gave up: running now would apply a change reported as failed
             state["started"] = True
+            function, given, named = call
+            call.clear()
         try:
-            result_holder.append(fn(*args, **kwargs))
+            result_holder.append(function(*given, **named))
         except Exception as exc:  # noqa: BLE001 - re-raised below
             error_holder.append(exc)
         finally:
@@ -182,6 +223,7 @@ def _dispatch(
         with lock:
             if not state["started"]:
                 state["abandoned"] = True
+                call.clear()
                 raise QGISBusy(
                     f"the QGIS main thread did not take the call within {timeout:.0f}s "
                     f"(busy with a long task): nothing was changed, retry later"

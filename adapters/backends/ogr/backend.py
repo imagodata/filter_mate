@@ -31,6 +31,11 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_result import FilterResult
     from filtermate_core.domain.layer_info import LayerInfo
 
+try:
+    from ....filtermate_core.domain.layer_facts import layer_features
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import layer_features
+
 logger = logging.getLogger('FilterMate.Backend.OGR')
 
 
@@ -121,10 +126,8 @@ class OGRBackend(BackendPort):
 
         try:
             # Import QGIS modules (may not be available in all contexts)
-            from qgis.core import (
-                QgsProject, QgsExpression,
-                QgsExpressionContext, QgsExpressionContextUtils
-            )
+            from qgis.core import QgsProject, QgsExpression
+            from ..source_refusal import layer_context
 
             # Get QGIS layer
             layer = QgsProject.instance().mapLayer(layer_info.layer_id)
@@ -151,8 +154,7 @@ class OGRBackend(BackendPort):
                 )
 
             # Create context
-            context = QgsExpressionContext()
-            context.appendScopes(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+            context = layer_context(layer)
 
             # Prepare expression
             qgs_expression.prepare(context)
@@ -163,7 +165,7 @@ class OGRBackend(BackendPort):
             features_processed = 0
             eval_errors = 0
 
-            for feature in layer.getFeatures():
+            for feature in layer_features(layer):
                 context.setFeature(feature)
 
                 result = qgs_expression.evaluate(context)

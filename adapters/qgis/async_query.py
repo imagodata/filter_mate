@@ -205,11 +205,12 @@ class SnapshotQueryTask(QgsTask):
             iterator.close()
 
     def own_source(self, layer):
-        """``task_source``, in the task, for a layer it opened itself: since QGIS 4.3 the project is read to make it."""
-        with self._run_lock:
-            if self.isCanceled():
-                raise RuntimeError('Canceled')
-            return task_source(layer)
+        """``task_source``, in the task, for a layer it opened itself: since QGIS 4.3 the project is read to make it, and
+        the main thread waits meanwhile (2026-12-30: a layer added or removed then crashed QGIS)."""
+        from ...infrastructure.utils.layer_facts import project_is_read_with_a_layer, where_it_lives
+        if self.isCanceled():
+            raise RuntimeError('Canceled')
+        return where_it_lives(task_source, layer) if project_is_read_with_a_layer() else task_source(layer)
 
     def when_settled(self, callback):
         """Call ``callback()`` once, from finished(), after the read let go of its UI state.

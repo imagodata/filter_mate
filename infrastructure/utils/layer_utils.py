@@ -58,9 +58,9 @@ except ImportError:
 
 # What a task read of its layers on the main thread (2026-11-20): the layer itself outside a worker
 try:
-    from ...filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from ...filtermate_core.domain.layer_facts import id_of, layer_features, name_of, provider_key_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from filtermate_core.domain.layer_facts import id_of, layer_features, name_of, provider_key_of, source_of
 
 # What the registration task read of a layer for its worker (2026-12-21): it answers as the layer does
 from .layer_reading import LayerReading
@@ -416,7 +416,7 @@ def _field_has_values(layer, field_name: str, sample_size: int = 5) -> bool:
         request.setSubsetOfAttributes([field_name], layer.fields())
         request.setLimit(sample_size)
 
-        for feature in layer.getFeatures(request):
+        for feature in layer_features(layer, request):
             try:
                 value = feature[field_name]
                 # Check if value is not NULL and not empty string

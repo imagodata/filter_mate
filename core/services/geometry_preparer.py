@@ -20,6 +20,11 @@ from qgis.core import (
     QgsVectorLayer, QgsGeometry, QgsWkbTypes, QgsCoordinateReferenceSystem, QgsFeature
 )
 
+try:
+    from ...filtermate_core.domain.layer_facts import layer_features
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import layer_features
+
 logger = logging.getLogger('FilterMate.Services.GeometryPreparer')
 
 # Provider constants
@@ -541,7 +546,7 @@ def prepare_geometries_by_provider(
                     # CRITICAL FIX: Convert OGR layer geometry to WKT for Spatialite
                     if isinstance(ogr_geom, QgsVectorLayer):
                         all_geoms = []
-                        for feature in ogr_geom.getFeatures():
+                        for feature in layer_features(ogr_geom):
                             geom = feature.geometry()
                             if geom and not geom.isEmpty():
                                 all_geoms.append(geom)

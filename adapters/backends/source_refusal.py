@@ -26,9 +26,13 @@ import logging
 import re
 
 try:
-    from ...filtermate_core.domain.layer_facts import Reading, in_a_worker, name_of, provider_key_of, reading_of, source_of
+    from ...filtermate_core.domain.layer_facts import (
+        Reading, in_a_worker, layer_features, name_of, provider_key_of, reading_of, source_of,
+    )
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import Reading, in_a_worker, name_of, provider_key_of, reading_of, source_of
+    from filtermate_core.domain.layer_facts import (
+        Reading, in_a_worker, layer_features, name_of, provider_key_of, reading_of, source_of,
+    )
 
 logger = logging.getLogger('FilterMate.Adapters.Backends.SourceRefusal')
 
@@ -104,17 +108,30 @@ def unread_features_warning(layer_name: str, count: int) -> str:
 
 
 def layer_context(layer):
-    """The global, project and layer variables of ``layer`` (QgsExpressionContext), read where it is called.
+    """The global, project and layer variables of ``layer`` (QgsExpressionContext).
 
-    The project scope reads the project: call it on the main thread when it
-    can be (FilterEngineTask.__init__ keeps the source layer's under
-    SOURCE_CONTEXT_KEY). What stands for a memory layer in a worker has it
-    read there.
+    The project scope reads the project: for a worker it is read on the main
+    thread (FilterEngineTask.__init__ keeps the source layer's under
+    SOURCE_CONTEXT_KEY), or as the main thread waits. 2026-12-30: read in the
+    worker, QGIS could crash when a layer came or left meanwhile
+    (infrastructure/utils/layer_facts.where_it_lives).
+
+    Raises:
+        TimeoutError: In a worker, that the main thread did not answer, or whose task is canceled.
     """
-    from qgis.core import QgsExpressionContext, QgsExpressionContextUtils
     if isinstance(layer, Reading):
-        from ..qgis.main_thread_reads import on_main_thread
-        return on_main_thread(layer_context, layer.layer)
+        layer = layer.layer
+    if not in_a_worker():
+        return _context_now(layer)
+    try:
+        from ...infrastructure.utils.layer_facts import where_it_lives
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from infrastructure.utils.layer_facts import where_it_lives
+    return where_it_lives(_context_now, layer)
+
+
+def _context_now(layer):
+    from qgis.core import QgsExpressionContext, QgsExpressionContextUtils
     return QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
 
 
@@ -252,12 +269,21 @@ def own_layer(layer):
     return read.to_layer() if isinstance(read, Reading) else read
 
 
+def selected_features(layer):
+    """``layer.selectedFeatures()``, also in a worker."""
+    from qgis.core import QgsFeatureRequest
+    read = own_reading(layer)
+    if not in_a_worker() or isinstance(read, Reading):
+        return read.selectedFeatures()
+    return list(layer_features(read, QgsFeatureRequest().setFilterFids(read.selectedFeatureIds())))
+
+
 def read_features(layer, request):
     """``layer.getFeatures(request)``, also in a worker: from own_reading, and with the filter expression evaluated on
     the main thread when it looks into a memory layer of the project (adapters/qgis/main_thread_reads.py)."""
     read = own_reading(layer)
     if not in_a_worker() or isinstance(read, Reading) or request.filterExpression() is None:
-        return read.getFeatures(request)
+        return layer_features(read, request)
     from ..qgis.main_thread_reads import features_of, needs_main_thread
     return features_of(read, request, expression_on_main=needs_main_thread(
         request.filterExpression().expression(), request.expressionContext().variable('layer_id')))

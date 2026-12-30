@@ -23,9 +23,11 @@ from typing import Any, Callable, List, Optional
 from qgis.core import QgsTask
 
 try:
+    from ...filtermate_core.domain.layer_facts import until_canceled
     from ...filtermate_core.domain.materialization import MaterializationLimits
     from ...filtermate_core.domain.source_capability import extent_expression, split_extent_subset
 except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import until_canceled
     from filtermate_core.domain.materialization import MaterializationLimits
     from filtermate_core.domain.source_capability import extent_expression, split_extent_subset
 
@@ -71,6 +73,7 @@ class _Job(QgsTask):
         self.feedback.cancel()
         super().cancel()
 
+    @until_canceled
     def run(self) -> bool:
         try:
             self.result = self._work(self.feedback)

@@ -74,3 +74,12 @@ def test_a_copy_of_the_whole_area_is_counted_over_the_whole_area(server):
     with pytest.raises(ValueError):
         copy_tool._count_before_copying(SimpleNamespace(name=lambda: "buildings"), _plan(server_filter=False))
     assert server == [False]
+
+
+def test_a_copy_canceled_says_so_in_english_in_every_language():
+    """2026-12-30: project_control reads « canceled » to give the add up; in French the add went on after Stop."""
+    def ended(stopped, error):
+        return SimpleNamespace(stopped=stopped, result=SimpleNamespace(error=error))
+    assert [copy_tool._why_not_copied(one) for one in (
+        ended(True, "la copie a été annulée"), ended(False, "le service n'a pas pu être ouvert"), None)] == [
+        "canceled", "le service n'a pas pu être ouvert", "FilterMate stopped during the copy"]

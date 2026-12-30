@@ -301,7 +301,7 @@ def _geometry_only_features(layer) -> List:
     layer = _own_reading(layer)
     request = QgsFeatureRequest()
     request.setNoAttributes()
-    features = list(layer.getFeatures(request))
+    features = list(layer_features(layer, request))
     if features:
         return features
     try:
@@ -312,7 +312,7 @@ def _geometry_only_features(layer) -> List:
     except Exception as exc:  # pragma: no cover - diagnostics only
         state = f"state unavailable: {exc}"
     logger.warning(f"[Spatialite] No feature returned without attributes ({state}) - retrying with a plain request")
-    features = list(layer.getFeatures(QgsFeatureRequest()))
+    features = list(layer_features(layer, QgsFeatureRequest()))
     logger.warning(f"[Spatialite]   plain request returned {len(features)} feature(s)")
     return features
 
@@ -387,7 +387,7 @@ def recover_spatialite_features_from_fids(
             return []
         from qgis.core import QgsFeatureRequest
         request = QgsFeatureRequest().setFilterFids(feature_fids)
-        recovered = list(_own_reading(layer).getFeatures(request))
+        recovered = list(layer_features(_own_reading(layer), request))
         if recovered:
             logger.debug(f"[Spatialite]   ✓ Recovered {len(recovered)} features using FIDs")
         return recovered
@@ -480,7 +480,7 @@ def resolve_spatialite_features(
             selected_fids = list(source_layer.selectedFeatureIds())
             if selected_fids:
                 request = QgsFeatureRequest().setFilterFids(selected_fids)
-                features = list(_own_reading(source_layer).getFeatures(request))
+                features = list(layer_features(_own_reading(source_layer), request))
         except Exception as e:
             logger.error(f"[Spatialite] Failed to get selected features: {e}")
 
@@ -972,10 +972,10 @@ except ImportError:  # imported from the repository root (tests)
 
 try:
     from ....filtermate_core.domain.cross_filter import quote_identifier
-    from ....filtermate_core.domain.layer_facts import id_of, name_of, source_of
+    from ....filtermate_core.domain.layer_facts import id_of, layer_features, name_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.cross_filter import quote_identifier
-    from filtermate_core.domain.layer_facts import id_of, name_of, source_of
+    from filtermate_core.domain.layer_facts import id_of, layer_features, name_of, source_of
 
 
 def build_spatialite_query(

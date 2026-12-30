@@ -32,9 +32,9 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.filter.pk_formatter import is_null_value
 
 try:
-    from ...filtermate_core.domain.layer_facts import id_of, provider_key_of, source_of
+    from ...filtermate_core.domain.layer_facts import id_of, layer_features, provider_key_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import id_of, provider_key_of, source_of
+    from filtermate_core.domain.layer_facts import id_of, layer_features, provider_key_of, source_of
 
 logger = logging.getLogger(__name__)
 
@@ -338,7 +338,7 @@ def key_field_is_unique(layer: Any, name: str, scan: bool = True, layer_id: Opti
         seen = set()
         verdict: Optional[bool] = True
         read = _own_reading(layer) if whole_layer is None else whole_layer
-        for count, feature in enumerate(read.getFeatures(request), start=1):
+        for count, feature in enumerate(layer_features(read, request), start=1):
             if most is not None and count > most:
                 verdict = None
                 break

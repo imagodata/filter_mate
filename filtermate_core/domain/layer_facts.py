@@ -18,6 +18,9 @@ The layer itself still answers, exactly as before:
 - for a deleted layer (its accessors raise ``RuntimeError``, which the callers
   already handle).
 
+2026-12-30: the features of a layer are asked here too (:func:`layer_features`),
+by all that a worker may run.
+
 This is a PURE PYTHON module with NO QGIS dependencies: layers are duck-typed
 (``providerType()``, ``source()``, ``id()``, ``name()``) and the host says how
 a deleted layer is told (``is_deleted``).
@@ -25,6 +28,7 @@ a deleted layer is told (``is_deleted``).
 import threading
 import weakref
 from contextlib import contextmanager
+from functools import wraps
 from typing import Any, Callable, Dict, FrozenSet, Iterable, Iterator, List, NamedTuple, Optional, Tuple
 
 
@@ -139,6 +143,38 @@ def in_a_worker() -> bool:
     return threading.get_ident() != threading.main_thread().ident
 
 
+_WORKER_SOURCE: List[Callable[[Any], Any]] = []  # one at most: read_in_workers_from
+
+
+def read_in_workers_from(source: Callable[[Any], Any]) -> None:
+    """The host gives what a worker reads the features of a layer from (infrastructure/utils/layer_facts.py)."""
+    _WORKER_SOURCE[:] = [source]
+
+
+def feature_source(layer: Any) -> Any:
+    """What the calling thread reads the features of ``layer`` from: ``layer``, or what the host gives to a worker.
+
+    To be kept as long as its iterator, which gives nothing more, without a word, once it is gone: layer_features does.
+    """
+    return _WORKER_SOURCE[0](layer) if _WORKER_SOURCE and in_a_worker() else layer
+
+
+def layer_features(layer: Any, request: Any = None) -> Iterable[Any]:
+    """``layer.getFeatures(request)``, for code that a worker may run (:func:`feature_source`).
+
+    What is read is kept as long as its features: the ``Reading`` of a layer no task took is held by nothing else, and
+    gave none (2026-12-30).
+    """
+    source = feature_source(layer)
+    if source is not layer or isinstance(layer, Reading):
+        return _features_kept_with(source, request)
+    return layer.getFeatures() if request is None else layer.getFeatures(request)
+
+
+def _features_kept_with(source: Any, request: Any) -> Iterator[Any]:
+    yield from source.getFeatures() if request is None else source.getFeatures(request)
+
+
 def _facts_read(layer: Any) -> Iterator[LayerFacts]:
     """What the living tasks read of ``layer``: that of this thread first, then the latest reading."""
     if not in_a_worker():
@@ -182,6 +218,15 @@ def canceled_with(is_canceled: Optional[Callable[[], bool]]) -> Iterator[None]:
         yield
     finally:
         _OWN.is_canceled = None
+
+
+def until_canceled(run: Callable[[Any], Any]) -> Callable[[Any], Any]:
+    """The ``run`` of a task, during which what waits in its thread stops once it is canceled (canceled_with)."""
+    @wraps(run)
+    def run_until_canceled(task: Any) -> Any:
+        with canceled_with(task.isCanceled):
+            return run(task)
+    return run_until_canceled
 
 
 def task_is_canceled() -> bool:
