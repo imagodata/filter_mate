@@ -66,7 +66,7 @@ def lists(real_qt, monkeypatch):  # noqa: F811
     layer = Layer()
     layer.subsetStringChanged = MagicMock()
     several = MagicMock(layer=layer)
-    several.isVisible.return_value, several.hidesChoice.return_value = True, False
+    several.isVisible.return_value, several.hidesChoice.return_value, several.awaitsTicks.return_value = True, False, False
     several.currentSelectedFeatures.return_value = [["1", 1, True]]
     follower = SimpleNamespace(
         _dock=SimpleNamespace(widgets_initialized=True, current_layer=layer, _filtering_in_progress=False,
@@ -124,7 +124,7 @@ def test_the_list_made_again_offers_what_the_filter_hides_as_the_first_one_did(l
     lists.follower._read_several_again.reset_mock()
     lists.follower.follow()
     lists.follower._read_several_again.assert_not_called()
-    other = MagicMock(layer=lists.layer)
+    other = MagicMock(layer=lists.layer, awaitsTicks=lambda: False)
     lists.follower._several = lambda: other
     lists.follower._dock._filtering_in_progress = True
     lists.follower.follow()
@@ -138,7 +138,7 @@ def test_the_list_the_dock_made_again_is_heard_as_the_first_one(lists):
     """It makes another when a layer is removed: nobody told it what to read, nor heard it shown."""
     lists.follower.follow()
     lists.several.shown.connect.assert_not_called()
-    other = MagicMock(layer=lists.layer)
+    other = MagicMock(layer=lists.layer, awaitsTicks=lambda: False)
     lists.follower._several = lambda: other
     lists.follower.follow()
     lists.follower.follow()

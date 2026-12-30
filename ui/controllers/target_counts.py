@@ -194,6 +194,7 @@ class TargetCounts(QObject):
         self._ours: Dict[str, frozenset] = {}  # {layer id: the features selected here}
         self._bare: Dict[str, Tuple[str, Any]] = {}  # {layer id: (its source, the same read without its filter)}
         self._watched: Dict[str, Any] = {}
+        self._many: Any = None  # (what is ticked, whether it is uncounted): ``_uncounted``
         self._selecting = False
 
     # --- when it reads ------------------------------------------------------------------------
@@ -443,6 +444,8 @@ class TargetCounts(QObject):
                               read_from=whole if everywhere else None,
                               without=reads.read_request(layer, f"NOT ({closable(text)})"))
         else:
+            if group == "multiple_selection" and self._uncounted(layer):
+                return None
             features, _expression = self._dock.get_current_features()
             features = [feature for feature in features if hasattr(feature, "geometry")]
             shapes = [feature.geometry() for feature in features if feature.hasGeometry()]
@@ -460,6 +463,29 @@ class TargetCounts(QObject):
             return None  # what the panel above FILTERING chooses is the source: nothing chosen, nothing to say
         # Expression empty, or a field alone: Filter reads every feature of the source layer (skip_source_filter)
         return Choice(("whole",), request=QgsFeatureRequest().setNoAttributes(), all=True)
+
+    def _uncounted(self, layer: Any) -> bool:
+        """Whether « Several » holds more features than the numbers are said of: they are not read whole to learn it, 0.6 s
+        for the 75,000 of a click in a chart (2026-12-28). Or many of which none is shown, or is still to be told which:
+        asked again as they come. The few that are shown of many are kept as the dock reads them."""
+        several = self._dock.widgets["EXPLORING"]["MULTIPLE_SELECTION_FEATURES"]["WIDGET"]
+        if several.awaitsTicks():
+            return True
+        keys = several.getCheckedFeatureIds()
+        if len(keys) <= reads.MOST_CHOSEN:
+            return False
+        if several.showsTicks():
+            return True
+        from ...adapters.native_filter.choice import features_let_through
+        read_from, infos = choice_layer(self._dock, layer), self._dock.PROJECT_LAYERS[layer.id()]["infos"]
+        asked = layer.id(), layer.source(), layer.subsetString(), read_from is layer, keys
+        if self._many is None or self._many[0] != asked or layer.isModified():
+            # Its filter hides the others
+            expression, shown = features_let_through(read_from, infos, keys, at_most=reads.MOST_CHOSEN)
+            if shown:
+                self._dock._exploring_cache.put(layer.id(), "multiple_selection", shown, expression)
+            self._many = asked, not shown
+        return self._many[1]
 
     @staticmethod
     def _of_the_source(layer: Any, text: str) -> bool:

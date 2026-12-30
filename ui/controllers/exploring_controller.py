@@ -61,6 +61,7 @@ def _with_layer_context(request, layer):
 
 # _remote_zoom_request: nothing narrows the zoom, use the provider extent.
 WHOLE_LAYER = object()
+MOST_LINKS_KNOWN = 4  # answers of a long file kept for the link of the two lists: it is made again at each gesture
 
 
 class ExploringController(BaseController, LayerSelectionMixin):
@@ -105,6 +106,9 @@ class ExploringController(BaseController, LayerSelectionMixin):
         # FIX 2026-01-15: Unified cache - always use dw._exploring_cache
         # The controller does NOT maintain its own cache to prevent regression bugs
         self._features_cache = features_cache  # Optional override for testing only
+
+        self._link_reads: Any = None  # what reads a long file for the link of the two lists (``_link_read``)
+        self._link_known: Dict[tuple, Any] = {}  # {what was asked: the answer}, the last ones
 
     # === BaseController Implementation ===
 
@@ -410,6 +414,9 @@ class ExploringController(BaseController, LayerSelectionMixin):
             slot = getattr(self, name, None)
             if slot is not None:
                 slot.cancel()
+        linking = getattr(self, '_link_reads', None)
+        if linking is not None:
+            linking.forget()
         # The reads of the dock hold the same lease of the wait cursor (_remote_loading) and deliver to its
         # current layer only: once it changed they would keep the cursor up for nothing (30 to 120 s on a slow
         # service), and the provider busy.
@@ -1957,6 +1964,25 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
         self._dockwidget.iface.mapCanvas().refresh()
 
+    def _zoom_to_many(self, layer, ids) -> None:
+        """``zoomToFeatureIds`` of the canvas, which reads each of them: a task finds the extent they take."""
+        from ...adapters.modules.long_reads import geopackage, read_in
+        from ...adapters.qgis.async_query import extent_of, submit_query
+        dw, file = self._dockwidget, geopackage(layer)
+        request = QgsFeatureRequest().setFilterFids(ids).setNoAttributes()
+
+        def deliver(extent):
+            if extent is None or dw.current_layer is not layer or layer.selectedFeatureIds() != ids:
+                return
+            canvas = dw.iface.mapCanvas()
+            if extent.isEmpty():
+                canvas.zoomToFeatureIds(layer, ids)
+            else:
+                canvas.zoomToFeatureExtent(canvas.mapSettings().layerExtentToOutputExtent(layer, extent))
+            canvas.refresh()
+        submit_query(self, '_zoom_query', layer, dw.tr("Loading zoom extent…"),
+                     lambda task: read_in(task, request, extent_of, file), deliver, self._remote_loading, quiet=True)
+
     def _choice_layer(self):
         """The layer what is chosen is read from: the active one, or a copy of it without its filter while « Add »
         offers what that filter hides (ui/controllers/whole_choices.py)."""
@@ -2973,17 +2999,23 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
     def _expression_of_rows(self, multiple_widget, rows):
         """``(expression, how many)``: what keeps the list of one feature to ``rows`` of the other list, and how many
-        of them the filter of the layer lets it offer (2 stands for more). 0 when that is not known.
+        of them the filter of the layer lets it offer (2 stands for more). 0 when that is not known, None while a task
+        reads it (``_link_read``).
 
         Nothing is read of a web service here: ``get_exploring_features`` reads one in a task, whose answer is taken for
         the choice made in the group in use. With several rows ticked, « One » closed again as it opened."""
-        from ...adapters.native_filter.choice import keys_let_through
+        from ...adapters.modules.long_reads import long_file
+        from ...adapters.native_filter.choice import keys_let_through, let_through_apart
         from ...adapters.qgis.source_capability_probe import capability_for_layer, counts_cheaply
         layer = self._dockwidget.current_layer
         if counts_cheaply(layer):
             try:
-                return keys_let_through(self._choice_layer(), self._dockwidget.PROJECT_LAYERS[layer.id()]["infos"],
-                                        [row[1] for row in rows])
+                read = self._choice_layer()
+                infos, keys = self._dockwidget.PROJECT_LAYERS[layer.id()]["infos"], [row[1] for row in rows]
+                if long_file(read) is None:
+                    return keys_let_through(read, infos, keys)
+                expression, count = let_through_apart(read, infos, keys)
+                return expression, self._link_read(read, ("shown", expression), lambda task: count(task.features), 0)
             except Exception as error:
                 logger.warning(f"exploring_link_widgets: the rows could not be read: {error}")
                 return None, 0
@@ -2995,23 +3027,75 @@ class ExploringController(BaseController, LayerSelectionMixin):
         _request, expression = self._remote_selection_plan(layer, rows)
         return (expression, offered) if expression else (None, 0)
 
-    def _chosen_apart(self, rows) -> bool:
-        """Whether the feature kept as the choice of « One » is none of ``rows``, ticked in the other list. Of a web
-        service, nothing is read: it is the one « One » shows, or it is not known."""
+    def _chosen_apart(self, rows):
+        """Whether the feature kept as the choice of « One » is none of ``rows``, ticked in the other list; None while a
+        task reads it (``_link_read``). Of a web service, nothing is read: it is the one « One » shows, or it is not
+        known."""
+        from ...adapters.modules.long_reads import long_file
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         dw = self._dockwidget
         layer, kept = dw.current_layer, getattr(dw, '_last_single_selection_fid', None)
         if kept is None or getattr(dw, '_last_single_selection_layer_id', None) != layer.id():
             return False
-        if counts_cheaply(layer):
-            feature = self._choice_layer().getFeature(kept)
-        else:
-            feature = dw.widgets["EXPLORING"]["SINGLE_SELECTION_FEATURES"]["WIDGET"].feature()
-        if not feature.isValid() or feature.id() != kept:
-            return False
         key = layer.fields().indexOf(dw.PROJECT_LAYERS[layer.id()]["infos"].get("primary_key_name") or "")
-        chosen = str(feature.attribute(key) if key >= 0 else kept)
-        return all(str(row[1]) != chosen for row in rows)
+        ticked = tuple(str(row[1]) for row in rows)
+
+        def apart(feature):
+            if feature is None or not feature.isValid() or feature.id() != kept:
+                return False
+            return str(feature.attribute(key) if key >= 0 else kept) not in ticked
+        if not counts_cheaply(layer):
+            return apart(dw.widgets["EXPLORING"]["SINGLE_SELECTION_FEATURES"]["WIDGET"].feature())
+        read = self._choice_layer()
+        if long_file(read) is None:
+            return apart(read.getFeature(kept))
+        request = QgsFeatureRequest().setFilterFid(kept)
+        request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
+        request.setSubsetOfAttributes([key] if key >= 0 else [])
+        return self._link_read(read, ("apart", kept, key, ticked),
+                               lambda task: apart(next(task.features(request), None)), False)
+
+    def _link_read(self, layer, asked, compute, unread):
+        """What ``compute(task)`` reads of ``layer``, a ``long_file``, for the link of the two lists, in a task: after each
+        filter QGIS opens it again, then goes through it to find one feature, 1.3 s in a row on the thread of the
+        interface for 300,000 places of a GeoJSON (2026-12-29).
+
+        Args:
+            asked: What it depends on, besides ``layer`` as it is now.
+            unread: What stands for it when it could not be read.
+
+        Returns:
+            None while it is being read: the lists are linked again once it is over (``_link_again``).
+        """
+        from ...adapters.modules.long_reads import LongReads, Unread, Waits, long_file, opening
+        edits = layer.undoStack()
+        asked = (layer.id(), layer.subsetString() or "", long_file(layer), edits.index(), edits.count(), *asked)
+        if asked in self._link_known:
+            return self._link_known[asked]
+        if self._link_reads is None:
+            self._link_reads = LongReads(self._link_again)
+
+        def read(task):
+            with opening(task):
+                return compute(task)
+        try:
+            found = self._link_reads.read(asked, layer, read)
+        except Waits:
+            return None
+        except Unread:
+            return unread
+        self._link_reads.settle()
+        while len(self._link_known) >= MOST_LINKS_KNOWN:
+            del self._link_known[next(iter(self._link_known))]
+        self._link_known[asked] = found
+        return found
+
+    def _link_again(self):
+        """A reading of the link is over: the lists follow what it says, « Several » too (``WholeChoices.follow``)."""
+        from .whole_choices import whole_choices
+        whole = whole_choices(self._dockwidget)
+        if whole is not None:
+            whole.schedule()
 
     def exploring_link_widgets(self, expression=None, change_source=None):
         """
@@ -3081,7 +3165,9 @@ class ExploringController(BaseController, LayerSelectionMixin):
                     _safe_set_single_filter(_within_custom(expression) if expression else custom_filter)
                 elif checked is not False:
                     checked_expression, offered = self._expression_of_rows(multiple_widget, checked)
-                    if not offered or (
+                    if offered is None:
+                        pass  # « One » is left as it is until the task has read them
+                    elif not offered or (
                             offered == 1 and self._dockwidget.current_exploring_groupbox == "single_selection"):
                         # 2026-12-16: one feature clicked on the map is checked in the multiple list too: the single
                         # list went down to that feature, and no other one could be chosen in it.
@@ -3092,7 +3178,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
                         # were hidden stays, with the list it was chosen in; others ticked since take its place: kept,
                         # it was selected on the map and used by Filter while « One » showed one of these.
                         apart = self._chosen_apart(checked)
-                        if not apart or self._dockwidget.current_exploring_groupbox != "single_selection":
+                        if apart is not None and (
+                                not apart or self._dockwidget.current_exploring_groupbox != "single_selection"):
                             _safe_set_single_filter(_within_custom(checked_expression))
                             if apart:
                                 self._dockwidget._last_single_selection_fid = None
@@ -3102,7 +3189,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 elif not custom_invalid and multiple_widget.currentVisibleFeatures() is not False:
                     visible_expression, offered = self._expression_of_rows(
                         multiple_widget, multiple_widget.currentVisibleFeatures())
-                    _safe_set_single_filter(visible_expression if offered else '')
+                    if offered is not None:
+                        _safe_set_single_filter(visible_expression if offered else '')
                 elif not custom_invalid:
                     _safe_set_single_filter('')
 
@@ -3297,6 +3385,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                             layer_id = self._dockwidget.current_layer.id()
                             if hasattr(picker_widget, 'list_widgets') and layer_id in picker_widget.list_widgets:
                                 try:
+                                    picker_widget.bringRows()
                                     saved_checked_fids = picker_widget.list_widgets[layer_id].getSelectedFeaturesList()
                                 except (KeyError, RuntimeError, AttributeError):
                                     pass  # Widget may not be ready yet
@@ -3723,15 +3812,15 @@ class ExploringController(BaseController, LayerSelectionMixin):
         FIX 2026-01-15 v5: Ensure selectionChanged signal stays connected for IS_TRACKING.
 
         Args:
-            selected: List of added feature IDs
-            deselected: List of removed feature IDs
+            selected: List of added feature IDs, not given by the dock (``on_layer_selection_changed``)
+            deselected: List of removed feature IDs, not given either
             clear_and_select: Boolean indicating if selection was cleared
 
         Returns:
             True if handled successfully, False otherwise
         """
         # FIX v10: DEBUG - Entry point confirmation
-        logger.info(f"🎯 ExploringController.handle_layer_selection_changed ENTERED: selected={len(selected)}, deselected={len(deselected)}")
+        logger.info("🎯 ExploringController.handle_layer_selection_changed ENTERED")
 
         try:
             # FIX 2026-01-19 v3: Skip if selection was triggered by widget checkbox click
@@ -3786,7 +3875,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 logger.debug("=" * 60)
                 logger.debug("handle_layer_selection_changed TRIGGERED")
                 logger.debug(f"  Layer: {self._dockwidget.current_layer.name()}")
-                logger.debug(f"  Selected IDs: {len(selected)}, Deselected: {len(deselected)}")
+                logger.debug(f"  Selected: {self._dockwidget.current_layer.selectedFeatureCount()}")
                 logger.debug(f"  is_selecting (PROJECT_LAYERS): {is_selecting}, Button: {selecting_button_checked}")
                 logger.debug(f"  is_tracking (PROJECT_LAYERS): {is_tracking}, Button: {tracking_button_checked}")
                 logger.debug(f"  Current groupbox: {self._dockwidget.current_exploring_groupbox}")
@@ -3826,8 +3915,11 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 selected_ids = self._dockwidget.current_layer.selectedFeatureIds()
                 if len(selected_ids) > 0:
                     from ...adapters.qgis.source_capability_probe import counts_cheaply
+                    from ..widgets.custom_widgets import ROWS_AT_ONCE
                     if not counts_cheaply(self._dockwidget.current_layer):
                         self.zoom_to_selected()
+                    elif len(selected_ids) > ROWS_AT_ONCE:
+                        self._zoom_to_many(self._dockwidget.current_layer, selected_ids)
                     else:
                         request = QgsFeatureRequest().setFilterFids(selected_ids)
                         features = list(self._dockwidget.current_layer.getFeatures(request))
@@ -3885,8 +3977,16 @@ class ExploringController(BaseController, LayerSelectionMixin):
                                      self._dockwidget.tr("Loading selected values…"),
                                      lambda task: list(task.features(request)), deliver, self._remote_loading)
                     return
-                selected_features = layer.selectedFeatures()
-            selected_count = len(selected_features)
+                from ..widgets.custom_widgets import ROWS_AT_ONCE
+                many = layer.selectedFeatureCount() > ROWS_AT_ONCE
+                # « One » shows the first of them, « Several » has them read without holding QGIS (tickSelected). Two are
+                # enough to tell what the filter of the layer shows of them: none, and nothing moves, or a single one
+                selected_features = list(layer.getSelectedFeatures(QgsFeatureRequest().setLimit(2))) if many \
+                    else layer.selectedFeatures()
+                selected_count = layer.selectedFeatureCount() if many and len(selected_features) == 2 \
+                    else len(selected_features)
+            else:
+                selected_count = len(selected_features)
             logger.info(f"  📊 Selected features count: {selected_count}")
 
             layer_props = self._dockwidget.PROJECT_LAYERS.get(self._dockwidget.current_layer.id())
@@ -4058,8 +4158,10 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 pk_name = layer_props.get("infos", {}).get("primary_key_name")
 
                 # 2026-12-26: the filter changed since, by Unfilter or a panel: a feature it left out had no row to tick
+                # Many are read by a task, and the rows of the list with them (tickSelected)
+                many = selected_count > len(selected_features)
                 follow_filter = getattr(multi_widget, 'follow_filter', None)
-                if callable(follow_filter):
+                if callable(follow_filter) and not many:
                     follow_filter()
 
                 # FIX 2026-01-18 v12: Check if list widget exists AND has items before deciding to rebuild
@@ -4103,6 +4205,10 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
                     if hasattr(multi_widget, 'list_widgets') and layer_id in multi_widget.list_widgets:
                         logger.info(f"  ✓ List populated with {multi_widget.list_widgets[layer_id].count()} items")
+
+                if many:
+                    self._tick_what_is_selected(multi_widget)
+                    return
 
                 # Build the selection list from selected features
                 feature_ids = []
@@ -4149,6 +4255,20 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
         except Exception as e:
             logger.warning(f"_sync_multiple_selection_from_qgis error: {type(e).__name__}: {e}")
+
+    def _tick_what_is_selected(self, picker) -> None:
+        """Too many features are selected on the map to be read at once: « Several » ticks them as they come."""
+        dw = self._dockwidget
+        layer, cache = dw.current_layer, getattr(dw, '_exploring_cache', None)
+        if cache is not None:
+            cache.invalidate(layer.id(), 'multiple_selection')  # Filter reads the ones to come
+
+        def ticked(keys):
+            if dw.current_layer is layer:
+                dw._last_multiple_selection_fids, dw._last_multiple_selection_layer_id = keys, layer.id()
+                dw._update_exploring_buttons_state()
+                dw.refresh_selection_strip()
+        picker.tickSelected(ticked)
 
     # === Utility ===
 

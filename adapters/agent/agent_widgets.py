@@ -151,9 +151,13 @@ def _cheap_count(layer) -> Optional[int]:
     """The features of ``layer`` as filtered now, an ``Estimate`` when PostgreSQL only estimates them or its filter is
     not exactly the one asked. featureCount() of a web service can ask its server, on the main thread, at each refresh:
     not read."""
+    from ..modules.long_reads import file_count, filtered_file
     from ..qgis.feature_count import exact_feature_count, of_result
     from ..qgis.source_capability_probe import counts_cheaply
-    count = exact_feature_count(layer) if counts_cheaply(layer) else None
+    file = filtered_file(layer)  # counted in a task already (``WidgetsDriver._count_first``)
+    count = file_count(file, layer) if file is not None else None
+    if count is None or count < 0:
+        count = exact_feature_count(layer) if counts_cheaply(layer) else None
     return of_result(layer, count) if isinstance(count, int) and count >= 0 else None
 
 
@@ -175,10 +179,13 @@ def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=No
         estimated = isinstance(count, Estimate) or isinstance(others, Estimate)
         return EstimatedRatio(count / others) if estimated and count else count / others  # none kept: 0, exact
     if widget.get("aggregate") == SHARE:
-        values = _field_values(widget, selected_only, extent=extent, ahead=ahead)
-        return None if values is None else float(sum(value in widget["among"] for value in values))
-    if widget.get("aggregate") == "count" and not selected_only and extent is None:
-        return _cheap_count(layer)
+        return _field_values(widget, selected_only, extent=extent, ahead=ahead, then=lambda values: float(
+            sum(value in widget["among"] for value in values)))
+    if widget.get("aggregate") == "count":
+        if not selected_only and extent is None:
+            return _cheap_count(layer)
+        if ahead is not None:
+            return _feature_count(layer, selected_only, extent, ahead)
     from ..public_api.introspection import layer_statistics
     key = {"min": "minimum", "max": "maximum"}.get(widget["aggregate"], widget["aggregate"])
     if widget["aggregate"] != "count" and (widget.get("data_expression") or ahead is not None):
@@ -187,13 +194,13 @@ def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=No
             index = layer.fields().lookupField(widget["field"])
             if index < 0 or not layer.fields().at(index).isNumeric():
                 return None  # texts, dates: no figure, as ``layer_statistics`` says below
-        values = _field_values(widget, selected_only, extent=extent, ahead=ahead)
-        if values is None:
-            return None
-        series = _Series(numeric=True)
-        for value in values:
-            series.add(_number(value))
-        return series.summary().get(key)
+
+        def figure(values):
+            series = _Series(numeric=True)
+            for value in values:
+                series.add(_number(value))
+            return series.summary().get(key)
+        return _field_values(widget, selected_only, extent=extent, ahead=ahead, then=figure)
     try:
         field = "" if widget.get("aggregate") == "count" else widget["field"]
         if extent is not None:
@@ -217,14 +224,42 @@ def _typed(value: Any) -> Any:
     return _plain(value)
 
 
+def _feature_count(layer, selected_only: bool, extent, ahead) -> Optional[float]:
+    """The features of the selection of a long layer, or inside ``extent``; None past the limit of a reading."""
+    from qgis.core import QgsFeatureRequest
+    from ..modules.long_reads import whole
+    from ..public_api.introspection import MAX_STAT_FEATURES
+    request = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes()
+    chosen = ahead.chosen if selected_only else None
+    if selected_only and chosen is None:
+        from ..qgis.selected_features import filter_selected
+        filter_selected(request, layer)
+    if extent is not None:
+        request.setFilterRect(extent).setFlags(request.flags() | QgsFeatureRequest.Flag.ExactIntersect)
+        request.setLimit(MAX_STAT_FEATURES + 1)
+
+    @whole
+    def gather(features):
+        count = 0
+        for feature in features:
+            yield
+            count += chosen is None or feature.id() in chosen
+        return None if count > MAX_STAT_FEATURES else float(count)
+    return ahead(request, gather)
+
+
 def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent=None, labels=False,
-                  typed=False, ahead=None) -> Optional[List[Any]]:
+                  typed=False, ahead=None, then: Optional[Callable[[List[Any]], Any]] = None) -> Any:
     """Values in the filtered layer, optionally paired with their labels. Return None if the read is unavailable.
 
     ``typed``: dates and times as Qt objects (``_typed``), not their ISO text.
-    ``ahead``: ``ahead(request, gather)``, which has a task read a long layer and gives what ``gather`` made of its
-    features (``WidgetsDriver._ahead``), for a widget that reads nothing but the fields of its layer. None: read here."""
+    ``ahead``: ``ahead(request, gather)``, which has a long layer read without holding the interface and gives what
+    ``gather`` made of its features (``widgets_driver.Ahead``); ``ahead.context(fields)``: what its expressions are
+    evaluated in; ``ahead.chosen``: the ids to keep of the layer, for its selection; None: they are asked for. None: read
+    here.
+    ``then``: what is made of the values, where they are read; None: the values."""
     from qgis.core import QgsFeatureRequest
+    from ..modules.long_reads import whole
     from ..public_api.introspection import MAX_STAT_FEATURES, _refuse_web_service
     from ..qgis.feature_count import features_to_read
     layer = widget_layer(widget)
@@ -249,10 +284,12 @@ def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent
     request = QgsFeatureRequest().setLimit(MAX_STAT_FEATURES + 1)
     data = label = context = None
     if data_text or label_text:
-        from qgis.core import QgsExpressionContext, QgsExpressionContextUtils
-        context = QgsExpressionContext(
-            QgsExpressionContextUtils.globalProjectLayerScopes(layer) if ahead is None else [])
-        context.setFields(fields)
+        if ahead is None:
+            from qgis.core import QgsExpressionContext, QgsExpressionContextUtils
+            context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+            context.setFields(fields)
+        else:
+            context = ahead.context(fields)
         if data_text:
             data = QgsExpression(data_text)
             if not data.prepare(context):
@@ -268,16 +305,23 @@ def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent
     if not columns or QgsFeatureRequest.ALL_ATTRIBUTES not in columns:
         attributes = {index, *(fields.lookupField(name) for name in columns)}
         request.setSubsetOfAttributes(sorted(i for i in attributes if i >= 0))
-    if selected_only:
+    chosen = ahead.chosen if selected_only and ahead is not None else None
+    if chosen is not None:
+        request.setLimit(-1)  # the layer is read whole
+    elif selected_only:
         from ..qgis.selected_features import filter_selected
         filter_selected(request, layer)
     if extent is not None:
         request.setFilterRect(extent).setFlags(request.flags() | QgsFeatureRequest.Flag.ExactIntersect)
     convert = _typed if typed else _plain
 
+    @whole
     def gather(features):
         values = []
         for feature in features:
+            yield
+            if chosen is not None and feature.id() not in chosen:
+                continue
             if context is not None:
                 context.setFeature(feature)
             value = convert(data.evaluate(context) if data is not None else feature.attribute(index))
@@ -285,7 +329,9 @@ def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent
                 values.append((value, _plain(label.evaluate(context)) if label is not None else None))
             else:
                 values.append(value)
-        return None if len(values) > MAX_STAT_FEATURES else values
+        if len(values) > MAX_STAT_FEATURES:
+            return None
+        return values if then is None else then(values)
     return gather(layer.getFeatures(request)) if ahead is None else ahead(request, gather)
 
 
@@ -295,19 +341,19 @@ def chart_bars(widget: Dict[str, Any], *, extent=None, ahead=None) -> Optional[L
     options = _reading_options(extent, ahead)
     if labeled:
         options["labels"] = True
-    reading = _field_values(widget, **options)
-    if reading is None:
-        return None
-    values = [value for value, _label in reading] if labeled else reading
-    if widget["mode"] == CATEGORIES:
-        counts: Dict[Any, int] = {}
-        for value in values:
-            key = value if isinstance(value, (str, int, float, bool)) or value is None else str(value)
-            counts[key] = counts.get(key, 0) + 1
-        bars = category_bars(counts.items(), total=len(values))
-    else:
-        bars = histogram_bars(values)
-    return label_bars(bars, reading, widget["mode"]) if labeled else bars
+
+    def bars_of(reading):
+        values = [value for value, _label in reading] if labeled else reading
+        if widget["mode"] == CATEGORIES:
+            counts: Dict[Any, int] = {}
+            for value in values:
+                key = value if isinstance(value, (str, int, float, bool)) or value is None else str(value)
+                counts[key] = counts.get(key, 0) + 1
+            bars = category_bars(counts.items(), total=len(values))
+        else:
+            bars = histogram_bars(values)
+        return label_bars(bars, reading, widget["mode"]) if labeled else bars
+    return _field_values(widget, then=bars_of, **options)
 
 
 # QVariant (Qt 5) and QMetaType (Qt 6) numbers of a date, a time and a date and time: the same in both.
@@ -419,22 +465,26 @@ def summary_statistics(widget: Dict[str, Any], selected_only: bool = False, *, e
     capability = capability_for_layer(layer)
     if capability is not None and capability.is_remote_service:
         return unread(_tr("The statistics of a web service layer are not read: use a local copy of it."))
-    values = _field_values(widget, selected_only, typed=True, **_reading_options(extent, ahead))
-    if values is None:
+
+    def statistics(values):
+        kind = value_type
+        if expression:  # its type is that of the values it gives: numbers, dates, else text
+            given = [value for value in values if value is not None]
+            if given and all(_number(value) is not None for value in given):
+                kind = NUMBER
+            elif given and all(isinstance(value, (QDate, QTime, QDateTime)) for value in given):
+                kind = DATE
+            else:
+                kind = TEXT
+        read = {NUMBER: _number_statistics, TEXT: _text_statistics, DATE: _date_statistics}[kind]
+        return dict(type=kind, statistics=read(values), features=len(values), reason="")
+    found = _field_values(widget, selected_only, typed=True, then=statistics, **_reading_options(extent, ahead))
+    if found is None:
         if expression and summary_expressions_problem(layer, expression):
             return unread(_tr("The widget expression is invalid."))
         return unread(_tr("More than {} features to read: filter the layer first.").format(
             f"{MAX_STAT_FEATURES:,}".replace(",", " ")))
-    if expression:  # its type is that of the values it gives: numbers, dates, else text
-        given = [value for value in values if value is not None]
-        if given and all(_number(value) is not None for value in given):
-            value_type = NUMBER
-        elif given and all(isinstance(value, (QDate, QTime, QDateTime)) for value in given):
-            value_type = DATE
-        else:
-            value_type = TEXT
-    read = {NUMBER: _number_statistics, TEXT: _text_statistics, DATE: _date_statistics}[value_type]
-    return dict(type=value_type, statistics=read(values), features=len(values), reason="")
+    return found
 
 
 def canvas_extent(layer, canvas):
@@ -453,8 +503,8 @@ def canvas_extent(layer, canvas):
 def range_reading(widget: Dict[str, Any], *, ahead=None) -> Optional[RangeReading]:
     """The field of a range widget on its layer as filtered now (read_range); None when it cannot be read (see
     _field_values)."""
-    values = _field_values(widget, **_reading_options(None, ahead))
-    return None if values is None else read_range(values, widget["minimum"], widget["maximum"])
+    return _field_values(widget, then=lambda values: read_range(values, widget["minimum"], widget["maximum"]),
+                         **_reading_options(None, ahead))
 
 
 def other_filters(widget: Dict[str, Any], subset: Optional[str] = None) -> Tuple[str, ...]:

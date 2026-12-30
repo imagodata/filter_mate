@@ -21,6 +21,9 @@ class Request(support._Request):
         self.attributes = attributes
         return self
 
+    def setNoAttributes(self):  # noqa: N802 - QGIS
+        return self
+
     def setFilterFids(self, fids):  # noqa: N802 - QGIS
         self.fids = fids
         return self
@@ -147,3 +150,53 @@ def test_missing_field_or_deleted_layer_is_safe(env):
 def test_missing_layer_is_safe(env, monkeypatch):
     monkeypatch.setattr(env.widgets, "widget_layer", lambda _row: None)
     assert env.adapter.read(env.row) is None
+
+
+class Ahead:
+    """What has a long layer read elsewhere (``widgets_driver.Ahead``): the requests it is given, and what it gives."""
+
+    def __init__(self, chosen, values):
+        self.chosen, self.values, self.requests = chosen, values, []
+
+    def __call__(self, request, gather):
+        self.requests.append(request)
+        return gather([types.SimpleNamespace(id=lambda key=key: key, attribute=lambda _index, value=value: value)
+                       for key, value in self.values.items()])
+
+
+@pytest.mark.parametrize("aggregate, expected", [("sum", 6), ("count", 2)])
+def test_a_large_selection_is_picked_out_of_the_layer_read_elsewhere(env, aggregate, expected):
+    """2026-12-28: it was read on the thread of the interface: 3.7 s for 200 000 places."""
+    class Series:
+        def __init__(self, numeric):
+            self.found = []
+            self.add = self.found.append
+
+        def summary(self):
+            return dict(sum=sum(self.found))
+    env.introspection._Series = Series
+    env.layer.fields = lambda: types.SimpleNamespace(
+        lookupField=lambda _name: 0, at=lambda _index: types.SimpleNamespace(isNumeric=lambda: True))
+    ahead = Ahead(frozenset((1, 3, 9)), {0: 1, 1: 2, 2: 3, 3: 4})  # 9: the filter of the layer hides it
+    row = dict(kind="stat", layer_id="L", field="pop", aggregate=aggregate)
+    assert env.adapter.read(row, None, ahead) == dict(value=expected, counts=None, limited=False)
+    request, = ahead.requests
+    assert not hasattr(request, "fids") and not hasattr(request, "expression") and request.limit == -1
+    assert env.layer.requests == [] and not env.introspection.layer_statistics.called
+    env.layer.selectedFeatureIds.assert_not_called()
+
+
+def test_the_bars_of_a_large_selection_are_counted_where_it_is_read(env):
+    ahead = Ahead(frozenset((1, 3)), {0: 1, 1: 1, 2: 3, 3: 4})
+    bars = [dict(low=0.0, high=2.0, count=2), dict(low=2.0, high=4.0, count=2)]
+    assert env.adapter.read(env.row, bars, ahead) == dict(value=None, counts=[1, 1], limited=False)
+    assert env.layer.requests == []
+
+
+def test_a_few_features_of_a_long_layer_are_asked_for_by_their_ids(env):
+    """Reading the whole of a layer of millions for them would take longer than they do."""
+    ahead = Ahead(None, {11: 1, 12: 4})
+    assert env.adapter.read(env.row, [dict(low=0.0, high=4.0, count=9)], ahead) == dict(
+        value=None, counts=[2], limited=False)
+    request, = ahead.requests
+    assert request.fids == [11, 12] and env.layer.requests == []

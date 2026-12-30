@@ -34,10 +34,11 @@ def test_clearing_a_pending_search_schedules_the_unsearched_generation():
 def test_deselect_all_invalidates_pending_select_all_and_recovery():
     layer, rows = MagicMock(), MagicMock()
     layer.id.return_value = 'layer'
-    rows.count.return_value = 0
+    rows.count.return_value, rows.takes_time.return_value = 0, False
     slot = MagicMock()
     widget = SimpleNamespace(layer=layer, list_widgets={'layer': rows}, _pending_select_all='Select All',
-                             _lookup_query=slot, _emit_checked_items_update=MagicMock())
+                             _lookup_query=slot, _emit_checked_items_update=MagicMock(), _drop_awaited=MagicMock(),
+                             _every_row=MagicMock())
     MethodType(method('deselect_all'), widget)('De-select All')
     assert widget._pending_select_all is None
     slot.cancel.assert_called_once()

@@ -3,6 +3,7 @@ after Filter then Unfilter it went on offering only what the filter had left), a
 The widget is the real one, on a layer that stands for QGIS. The whole way in QGIS is
 tests/qgis_headless/check_several_follows_filter.py."""
 import importlib
+import re
 import sys
 import time
 from types import SimpleNamespace
@@ -35,6 +36,9 @@ class Expression:
     def needsGeometry(self):  # noqa: N802 - QGIS name
         return False
 
+    def referencedColumns(self):  # noqa: N802 - QGIS name
+        return set(re.findall(r'"(\w+)"', self.text))
+
     @staticmethod
     def quotedColumnRef(name):  # noqa: N802 - QGIS name
         return f'"{name}"'
@@ -63,6 +67,9 @@ class Request:
 class Row(dict):
     def attribute(self, index):
         return self[("id", "name")[index]]
+
+    def id(self):
+        return self["id"]
 
 
 class Layer:

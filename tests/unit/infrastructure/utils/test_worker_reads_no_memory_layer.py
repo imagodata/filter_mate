@@ -178,8 +178,10 @@ class Source:
             assert not self.evaluated, "QGIS 4.4 crashes: two readings of calculated fields from one source"
             self.evaluated = True
         for feature in self.features:
-            if self.ids is not None and feature.id() not in self.ids:
+            if self.ids is not None and feature.id() not in self.ids or request is not None and request.nowhere:
                 continue
+            if request is not None and request.feedback is not None and request.feedback.canceled:
+                return  # QGIS gives nothing more to who gave it up
             read = Feature(feature.id(), **feature.values)
             for name, expression in calculated.items():
                 read.values[name] = expression.evaluate(Context(feature=read))
@@ -222,6 +224,9 @@ class Expression:
     def referencedColumns(self):  # noqa: N802 - QGIS name
         return re.findall(r'"(\w+)"', self.text)
 
+    def referencedVariables(self):  # noqa: N802 - QGIS name
+        return []
+
     @staticmethod
     def quotedString(text):  # noqa: N802 - QGIS name
         return f"'{text}'"
@@ -247,13 +252,31 @@ class Context:
         return None
 
 
+class Feedback:
+    """QgsFeedback."""
+
+    canceled = False
+
+    def cancel(self):
+        self.canceled = True
+
+
 class Request:
+    """``nowhere``: a part of the map where no layer has a feature."""
+
     Flag = types.SimpleNamespace(NoFlags=0, NoGeometry=1, SubsetOfAttributes=2, ExactIntersect=4)
 
-    def __init__(self, other=None):
+    def __init__(self, other=None, nowhere=False):
         self.columns = other.columns if isinstance(other, Request) else None
         self.expression = other.expression if isinstance(other, Request) else other
+        self.nowhere, self.feedback = getattr(other, "nowhere", nowhere), getattr(other, "feedback", None)
         self._limit = -1
+
+    def filterRect(self):  # noqa: N802 - QGIS name
+        return types.SimpleNamespace(isNull=lambda: not self.nowhere)
+
+    def filterFids(self):  # noqa: N802 - QGIS name
+        return []
 
     def flags(self):
         return 0 if self.columns is None else 2
@@ -291,10 +314,13 @@ class Request:
     def expressionContext(self):  # noqa: N802 - QGIS name
         return Context()
 
-    def setFeedback(self, _feedback):  # noqa: N802 - QGIS name
+    def setFeedback(self, feedback):  # noqa: N802 - QGIS name
+        self.feedback = feedback
+
+    def setTimeout(self, _value):  # noqa: N802 - QGIS name
         pass
 
-    setTimeout = setExpressionContext = setFeedback  # noqa: N815 - QGIS names
+    setExpressionContext = setTimeout  # noqa: N815 - QGIS name
 
     def setFilterExpression(self, text):  # noqa: N802 - QGIS name
         self.expression = Expression(text)
@@ -367,6 +393,9 @@ class Task:
     def isCanceled(self):  # noqa: N802 - QGIS name
         return self.canceled
 
+    def cancel(self):
+        self.canceled = True
+
     def setProgress(self, _progress):  # noqa: N802 - QGIS name
         pass
 
@@ -387,16 +416,16 @@ def plugin(monkeypatch):
     core = _module(
         "qgis.core", QgsProject=types.SimpleNamespace(instance=lambda: PROJECT), QgsVectorLayer=NewLayer,
         QgsVectorLayerFeatureSource=Source, QgsVectorLayerSelectedFeatureSource=SelectedSource, QgsExpression=Expression,
-        QgsExpressionContext=Context, QgsFeatureRequest=Request, QgsTask=Task, QgsFeedback=object, QgsApplication=None, QgsFeature=Feature,
-        QgsWkbTypes=types.SimpleNamespace(displayString=lambda _wkb: "Point"), QgsField=Field,
+        QgsExpressionContext=Context, QgsFeatureRequest=Request, QgsTask=Task, QgsFeedback=Feedback, QgsApplication=None, QgsProviderRegistry=None,
+        QgsFeature=Feature, QgsWkbTypes=types.SimpleNamespace(displayString=lambda _wkb: "Point"), QgsField=Field,
         QgsExpressionContextUtils=types.SimpleNamespace(globalProjectLayerScopes=lambda layer: layer.id()))
     qtcore = _module("qgis.PyQt.QtCore", QThread=types.SimpleNamespace(
         currentThread=lambda: "main thread" if on_main() else "worker"), QVariant=types.SimpleNamespace(String=10),
         QCoreApplication=types.SimpleNamespace(translate=lambda _context, text: text), QObject=object,
-        pyqtSignal=lambda *_types: types.SimpleNamespace(emit=lambda *_values: None))
+        pyqtSignal=lambda *_types: types.SimpleNamespace(emit=lambda *_values: None), QTimer=None)
     for module in (core, qtcore, _module("qgis.PyQt.QtXml", QDomDocument=lambda _name: [])):
         monkeypatch.setitem(sys.modules, module.__name__, module)
-    for path in ("", "infrastructure", "infrastructure/utils", "adapters", "adapters/backends", "adapters/qgis", "core",
+    for path in ("", "infrastructure", "infrastructure/utils", "adapters", "adapters/backends", "adapters/modules", "adapters/qgis", "core",
                  "core/services", "core/export", "core/tasks"):
         package = _module(".".join([_PKG] + path.split("/")) if path else _PKG)
         package.__path__ = [str(ROOT / path)]
@@ -416,6 +445,8 @@ def in_worker(plugin, function, served=True):
     outcome, asked = {}, queue.Queue()
 
     def run_on_main_thread(call, *args, timeout):
+        if on_main():
+            return call(*args)
         return plugin.main_thread._dispatch(asked.put, call, args, {}, timeout if served else 0.01)
 
     def run():
@@ -699,7 +730,7 @@ def test_a_read_of_the_dock_looks_into_a_memory_layer_on_the_main_thread(plugin,
     reads = importlib.import_module(f"{_PKG}.adapters.qgis.async_query")
     task = reads.SnapshotQueryTask("read", shown, lambda read: list(read.features(Request())), None)
     assert _run(plugin, task) is True and _read_for(plugin, "towns", task.result) == [1, 2, 3]
-    source = reads._worker_source(shown)
+    source = reads.task_source(shown)
     other = reads.SnapshotQueryTask("read", Layer(PROJECT, "plain"), lambda read: list(read.features(Request(), source)), None)
     assert _run(plugin, other) is True and _read_for(plugin, "towns", other.result) == [1, 2, 3]
 
@@ -729,10 +760,178 @@ def test_a_custom_selection_looks_into_a_memory_layer_on_the_main_thread(plugin,
     assert _run(plugin, task) is True and _read_for(plugin, "towns", task.result_features) == [2, 3]
 
 
+# --- the layers with calculated fields: each reading has its own source (_CalculatedSource) -------------------------------
+
+BIG = {"big": '"pop" > 15'}
+
+
+@pytest.fixture
+def readings(plugin, monkeypatch):
+    """The modules of the reads of the dock; ``unread(times)``: the next readings of a GeoPackage give nothing, opened as
+    another layer of its file is given its first filter."""
+    for name in ("feature_count", "async_query"):
+        importlib.import_module(f"{_PKG}.adapters.qgis.{name}")
+    dock = types.SimpleNamespace(
+        tasks=importlib.import_module(f"{_PKG}.adapters.qgis.async_query"),
+        long=importlib.import_module(f"{_PKG}.adapters.modules.long_reads"), left=0)
+    monkeypatch.setattr(importlib.import_module(f"{_PKG}.adapters.qgis.feature_count"), "count_in_file",
+                        lambda _file, _seconds: None)
+    monkeypatch.setattr(dock.long, "time", types.SimpleNamespace(sleep=lambda _seconds: None))
+    monkeypatch.setattr(dock.long, "_let_go", lambda _file: None)
+    read = Source.getFeatures
+
+    def features(source, request=None):
+        found = read(source, request)
+        if not dock.left:
+            return found
+        dock.left -= 1
+        list(found)  # its iterator was made all the same
+        return (feature for feature in ())
+    monkeypatch.setattr(Source, "getFeatures", features)
+    dock.unread = lambda times: setattr(dock, "left", times)
+    return dock
+
+
+IN_A_FILE = types.SimpleNamespace(subsetString=lambda: "")
+READ = {"the layer": lambda dock, layer: None, "a copy of it": lambda dock, layer: dock.tasks.task_source(layer),
+        "what is selected in it": lambda dock, layer: dock.tasks.task_source(layer, SelectedSource)}
+
+
+@pytest.mark.parametrize("read", READ)
+@pytest.mark.parametrize("case", ["a part of the map without a feature", "a file opened without its tables"])
+def test_a_layer_with_a_calculated_field_is_read_again_by_its_task(plugin, readings, case, read):
+    """2026-12-28: QGIS 4.3 and 4.4 crash at the second reading that evaluates one from the same source."""
+    layer = Layer(PROJECT, "places", provider="ogr", calculated=BIG, selected=[1, 2, 3])
+    nowhere = case == "a part of the map without a feature"
+    source = READ[read](readings, layer)
+    task = readings.tasks.SnapshotQueryTask("read", layer, lambda task: readings.long.read_in(
+        task, Request(nowhere=nowhere), lambda features: [feature["big"] for feature in features], IN_A_FILE, source), None)
+    readings.unread(0 if nowhere else 2)
+    done = _run(plugin, task)
+    assert task.error is None and done and task.result == ([] if nowhere else [False, True, True])
+    assert PROJECT.calls == []
+
+
+def test_a_file_a_task_opens_for_itself_is_read_again_too(plugin, readings):
+    """The virtual fields of a long GeoJSON, that a task opens without the filter of its panel (facets._in_task_apart)."""
+    opened = Layer(PROJECT, "opened", provider="ogr", calculated=BIG)
+    task = readings.tasks.SnapshotQueryTask("read", Layer(PROJECT, "places", provider="ogr"), lambda task: (
+        readings.long.read_in(task, Request(), _ids, IN_A_FILE, task.own_source(opened))), None)
+    readings.unread(1)
+    assert _run(plugin, task) and task.result == [1, 2, 3]
+    task.cancel()
+    with pytest.raises(RuntimeError, match="Canceled"):
+        task.own_source(opened)  # since QGIS 4.3 the project is read to make it: it may be cleared by now
+
+
+def test_a_long_choice_is_looked_for_in_as_many_readings_as_it_takes(plugin, readings, monkeypatch):
+    """The rows of a list, 500 identifiers at a time: past the sources made first, the main thread makes one more."""
+    monkeypatch.setattr(plugin.reading, "CALCULATED_READINGS", 2)
+    layer = Layer(PROJECT, "places", provider="ogr", calculated=BIG)
+
+    def compute(task):
+        return [_ids(task.features(Request())) for _batch in range(4)]
+    task = readings.tasks.SnapshotQueryTask("read", layer, compute, None)
+    assert _run(plugin, task) and task.result == [[1, 2, 3]] * 4
+    assert [call[1:] for call in PROJECT.calls].count(("a source of features", True)) == 2
+    assert PROJECT.calls_of_the_worker() == []
+
+
+@pytest.mark.parametrize("given_up", ["the task", "the reading of a selection"])
+def test_no_more_source_is_made_of_a_layer_that_may_be_gone(plugin, readings, monkeypatch, given_up):
+    """Given up, the task is no longer told of what becomes of the layer. One more source of a selection would be that of
+    now."""
+    monkeypatch.setattr(plugin.reading, "CALCULATED_READINGS", 1)
+    layer = Layer(PROJECT, "places", provider="ogr", calculated=BIG)
+    task = readings.tasks.SnapshotQueryTask("read", layer, None, None)
+    source = task.source if given_up == "the task" else readings.tasks.task_source(layer, SelectedSource)
+    list(source.getFeatures(Request()))
+    task.cancel()
+    PROJECT.calls.clear()
+    with pytest.raises(RuntimeError, match="No more source"):
+        source.getFeatures(Request())
+    assert PROJECT.calls == []
+
+
+def test_a_field_a_worker_cannot_evaluate_is_refused_whatever_source_it_reads(plugin, readings):
+    """2026-12-28: only that of its own layer was looked at. It reads the project, from the worker."""
+    towns = Layer(PROJECT, "towns", provider="ogr")
+    layer = Layer(PROJECT, "places", provider="ogr", calculated={"big": "\"pop\" > aggregate('towns')"}, selected=[2, 3])
+    plain = Layer(PROJECT, "plain", provider="ogr")
+    for source in (None, readings.tasks.task_source(layer), readings.tasks.task_source(layer, SelectedSource)):
+        task = readings.tasks.SnapshotQueryTask("read", layer if source is None else plain, lambda read, source=source: _ids(
+            read.features(Request(), source)), None)
+        assert _run(plugin, task) is False and isinstance(task.error, readings.tasks.UnsafeVirtualFieldError)
+        assert PROJECT.calls == []
+        bare = readings.tasks.SnapshotQueryTask("read", layer if source is None else plain, lambda read, source=source: _ids(
+            read.features(Request().setNoAttributes(), source)), None)
+        assert _run(plugin, bare) and set(bare.result) >= {2, 3}  # the features alone do not evaluate it
+    done, found = readings.tasks.read_now(readings.tasks.task_source(layer, SelectedSource), lambda read: _ids(
+        read.features(Request())))
+    assert done and found == [2, 3] and towns.name() == "towns"  # the main thread may
+
+
+@pytest.mark.parametrize("calculated", [None, BIG], ids=["fields of its own", "a calculated field"])
+def test_what_a_task_was_reading_is_read_here_once_it_is_given_up(plugin, readings, calculated):
+    """« Several » of EXPLORING, Filter clicked as the features selected are read: the same request, the same features. The
+    feedback of the task was on the request, cancelled: nothing came; and QGIS 4.4 crashed on a calculated field."""
+    layer = Layer(PROJECT, "places", provider="ogr", calculated=calculated, selected=[1, 3])
+    source, request = readings.tasks.task_source(layer, SelectedSource), Request()
+    task = readings.tasks.SnapshotQueryTask("read", layer, lambda read: next(read.features(request, source)).id(), None)
+    assert _run(plugin, task) and task.result == 1
+    task.cancel()
+    assert request.feedback is None
+    assert readings.tasks.read_now(source, lambda read: _ids(read.features(request))) == (True, [1, 3])
+
+
+@pytest.mark.parametrize("provider", LOOKING.values(), ids=LOOKING)
+@pytest.mark.parametrize("calculated", [None, BIG], ids=["fields of its own", "a calculated field"])
+def test_what_is_selected_in_a_layer_that_looks_into_another_is_read_on_the_main_thread(plugin, readings, provider,
+                                                                                         calculated):
+    """The source of a selection was the only one that did not go through main_thread_reads.worker_source."""
+    Layer(PROJECT, "towns")
+    shown = Layer(PROJECT, "shown", provider=provider, looks_into="towns", selected=[1, 3], calculated=calculated)
+    source = readings.tasks.task_source(shown, SelectedSource)
+    task = readings.tasks.SnapshotQueryTask("read", Layer(PROJECT, "plain"), lambda read: list(
+        read.features(Request(), source)), None)
+    assert _run(plugin, task) is True and _read_for(plugin, "towns", task.result) == [1, 3]
+    assert readings.tasks.read_now(source, lambda read: _ids(read.features(Request()))) == (True, [1, 3])
+
+
+@pytest.mark.parametrize("calculated", [None, BIG], ids=["fields of its own", "a calculated field"])
+def test_the_project_is_not_cleared_as_qgis_reads_it_for_a_calculated_field(plugin, readings, monkeypatch, calculated):
+    """task_management_service waits for the lock: held as the iterator is made, and none is made once it was waited for."""
+    layer, held = Layer(PROJECT, "places", provider="ogr", calculated=calculated), []
+    read = Source.getFeatures
+    monkeypatch.setattr(Source, "getFeatures", lambda source, request=None: held.append(
+        task._run_lock.locked()) or read(source, request))
+
+    def compute(task):
+        found = [task._run_lock.locked() for _feature in task.features(Request())]
+        list(task.features(Request().setNoAttributes()))
+        return found
+    task = readings.tasks.SnapshotQueryTask("read", layer, compute, None)
+    assert task.reads_the_project and _run(plugin, task) and task.result == [False] * 3
+    assert held == [calculated is not None, False]
+    late = readings.tasks.SnapshotQueryTask("read", layer, None, None)
+    late._run_lock.acquire()  # by the main thread, that has just canceled it
+    features, found = late.features(Request()), []
+    worker = threading.Thread(target=lambda: found.extend(features))
+    del held[:]
+    if calculated is None:
+        late._run_lock.release()
+        return
+    worker.start()
+    late.cancel()
+    late._run_lock.release()
+    worker.join(5)
+    assert not found and not held
+
+
 def test_a_read_that_is_canceled_does_not_wait_for_the_main_thread(plugin):
     Layer(PROJECT, "towns")
     reads = importlib.import_module(f"{_PKG}.adapters.qgis.async_query")
-    source = reads._worker_source(Layer(PROJECT, "shown", looks_into="towns"))
+    source = reads.task_source(Layer(PROJECT, "shown", looks_into="towns"))
 
     def compute(task):
         task.canceled = True  # as it reads

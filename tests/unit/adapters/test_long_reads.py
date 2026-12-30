@@ -6,7 +6,10 @@ of FILTERING: QGIS stood still for seconds. The real classes; a task is run by t
 real tasks: tests/qgis_headless/check_facets.py.
 """
 import importlib
+import re
+import threading
 import types
+import weakref
 
 import pytest
 
@@ -24,13 +27,14 @@ KIND, HEIGHT = (False, "kind"), (False, "height")
 
 
 class Request:
-    """A feature request that asks for nothing in particular, but for a part of the map (``rect``) or a limit."""
+    """A feature request that asks for nothing in particular, but for a part of the map (``rect``), some features
+    (``fids``), those an expression keeps (``text``) or a limit."""
 
     class Flag:
         NoGeometry = 1
 
-    def __init__(self, rect=None):
-        self.rect, self.most = rect, -1
+    def __init__(self, rect=None, fids=(), text=None):
+        self.rect, self.fids, self.text, self.most = rect, fids, text, -1
 
     def setLimit(self, most):  # noqa: N802 - QGIS name
         self.most = most
@@ -41,6 +45,12 @@ class Request:
 
     def filterRect(self):  # noqa: N802 - QGIS name
         return types.SimpleNamespace(isNull=lambda: self.rect is None)
+
+    def filterFids(self):  # noqa: N802 - QGIS name
+        return self.fids
+
+    def filterExpression(self):  # noqa: N802 - QGIS name
+        return self.text
 
     def __getattr__(self, _name):
         return lambda *_args: self
@@ -134,6 +144,9 @@ class Task:
                 return
             yield feature
 
+    def own_source(self, layer):
+        return layer
+
     def isCanceled(self):  # noqa: N802 - QGIS name
         return self.cancelled
 
@@ -163,6 +176,13 @@ class Task:
                 callback()
 
 
+class Sliced(Task):
+    """The same on the thread of the interface, a part at a time: ``run`` goes on until the end."""
+
+    def __init__(self, layer, compute, deliver):
+        super().__init__(layer, lambda read: long_reads.whole(compute)(read), deliver)
+
+
 @pytest.fixture
 def clock(monkeypatch):
     """The time it is for the readings, and the timers they start: ``[(seconds, what is called then)]``."""
@@ -178,9 +198,10 @@ def clock(monkeypatch):
 def tasks(clock, monkeypatch):
     """The tasks submitted, the last one last; the features of a layer past ten make it a long one."""
     made = []
+    monkeypatch.setattr(long_reads, "OPENING", threading.Lock())  # a test that fails may keep it: the next would wait
 
-    def submit(owner, attribute, layer, _words, compute, deliver, quiet=False):
-        task = Task(layer, compute, deliver)
+    def submit(owner, attribute, layer, _words, compute, deliver, quiet=False, in_slices=False, given_up_by=()):
+        task = (Sliced if in_slices else Task)(layer, compute, deliver)
         task.quiet = quiet
         made.append(task)
         setattr(owner, attribute, types.SimpleNamespace(cancel=task.cancel))
@@ -334,6 +355,23 @@ def test_a_layer_that_is_never_read_is_tried_less_and_less(tables, tasks, clock)
     assert len(tasks) == 4 and [round(wait / waits[0]) for wait in waits] == [1, 2, 4, 8]
 
 
+def test_a_layer_to_be_read_again_once_the_plugin_is_gone_is_not(tasks, clock):
+    """Unloaded meanwhile: the timer of Qt still comes, and what it told of is deleted."""
+    told, layer = [], Layer("L", 20)
+
+    def over():
+        told.append(1)
+        if len(told) > 1:
+            raise RuntimeError("wrapped C/C++ object of type QTimer has been deleted")
+    reads = LongReads(over)
+    with pytest.raises(Waits):
+        reads.read("mean", layer, lambda _task: int("no number"))
+    tasks[-1].run()
+    (_seconds, call), = clock.timers
+    call()
+    assert len(told) == 2
+
+
 def test_the_user_is_told_once_that_a_layer_is_not_read(tasks, clock):
     """Each widget that reads it by itself had its own « Read failed », then one more at each try."""
     reads, layer, other = LongReads(lambda: None), Layer("L", 20), Layer("other", 20)
@@ -475,6 +513,20 @@ def test_the_features_of_the_edits_say_nothing_of_the_file(tables, tasks):
     assert len(asked(tables, layer).ids) == 21 and layer.reads == 2
 
 
+def test_the_features_selected_are_read_whatever_the_filter_keeps(tasks, monkeypatch):
+    """2026-12-28: the summary of 20,000 features selected in a GeoPackage filtered by 600,000 said that they were too
+    many: the filter keeps more than are read of a layer, but it asks for these alone."""
+    monkeypatch.setattr(feature_count, "count_in_file", lambda _file, _seconds: 600_000)
+    layer = Layer("L", 20)
+    layer.subset = "kind = 'house'"
+    file, task = long_reads.geopackage(layer), Task(layer, None, None)
+    assert len(long_reads.read_in(task, Request(fids=range(20)).setLimit(500_001), list, file)) == 20
+    linked = Request().setLimit(500_001)
+    linked.filterExpression = lambda: "the ones linked to a feature"
+    assert len(long_reads.read_in(task, linked, list, file)) == 20 and layer.reads == 2
+    assert long_reads.read_in(task, Request().setLimit(500_001), list, file) is None and layer.reads == 2
+
+
 def test_a_reading_given_up_is_not_tried_again(tasks, monkeypatch):
     """It gave nothing because it was cancelled: neither the file nor its connections are looked at."""
     waited, layer = waits_told(monkeypatch), Layer("L", 20)
@@ -501,6 +553,8 @@ def test_a_part_of_the_map_without_a_feature_is_believed_from_a_file_that_answer
     layer = Layer("L", 20)
     layer.elsewhere = True
     assert read_part(layer, tasks) == []
+    # What the first and the third evaluate, a calculated field, is read from a source of its own each time: QGIS 4.4 would
+    # crash (test_worker_reads_no_memory_layer.py, on the real sources)
     assert layer.reads == 4 and not Opened.made, "the part and one feature, twice"
 
 
@@ -509,6 +563,61 @@ def test_a_part_of_the_map_read_without_the_tables_is_read_again(tasks):
     layer = Layer("L", 20)
     layer.bad = 1
     assert len(read_part(layer, tasks)) == 20 and layer.reads == 3
+
+
+@pytest.mark.parametrize("ids", [range(-60, -2), (), range(-60, 1)], ids=["not saved yet", "all hidden", "one saved"])
+@pytest.mark.parametrize("by_id", [True, False], ids=["asked for by their ids", "those selected"])
+def test_features_the_file_does_not_hold_are_believed_from_a_file_that_answers(tasks, monkeypatch, ids, by_id):
+    """2026-12-29: more than 5,000 features pasted in a GeoPackage, not saved yet: neither the zoom nor « Several » had
+    them, for the file gave none of them."""
+    monkeypatch.setattr(feature_count, "count_in_file", lambda _file, _seconds: 20)
+    layer = Layer("L", 20)
+    source = types.SimpleNamespace(getFeatures=lambda _request: iter(
+        [types.SimpleNamespace(id=lambda key=key: key) for key in ids]))
+    request = Request(fids=list(ids) or [1]) if by_id else Request()
+    found = long_reads.read_in(Task(layer, None, None), request, list, long_reads.geopackage(layer), source, some=not by_id)
+    assert len(found) == len(ids) and not Opened.made and layer.reads == (0 if 0 in ids else 2)
+
+
+def test_a_text_no_feature_holds_is_believed_from_a_file_that_answers(tasks, monkeypatch):
+    """2026-12-30: searched in « Several », or the expression of its link: read four times, the file let go of twice, then
+    the 5,000 selected were read on the thread of the interface."""
+    monkeypatch.setattr(feature_count, "count_in_file", lambda _file, _seconds: 20)
+    layer = Layer("L", 20)
+    nothing = types.SimpleNamespace(getFeatures=lambda _request: iter(()))
+    task, request = Task(layer, None, None), Request(text="\"name\" ILIKE '%nowhere%'")
+    task.features = lambda asked, source=None: (nothing if asked is request else layer).getFeatures(asked)
+    assert long_reads.read_in(task, request, list, long_reads.geopackage(layer)) == []
+    assert layer.reads == 2 and not Opened.made, "one feature, twice"
+
+
+def test_the_layers_beside_another_are_those_of_its_file(monkeypatch):
+    """2026-12-29: those QGIS writes in the file for, as another is read in slices."""
+    def layer(key, provider, **parts):
+        return types.SimpleNamespace(providerType=lambda: provider, source=lambda: parts, name=key)
+    read = layer("read", "ogr", path="/data/a.gpkg", layerName="one")
+    there = [read, layer("another table", "ogr", path="/data/x/../a.gpkg", layerName="two"),
+             layer("by SpatiaLite", "spatialite", path="/data/a.gpkg"), layer("another file", "ogr", path="/data/b.gpkg"),
+             layer("in memory", "memory"), layer("not known", "")]
+    raster = object()
+    monkeypatch.setattr(long_reads, "QgsVectorLayer", types.SimpleNamespace)
+    monkeypatch.setattr(long_reads, "QgsProject", types.SimpleNamespace(instance=lambda: types.SimpleNamespace(
+        mapLayers=lambda: dict(enumerate([*there, raster])))))
+    monkeypatch.setattr(long_reads, "QgsProviderRegistry", types.SimpleNamespace(instance=lambda: types.SimpleNamespace(
+        decodeUri=lambda provider, source: source if provider != "" else None)))
+    assert [other.name for other in long_reads.beside(read)] == ["another table", "by SpatiaLite"]
+    assert long_reads.beside(there[4]) == []  # in memory: no file
+
+
+def test_who_waits_for_the_reading_of_another_is_told_once_it_is_over(tasks):
+    told, layer = [], Layer("L", 20)
+    reads = LongReads(lambda: told.append("asked again"))
+    with pytest.raises(Waits):
+        reads.read("minimum", layer, lambda _task: 5)
+    assert reads.is_reading(layer)
+    reads.then(lambda: told.append(reads.is_reading(layer)))
+    tasks[0].run()
+    assert told == ["asked again", False]
 
 
 def test_two_widgets_that_ask_for_what_cannot_be_read_do_not_ask_for_ever(tasks):
@@ -522,11 +631,199 @@ def test_two_widgets_that_ask_for_what_cannot_be_read_do_not_ask_for_ever(tasks)
     assert len(tasks) == 1
 
 
-def test_a_value_the_project_changes_without_a_word_is_read_at_once(tables, tasks, monkeypatch):
-    """A joined field, an expression with a variable: a task cannot read the project, and they are read at each turn."""
-    monkeypatch.setattr(facets, "_stored", lambda _layer, column: column != HEIGHT)
+def test_a_value_the_project_changes_without_a_word_is_read_a_part_at_a_time(tables, tasks, monkeypatch):
+    """A joined field, an aggregate: a task cannot read the project. They were read at once, at each turn: QGIS stood
+    still for a second each time. What was read before is shown while it is read again."""
+    monkeypatch.setattr(facets, "variables_of", lambda _layer, column, _moved=None: None if column == HEIGHT else ())
     layer = Layer("L", 20)
-    assert asked(tables, layer, [KIND, HEIGHT]).columns[HEIGHT][7] == 7 and not tasks
+    assert asked(tables, layer, [KIND, HEIGHT]) is None and layer.reads == 0
+    task, = tasks
+    assert isinstance(task, Sliced)
+    task.run()
+    table = asked(tables, layer, [KIND, HEIGHT])
+    assert table.columns[HEIGHT][7] == 7 and not table.behind and len(tasks) == 1
+    tables.reads.settle()
+    tables.turn()
+    assert asked(tables, layer, [KIND, HEIGHT]) is None, "who chooses or filters waits for the values of now"
+    tables.of_before = True
+    before = asked(tables, layer, [KIND, HEIGHT])
+    assert before is table and before.behind and len(tasks) == 2
+    tasks[1].run()
+    now = asked(tables, layer, [KIND, HEIGHT])
+    assert now.columns[HEIGHT][7] == 7 and not now.behind and len(tasks) == 2
+
+
+# --- a value the project has a part in ---------------------------------------------------------------------------------
+
+
+class Expression:
+    """What QGIS says of a text of fields, variables and functions; its value: the text, each of them replaced."""
+
+    def __init__(self, text):
+        self.text = text
+
+    def hasParserError(self):  # noqa: N802 - QGIS name
+        return False
+
+    def referencedColumns(self):  # noqa: N802 - QGIS name
+        return set(re.findall(r'"(\w+)"', self.text))
+
+    def referencedVariables(self):  # noqa: N802 - QGIS name
+        return set(re.findall(r"@(\w+)", self.text))
+
+    def referencedFunctions(self):  # noqa: N802 - QGIS name
+        return set(re.findall(r"(\w+)\(", self.text))
+
+    def needsGeometry(self):  # noqa: N802 - QGIS name
+        return "$geometry" in self.text
+
+    def prepare(self, _context):
+        return True
+
+    def evaluate(self, context):
+        given = re.sub(r"@(\w+)", lambda found: str(context.values.get(found[1])), self.text)
+        return re.sub(r'"height"', lambda _found: str(context.feature.id()), given)
+
+
+class Context:
+    """A context, or one of its scopes: the variables they hold, and the feature it is set on."""
+
+    def __init__(self, _scopes=()):
+        self.values = {}
+
+    def setVariable(self, name, value, _steady):  # noqa: N802 - QGIS name, of a scope
+        self.values[name] = value
+
+    def appendScope(self, scope):  # noqa: N802 - QGIS name
+        self.values.update(scope.values)
+
+    def setFields(self, _fields):  # noqa: N802 - QGIS name
+        pass
+
+    def setFeature(self, feature):  # noqa: N802 - QGIS name
+        self.feature = feature
+
+
+@pytest.fixture
+def project(monkeypatch):
+    """The variables of the project, ``{name: value}``: read by the thread of the interface alone."""
+    values = {"zone": "north"}
+
+    def context(_layer, _fields):
+        found = Context()
+        found.values, found.variable = dict(values), values.get
+        return found
+    monkeypatch.setattr(facets, "QgsExpression", Expression)
+    monkeypatch.setattr(facets, "QgsExpressionContext", Context)
+    monkeypatch.setattr(facets, "QgsExpressionContextScope", Context, raising=False)
+    monkeypatch.setattr(facets, "_context", context)
+    monkeypatch.setattr(Request, "ALL_ATTRIBUTES", "#!allattributes!#", raising=False)
+    return values
+
+
+def test_a_variable_of_the_project_is_read_before_the_task_leaves(tables, tasks, project):
+    """2026-12-28: an expression with ``@zone`` was read on the thread of the interface, at each turn: 1.7 s for a click
+    among 300 000 places."""
+    layer, column = Layer("L", 20), (True, "@zone \"height\"")
+    assert asked(tables, layer, [column]) is None and layer.reads == 0
+    task, = tasks
+    assert not isinstance(task, Sliced)
+    project["zone"] = "south"  # in the meantime: the task reads nothing of the project
+    task.run()
+    assert asked(tables, layer, [column]) is None and len(tasks) == 2, "it is not the variable of now"
+    tasks[1].run()
+    table = asked(tables, layer, [column])
+    assert table.columns[column][7] == "south 7"
+    for _refresh in range(3):
+        tables.reads.settle()
+        tables.turn()
+        assert asked(tables, layer, [column]) is table
+    assert len(tasks) == layer.reads == 2, "read once for a variable that stays"
+    project["zone"] = "west"
+    tables.turn()
+    assert asked(tables, layer, [column]) is None
+    tasks[2].run()
+    assert asked(tables, layer, [column]).columns[column][7] == "west 7"
+
+
+@pytest.mark.parametrize("text, held", [("aggregate(\"height\")", {}), ("now()", {}), ("@layer", {"layer": object()})])
+def test_what_only_the_project_can_tell_is_read_a_part_at_a_time(tables, tasks, project, text, held):
+    project.update(held)
+    layer = Layer("L", 20)
+    assert asked(tables, layer, [(True, text)]) is None and layer.reads == 0
+    assert isinstance(tasks[0], Sliced)
+    tasks[0].run()
+    assert asked(tables, layer, [(True, text)]) is not None and layer.reads == 1
+
+
+def fields_of(layer, origins, expressions):
+    """``layer`` with fields that come from elsewhere: 2 for a join, 4 for an expression of the project."""
+    names = ["kind", "height", *origins]
+    layer.fields = lambda: types.SimpleNamespace(
+        lookupField=lambda name: names.index(name) if name in names else -1,
+        fieldOrigin=lambda index: origins.get(names[index], 1))
+    layer.expressionField = lambda index: expressions[names[index]]
+
+
+def test_a_virtual_field_is_read_in_a_task_and_again_when_its_expression_changes(tables, tasks, project):
+    """QGIS says nothing when it does."""
+    layer, column, expressions = Layer("L", 20), (False, "twice"), {"twice": '2 * "height"'}
+    fields_of(layer, {"twice": 4}, expressions)
+    assert asked(tables, layer, [column]) is None and layer.reads == 0
+    assert not isinstance(tasks[0], Sliced)
+    tasks[0].run()
+    table = asked(tables, layer, [column])
+    tables.turn()
+    assert table is not None and asked(tables, layer, [column]) is table and layer.reads == 1
+    expressions["twice"] = '3 * "height"'
+    tables.turn()
+    assert asked(tables, layer, [column]) is None and len(tasks) == 2
+
+
+@pytest.mark.parametrize("text", ['"label"', '2 * @zone', 'mean("height")', '"itself"'])
+def test_a_virtual_field_a_task_cannot_read_is_read_a_part_at_a_time(tables, tasks, project, text):
+    """Of a joined field, a variable (QGIS evaluates it in the project), an aggregate, or of itself."""
+    layer = Layer("L", 20)
+    fields_of(layer, {"label": 2, "itself": 4}, {"itself": text})
+    assert asked(tables, layer, [(False, "itself")]) is None and layer.reads == 0
+    assert isinstance(tasks[0], Sliced)
+
+
+def test_a_joined_field_is_read_a_part_at_a_time_at_each_change(tables, tasks, project):
+    """Its table says nothing to the layer when it changes: read at each turn, as before, and QGIS answers."""
+    layer, column = Layer("L", 20), (False, "label")
+    fields_of(layer, {"label": 2}, {})
+    for turn in range(1, 3):
+        assert asked(tables, layer, [column]) is None and layer.reads == turn - 1 and len(tasks) == turn
+        assert isinstance(tasks[-1], Sliced)
+        tasks[-1].run()
+        assert asked(tables, layer, [column]) is not None and layer.reads == turn
+        tables.reads.settle()
+        tables.turn()
+
+
+def test_a_layer_edited_sooner_than_it_is_read_is_shown_as_it_was(tables, tasks):
+    """2026-12-28: each edit dropped what was read and gave the task up: « Loading values… » stayed as long as someone
+    edited the layer, and no figure followed."""
+    layer = Layer("L", 20)
+    assert asked(tables, layer, stamp=0) is None
+    tasks[0].run()
+    tables.of_before, shown = True, []
+    asked(tables, layer, stamp=0)
+    for stamp in range(1, 5):  # two edits for each reading
+        layer.count += 1
+        table = asked(tables, layer, stamp=stamp)
+        assert table is not None and table.behind
+        shown.append(len(table.ids))
+        if not stamp % 2:
+            assert not tasks[-1].cancelled
+            tasks[-1].run()
+    assert shown == [20, 20, 22, 22], "it follows, a little late"
+    asked(tables, layer, stamp=4)
+    if not tasks[-1].over:
+        tasks[-1].run()
+    table = asked(tables, layer, stamp=4)
+    assert len(table.ids) == 24 and not table.behind
 
 
 def test_more_long_layers_than_are_kept_are_not_read_for_ever(tables, tasks):
@@ -599,7 +896,7 @@ def copied(tables, monkeypatch):
                         copy(state.opened))
     monkeypatch.setattr(facets, "keeps_ids", lambda _layer: True)
     monkeypatch.setattr(facets, "_without", lambda _text, _parts: "")
-    monkeypatch.setattr(facets, "QgsVectorLayerFeatureSource", lambda given: given)
+    monkeypatch.setattr(facets, "task_source", lambda given: given)
     monkeypatch.setattr(feature_count, "features_to_read",
                         lambda given, _budget=None: state.counted.append(given.key) or given.count)
 
@@ -629,12 +926,12 @@ def test_a_copy_is_made_once_while_another_layer_is_read(tables, tasks, copied):
 
 
 def test_a_copy_that_looks_into_a_memory_layer_is_read_where_it_lives(tables, tasks, copied, monkeypatch):
-    """2026-12-28: the source of the copy too goes through main_thread_reads.worker_source."""
+    """2026-12-28: the source of the copy too is one a task may read (async_query.task_source)."""
     given = []
-    monkeypatch.setattr(facets, "worker_source", lambda source, layer: given.append((source, layer)) or source)
+    monkeypatch.setattr(facets, "task_source", lambda layer: given.append(layer) or layer)
     assert copied.ask() is None and len(tasks) == 1
     tasks[0].run()
-    assert len(copied.ask().ids) == 40 and [layer.key for _source, layer in given] == ["copy"]
+    assert len(copied.ask().ids) == 40 and [layer.key for layer in given] == ["copy"]
 
 
 def test_a_long_file_is_opened_by_the_task_that_reads_it(tables, tasks, copied, monkeypatch):
@@ -643,6 +940,189 @@ def test_a_long_file_is_opened_by_the_task_that_reads_it(tables, tasks, copied, 
     assert not copied.made and not copied.opened and not copied.counted and len(tasks) == 1
     tasks[0].run()
     assert len(copied.ask().ids) == 40 and copied.opened == ["B"] and not copied.made
+
+
+@pytest.mark.parametrize("kept", ["the values", "the count"])
+def test_one_task_at_a_time_opens_a_long_file_and_lets_go_of_it(tables, tasks, copied, monkeypatch, kept):
+    """QGIS closes all it keeps open of a file as a layer of it is opened, counted or let go: what another task opened for
+    the thread of the interface too, which would open it again (0.6 s in a row for 300 000 places, 2026-12-28)."""
+    source_refusal = importlib.import_module(_PKG + ".adapters.backends.source_refusal")
+    opens, turns = source_refusal.unfiltered_copy, []
+
+    def opened(file):
+        turns.append(long_reads.OPENING.locked())
+        copy = opens(file)
+        copy.featureCount, copy.setSubsetString = lambda: 12, lambda _text: True  # nothing else holds it
+        weakref.finalize(copy, lambda: turns.append(long_reads.OPENING.locked()))
+        return copy
+    monkeypatch.setattr(source_refusal, "unfiltered_copy", opened)
+    if kept == "the values":
+        monkeypatch.setattr(facets, "long_file", lambda _layer: ("/tmp/file.geojson", "", 0, 1, 1))
+        assert copied.ask() is None
+        tasks[0].run()
+    else:
+        long_reads.count_filtered(Task(copied.layer, None, None), ("its file",), copied.layer)
+        assert long_reads._COUNTED.pop(("its file",)) == 12
+    assert turns == [True, True] and not long_reads.OPENING.locked()
+
+
+OPENS = {
+    "the values": lambda task, layer: facets._in_task_apart(layer, [KIND], 100, (), "")(task),
+    "the file, for a joined field": lambda task, layer: facets._opened_apart(layer, "")(task),
+    "the first feature": lambda task, _layer: long_reads.open_first(task),
+    "the count": lambda task, layer: long_reads.count_filtered(task, ("its file",), layer),
+}
+
+
+@pytest.mark.parametrize("given_up", ["as it waits", "as its turn comes"])
+@pytest.mark.parametrize("opens", OPENS)
+def test_a_task_given_up_neither_waits_to_open_a_long_file_nor_opens_it(tasks, copied, monkeypatch, opens, given_up):
+    """2026-12-28: clicks one after the other on the panels of a long GeoJSON: each task waited in a thread of QGIS, then
+    opened the file for nobody before the one of the last click."""
+    monkeypatch.setattr(long_reads, "LOOKS_AGAIN", 0.02 if given_up == "as it waits" else 5)
+    layer, over = copied.layer, []
+    layer.thread = lambda: None
+    task = Task(layer, None, None)
+
+    def run():
+        try:
+            OPENS[opens](task, layer)
+        except Unread:
+            over.append(long_reads.OPENING.locked())
+    worker = threading.Thread(target=run)
+    with long_reads.OPENING:
+        worker.start()
+        worker.join(0.1)
+        assert worker.is_alive() and not over, "one at a time"
+        task.cancelled = True
+        if given_up == "as it waits":
+            worker.join(5)
+            assert over == [True], "it holds a thread of QGIS until the file of another is read"
+    worker.join(5)
+    assert len(over) == 1 and not long_reads.OPENING.locked()
+    assert not copied.opened and not layer.reads and ("its file",) not in long_reads._COUNTED
+
+
+@pytest.mark.parametrize("fails", ["its filter", "its reading"])
+def test_a_file_opened_for_the_interface_is_let_go_where_it_was_opened_when_it_fails(tasks, copied, monkeypatch, fails):
+    """The error is kept until the read is over, on the thread of the interface, and with it all that its call held."""
+    source_refusal = importlib.import_module(_PKG + ".adapters.backends.source_refusal")
+    opens, gone, layer = source_refusal.unfiltered_copy, [], copied.layer
+    layer.thread = lambda: None
+
+    def opened(file):
+        copy = opens(file)
+        copy.setSubsetString = lambda _text: fails != "its filter"  # nothing else holds it
+        weakref.finalize(copy, lambda: gone.append((threading.current_thread().name, long_reads.OPENING.locked())))
+        return copy
+
+    def unread(*_args):
+        raise Unread
+    monkeypatch.setattr(source_refusal, "unfiltered_copy", opened)
+    monkeypatch.setattr(facets, "read_in", unread)
+    errors = []
+
+    def run():
+        try:
+            facets._opened_apart(layer, "kind = 'shop'")(Task(layer, None, None))
+        except Unread as error:
+            errors.append(error)
+    worker = threading.Thread(target=run, name="the worker")
+    worker.start()
+    worker.join(5)
+    assert errors and gone == [("the worker", True)]
+
+
+def test_a_task_has_qgis_open_a_long_file_with_one_feature(tasks):
+    layer, asked_for = Layer("B", 30), []
+    read = layer.getFeatures
+    layer.getFeatures = lambda request: asked_for.append((request.most, long_reads.OPENING.locked())) or read(request)
+    let_go = long_reads.open_first(Task(layer, None, None))
+    assert asked_for == [(1, True)] and long_reads.OPENING.locked(), "another task would take what it opened"
+    let_go()
+    assert not long_reads.OPENING.locked()
+    layer.count = 0  # its filter keeps nothing: opened all the same
+    long_reads.open_first(Task(layer, None, None))()
+    assert len(asked_for) == 2 and not long_reads.OPENING.locked()
+
+
+def test_what_a_task_opens_of_a_long_file_never_leaves_it(tasks):
+    """2026-12-30: kept for its reader, then closed on the thread of the interface, it left in the thread of the task what
+    QGIS has GDAL ask for an address with, gone by then: the next task there to open a WFS by GDAL crashed QGIS (-11, 3.44
+    and 4.4)."""
+    layer, gone, given = Layer("B", 30), [], []
+    read = layer.getFeatures
+
+    class Features:
+        """As QgsFeatureIterator: over once it is closed, or once nothing holds it."""
+
+        def __init__(self, request):
+            self.features = read(request)
+            weakref.finalize(self, lambda: gone.append(threading.current_thread().name))
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            return next(self.features)
+    layer.getFeatures = Features
+
+    def run():
+        given.append(long_reads.open_first(Task(layer, None, None)))
+        given.append(list(gone))
+    worker = threading.Thread(target=run, name="the task")
+    worker.start()
+    worker.join(5)
+    let_go, before = given
+    assert before == ["the task"], "whatever is given back, nothing of what QGIS reads is held by it"
+    let_go()
+    assert not long_reads.OPENING.locked()
+
+
+def test_a_long_file_with_a_joined_field_is_opened_by_a_task_and_read_a_part_at_a_time(tables, tasks, copied, project,
+                                                                                       monkeypatch):
+    """Its joined table is read on the thread of the interface; opening the file there held QGIS for 1.5 s."""
+    monkeypatch.setattr(facets, "long_file", lambda _layer: ("/tmp/file.geojson", "", 0, 1, 1))
+    names, given, homes = ["kind", "height", "label", "twice"], [], []
+    source_refusal = importlib.import_module(_PKG + ".adapters.backends.source_refusal")
+    opens = source_refusal.unfiltered_copy
+
+    def fields(upto):
+        return types.SimpleNamespace(
+            count=lambda: upto(), at=lambda index: types.SimpleNamespace(name=lambda: names[index]),
+            lookupField=lambda name: names.index(name) if name in names else -1,
+            fieldOrigin=lambda index: {"label": 2, "twice": 4}.get(names[index], 1))
+
+    def opened(file):
+        copy = opens(file)
+        copy.fields, copy.moveToThread = lambda: fields(lambda: 2 + len(given)), homes.append
+        copy.addJoin = given.append
+        copy.addExpressionField = lambda text, field: given.append((text, field.name()))
+        return copy
+    monkeypatch.setattr(source_refusal, "unfiltered_copy", opened)
+    monkeypatch.setattr(facets, "QgsField", lambda field: field)
+    layer = copied.layer
+    layer.fields, layer.thread = lambda: fields(lambda: 4), lambda: "the thread of the interface"
+    layer.vectorJoins, layer.expressionField = lambda: ["the join"], lambda _index: '2 * "height"'
+
+    def ask():
+        tables.turn()
+        try:
+            return tables.table(layer, (layer.subset,), ((False, "label"),), 1)
+        except Waits:
+            return None
+        finally:
+            tables.reads.settle()
+    assert ask() is None and ask() is None and len(tasks) == 1 and not isinstance(tasks[0], Sliced)
+    assert not copied.made and not copied.opened
+    tasks[0].run()
+    assert copied.opened == ["B"] and homes == ["the thread of the interface"] and not given and layer.reads == 1
+    assert ask() is None and ask() is None and len(tasks) == 2 and isinstance(tasks[1], Sliced)
+    assert given == ["the join", ('2 * "height"', "twice")]  # once
+    layer.allFeatureIds = None  # not to be called: QGIS 4.4 opens the file once more to read it, 0.6 s
+    tasks[1].run()
+    assert len(ask().ids) == 40 and len(tasks) == 2 and not copied.made
+    assert tables.shown(layer, 1) == frozenset(range(30)) and layer.reads == 1, "the task read what it shows"
 
 
 def test_what_the_layer_shows_is_never_read_again_on_the_thread_of_the_interface(tables, tasks, copied):

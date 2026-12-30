@@ -929,6 +929,8 @@ class CoverageDockExtras(QObject):
         native = self._native()
         if native is not None:
             native.sync()
+        if self._strip_kind not in builders and self._awaits_ticks():
+            return
         content = builders.get(self._strip_kind, self._vector_strip)()
         joined = getattr(strip, 'is_joined', None)
         joined = callable(joined) and joined()
@@ -1067,12 +1069,21 @@ class CoverageDockExtras(QObject):
         native = self._native()
         if native is None or not native.beside():
             return
-        if self._strip is not None and self._strip_kind == 'vector' \
+        if self._strip is not None and self._strip_kind == 'vector' and not self._awaits_ticks() \
                 and self._safe_id(getattr(self.dockwidget, 'current_layer', None)) is not None:
             choice = self._vector_choice()
             caption, value = self._native().band(*choice, kept=self._say_look(choice) == 'kept',
                                                  labelled=bool(getattr(self._strip, '_chips', None)))
             self._strip.set_content('vector', caption, value, self._vector_tip())
+
+    def _awaits_ticks(self) -> bool:
+        """The features ticked in « Several » are still being read: the band keeps what it said, and is written again as
+        they come."""
+        dw = self.dockwidget
+        exploring = (getattr(dw, 'widgets', None) or {}).get('EXPLORING', {})
+        several = (exploring.get('MULTIPLE_SELECTION_FEATURES') or {}).get('WIDGET')
+        return (getattr(dw, 'current_exploring_groupbox', '') == 'multiple_selection' and several is not None
+                and several.awaitsTicks())
 
     def _vector_choice(self) -> tuple:
         """``(group, names, count, expression, layer name)`` of the choice of EXPLORING: the names the lists show of the
@@ -1089,7 +1100,7 @@ class CoverageDockExtras(QObject):
             names = [box.currentText() if box is not None else '1']
             self._chosen_keys = (None,) if box is not None else ()
         elif count and group == 'multiple_selection':
-            items = exploring['MULTIPLE_SELECTION_FEATURES']['WIDGET'].checkedItems() or []
+            items = exploring['MULTIPLE_SELECTION_FEATURES']['WIDGET'].tickedRows()
             names = [str(item[0]) for item in items]
             self._chosen_keys = tuple(item[1] for item in items)
         elif has_expression:
@@ -1141,7 +1152,7 @@ class CoverageDockExtras(QObject):
             feature = widget('SINGLE_SELECTION_FEATURES').feature()
             return (1 if feature is not None and feature.isValid() else 0), False
         if groupbox == 'multiple_selection' and widget('MULTIPLE_SELECTION_FEATURES') is not None:
-            return len(widget('MULTIPLE_SELECTION_FEATURES').checkedItems() or []), False
+            return len(widget('MULTIPLE_SELECTION_FEATURES').tickedRows()), False
         expression_widget = widget('CUSTOM_SELECTION_EXPRESSION')
         has_expression = bool(expression_widget is not None and (expression_widget.expression() or '').strip())
         if (layer_id, groupbox) in self._vector_counts:

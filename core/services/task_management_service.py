@@ -116,11 +116,12 @@ def _delete_kept_layers(task: Any) -> None:
                 sip.delete(layer)
 
 
-def _unfinished_layer_tasks() -> List[Any]:
-    """The tasks calling layers of the project that are queued or running."""
+def _unfinished_layer_tasks(mark: str = 'calls_project_layers') -> List[Any]:
+    """The tasks calling layers of the project that are queued or running; with ``reads_the_project`` those that hold
+    their lock while QGIS reads the project itself in the worker (async_query.SnapshotQueryTask)."""
     over = (QgsTask.TaskStatus.Complete, QgsTask.TaskStatus.Terminated)
     return [task for task in QgsApplication.taskManager().tasks()
-            if getattr(task, 'calls_project_layers', False) and task.status() not in over]
+            if getattr(task, mark, False) and task.status() not in over]
 
 
 def _wait_for_workers(tasks: List[Any]) -> None:
@@ -139,7 +140,8 @@ def _wait_for_workers(tasks: List[Any]) -> None:
         else:
             task._outlasted_the_wait = True
             logger.warning(f"'{task.description()}' still runs {WORKERS_LEAVE_SECONDS:g} s after its cancellation: "
-                           "its layers are kept until it ends")
+                           + ("its layers are kept until it ends" if getattr(task, 'calls_project_layers', False)
+                              else "it reads a copy of its layer, the project does not wait for it any longer"))
     if tasks:
         logger.info(f"{len(tasks)} canceled task(s) waited for: {(time.monotonic() - started) * 1000:.0f} ms")
 
@@ -201,7 +203,7 @@ class TaskManagementService:
 
         Args:
             keep_exports: Leave a running export alone (F5, force_reload_layers).
-            wait: Wait until the canceled tasks have left the layers of the project (QGIS is about to
+            wait: Wait until the canceled tasks have left the project and its layers (QGIS is about to
                 delete them), WORKERS_LEAVE_SECONDS at most.
         """
         try:
@@ -220,7 +222,7 @@ class TaskManagementService:
                     logger.debug(f"Task not canceled: {e}")
 
             if wait:
-                _wait_for_workers(_unfinished_layer_tasks())
+                _wait_for_workers(_unfinished_layer_tasks('reads_the_project') + _unfinished_layer_tasks())
 
         except Exception as e:
             logger.warning(f"Could not cancel tasks: {e}")

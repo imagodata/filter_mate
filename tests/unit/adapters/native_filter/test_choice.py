@@ -178,12 +178,14 @@ class _Asked(_Request):
     def __init__(self):
         super().__init__()
         self.ids = self.fields = self.limit = None
+        self.geometry = True
 
     def setFilterFids(self, ids):
         self.ids = set(ids)
         return self
 
     def setFlags(self, _flags):
+        self.geometry = False
         return self
 
     def setSubsetOfAttributes(self, indexes):
@@ -191,7 +193,7 @@ class _Asked(_Request):
         return self
 
     def setNoAttributes(self):
-        return self
+        return self.setSubsetOfAttributes([])
 
     def setLimit(self, limit):
         self.limit = limit
@@ -220,6 +222,12 @@ class _Keyed:
         for feature in shown[:request.limit]:
             self.read[-1] += 1
             yield feature
+
+    def materialize(self, request):
+        """The same in a layer in memory, that Python goes through none of."""
+        found = len(list(self.getFeatures(request)))
+        self.read[-1] = 0
+        return SimpleNamespace(featureCount=lambda: found)
 
 
 _PKG = "fm_native_filter_long_choice_test"
@@ -302,3 +310,59 @@ def test_two_features_let_through_are_enough_to_know(long_choice):
     choice, layer, keys = long_choice, _Keyed(range(1000)), list(range(500))
     assert choice.keys_let_through(layer, INFOS, keys) == (choice.key_expression("code", keys, True), 2)
     assert layer.read == [2], "the layer is not read to its end"
+
+
+@pytest.mark.parametrize("provider, storage", [("ogr", "GeoJSON"), ("ogr", "GPKG")])
+@pytest.mark.parametrize("keys", [[], [1], [1, 2, 3], [7000], list(range(500)), list(range(4990, 5500))], ids=len)
+def test_a_task_finds_the_same_features_let_through(long_choice, provider, storage, keys):
+    """2026-12-29: two readings of a GeoJSON of 300,000 places for « One » and « Several », 1.3 s on the interface."""
+    choice, layer = long_choice, _Keyed(range(5000), provider=provider, storage=storage)
+    expression, count = choice.let_through_apart(layer, INFOS, keys)
+    assert layer.asked == [], "on the thread of the interface"
+    read = _Keyed(range(5000), provider=provider, storage=storage)
+    assert (expression, count(read.getFeatures)) == choice.keys_let_through(layer, INFOS, keys)
+    assert [request.expression for request in read.asked] == [request.expression for request in layer.asked[-1:]]
+
+
+@pytest.mark.parametrize("provider, storage", [("ogr", "GeoJSON"), ("ogr", "GPKG"), ("memory", "Memory storage")])
+@pytest.mark.parametrize("shown", [0, 7, 20, 21, 2500])
+def test_the_few_let_through_are_read_as_they_are_counted(long_choice, provider, storage, shown):
+    """2026-12-30: 75,000 ticked, then a filter: counted, then read, 1 s more for a GeoJSON. And those that are too many
+    are not read whole to learn it: 0.1 s more for 5,000 in memory."""
+    choice, keys = long_choice, list(range(2500))
+    layer, again = (_Keyed(range(2500 - shown, 2500), provider=provider, storage=storage) for _turn in range(2))
+    expression, found = choice.features_let_through(layer, INFOS, keys, at_most=20)
+    assert expression == choice.key_expression("code", keys, True)
+    whole = [request for request in layer.asked if request.geometry]
+    if shown > 20:
+        assert found is None and max(layer.read) <= 21 and len(whole) == (storage == "GeoJSON")
+        return
+    wanted = choice.features_matching(again, expression, "code", keys)
+    assert [feature.id() for feature in found] == [feature.id() for feature in wanted] and len(found) == shown
+    assert len(whole) == (1 if shown or storage == "GeoJSON" else 0) and all(request.fields is None for request in whole)
+    if storage == "GeoJSON":
+        assert len(layer.asked) == 1, "the file is gone through once"
+    elif shown:
+        assert whole[0].ids == {feature.id() for feature in wanted}
+    assert choice.features_let_through(layer, INFOS, [], at_most=20) == (None, [])
+
+
+def test_the_first_of_many_keys_are_looked_up_before_all_of_them(long_choice, monkeypatch):
+    """2026-12-28: 0.2 s for the 75,000 of a click in a chart, whose first ones tell as much."""
+    choice, layer, keys = long_choice, _Keyed(range(5000), provider="ogr", storage="GPKG"), list(range(3000))
+    first, whole = (choice.key_expression("code", some, True) for some in (keys[:choice.FIRST_KEYS + 2], keys))
+    assert choice.keys_let_through(layer, INFOS, keys) == (whole, 2)
+    assert [request.expression for request in layer.asked] == [first]
+    assert layer.read == [0], "each feature given to Python lets the tasks go first"
+    layer = _Keyed([], provider="ogr", storage="GPKG")
+    assert choice.keys_let_through(layer, INFOS, keys) == (whole, 0), "its filter may hide the first ones"
+    assert [request.expression for request in layer.asked] == [first, whole]
+    for some, at_most in ((keys[:1000], 2), (keys, len(keys))):
+        layer = _Keyed(range(5000), provider="ogr", storage="GPKG")
+        assert choice.keys_let_through(layer, INFOS, some, at_most=at_most) == (
+            choice.key_expression("code", some, True), at_most) and len(layer.asked) == 1
+    layer = _Keyed(range(5000))
+    assert choice.keys_let_through(layer, INFOS, keys) == (whole, 2) and len(layer.asked) == 1, "read in one pass"
+    layer, keys = _Keyed(range(5000), provider="ogr", storage="GPKG"), [None] * 2000 + keys
+    assert choice.keys_let_through(layer, INFOS, keys) == (choice.key_expression("code", keys, True), 2)
+    assert len(layer.asked) == 1, "the first ones have no value"

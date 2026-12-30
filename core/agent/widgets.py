@@ -36,7 +36,7 @@ if __package__ == "agent":  # the offline benches load agent alone, without core
     from modules.widget_types import (  # noqa: F401 - existing dashboard API
         AGGREGATES, CATEGORIES, CHART, CHART_MODES, HISTOGRAM, HISTOGRAM_BINS, KINDS, MAX_BARS, MAX_DECIMALS,
         MAX_TITLE, MAX_VALUES, MAX_WIDGETS, NOTHING, RANGE, RANGE_BINS, SHOWING, STAT, VALUES, Quote,
-        _number, _range_bounds, decimals,
+        _number, _numbers, _range_bounds, decimals,
     )
 else:
     from ..modules import kinds as widget_kinds
@@ -44,7 +44,7 @@ else:
     from ..modules.widget_types import (  # noqa: F401 - existing dashboard API
         AGGREGATES, CATEGORIES, CHART, CHART_MODES, HISTOGRAM, HISTOGRAM_BINS, KINDS, MAX_BARS, MAX_DECIMALS,
         MAX_TITLE, MAX_VALUES, MAX_WIDGETS, NOTHING, RANGE, RANGE_BINS, SHOWING, STAT, VALUES, Quote,
-        _number, _range_bounds, decimals,
+        _number, _numbers, _range_bounds, decimals,
     )
 
 
@@ -356,18 +356,15 @@ def category_bars(counts: Iterable[Any], total: int, limit: int = MAX_BARS) -> L
 def histogram_bars(values: Iterable[Any], bins: int = HISTOGRAM_BINS) -> List[Dict[str, Any]]:
     """The bars of a histogram: ``bins`` equal intervals of the finite numbers of ``values``, as
     ``{"low", "high", "count"}``."""
-    numbers = [float(value) for value in values if _number(value) is not None]
+    numbers = sorted(_numbers(values))
     if not numbers:
         return []
-    low, high = min(numbers), max(numbers)
+    low, high = numbers[0], numbers[-1]
     if low == high:
         return [{"low": low, "high": high, "count": len(numbers)}]
     # Count against the exact edges a chart click selects. A normalized position can round a number into the
     # preceding bin (e.g. -9.9 in [-10, -9]), or count a zero-width bin when subnormal edges coincide.
-    edges = range_edges(low, high, bins)
-    counts = [0] * bins
-    for number in numbers:
-        counts[min(bisect.bisect_right(edges, number) - 1, bins - 1)] += 1
+    edges, counts = range_edges(low, high, bins), range_counts(numbers, low, high, bins)
     return [{"low": edges[index], "high": edges[index + 1], "count": count} for index, count in enumerate(counts)]
 
 

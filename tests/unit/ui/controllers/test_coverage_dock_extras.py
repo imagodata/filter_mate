@@ -688,7 +688,7 @@ def strip_env(dock_extras, monkeypatch):
         current_layer=FakeLayer("v1"), current_exploring_groupbox="multiple_selection",
         widgets={"EXPLORING": {
             "SINGLE_SELECTION_FEATURES": {"WIDGET": _widget(feature=FakeFeature(True))},
-            "MULTIPLE_SELECTION_FEATURES": {"WIDGET": _widget(checkedItems=[["a"], ["b"], ["c"]])},
+            "MULTIPLE_SELECTION_FEATURES": {"WIDGET": _widget(tickedRows=[["a"], ["b"], ["c"]], awaitsTicks=False)},
             "CUSTOM_SELECTION_EXPRESSION": {"WIDGET": _widget(expression='"type" = 2')},
         }})
     return env
@@ -707,7 +707,7 @@ class TestSelectionStrip:
         """With EXPLORING in rows: « no feature selected », while Filter started from them."""
         dw = strip_env.controller.dockwidget
         dw.current_exploring_groupbox = group
-        dw.widgets["EXPLORING"]["MULTIPLE_SELECTION_FEATURES"]["WIDGET"] = _widget(checkedItems=checked)
+        dw.widgets["EXPLORING"]["MULTIPLE_SELECTION_FEATURES"]["WIDGET"] = _widget(tickedRows=checked, awaitsTicks=False)
         choice = types.SimpleNamespace(said_hidden=lambda: "2 hidden by the filter")
         dw._fm_native = types.SimpleNamespace(cards=False, sync=lambda: None, beside=lambda: True, choice=choice)
         strip_env.dock._update_strip()

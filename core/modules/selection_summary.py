@@ -1,9 +1,9 @@
 """Selected counts projected onto an unchanged total chart layout."""
-import bisect
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from typing import Any, Iterable, List, Sequence
 
-from .widget_types import CATEGORIES, _number
+from .widget_types import CATEGORIES, _numbers
 
 
 def selected_counts(bars: Sequence[dict], mode: str, values: Iterable[Any]) -> List[int]:
@@ -14,13 +14,9 @@ def selected_counts(bars: Sequence[dict], mode: str, values: Iterable[Any]) -> L
         named = {bar.get("value") for bar in bars if not bar.get("others")}
         rest = sum(count for value, count in counts.items() if value not in named)
         return [rest if bar.get("others") else counts[bar.get("value")] for bar in bars]
-    counts = [0] * len(bars)
-    lows = [bar["low"] for bar in bars]
-    for value in values:
-        number = _number(value)
-        if number is None:
-            continue
-        index = bisect.bisect_right(lows, number) - 1
-        if index >= 0 and (number < bars[index]["high"] or index == len(bars) - 1 and number <= bars[index]["high"]):
-            counts[index] += 1
+    numbers, counts = sorted(_numbers(values)), []
+    for bar, following in zip(bars, [*bars[1:], None]):
+        end = bisect_right(numbers, bar["high"]) if following is None \
+            else bisect_left(numbers, min(bar["high"], following["low"]))
+        counts.append(max(0, end - bisect_left(numbers, bar["low"])))
     return counts
