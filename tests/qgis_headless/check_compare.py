@@ -754,12 +754,13 @@ def check_button(project, canvas, fixtures, zones):
                                                                               and not session.item.busy, 10)
           and [layer.id() for layer in root.layerOrder()][0] == zones.id(), session.renders)
 
-    # Back as pinned: on, nothing to draw, said.
+    # Back as pinned: on, nothing to draw; only a click on Compare is told that nothing changed (30/12/2026: these
+    # words now reach the message bar, at every return to the map pinned they would be one message each).
     said.clear()
     zones.setSubsetString("\"name\" LIKE 'east%'")
     drawn(canvas)
-    check("pin: back as pinned, on and empty", wait(lambda: not session.compared_layer_ids(), 15) and session.active
-          and said == ["Nothing changed since the pin."], said)
+    check("pin: back as pinned, on and empty, without a word", wait(lambda: not session.compared_layer_ids(), 15)
+          and session.active and said == [], said)
 
     # A layer removed since: named once, the comparison goes on.
     blue = STATE["blue"]
