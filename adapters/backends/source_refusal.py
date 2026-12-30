@@ -114,15 +114,16 @@ def layer_context(layer):
     thread (FilterEngineTask.__init__ keeps the source layer's under
     SOURCE_CONTEXT_KEY). 2026-12-30: read in the worker, QGIS could crash when
     a layer came or left meanwhile (infrastructure/utils/layer_facts._worker_source).
+
+    Raises:
+        TimeoutError: In a worker, that the main thread did not answer, or whose task is canceled.
     """
     from qgis.core import QgsExpressionContext, QgsExpressionContextUtils
+    if isinstance(layer, Reading):
+        layer = layer.layer
     if in_a_worker():
         from ..qgis.main_thread_reads import on_main_thread
-        try:
-            return on_main_thread(layer_context, layer.layer if isinstance(layer, Reading) else layer)
-        except TimeoutError:  # canceled, or the main thread waits for this very task: it changes nothing meanwhile
-            if isinstance(layer, Reading):
-                raise
+        return on_main_thread(layer_context, layer)
     return QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
 
 
@@ -258,6 +259,15 @@ def own_layer(layer):
     """``layer``, or a memory layer of this thread with the same features when own_reading gives no layer."""
     read = own_reading(layer)
     return read.to_layer() if isinstance(read, Reading) else read
+
+
+def selected_features(layer):
+    """``layer.selectedFeatures()``, also in a worker."""
+    from qgis.core import QgsFeatureRequest
+    read = own_reading(layer)
+    if not in_a_worker() or isinstance(read, Reading):
+        return read.selectedFeatures()
+    return list(layer_features(read, QgsFeatureRequest().setFilterFids(read.selectedFeatureIds())))
 
 
 def read_features(layer, request):

@@ -620,7 +620,9 @@ def test_calculated_fields_are_never_read_twice_from_one_source(plugin, monkeypa
     reading = in_worker(plugin, lambda: plugin.refusal.own_reading(shops))
     for number in range(1, 5):
         assert in_worker(plugin, lambda: _ids(reading.getFeatures())) == [1, 2, 3]
-        assert PROJECT.calls == [("shops", "a source of features", True)] * max(0, number - 2)
+        made = [call for call in PROJECT.calls if call[1] == "a source of features"]
+        assert made == [("shops", "a source of features", True)] * max(0, number - 2)
+        assert all(on_the_main_thread for _layer, _call, on_the_main_thread in PROJECT.calls)
     assert task is not None
 
 

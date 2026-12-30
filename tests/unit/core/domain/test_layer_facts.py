@@ -21,7 +21,7 @@ from filtermate_core.domain.source_capability import Locality, classify_layer
 from filtermate_core.domain import layer_facts
 from filtermate_core.domain.layer_facts import (
     Reading, capture, facts_of, feature_source, id_of, layer_features, name_of, not_for_workers, project_layer,
-    provider_key_of, reading_of, source_of, task_is_canceled,
+    provider_key_of, reading_of, source_of, task_is_canceled, until_canceled,
 )
 from filtermate_core.sql.spatialite.expression_builder import gpkg_layer_location
 
@@ -307,6 +307,22 @@ def test_a_worker_reads_what_the_host_gives_and_the_main_thread_the_layer(host):
     assert len(host) == 2 and [made() for made in host] == [None, None]  # let go of with the features
 
 
+def test_a_reading_that_nothing_else_holds_gives_its_features():
+    """2026-12-30: that of a temporary layer no task had taken went before its features, which were none."""
+    class Held(Reading):
+        def __init__(self):
+            self.source = Source(Three(), [])
+
+        def getFeatures(self, *request):
+            return self.source.getFeatures(*request)
+
+    # Outside the asserts: pytest keeps every value of an assert alive.
+    direct = list(Held().getFeatures())  # as QGIS does
+    in_the_worker = in_worker(lambda: list(layer_features(Held())))
+    on_the_main_thread = list(layer_features(Held(), "all"))
+    assert (direct, in_the_worker, on_the_main_thread) == ([], [1, 2, 3], [1, 2, 3])
+
+
 def test_the_source_lives_as_long_as_its_features_are_read(host):
     def read():
         features = layer_features(Three())
@@ -325,3 +341,21 @@ def test_a_worker_reads_the_layer_when_the_host_gives_nothing_else(monkeypatch):
         assert in_worker(lambda: (feature_source(layer) is layer, list(layer_features(layer, "all")))) == (
             True, [1, 2, 3])
     assert layer.asked == [(("all",), True)] * 2
+
+
+def test_the_run_of_a_task_tells_what_waits_in_it_that_it_is_canceled():
+    class Task:
+        canceled = False
+
+        def isCanceled(self):
+            return self.canceled
+
+        @until_canceled
+        def run(self):
+            """Its words are kept."""
+            before = task_is_canceled()
+            self.canceled = True
+            return before, task_is_canceled()
+
+    assert in_worker(Task().run) == (False, True) and Task.run.__doc__ == "Its words are kept."
+    assert not task_is_canceled()

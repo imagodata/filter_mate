@@ -210,7 +210,8 @@ def worker_source(source, layer):
     """
     provider = layer.providerType()
     if provider != 'virtual' and not (provider == 'memory' and looks_into(layer.subsetString(), None)):
-        return source
+        from ...infrastructure.utils.layer_reading import with_its_variables
+        return with_its_variables(source, layer)
     from qgis.core import QgsProject
     from ...infrastructure.utils.layer_facts import memory_layer_names
     names = memory_layer_names([layer, *QgsProject.instance().mapLayers().values()])

@@ -64,6 +64,15 @@ def _own_reading(layer):
     return own_reading(layer)
 
 
+def _selected_features(layer):
+    """adapters.backends.source_refusal.selected_features."""
+    try:
+        from ...adapters.backends.source_refusal import selected_features
+    except ImportError:  # imported from the repository root (tests)
+        from adapters.backends.source_refusal import selected_features
+    return selected_features(layer)
+
+
 def _read_features(layer, request):
     """adapters.backends.source_refusal.read_features, for a request with a filter expression."""
     try:
@@ -500,7 +509,7 @@ class ExpressionBuilder:
         if not task_features or len(task_features) == 0:
             if self.source_layer and self.source_layer.selectedFeatureCount() > 0:
                 logger.debug("      📋 ATTEMPT 3: source_layer.selectedFeatures()")
-                task_features = _own_reading(self.source_layer).selectedFeatures()
+                task_features = _selected_features(self.source_layer)
                 logger.debug(f"         Selected {len(task_features)} features from layer")
 
         # Log final result

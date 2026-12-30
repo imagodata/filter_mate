@@ -143,6 +143,27 @@ class TestDispatchTimeout:
         queued[0]()
         assert calls == []
 
+    def test_a_dropped_call_holds_nothing_of_what_it_was_given(self):
+        """2026-12-30: a layer of the worker held by the queued call was deleted on the main thread."""
+        import weakref
+
+        class Layer:
+            pass
+
+        def ask(queue, seen):
+            layer = Layer()
+            seen.append(weakref.ref(layer))
+            try:
+                main_thread._dispatch(queue.append, lambda *given, **named: None, (layer,), {"other": layer}, 0.05)
+            except main_thread.QGISBusy:
+                return True
+            return False
+
+        queued, seen = [], []
+        busy = ask(queued, seen)
+        gone = seen[0]() is None  # before the main thread reaches the call
+        assert (busy, len(queued), gone) == (True, 1, True)
+
     def test_busy_is_a_timeout_error(self):
         # Callers catching TimeoutError keep working.
         assert issubclass(main_thread.QGISBusy, TimeoutError)

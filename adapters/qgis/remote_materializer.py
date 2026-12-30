@@ -24,7 +24,7 @@ try:
         MaterializationOutcome,
         collect_materialization,
     )
-    from ...filtermate_core.domain.layer_facts import feature_source
+    from ...filtermate_core.domain.layer_facts import feature_source, until_canceled
     from ...filtermate_core.filter.pk_formatter import is_null_value
     from ...filtermate_core.optimization.config_provider import get_app_option_value
 except ImportError:  # loaded outside the plugin package (unit tests)
@@ -33,7 +33,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
         MaterializationOutcome,
         collect_materialization,
     )
-    from filtermate_core.domain.layer_facts import feature_source
+    from filtermate_core.domain.layer_facts import feature_source, until_canceled
     from filtermate_core.filter.pk_formatter import is_null_value
     from filtermate_core.optimization.config_provider import get_app_option_value
 from .source_capability_probe import capture_network_manager, main_network_manager, stable_key_for_layer
@@ -274,12 +274,13 @@ class _Snapshot:
 
 def _snapshot(layer):
     """Freeze a layer's data and stable-key choice without fetching rows."""
-    from qgis.core import QgsVectorLayerFeatureSource
+    from ...infrastructure.utils.layer_reading import source_for_workers
 
     if isinstance(layer, _Snapshot):
         return layer
+    source = feature_source(layer)
     return _Snapshot(
-        QgsVectorLayerFeatureSource(layer),
+        source_for_workers(layer) if source is layer else source,
         stable_key_for_layer(layer, scan=False),
         layer.fields(),
         layer.dataProvider().name().lower(),
@@ -912,6 +913,7 @@ class RemoteMaterializationTask(QgsTask):
             MaterializationOutcome(reason="invalid_extent") if self._rect is None else MaterializationOutcome()
         )
 
+    @until_canceled
     def run(self):
         try:
             if self._rect is None:

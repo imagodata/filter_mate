@@ -156,10 +156,10 @@ except ImportError:
         return False
 
 try:
-    from ...filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from ...filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of, until_canceled
     from ...filtermate_core.sql.spatialite.expression_builder import gpkg_geometry_column
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of, until_canceled
     from filtermate_core.sql.spatialite.expression_builder import gpkg_geometry_column
 
 
@@ -360,6 +360,7 @@ class LayersManagementEngineTask(QgsTask):
             self._database_held = self._database_held or 'locked' in str(e)
             raise
 
+    @until_canceled
     def run(self):
         """
         Execute the layer management task.

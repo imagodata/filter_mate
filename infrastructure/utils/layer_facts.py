@@ -115,26 +115,33 @@ def on_main_thread(function: Callable, *args: Any) -> Any:
 
 
 def _worker_source(layer: Any) -> Any:
-    """What a worker reads the features of ``layer`` from (``layer_facts.feature_source``): ``layer``, and from QGIS 4.4 on
-    a source the main thread makes of it now.
+    """What a worker reads the features of ``layer`` from (``layer_facts.feature_source``): ``layer``, and from QGIS 4.4
+    on a source the main thread makes of it now.
 
     2026-12-30: QGIS 4.4 crashed when a layer, any one, came or left while a filter read another. Since that version all
     that reads a layer (QgsVectorLayerFeatureSource) takes the variables of the project first, for a layer the worker
     made too, and makes them when there are none; the main thread throws them away each time a layer is added or
     removed, and nothing keeps the two apart. The features read are the same.
+
+    Raises:
+        TimeoutError: The task is canceled, or the main thread did not answer: the layer is not read here instead, the
+            main thread may be changing the project.
     """
-    from qgis.core import Qgis, QgsVectorLayer
-    if Qgis.QGIS_VERSION_INT < PROJECT_IN_EVERY_SOURCE or not isinstance(layer, QgsVectorLayer):
+    from qgis.core import QgsVectorLayer
+    if not project_is_read_with_a_layer() or not isinstance(layer, QgsVectorLayer):
         return layer
-    try:
-        return on_main_thread(_source_made_now, layer)
-    except TimeoutError:  # canceled, or the main thread waits for this very task: it adds and removes nothing meanwhile
-        return layer
+    return on_main_thread(_source_made_now, layer)
+
+
+def project_is_read_with_a_layer() -> bool:
+    """Whether this QGIS reads the project to make a source of the features of a layer: a worker makes none itself."""
+    from qgis.core import Qgis
+    return Qgis.QGIS_VERSION_INT >= PROJECT_IN_EVERY_SOURCE
 
 
 def _source_made_now(layer: Any) -> Any:
-    from qgis.core import QgsVectorLayerFeatureSource
-    return QgsVectorLayerFeatureSource(layer) if layer.isValid() else layer
+    from .layer_reading import source_for_workers
+    return source_for_workers(layer) if layer.isValid() else layer
 
 
 layer_facts.read_in_workers_from(_worker_source)

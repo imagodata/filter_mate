@@ -28,6 +28,7 @@ a deleted layer is told (``is_deleted``).
 import threading
 import weakref
 from contextlib import contextmanager
+from functools import wraps
 from typing import Any, Callable, Dict, FrozenSet, Iterable, Iterator, List, NamedTuple, Optional, Tuple
 
 
@@ -159,9 +160,13 @@ def feature_source(layer: Any) -> Any:
 
 
 def layer_features(layer: Any, request: Any = None) -> Iterable[Any]:
-    """``layer.getFeatures(request)``, for code that a worker may run (:func:`feature_source`)."""
+    """``layer.getFeatures(request)``, for code that a worker may run (:func:`feature_source`).
+
+    What is read is kept as long as its features: the ``Reading`` of a layer no task took is held by nothing else, and
+    gave none (2026-12-30).
+    """
     source = feature_source(layer)
-    if source is not layer:
+    if source is not layer or isinstance(layer, Reading):
         return _features_kept_with(source, request)
     return layer.getFeatures() if request is None else layer.getFeatures(request)
 
@@ -213,6 +218,15 @@ def canceled_with(is_canceled: Optional[Callable[[], bool]]) -> Iterator[None]:
         yield
     finally:
         _OWN.is_canceled = None
+
+
+def until_canceled(run: Callable[[Any], Any]) -> Callable[[Any], Any]:
+    """The ``run`` of a task, during which what waits in its thread stops once it is canceled (canceled_with)."""
+    @wraps(run)
+    def run_until_canceled(task: Any) -> Any:
+        with canceled_with(task.isCanceled):
+            return run(task)
+    return run_until_canceled
 
 
 def task_is_canceled() -> bool:

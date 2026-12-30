@@ -39,9 +39,9 @@ from ...core.agent.work_area import CUT_PROPERTY
 from ..agent import data_store
 
 try:
-    from ...filtermate_core.domain.layer_facts import layer_features
+    from ...filtermate_core.domain.layer_facts import layer_features, until_canceled
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import layer_features
+    from filtermate_core.domain.layer_facts import layer_features, until_canceled
 
 logger = logging.getLogger(__name__)
 
@@ -513,6 +513,7 @@ class StreamCopyTask(QgsTask):
     def _canceled(self) -> bool:
         return self._stop.is_set() or self.isCanceled()
 
+    @until_canceled
     def run(self) -> bool:
         try:
             if self.plan.kind == rules.KIND_IMAGE:
@@ -816,7 +817,7 @@ def geojson_snapshot(window, name, area, crs, wkb_type, *, canceled=None):
     """Open a bounded WFS response in QGIS and retain the features whose bounds match the request."""
     from uuid import uuid4
     from osgeo import gdal
-    from qgis.core import QgsFeatureRequest, QgsVectorLayer, QgsWkbTypes
+    from qgis.core import QgsMemoryProviderUtils, QgsVectorLayer, QgsWkbTypes
 
     # OGR can keep an input file locked on Windows after QGIS releases the layer.
     incoming = f'/vsimem/filtermate_wfs_{uuid4().hex}.geojson'
@@ -841,8 +842,9 @@ def geojson_snapshot(window, name, area, crs, wkb_type, *, canceled=None):
             if geometry.isEmpty():
                 raise ValueError('The WFS response contains a feature without geometry')
             if geometry.boundingBox().intersects(area):
-                inside.append(feature.id())
-        snapshot = source.materialize(QgsFeatureRequest().setFilterFids(inside))
+                inside.append(feature)
+        snapshot = QgsMemoryProviderUtils.createMemoryLayer(name, source.fields(), source.wkbType(), source.crs())
+        snapshot.dataProvider().addFeatures(inside)
     finally:
         del source
         gdal.Unlink(incoming)

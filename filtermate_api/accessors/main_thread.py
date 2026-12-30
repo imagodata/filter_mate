@@ -160,6 +160,8 @@ def _dispatch(
     call already running is waited for until it ends.
     """
     lock = threading.Lock()
+    call = [fn, args, kwargs]
+    del fn, args, kwargs  # what is given up holds nothing: a layer of the worker is not to go on the main thread
     state = {"started": False, "abandoned": False}
     result_holder: list = []
     error_holder: list = []
@@ -170,8 +172,10 @@ def _dispatch(
             if state["abandoned"]:
                 return  # the caller gave up: running now would apply a change reported as failed
             state["started"] = True
+            function, given, named = call
+            call.clear()
         try:
-            result_holder.append(fn(*args, **kwargs))
+            result_holder.append(function(*given, **named))
         except Exception as exc:  # noqa: BLE001 - re-raised below
             error_holder.append(exc)
         finally:
@@ -182,6 +186,7 @@ def _dispatch(
         with lock:
             if not state["started"]:
                 state["abandoned"] = True
+                call.clear()
                 raise QGISBusy(
                     f"the QGIS main thread did not take the call within {timeout:.0f}s "
                     f"(busy with a long task): nothing was changed, retry later"

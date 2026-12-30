@@ -3,13 +3,16 @@
 
 Since QGIS 4.4 all that reads a layer (QgsVectorLayerFeatureSource) takes the variables of the project, which the main
 thread throws away each time a layer is added or removed: QGIS crashed when both did so at once, whatever the layer
-read. A worker reads through ``layer_facts.layer_features`` and takes the variables through ``layer_context``: what the
-main thread makes. Run inside a qgis/qgis image:
+read. In every version the subset of a memory layer, and the context of an expression, take them too. A worker reads
+through ``layer_facts.layer_features``, ``own_reading`` and ``layer_context``: what the main thread makes. Run inside a
+qgis/qgis image:
 
-    docker run --rm -v "$PWD":/src:ro qgis/qgis:4.4 python3 /src/tests/qgis_headless/check_worker_reads_spare_the_project.py
+    docker run --rm -v "$PWD":/src:ro qgis/qgis:4.4 \\
+        python3 /src/tests/qgis_headless/check_worker_reads_spare_the_project.py
 
-``READS=direct`` reads with ``layer.getFeatures()`` in the worker, as before: QGIS 4.4 dies. ``READS=processing`` runs a
-selection by location of QGIS there, which reads layers by itself: not covered. Prints PASS lines, or dies.
+Prints PASS lines, or dies. To see it die: ``READS=direct`` reads with ``layer.getFeatures()`` in the worker, as before
+(QGIS 4.4), ``READS=subset`` a memory layer with a subset from a source nobody read on the main thread (every version),
+``READS=processing`` runs a selection by location of QGIS there, which reads layers by itself and is not covered.
 """
 import faulthandler
 import os
@@ -22,9 +25,9 @@ faulthandler.enable()
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from qgis.core import (  # noqa: E402
-    Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransformContext, QgsFeature, QgsFeatureRequest,
-    QgsField, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle, QgsVectorFileWriter, QgsVectorLayer,
-    QgsVectorLayerJoinInfo,
+    Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransformContext, QgsExpressionContextUtils,
+    QgsFeature, QgsFeatureRequest, QgsField, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle, QgsVectorFileWriter,
+    QgsVectorLayer, QgsVectorLayerFeatureSource, QgsVectorLayerJoinInfo,
 )
 from qgis.PyQt.QtCore import QCoreApplication  # noqa: E402
 
@@ -54,8 +57,8 @@ def points(name, count, project=None):
     return layer
 
 
-def in_a_worker(function):
-    """``function()`` in a thread, while the main one turns its loop as QGIS does."""
+def in_a_worker(function, meanwhile=lambda: time.sleep(0.0005)):
+    """``function()`` in a thread, while the main one turns its loop as QGIS does, and ``meanwhile()`` each time."""
     outcome = {}
 
     def run():
@@ -68,7 +71,7 @@ def in_a_worker(function):
     thread.start()
     while thread.is_alive():
         QCoreApplication.processEvents()
-        time.sleep(0.0005)
+        meanwhile()
     if "error" in outcome:
         raise outcome["error"]
     return outcome["result"]
@@ -116,53 +119,70 @@ def same_features(folder):
     return file
 
 
-def reads_while_layers_come_and_go(file):
-    from filter_mate.adapters.backends.source_refusal import layer_context
+def filtered_in_memory():
+    """A memory layer of the project with a subset: its features, read by a worker as a filter does."""
+    from filter_mate.adapters.backends.source_refusal import own_reading
     from filter_mate.filtermate_core.domain.layer_facts import layer_features
-    project, done, count = QgsProject.instance(), threading.Event(), {"reads": 0, "changes": 0, "features": 0}
+    shops = points("shops", 50, QgsProject.instance())
+    QgsExpressionContextUtils.setProjectVariable(QgsProject.instance(), "least", 10)
+    shops.setSubsetString('"a" >= @least')
+    here = [f.id() for f in shops.getFeatures()]
+    there = in_a_worker(lambda: [f.id() for f in layer_features(own_reading(shops))])
+    check("a worker reads the features the subset of a memory layer keeps", len(here) == 40 and here == there,
+          f"{len(here)} and {len(there)}")
+    return shops
 
-    def direct(layer, request=None):
-        return layer.getFeatures(*([request] if request is not None else []))
 
-    def select(own):
-        from qgis import processing
+def reads_while_layers_come_and_go(file, shops):
+    from filter_mate.adapters.backends.source_refusal import layer_context, own_reading
+    from filter_mate.filtermate_core.domain.layer_facts import layer_features
+    project, end = QgsProject.instance(), time.time() + SECONDS
+    count = {"reads": 0, "changes": 0, "features": 0}
+
+    def as_we_do(own):
+        yield from layer_features(own)
+        yield from layer_features(file, QgsFeatureRequest().setNoAttributes().setLimit(5))
+        yield from layer_features(own_reading(shops))
+        assert layer_context(file).variable("layer_name") == "file"
+
+    def direct(own):
+        yield from own.getFeatures()
+        yield from file.getFeatures(QgsFeatureRequest().setNoAttributes().setLimit(5))
+
+    def subset(_own):
+        from filter_mate.infrastructure.utils.layer_facts import on_main_thread
+        source = on_main_thread(QgsVectorLayerFeatureSource, shops)
+        yield from source.getFeatures()
+
+    def processing(own):
+        from qgis import processing as tools
         from filter_mate.infrastructure.utils.processing_context import worker_processing_context
-        processing.run("native:selectbylocation", {
+        tools.run("native:selectbylocation", {
             "INPUT": own, "PREDICATE": [0], "INTERSECT": own, "METHOD": 0}, context=worker_processing_context())
-        return own.selectedFeatureCount()
+        yield from own.selectedFeatureIds()
+
+    read = {"direct": direct, "subset": subset, "processing": processing}.get(READS, as_we_do)
 
     def work():
         own = points("own", 50)  # the worker's: no layer of the project
-        read = direct if READS == "direct" else layer_features
-        while not done.is_set():
-            if READS == "processing":
-                count["features"] += select(own)
-            else:
-                count["features"] += sum(1 for _ in read(own))
-                count["features"] += sum(1 for _ in read(file, QgsFeatureRequest().setNoAttributes().setLimit(5)))
-                if READS != "direct":
-                    assert layer_context(file).variable("layer_name") == "file"
+        while time.time() < end:
+            count["features"] += sum(1 for _ in read(own))
             count["reads"] += 1
 
-    thread = threading.Thread(target=work)
-    end = time.time() + SECONDS
-    thread.start()
-    while time.time() < end and thread.is_alive():
+    def come_and_go():
         for _ in range(20):
-            layer = points("comes and goes", 1, project)
-            project.removeMapLayer(layer.id())
+            project.removeMapLayer(points("comes and goes", 1, project).id())
             count["changes"] += 1
-        QCoreApplication.processEvents()
-    done.set()
-    while thread.is_alive():
-        QCoreApplication.processEvents()
+
+    in_a_worker(work, come_and_go)
     check("a worker reads while layers come and go", count["reads"] > 50 and count["changes"] > 500, str(count))
 
 
 def main():
     with tempfile.TemporaryDirectory() as folder:
         file = same_features(folder)
-        reads_while_layers_come_and_go(file)
+        shops = filtered_in_memory()
+        reads_while_layers_come_and_go(file, shops)
         QgsProject.instance().clear()
     return not FAILED
 

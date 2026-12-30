@@ -94,12 +94,11 @@ class LayerReading:
                 from_provider = Qgis.FieldOrigin.Provider
             self._unsafe_fields = {self._fields.at(index).name() for index in range(self._fields.count())
                                    if self._fields.fieldOrigin(index) != from_provider}
-            self._features = provider.featureSource()
+            self._features = with_its_variables(provider.featureSource(), layer)
             return
-        from qgis.core import QgsVectorLayerFeatureSource
         from ...adapters.qgis.async_query import unsafe_virtual_fields
         self._unsafe_fields = unsafe_virtual_fields(layer)
-        self._features = QgsVectorLayerFeatureSource(layer)
+        self._features = source_for_workers(layer)
 
     def release(self) -> None:
         """The task ended: let go of the files and connections of the feature source."""
@@ -249,7 +248,6 @@ class FeatureReading(LayerReading, Reading):
         super().__init__(layer)
 
     def _open_features(self, layer: Any, provider: Any) -> None:
-        from qgis.core import QgsVectorLayerFeatureSource, QgsVectorLayerSelectedFeatureSource
         from ...adapters.qgis.async_query import calculated_fields
         from ...adapters.qgis.main_thread_reads import read_on_main
         self._wkb_type, self._editable = layer.wkbType(), layer.isEditable()
@@ -257,8 +255,8 @@ class FeatureReading(LayerReading, Reading):
         self._calculated = calculated_fields(layer)
         self._selected_count = layer.selectedFeatureCount()
         if self._selected_count:
-            self._selected = _Sources(partial(QgsVectorLayerSelectedFeatureSource, layer), bool(self._calculated))
-        self._features = self._whole = _Sources(partial(QgsVectorLayerFeatureSource, layer), bool(self._calculated))
+            self._selected = _Sources(partial(_selected_source, layer), bool(self._calculated))
+        self._features = self._whole = _Sources(partial(source_for_workers, layer), bool(self._calculated))
         if self._provider_key != 'memory':
             return
         self._provider = _MemoryProviderReading(provider)
@@ -379,6 +377,28 @@ class FeatureReading(LayerReading, Reading):
                                self._on_main or bool(self._unsafe_fields), expression_on_main=True)
         return features_of(sources.one(request_reads_fields(request, self._calculated, self._fields)), request,
                            self._on_main or request_reads_fields(request, self._unsafe_fields, self._fields))
+
+
+def with_its_variables(source: Any, layer: Any) -> Any:
+    """Main thread: ``source``, a source of the features of ``layer`` a worker reads.
+
+    2026-12-30: a memory layer with a subset has it evaluated with the variables of the project, in every version of
+    QGIS. Its source reads them for the first reading made of it, and keeps them: that one is made here, and left.
+    """
+    if layer.providerType() == 'memory' and layer.subsetString():
+        source.getFeatures(_bare_request()).close()
+    return source
+
+
+def source_for_workers(layer: Any) -> Any:
+    """Main thread: a source of the features of ``layer`` a worker reads."""
+    from qgis.core import QgsVectorLayerFeatureSource
+    return with_its_variables(QgsVectorLayerFeatureSource(layer), layer)
+
+
+def _selected_source(layer: Any) -> Any:
+    from qgis.core import QgsVectorLayerSelectedFeatureSource
+    return with_its_variables(QgsVectorLayerSelectedFeatureSource(layer), layer)
 
 
 def _whole_source(layer: Any) -> Any:
