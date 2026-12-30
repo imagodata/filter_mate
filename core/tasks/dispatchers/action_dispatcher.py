@@ -427,9 +427,10 @@ class CallbackActionHandler(BaseActionHandler):
                 layers_processed=context.layers_count
             )
         except Exception as e:  # catch-all safety net: callback must return ActionResult
-            if isinstance(e, RuntimeError) and context.is_canceled and context.is_canceled():
+            if isinstance(e, (RuntimeError, TimeoutError)) and context.is_canceled and context.is_canceled():
                 # 2026-10-17: QGIS cancels a task whose layer is being removed; the worker
                 # then meets the deleted layer (RuntimeError). A canceled task, no error.
+                # 2026-12-30: nor is what waited for the main thread, and stopped (TimeoutError).
                 logger.info(f"Action stopped, task canceled: {e}")
             else:
                 logger.error(f"Callback execution failed: {e}", exc_info=True)

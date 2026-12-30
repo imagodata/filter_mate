@@ -15,8 +15,9 @@ and from the layer itself everywhere else.
 it: :func:`worker_layer` gives what stands for it there, where a layer of the
 project comes in.
 
-2026-12-30: the features of the other layers are read there from a source the
-main thread makes, from QGIS 4.4 on (``layer_facts.layer_features``).
+2026-12-30: the features of the other layers are read there from a source made
+as the main thread changes nothing, from QGIS 4.4 on
+(``layer_facts.layer_features``).
 """
 
 import logging
@@ -100,23 +101,49 @@ def on_main_thread(function: Callable, *args: Any) -> Any:
         TimeoutError: The main thread did not take it (it may be waiting for this very task to end), or the task is
             canceled. Nothing was called.
     """
+    return _asked(partial(_main_thread().run_on_main_thread, function, *args))
+
+
+def where_it_lives(function: Callable[[Any], Any], layer: Any) -> Any:
+    """``function(layer)``, that reads the project with ``layer``, for the worker of a task: on the main thread, or here for
+    a layer the worker made, which only its thread may read; the main thread waits meanwhile, and changes nothing.
+
+    Raises:
+        TimeoutError: on_main_thread.
+    """
+    from qgis.PyQt.QtCore import QThread
+    if layer.thread() != QThread.currentThread():
+        return on_main_thread(function, layer)
+    let_go = _asked(_main_thread().hold_main_thread)
     try:
-        from ...filtermate_api.accessors.main_thread import QGISBusy, run_on_main_thread
+        return function(layer)
+    finally:
+        let_go()
+
+
+def _main_thread() -> Any:
+    try:
+        from ...filtermate_api.accessors import main_thread
     except ImportError:  # loaded outside the plugin package (unit tests)
-        from filtermate_api.accessors.main_thread import QGISBusy, run_on_main_thread
+        from filtermate_api.accessors import main_thread
+    return main_thread
+
+
+def _asked(ask: Callable) -> Any:
+    """What the main thread answers to ``ask(timeout=...)``, asked until it does or the task is canceled."""
     for _ in range(MAIN_THREAD_SECONDS):
         if layer_facts.task_is_canceled():
             break
         try:
-            return run_on_main_thread(function, *args, timeout=1.0)
-        except QGISBusy:
+            return ask(timeout=1.0)
+        except _main_thread().QGISBusy:
             continue
     raise TimeoutError("The main thread did not answer the worker of a task")
 
 
 def _worker_source(layer: Any) -> Any:
     """What a worker reads the features of ``layer`` from (``layer_facts.feature_source``): ``layer``, and from QGIS 4.4
-    on a source the main thread makes of it now.
+    on a source made of it now, as the main thread changes nothing (where_it_lives).
 
     2026-12-30: QGIS 4.4 crashed when a layer, any one, came or left while a filter read another. Since that version all
     that reads a layer (QgsVectorLayerFeatureSource) takes the variables of the project first, for a layer the worker
@@ -130,7 +157,7 @@ def _worker_source(layer: Any) -> Any:
     from qgis.core import QgsVectorLayer
     if not project_is_read_with_a_layer() or not isinstance(layer, QgsVectorLayer):
         return layer
-    return on_main_thread(_source_made_now, layer)
+    return where_it_lives(_source_made_now, layer)
 
 
 def project_is_read_with_a_layer() -> bool:

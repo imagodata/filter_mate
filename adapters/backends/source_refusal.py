@@ -108,22 +108,30 @@ def unread_features_warning(layer_name: str, count: int) -> str:
 
 
 def layer_context(layer):
-    """The global, project and layer variables of ``layer`` (QgsExpressionContext), read where it is called.
+    """The global, project and layer variables of ``layer`` (QgsExpressionContext).
 
-    The project scope reads the project: a worker has it read on the main
+    The project scope reads the project: for a worker it is read on the main
     thread (FilterEngineTask.__init__ keeps the source layer's under
-    SOURCE_CONTEXT_KEY). 2026-12-30: read in the worker, QGIS could crash when
-    a layer came or left meanwhile (infrastructure/utils/layer_facts._worker_source).
+    SOURCE_CONTEXT_KEY), or as the main thread waits. 2026-12-30: read in the
+    worker, QGIS could crash when a layer came or left meanwhile
+    (infrastructure/utils/layer_facts.where_it_lives).
 
     Raises:
         TimeoutError: In a worker, that the main thread did not answer, or whose task is canceled.
     """
-    from qgis.core import QgsExpressionContext, QgsExpressionContextUtils
     if isinstance(layer, Reading):
         layer = layer.layer
-    if in_a_worker():
-        from ..qgis.main_thread_reads import on_main_thread
-        return on_main_thread(layer_context, layer)
+    if not in_a_worker():
+        return _context_now(layer)
+    try:
+        from ...infrastructure.utils.layer_facts import where_it_lives
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from infrastructure.utils.layer_facts import where_it_lives
+    return where_it_lives(_context_now, layer)
+
+
+def _context_now(layer):
+    from qgis.core import QgsExpressionContext, QgsExpressionContextUtils
     return QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
 
 

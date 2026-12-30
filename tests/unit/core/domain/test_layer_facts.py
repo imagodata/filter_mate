@@ -307,7 +307,7 @@ def test_a_worker_reads_what_the_host_gives_and_the_main_thread_the_layer(host):
     assert len(host) == 2 and [made() for made in host] == [None, None]  # let go of with the features
 
 
-def test_a_reading_that_nothing_else_holds_gives_its_features():
+def test_a_reading_that_nothing_else_holds_gives_its_features(monkeypatch):
     """2026-12-30: that of a temporary layer no task had taken went before its features, which were none."""
     class Held(Reading):
         def __init__(self):
@@ -316,6 +316,7 @@ def test_a_reading_that_nothing_else_holds_gives_its_features():
         def getFeatures(self, *request):
             return self.source.getFeatures(*request)
 
+    monkeypatch.setattr(layer_facts, "_WORKER_SOURCE", [])
     # Outside the asserts: pytest keeps every value of an assert alive.
     direct = list(Held().getFeatures())  # as QGIS does
     in_the_worker = in_worker(lambda: list(layer_features(Held())))

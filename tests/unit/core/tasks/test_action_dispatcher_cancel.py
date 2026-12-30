@@ -40,13 +40,19 @@ def _run(failure, canceled, caplog):
     return [record.levelno for record in caplog.records]
 
 
-def test_a_deleted_layer_in_a_canceled_task_is_no_error(caplog):
-    levels = _run(RuntimeError("wrapped C/C++ object of type QgsVectorLayer has been deleted"), True, caplog)
+STOPPED = [RuntimeError("wrapped C/C++ object of type QgsVectorLayer has been deleted"),
+           TimeoutError("The main thread did not answer the worker of a task")]  # 2026-12-30: canceled as it waited
+
+
+@pytest.mark.parametrize("failure", STOPPED)
+def test_what_stops_a_canceled_task_is_no_error(failure, caplog):
+    levels = _run(failure, True, caplog)
     assert logging.ERROR not in levels and logging.INFO in levels
 
 
-def test_the_same_failure_in_a_running_task_is_an_error(caplog):
-    levels = _run(RuntimeError("wrapped C/C++ object of type QgsVectorLayer has been deleted"), False, caplog)
+@pytest.mark.parametrize("failure", STOPPED)
+def test_the_same_failure_in_a_running_task_is_an_error(failure, caplog):
+    levels = _run(failure, False, caplog)
     assert logging.ERROR in levels
 
 

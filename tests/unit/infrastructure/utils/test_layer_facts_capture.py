@@ -191,8 +191,11 @@ def test_the_capability_of_a_layer_is_told_in_a_worker_without_calling_it(facts,
 
 
 class VectorLayer:
-    def __init__(self, valid=True, provider="ogr", subset=""):
-        self.valid, self.provider, self.subset = valid, provider, subset
+    def __init__(self, valid=True, provider="ogr", subset="", lives_in="the main one"):
+        self.valid, self.provider, self.subset, self.lives_in = valid, provider, subset, lives_in
+
+    def thread(self):
+        return self.lives_in
 
     def isValid(self):
         return self.valid
@@ -223,6 +226,8 @@ def reading(facts, monkeypatch):
         Qgis=types.SimpleNamespace(QGIS_VERSION_INT=40400), QgsVectorLayer=VectorLayer,
         QgsVectorLayerFeatureSource=FeatureSource)
     monkeypatch.setitem(sys.modules, "qgis.core", core)
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtCore", types.SimpleNamespace(
+        QThread=types.SimpleNamespace(currentThread=lambda: threading.current_thread().name)))
     monkeypatch.setattr(_load("layer_reading"), "_bare_request", lambda: "no attribute")
 
     def on_main_thread(function, *args):
@@ -233,7 +238,14 @@ def reading(facts, monkeypatch):
         return outcome[0]
 
     monkeypatch.setattr(facts, "on_main_thread", on_main_thread)
-    return types.SimpleNamespace(facts=facts, core=core)
+    held = []
+
+    def hold_main_thread(timeout):
+        held.append("held")
+        return lambda: held.append("let go")
+
+    monkeypatch.setattr(facts._main_thread(), "hold_main_thread", hold_main_thread)
+    return types.SimpleNamespace(facts=facts, core=core, held=held)
 
 
 def test_a_worker_reads_a_layer_from_a_source_the_main_thread_makes(reading):
@@ -248,6 +260,24 @@ def test_a_worker_reads_a_layer_from_a_source_the_main_thread_makes(reading):
     assert in_worker(lambda: core_facts.feature_source(provider)) is provider
     reading.core.Qgis.QGIS_VERSION_INT = 40205
     assert in_worker(lambda: core_facts.feature_source(layer)) is layer
+
+
+def test_a_worker_makes_the_source_of_its_own_layer_as_the_main_thread_waits(reading):
+    """2026-12-30: QGIS reports each call to a layer of the worker made on the main thread."""
+    def read(valid):
+        layer = VectorLayer(valid, provider="memory", subset='"pop" > 5', lives_in=threading.current_thread().name)
+        return threading.current_thread().name, layer, core_facts.feature_source(layer)
+
+    worker, _layer, source = in_worker(lambda: read(True))
+    assert (source.made_on, source.readings, reading.held) == (worker, [worker, "closed"], ["held", "let go"])
+
+    def broken(_layer):
+        raise RuntimeError("no source")
+
+    reading.core.QgsVectorLayerFeatureSource = broken
+    with pytest.raises(RuntimeError, match="no source"):
+        in_worker(lambda: read(True))
+    assert reading.held == ["held", "let go"] * 2  # whatever happens
 
 
 def test_the_variables_a_subset_is_evaluated_with_are_read_on_the_main_thread(reading):
@@ -266,3 +296,11 @@ def test_a_worker_whose_task_is_canceled_reads_nothing_itself(reading, monkeypat
     monkeypatch.setattr(reading.facts, "on_main_thread", no_answer)
     with pytest.raises(TimeoutError):
         in_worker(lambda: core_facts.feature_source(VectorLayer()))
+
+    def canceled():
+        with core_facts.canceled_with(lambda: True):
+            return core_facts.feature_source(VectorLayer(lives_in=threading.current_thread().name))
+
+    with pytest.raises(TimeoutError):
+        in_worker(canceled)
+    assert reading.held == []

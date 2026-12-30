@@ -31,7 +31,7 @@ KNOWN = {
     # What the others go through
     "filtermate_core/domain/layer_facts.py::layer_features": "the layer, on the main thread or before QGIS 4.4",
     "filtermate_core/domain/layer_facts.py::_features_kept_with": TAKEN,
-    "adapters/backends/source_refusal.py::layer_context": MAIN,
+    "adapters/backends/source_refusal.py::_context_now": MAIN,
     "adapters/backends/source_refusal.py::selected_features": "on the main thread, or a FeatureReading",
     "infrastructure/utils/layer_reading.py::source_for_workers": MAIN,
     "infrastructure/utils/layer_reading.py::with_its_variables": MAIN,
