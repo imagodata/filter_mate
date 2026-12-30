@@ -18,7 +18,7 @@ import os
 import threading
 import time
 from collections import OrderedDict
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 from types import SimpleNamespace
 from typing import Any, Callable, Dict, Hashable, Iterable, Iterator, List, Optional, Tuple
 
@@ -158,19 +158,21 @@ def count_filtered(task: Any, file: tuple, layer: Any) -> None:
         _COUNTED.popitem(last=False)
 
 
-def open_first(task: Any) -> Callable[[], None]:
+def open_first(task: Any) -> Tuple[Callable[[], None], Callable[[], None]]:
     """In the task: QGIS opens the ``long_file`` it reads, and keeps it open for a minute for whoever reads it next. On the
     thread of the interface that was 0.4 to 0.6 s in a row after each filter (300,000 places of a GeoJSON, 2026-12-28).
 
     Returns:
-        What lets go of ``OPENING``, held until then: the task that waited for it would take what this one opened, and the
-        thread of the interface open the file again (0.45 s, 2026-12-29).
+        What lets go of the file, for the reader to call just before it reads: QGIS, that goes through it for a list of
+        its own, would take it meanwhile, and the thread of the interface open it again (0.51 s, 2026-12-30).
+        What lets go of ``OPENING`` once it reads: the task that waited for it would do as much (0.45 s, 2026-12-29).
     """
     with ExitStack() as held:
         held.enter_context(opening(task))
-        next(task.features(QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes().setLimit(1)),
-             None)
-        return held.pop_all().close
+        first = task.features(
+            QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes().setLimit(1))
+        next(first, None)
+        return first.close, held.pop_all().close
 
 
 def file_count(file: tuple, layer: Any) -> Optional[int]:
@@ -260,9 +262,9 @@ def read_in(task: Any, request: Any, gather: Callable[[Iterable[Any]], Any], fil
             return found
         before, answers = answers, False
         part = not request.filterRect().isNull()
-        if part or some or request.filterFids():
-            # Nothing in that part of the map, or among those features, none of which is saved: 5,000 pasted in a layer.
-            # Believed from a file that gave a feature of elsewhere before and after
+        if part or some or request.filterFids() or request.filterExpression() is not None:
+            # Nothing in that part of the map, or among those features, none of which is saved: 5,000 pasted in a layer. Or
+            # nothing that holds the text searched. Believed from a file that gave a feature of elsewhere before and after
             anywhere = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes()
             answers = any(feature.id() >= 0 for feature in task.features(anywhere, source if part else None))
             if before and answers:
@@ -366,9 +368,13 @@ class LongReads:
                 while len(self._failed) > MOST_FAILED:
                     self._failed.pop(next(iter(self._failed)))
                 self._told.update([self._of])
-                QTimer.singleShot(int(wait * 1100), self._over)  # a timer of Qt may come 5 % too soon
+                QTimer.singleShot(int(wait * 1100), self._again)  # a timer of Qt may come 5 % too soon
             self._key = self._state = self._task = self._copy = None
         self._over()
+
+    def _again(self) -> None:
+        with suppress(RuntimeError):  # the dock went away since, with the plugin
+            self._over()
 
     def settle(self) -> None:
         """All the panels in view asked for what they show: what none of them asked for is given up (a panel closed or

@@ -1329,7 +1329,8 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         were (``_rows_to_follow``): those ticked under the filter of before are no longer chosen, nor looked for.
 
         What was ticked stays until they come: who shows it asks ``awaitsTicks`` first; for who uses it they are read at
-        once (``bringRows``). ``ticked(identifiers)`` is told as they come."""
+        once (``bringRows``). ``ticked(identifiers)`` is told as they come: of a file, those its filter hides too, that OGR
+        gives by their ids. They are chosen, as those of a few are, and not ticked: no row shows them (2026-12-30)."""
         from itertools import islice
         from qgis.core import QgsVectorLayerSelectedFeatureSource
         from ...adapters.modules.facets import evaluated_in, variables_of
@@ -1351,6 +1352,10 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             request.setSubsetOfAttributes(attributes, fields)
         follows = None if in_slices else self._rows_to_follow(list_widget, attributes)
         row_of, file = type(self)._row_from_feature, geopackage(layer)
+        hides = bool(subset) and layer.providerType() == 'ogr' and self._read_layer() is layer
+        bare = QgsFeatureRequest()
+        bare.setFlags(QgsFeatureRequest.Flag.NoGeometry)
+        bare.setNoAttributes()
         # What is selected now in the layer as it is now, whatever they become before it is read, by the task then by ``now``;
         # without Python making a set of their ids, 0.04 s
         source = task_source(layer, QgsVectorLayerSelectedFeatureSource)
@@ -1373,15 +1378,37 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             return rows_of
         rows_of = gather()
 
+        def shown_among(rows):
+            """The ids, among those of ``rows``, that the filter lets through."""
+            wanted = {fid for fid, _row in rows}
+
+            @whole
+            def shown_of(features):
+                shown = set()
+                for feature in features:
+                    if feature.id() in wanted:
+                        shown.add(feature.id())
+                        if len(shown) == len(wanted):
+                            break
+                    yield
+                return shown
+            return shown_of
+
         def compute(task):
             rows = read_in(task, request, rows_of, file, source, some=True)
-            return rows, follows and read_in(task, follows[0], gather(follows[1] + 1), file)
+            shown = read_in(task, bare, shown_among(rows), file) if hides and rows else None
+            return rows, shown, follows and read_in(task, follows[0], gather(follows[1] + 1), file)
+
+        def by_slices(read):
+            rows = yield from rows_of.steps(read.features(request, source))
+            shown = (yield from shown_among(rows).steps(read.features(bare))) if hides and rows else None
+            return rows, shown, None
 
         def deliver(found):
             if self._awaited is not now:
                 return
-            rows, listed = (found, None) if in_slices else found
-            came.append(rows)
+            *read, listed = found
+            came.append(read)
             if listed is None:
                 now()
             else:  # the rows to tick come in the next turn (``settled``): those of before took as long to go
@@ -1389,19 +1416,24 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
 
         def now():
             if not came:
-                done, rows = read_now(source, lambda read: gather()(read.features(request)), quiet=True)
+                def at_once(read):
+                    rows = gather()(read.features(request, source))
+                    return rows, shown_among(rows)(read.features(bare)) if hides and rows else None
+                done, read = read_now(layer, at_once, quiet=True)
                 if not done:
                     return
-                came.append(rows)
+                came.append(read)
             self._awaited = None
             if gc.isenabled():
                 # Not before the next turn does Python go through all it holds to free its memory: 0.1 to 0.2 s in one go,
                 # that these tens of thousands of rows bring on (2026-12-29)
                 gc.disable()
                 QTimer.singleShot(1, gc.enable)
-            rows = [row for _fid, row in sorted(came[0], key=lambda row: row[0])]  # a layer in memory gives them in none
-            keys = [row[1] for row in rows]
-            self.setCheckedFeatureIds(keys, emit_signal=False, rows=rows)
+            (rows, shown), = came
+            rows.sort(key=lambda row: row[0])  # a layer in memory gives them in no order
+            keys = [row[1] for _fid, row in rows]
+            self.setCheckedFeatureIds(keys, emit_signal=False,
+                                      rows=[row for fid, row in rows if shown is None or fid in shown])
             self._ticked_with = self._selection_revision, subset
             ticked(keys)
             self.populationFinished.emit()
@@ -1411,16 +1443,12 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
                 QTimer.singleShot(0, self.bringRows)
         self._awaited = now
         submit_query(self, '_lookup_query', layer, self.tr("Loading values…"),
-                     (lambda read: rows_of.steps(read.features(request, source))) if in_slices else compute,
-                     deliver, self._population_loading, quiet=True, in_slices=in_slices,
+                     by_slices if in_slices else compute, deliver, self._population_loading, quiet=True, in_slices=in_slices,
                      given_up_by=('willBeDeleted', *(WRITTEN_AFTER if in_slices else ()))).when_settled(settled)
 
     def showsTicks(self) -> bool:
-        """What is ticked was selected on the map with the filter the layer has now (``tickSelected``), that hides none of
-        it. Not said of a file that holds a filter: OGR gives those it hides too (adapters/qgis/selected_features.py)."""
-        subset = self.layer.subsetString() or ''
-        return (self._ticked_with == (getattr(self, '_selection_revision', 0), subset)
-                and not (subset and self.layer.providerType() == 'ogr'))
+        """What is ticked was selected on the map with the filter the layer has now (``tickSelected``): it hides none."""
+        return self._ticked_with == (getattr(self, '_selection_revision', 0), self.layer.subsetString() or '')
 
     def _rows_to_follow(self, list_widget, attributes):
         """``(request, how many rows, text searched, whether they come in their order)`` that read the rows of a list
@@ -3309,7 +3337,8 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             feature_ids: List of feature IDs to check. Can be integers or strings.
             emit_signal: If True (default), emit updatingCheckedItemList signal.
                         Set to False when syncing from QGIS to prevent feedback loops.
-            rows: ``(what it says, identifier)`` of each of them, when they were read already, as those of the list are.
+            rows: ``(what it says, identifier)`` of each of them that is to be ticked, when they were read already, as those
+                of the list are. The others are chosen all the same: the filter of the layer hides them.
 
         Returns:
             int: Number of items that were successfully checked
@@ -3344,7 +3373,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         self._pending_select_all = None
         self._desired_checked_ids = list(feature_ids)
         # Normalize feature IDs for comparison (handle both int and str types)
-        normalized_fids = set(feature_ids)
+        normalized_fids = set(feature_ids) if rows is None else {row[1] for row in rows}
         if rows is None:
             # Also add string version for text-based PKs
             normalized_fids.update([str(fid) for fid in feature_ids if not isinstance(fid, str)])

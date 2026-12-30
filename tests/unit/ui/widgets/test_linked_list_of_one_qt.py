@@ -114,7 +114,7 @@ def linked(offers, monkeypatch):  # noqa: F811
     space = {"__package__": PKG + ".ui.controllers", "logger": MagicMock(), "QgsExpression": Text,
              "QgsFeatureRequest": Request, "MOST_LINKS_KNOWN": 2}
     names = ("exploring_link_widgets", "_expression_of_rows", "_multiple_filter", "_chosen_apart", "forget_ticks",
-             "_keys_of", "_link_read", "_link_again")
+             "_keys_of", "_link_read", "_link_again", "_cancel_remote_reads")
     found = [node for node in controller.body if getattr(node, "name", "") in names]
     assert len(found) == len(names)
     exec(compile(ast.Module(body=found, type_ignores=[]), str(SOURCE), "exec"), space)
@@ -341,13 +341,15 @@ def test_rows_that_cannot_be_read_do_not_limit_it(linked, monkeypatch):
 
 class Filed(Places):
     """A GeoJSON of 300 000 places: QGIS opens it again after each filter, and goes through it to find one of them."""
-    file, here = ("places.geojson", 1), True
+    file, here, edits = ("places.geojson", 1), True, (0, 0)
 
     def undoStack(self):  # noqa: N802 - QGIS name
-        return SimpleNamespace(index=lambda: 0, count=lambda: 0)
+        return SimpleNamespace(index=lambda: self.edits[0], count=lambda: self.edits[1])
 
     def getFeatures(self, request):  # noqa: N802 - QGIS name
         assert not self.here, "read on the thread of the interface"
+        reads = importlib.import_module(PKG + ".adapters.modules.long_reads")
+        assert reads.OPENING.locked(), "opened as another task opens it, that QGIS may close it for"
         return super().getFeatures(request)
 
     def getFeature(self, fid):  # noqa: N802 - QGIS name
@@ -427,3 +429,25 @@ def test_a_long_file_that_cannot_be_read_does_not_limit_it(filed):
     filed.offered()
     filed.tasks[0].end(fails=True)
     assert filed.offered() == NAMES and len(filed.tasks) == 1  # it is tried again later
+
+
+@pytest.mark.parametrize("change", [{"file": ("places.geojson", 2)}, {"edits": (1, 1)}, {"edits": (0, 1)}],
+                         ids=["written since", "edited", "an edit undone"])
+def test_a_long_file_that_is_no_longer_the_same_is_read_again(filed, change):
+    filed.offered()
+    filed.tasks[0].end()
+    filed.offered()
+    for name, value in change.items():
+        setattr(filed.layer, name, value)
+    filed.offered()
+    assert len(filed.tasks) == 2
+
+
+def test_the_link_of_a_layer_left_meanwhile_is_no_longer_read(filed):
+    """Its file stays open as long as a task reads it, for a layer that is not shown."""
+    filed.offered()
+    link, slot = filed.one.dock._exploring_ctrl, MagicMock()
+    link._link_reads._slot = slot
+    link._cancel_remote_reads()
+    slot.cancel.assert_called_once_with()
+    assert not link._link_reads.busy

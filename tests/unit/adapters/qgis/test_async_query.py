@@ -873,11 +873,11 @@ def turns(module, monkeypatch):
     """``turns(count)``: the event loop turns, ``count`` times or until nothing is due; each slice lasts 3 steps."""
     import sys
     from types import SimpleNamespace
-    due, clock, beside, over = [], [0.0], [], []
+    due, clock, beside, over, taken = [], [0.0], [], [], []
 
     def open_first(task):
         list(task.features(MagicMock(name='one feature')))
-        return lambda: over.append(True)
+        return lambda: taken or taken.append(True), lambda: over.append(True)
     timer = SimpleNamespace(singleShot=lambda _wait, call: due.append(call))
     monkeypatch.setitem(sys.modules, 'qgis.PyQt.QtCore', SimpleNamespace(QTimer=timer, QCoreApplication=MagicMock()))
     monkeypatch.setitem(sys.modules, 'filter_mate.adapters.modules.long_reads', SimpleNamespace(
@@ -895,7 +895,8 @@ def turns(module, monkeypatch):
             count -= 1
             due.pop(0)()
         return len(due)
-    turn.beside, turn.over = beside, over  # ``over``: the times the other tasks were left to open the file
+    # ``taken``: whether the file is there for the first who reads it; ``over``: the times the other tasks were left to open it
+    turn.beside, turn.taken, turn.over = beside, taken, over
     return turn
 
 
@@ -1050,11 +1051,14 @@ def test_no_other_task_opens_the_file_until_it_is_read_in_slices(module, turns, 
     owner, layer = _owner_layer()
     layer.long, told, over = True, [], []
 
+    def left():
+        return bool(turns.taken), bool(turns.over)
+
     def compute(read):
         yield
-        over.append(list(turns.over))
+        over.append(left())
         return read.features('request')
-    layer.getFeatures.side_effect = lambda _request: over.append(list(turns.over)) or 'its features'
+    layer.getFeatures.side_effect = lambda _request: over.append(left()) or 'its features'
     module.submit_query(owner, 'query', layer, 'read', compute, told.append, in_slices=True)
     task, = opening
     success = task.run()
@@ -1062,11 +1066,24 @@ def test_no_other_task_opens_the_file_until_it_is_read_in_slices(module, turns, 
         owner.query.cancel()
     task.finished(success)
     if end == 'given up once opened':
-        assert turns.over == []
+        assert left() == (False, False)
         owner.query.cancel()
-    assert turns.over == ([] if end == 'read' else [True])
+    assert left() == ((False, False) if end == 'read' else (True, True))
     turns()
-    assert turns.over == [True] and (told, over) == ((['its features'], [[], []]) if end == 'read' else ([], []))
+    # QGIS goes through the file for the list of « One » of EXPLORING: it took it between the two (0.51 s, 2026-12-30)
+    assert turns.over == [True] and (told, over) == (
+        (['its features'], [(False, False), (True, False)]) if end == 'read' else ([], []))
+
+
+def test_a_file_opened_for_a_read_given_up_is_let_go_of_before_the_interface_hears_of_it(module, turns, opening):
+    """It writes in the file, for another layer of it: what the task held of it would wait for the end of that."""
+    owner, layer = _owner_layer()
+    layer.long = True
+    module.submit_query(owner, 'query', layer, 'read', lambda read: _counted(read, []), MagicMock(), in_slices=True)
+    task, = opening
+    task.source.getFeatures.side_effect = lambda _request: owner.query.cancel() or MagicMock()
+    task.run()
+    assert turns.taken == [True] and turns.over == [True]
 
 
 def test_the_signals_that_give_a_read_up_can_be_chosen(module, turns):

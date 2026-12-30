@@ -41,6 +41,8 @@ class Asked(Request):
     def setSubsetOfAttributes(self, *_args):  # noqa: N802 - QGIS name
         return self
 
+    setNoAttributes = setSubsetOfAttributes  # noqa: N815 - QGIS name
+
 
 @pytest.fixture
 def many(offers, monkeypatch):  # noqa: F811
@@ -118,8 +120,8 @@ def many(offers, monkeypatch):  # noqa: F811
     monkeypatch.setattr(reads, "geopackage", lambda _layer: None)
     monkeypatch.setattr(reads, "read_in", lambda task, request, gather, _file, source=None, some=False: gather(
         task.features(request, source)))
-    monkeypatch.setattr(tasks, "read_now", lambda source, compute, quiet: (True, compute(SimpleNamespace(
-        features=lambda request: features(source, request)))))
+    monkeypatch.setattr(tasks, "read_now", lambda layer, compute, quiet: (True, compute(SimpleNamespace(
+        features=lambda request, source=None: features(layer if source is None else source, request)))))
     monkeypatch.setattr(tasks, "task_source", lambda layer, make: make(layer))
 
     def make(layer, limit=1000, ticked=()):  # noqa: F811
@@ -416,7 +418,8 @@ def test_the_rows_of_the_list_come_with_those_to_tick_after_another_filter(many,
     _APP.processEvents()
     turns(widget)
     assert at.told == [KEYS[10:40]] and not widget.awaitsTicks() and not widget.said
-    assert widget.read == ["", "8-50"], "by the task, and no more: those selected, that OGR finds by their ids, then the list"
+    assert widget.read == ["", "8-50", "8-50"], \
+        "by the task, and no more: those selected, that OGR finds by their ids, those of them the filter shows, then the list"
     got = state(widget)
     expected = state(_under_another_filter(many, monkeypatch, few=True, typed=typed, limit=limit).widget)
     left = {(row[0], row[1]) for row in expected["rows"]} - {(row[0], row[1]) for row in got["rows"]}
@@ -435,7 +438,7 @@ def test_the_choice_is_used_between_the_rows_of_the_list_and_those_to_tick(many,
     assert at.widget.getCheckedFeatureIds() == KEYS[10:40] and at.told == [KEYS[10:40]]
     _APP.processEvents()
     turns(at.widget)
-    assert at.told == [KEYS[10:40]] and len(ticked(at.widget)) == 30 and len(at.widget.read) == 2
+    assert at.told == [KEYS[10:40]] and len(ticked(at.widget)) == 30 and len(at.widget.read) == 3
 
 
 def test_another_choice_between_the_rows_of_the_list_and_those_to_tick(many, monkeypatch):
@@ -463,7 +466,7 @@ def test_a_list_only_this_thread_can_read_follows_the_filter_as_it_is_shown(many
     assert set(shown(widget)) == {TREES[key - 1][1] for key in (*range(8, 13), *KEYS[10:40])}
 
 
-@pytest.mark.parametrize("link, by_the_task", [('"name" <> 1', 2), ('"label" <> 1', 1)], ids=["its own", "joined"])
+@pytest.mark.parametrize("link, by_the_task", [('"name" <> 1', 3), ('"label" <> 1', 2)], ids=["its own", "joined"])
 def test_a_link_on_a_joined_field_is_not_for_a_task_to_read(many, monkeypatch, link, by_the_task):
     """2026-12-28: the expression that links « Several » to « One » leaves the rows out as they are read: with a joined
     field, the worker read the layer it is joined to."""
@@ -527,16 +530,39 @@ def test_what_was_selected_with_the_filter_of_now_is_known_to_be_shown(many):
     assert not widget.showsTicks()
 
 
-@pytest.mark.parametrize("provider, known", [("ogr", False), ("memory", True)])
-def test_a_file_says_nothing_of_what_its_filter_hides_of_the_selection(many, canvas, provider, known):  # noqa: F811
-    """2026-12-29: OGR gives by their ids the features selected that its filter hides."""
-    layer = Trees(provider=provider)
-    layer.subset, layer.selected = "20-60", KEYS[10:40]
-    widget = many(layer, 20, KEYS[:2])
+@pytest.mark.parametrize("read", ["by a task", "a part at a time", "at once"])
+@pytest.mark.parametrize("subset", ["41-60", "39-60", "8-60"], ids=["all hidden", "all but two", "none hidden"])
+def test_what_the_filter_of_a_file_hides_of_a_large_selection_is_not_ticked(many, monkeypatch, subset, read):
+    """2026-12-30: OGR gives by their ids the features selected that its filter hides. 6,000 of them were ticked, and Filter
+    started from them; 4,000 were not: they are chosen, and no row shows them."""
+    module, layer = importlib.import_module(PKG + ".ui.widgets.custom_widgets"), Trees()
+    layer.subset, layer.selected = subset, KEYS[10:40]
+    left = [key for key in KEYS[10:40] if layer.lets_through(TREES[key - 1])]
+    widget, told = many(layer, 5), []
+    if read == "a part at a time":
+        widget.unknown.add("name")
+    widget.tickSelected(told.append)
+    if read != "at once":
+        widget.submitted[-1].end()
+        _APP.processEvents()
+    assert widget.getCheckedFeatureIds() == left and told == [KEYS[10:40]] and widget.showsTicks()
+    turns(widget)
+    got = state(widget)
+    few = many(layer, 5)
+    monkeypatch.setattr(module, "ROWS_AT_ONCE", 10_000)
+    few.setCheckedFeatureIds(KEYS[10:40], emit_signal=False)
+    assert got == state(few) and few.getCheckedFeatureIds() == left
+
+
+def test_a_list_that_offers_what_the_filter_hides_ticks_it(many):
+    """« Add »: its rows are read in the layer without its filter."""
+    layer = Trees()
+    layer.subset, layer.selected = "39-60", KEYS[10:40]
+    widget = many(layer)
+    widget.reads = lambda _layer: Trees()
     widget.tickSelected(lambda _keys: None)
     widget.submitted[-1].end()
-    _APP.processEvents()
-    assert widget.showsTicks() is known
+    assert sorted(widget.getCheckedFeatureIds()) == KEYS[10:40]
 
 
 # --- the reading itself: nothing is replaced between the list and QGIS --------------------------------------------------
@@ -835,7 +861,7 @@ def test_the_list_is_not_read_again_here_for_a_large_selection(sync):
     assert at.widget.awaitsTicks() and not at.widget.read
     at.widget.submitted[-1].end()
     assert at.widget.getCheckedFeatureIds() == KEYS[10:40] and listed(at.widget).getSubsetString() == "8-50"
-    assert len(at.widget.read) == 2  # by the task
+    assert len(at.widget.read) == 3  # by the task
 
 
 @pytest.mark.parametrize("fails", [False, True])
@@ -843,6 +869,8 @@ def test_the_list_is_not_read_again_here_for_a_large_selection(sync):
 def test_python_frees_its_memory_after_the_turn_that_ticks_a_large_selection(sync, monkeypatch, collects, fails):
     """2026-12-29: it went through all it holds as the rows were ticked, or as the band told of them in the same turn:
     0.15 to 0.18 s of the 0.33 s QGIS was held (QGIS 4.4)."""
+    time.sleep(.002)
+    _APP.processEvents()  # the test before ticked rows too, and Python was to free its memory after it
     layer, seen = Selected(), []
     layer.selected = KEYS[10:40]
     at = sync(layer)
@@ -864,10 +892,10 @@ def test_python_frees_its_memory_after_the_turn_that_ticks_a_large_selection(syn
         except RuntimeError:
             assert fails
         assert seen == [False] * (1 if fails else 2) and not gc.isenabled()
-        until = time.monotonic() + 5
-        while gc.isenabled() is not collects and time.monotonic() < until:
+        until = time.monotonic() + (5 if collects else .1)
+        while not gc.isenabled() and time.monotonic() < until:
             _APP.processEvents()
-        assert gc.isenabled() is collects
+        assert gc.isenabled() is collects, "stopped by another, it stays so"
     finally:
         gc.enable() if was else gc.disable()
 
@@ -902,19 +930,31 @@ def counts(many, monkeypatch):
 
     def let_through(layer, _infos, keys, at_most):
         looked.append(len(keys))
-        return "", min(at_most, len([key for key in keys if layer.lets_through(layer.rows[key - 1])]))
-    monkeypatch.setattr(choice, "keys_let_through", let_through)
+        shown_ = [Shape(key) for key in keys if layer.lets_through(layer.rows[key - 1])]
+        return "the keys", shown_ if len(shown_) <= at_most else None
+    monkeypatch.setattr(choice, "features_let_through", let_through)
 
     def make(layer, ticked):  # noqa: F811
         widget = many(layer, 1000, ticked)
+        cache = importlib.import_module(PKG + ".infrastructure.cache.exploring_cache").ExploringFeaturesCache()
         dock = SimpleNamespace(current_exploring_groupbox="multiple_selection", PROJECT_LAYERS={"places": {"infos": {}}},
-                               get_current_features=MagicMock(return_value=([], "")),
-                               widgets={"EXPLORING": {"MULTIPLE_SELECTION_FEATURES": {"WIDGET": widget}}})
+                               _exploring_cache=cache, widgets={"EXPLORING": {"MULTIPLE_SELECTION_FEATURES": {
+                                   "WIDGET": widget}}})
+        # As the controller: read again when nothing is kept of them
+        dock.get_current_features = MagicMock(side_effect=lambda: tuple(map((cache.get("places", "multiple_selection") or {
+            "features": [], "expression": "read again"}).get, ("features", "expression"))))
         told = SimpleNamespace(_dock=dock, _many=None)
-        for name in ("_chosen", "_too_many_ticked"):
+        for name in ("_chosen", "_uncounted"):
             setattr(told, name, MethodType(getattr(targets.TargetCounts, name), told))
         return SimpleNamespace(told=told, dock=dock, widget=widget, looked=looked)
     return make
+
+
+class Shape(SimpleNamespace):
+    """A feature, with its geometry."""
+
+    def __init__(self, key):
+        super().__init__(id=lambda: key, hasGeometry=lambda: True, geometry=lambda: SimpleNamespace(isNull=lambda: True))
 
 
 class Edited(Trees):
@@ -937,10 +977,24 @@ def test_the_ones_the_filter_hides_do_not_count(counts):
     layer = Edited()
     at = counts(layer, KEYS[:40])
     layer.subset = "30-60"
-    at.told._chosen(layer, "replace")
-    assert at.looked == [40] and at.dock.get_current_features.called  # 11 of them are left: as before
+    choice = at.told._chosen(layer, "replace")
+    assert at.looked == [40] and choice.ids == KEYS[29:40] and len(choice.shapes) == 11
     layer.subset = "20-60"
-    assert at.told._too_many_ticked(layer) and at.looked == [40, 40]
+    assert at.told._uncounted(layer) and at.looked == [40, 40]
+
+
+def test_those_the_filter_leaves_of_many_are_read_once(counts):
+    """2026-12-30: 75,000 ticked, then a filter: they were gone through to learn how many it leaves, then again to read
+    them, on the thread of the interface: 1 s more for a GeoJSON."""
+    layer = Edited()
+    at = counts(layer, KEYS[:40])
+    layer.subset = "30-60"
+    at.told._chosen(layer, "replace")
+    assert at.dock.get_current_features()[1] == "the keys", "as the dock reads them, for Filter too"
+    layer.subset = "50-60"
+    at.dock.get_current_features.reset_mock()
+    assert at.told._chosen(layer, "replace") is None and at.told._chosen(layer, "replace") is None
+    assert at.looked == [40, 40] and not at.dock.get_current_features.called, "none is shown: there is nothing to read"
 
 
 def test_a_few_features_are_read_as_before(counts):
@@ -969,12 +1023,12 @@ def test_those_a_file_hides_are_not_taken_for_too_many(counts):
     gives them all the same, and they were said to be shown."""
     layer = Edited()
     layer.subset, layer.selected = "35-60", KEYS[10:40]
-    at = counts(layer, [1])
+    at = counts(layer, [])
     at.widget.tickSelected(lambda _keys: None)
     at.widget.submitted[-1].end()
     _APP.processEvents()
     at.told._chosen(layer, "replace")
-    assert at.looked == [30] and at.dock.get_current_features.called  # 6 of them are left
+    assert not at.looked and at.dock.get_current_features.called  # the 6 that are left are ticked, and no other
 
 
 def test_the_numbers_wait_for_the_features_being_read(counts):

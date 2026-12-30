@@ -27,14 +27,14 @@ KIND, HEIGHT = (False, "kind"), (False, "height")
 
 
 class Request:
-    """A feature request that asks for nothing in particular, but for a part of the map (``rect``), some features (``fids``)
-    or a limit."""
+    """A feature request that asks for nothing in particular, but for a part of the map (``rect``), some features
+    (``fids``), those an expression keeps (``text``) or a limit."""
 
     class Flag:
         NoGeometry = 1
 
-    def __init__(self, rect=None, fids=()):
-        self.rect, self.fids, self.most = rect, fids, -1
+    def __init__(self, rect=None, fids=(), text=None):
+        self.rect, self.fids, self.text, self.most = rect, fids, text, -1
 
     def setLimit(self, most):  # noqa: N802 - QGIS name
         self.most = most
@@ -50,7 +50,7 @@ class Request:
         return self.fids
 
     def filterExpression(self):  # noqa: N802 - QGIS name
-        return None
+        return self.text
 
     def __getattr__(self, _name):
         return lambda *_args: self
@@ -354,6 +354,23 @@ def test_a_layer_that_is_never_read_is_tried_less_and_less(tables, tasks, clock)
     assert len(tasks) == 4 and [round(wait / waits[0]) for wait in waits] == [1, 2, 4, 8]
 
 
+def test_a_layer_to_be_read_again_once_the_plugin_is_gone_is_not(tasks, clock):
+    """Unloaded meanwhile: the timer of Qt still comes, and what it told of is deleted."""
+    told, layer = [], Layer("L", 20)
+
+    def over():
+        told.append(1)
+        if len(told) > 1:
+            raise RuntimeError("wrapped C/C++ object of type QTimer has been deleted")
+    reads = LongReads(over)
+    with pytest.raises(Waits):
+        reads.read("mean", layer, lambda _task: int("no number"))
+    tasks[-1].run()
+    (_seconds, call), = clock.timers
+    call()
+    assert len(told) == 2
+
+
 def test_the_user_is_told_once_that_a_layer_is_not_read(tasks, clock):
     """Each widget that reads it by itself had its own « Read failed », then one more at each try."""
     reads, layer, other = LongReads(lambda: None), Layer("L", 20), Layer("other", 20)
@@ -559,6 +576,18 @@ def test_features_the_file_does_not_hold_are_believed_from_a_file_that_answers(t
     request = Request(fids=list(ids) or [1]) if by_id else Request()
     found = long_reads.read_in(Task(layer, None, None), request, list, long_reads.geopackage(layer), source, some=not by_id)
     assert len(found) == len(ids) and not Opened.made and layer.reads == (0 if 0 in ids else 2)
+
+
+def test_a_text_no_feature_holds_is_believed_from_a_file_that_answers(tasks, monkeypatch):
+    """2026-12-30: searched in « Several », or the expression of its link: read four times, the file let go of twice, then
+    the 5,000 selected were read on the thread of the interface."""
+    monkeypatch.setattr(feature_count, "count_in_file", lambda _file, _seconds: 20)
+    layer = Layer("L", 20)
+    nothing = types.SimpleNamespace(getFeatures=lambda _request: iter(()))
+    task, request = Task(layer, None, None), Request(text="\"name\" ILIKE '%nowhere%'")
+    task.features = lambda asked, source=None: (nothing if asked is request else layer).getFeatures(asked)
+    assert long_reads.read_in(task, request, list, long_reads.geopackage(layer)) == []
+    assert layer.reads == 2 and not Opened.made, "one feature, twice"
 
 
 def test_the_layers_beside_another_are_those_of_its_file(monkeypatch):
@@ -1007,12 +1036,24 @@ def test_a_task_has_qgis_open_a_long_file_with_one_feature(tasks):
     layer, asked_for = Layer("B", 30), []
     read = layer.getFeatures
     layer.getFeatures = lambda request: asked_for.append((request.most, long_reads.OPENING.locked())) or read(request)
-    let_go = long_reads.open_first(Task(layer, None, None))
-    assert asked_for == [(1, True)] and long_reads.OPENING.locked(), "another task would take what it opened"
-    let_go()
-    assert not long_reads.OPENING.locked()
+    task, closed = Task(layer, None, None), []
+
+    def features(request):  # closed with what QGIS reads, as the one of ``SnapshotQueryTask``
+        try:
+            yield from Task.features(task, request)
+        finally:
+            closed.append(True)
+    task.features = features
+    held = []
+    for let_go in long_reads.open_first(task):
+        held.append((bool(closed), long_reads.OPENING.locked()))
+        let_go()
+    held.append((bool(closed), long_reads.OPENING.locked()))
+    # Until its reader comes: QGIS would take what it opened, for a list of its own; until it reads: another task would
+    assert asked_for == [(1, True)] and held == [(False, True), (True, True), (True, False)]
     layer.count = 0  # its filter keeps nothing: opened all the same
-    long_reads.open_first(Task(layer, None, None))()
+    for let_go in long_reads.open_first(Task(layer, None, None)):
+        let_go()
     assert len(asked_for) == 2 and not long_reads.OPENING.locked()
 
 

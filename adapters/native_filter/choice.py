@@ -189,20 +189,44 @@ def keys_let_through(layer, infos: Mapping, keys: Sequence, at_most: int = 2) ->
     """The expression that selects the features of ``keys``, and how many of them ``layer`` has, ``at_most``: its filter
     may hide the others. Neither geometry nor field is read. Not for a web service."""
     name, keys = _key_name(layer, infos), list(keys)
+    expression, enough = _first_let_through(layer, infos, name, keys, at_most)
+    if expression is None:
+        return None, 0
+    return expression, at_most if enough else sum(
+        1 for _feature in _matching(layer, expression, name, keys, bare=True, at_most=at_most))
 
+
+def features_let_through(layer, infos: Mapping, keys: Sequence, at_most: int) -> Tuple[Optional[str], Optional[List]]:
+    """``keys_let_through``, with the features themselves, as ``features_matching`` reads them; None when there are more
+    than ``at_most``. A file QGIS goes through is read once: counted, then read, a GeoJSON took 1 s more (2026-12-30).
+    Elsewhere they are counted without their geometry nor their fields, then the few that are found asked for by their ids."""
+    name, keys = _key_name(layer, infos), list(keys)
+    expression, enough = _first_let_through(layer, infos, name, keys, at_most + 1)
+    if expression is None or enough:
+        return expression, None if enough else []
+    once = compares_each(layer) and layer.providerType() != "memory"
+    found = list(_matching(layer, expression, name, keys, bare=not once, at_most=at_most + 1))
+    if len(found) > at_most:
+        return expression, None
+    if found and not once:
+        ids = [feature.id() for feature in found]
+        found = sorted(layer.getFeatures(QgsFeatureRequest().setFilterFids(ids)), key=lambda feature: feature.id())
+    return expression, found
+
+
+def _first_let_through(layer, infos: Mapping, name: Optional[str], keys: Sequence, at_most: int) -> Tuple[Optional[str], bool]:
+    """The expression that selects the features of ``keys``, and whether the first ones tell already that ``layer`` has
+    ``at_most`` of them."""
     def listing(some: Sequence) -> Optional[str]:
         return key_expression(name, some, infos.get("primary_key_is_numeric", True), in_list_max=_in_list_max(layer))
     expression, first = listing(keys), keys[:FIRST_KEYS + at_most]
-    if expression is None:
-        return None, 0
-    if len(first) < len(keys) and not compares_each(layer):
-        looked_up = listing(first)  # None: they have no value
-        # Gone through by QGIS alone: each feature Python is given lets the tasks go first, 0.15 s for 2,000 of them while
-        # one reads a long layer for a panel (2026-12-28)
-        if looked_up is not None and layer.materialize(
-                _request(layer, looked_up, True, at_most)).featureCount() == at_most:
-            return expression, at_most
-    return expression, sum(1 for _feature in _matching(layer, expression, name, keys, bare=True, at_most=at_most))
+    if expression is None or len(first) == len(keys) or compares_each(layer):
+        return expression, False
+    looked_up = listing(first)  # None: they have no value
+    # Gone through by QGIS alone: each feature Python is given lets the tasks go first, 0.15 s for 2,000 of them while one
+    # reads a long layer for a panel (2026-12-28)
+    return expression, looked_up is not None and layer.materialize(
+        _request(layer, looked_up, True, at_most)).featureCount() == at_most
 
 
 def let_through_apart(layer, infos: Mapping, keys: Sequence, at_most: int = 2) -> Tuple[Optional[str], Callable]:

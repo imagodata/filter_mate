@@ -178,12 +178,14 @@ class _Asked(_Request):
     def __init__(self):
         super().__init__()
         self.ids = self.fields = self.limit = None
+        self.geometry = True
 
     def setFilterFids(self, ids):
         self.ids = set(ids)
         return self
 
     def setFlags(self, _flags):
+        self.geometry = False
         return self
 
     def setSubsetOfAttributes(self, indexes):
@@ -191,7 +193,7 @@ class _Asked(_Request):
         return self
 
     def setNoAttributes(self):
-        return self
+        return self.setSubsetOfAttributes([])
 
     def setLimit(self, limit):
         self.limit = limit
@@ -320,6 +322,29 @@ def test_a_task_finds_the_same_features_let_through(long_choice, provider, stora
     read = _Keyed(range(5000), provider=provider, storage=storage)
     assert (expression, count(read.getFeatures)) == choice.keys_let_through(layer, INFOS, keys)
     assert [request.expression for request in read.asked] == [request.expression for request in layer.asked[-1:]]
+
+
+@pytest.mark.parametrize("provider, storage", [("ogr", "GeoJSON"), ("ogr", "GPKG"), ("memory", "Memory storage")])
+@pytest.mark.parametrize("shown", [0, 7, 20, 21, 2500])
+def test_the_few_let_through_are_read_as_they_are_counted(long_choice, provider, storage, shown):
+    """2026-12-30: 75,000 ticked, then a filter: counted, then read, 1 s more for a GeoJSON. And those that are too many
+    are not read whole to learn it: 0.1 s more for 5,000 in memory."""
+    choice, keys = long_choice, list(range(2500))
+    layer, again = (_Keyed(range(2500 - shown, 2500), provider=provider, storage=storage) for _turn in range(2))
+    expression, found = choice.features_let_through(layer, INFOS, keys, at_most=20)
+    assert expression == choice.key_expression("code", keys, True)
+    whole = [request for request in layer.asked if request.geometry]
+    if shown > 20:
+        assert found is None and max(layer.read) <= 21 and len(whole) == (storage == "GeoJSON")
+        return
+    wanted = choice.features_matching(again, expression, "code", keys)
+    assert [feature.id() for feature in found] == [feature.id() for feature in wanted] and len(found) == shown
+    assert len(whole) == (1 if shown or storage == "GeoJSON" else 0) and all(request.fields is None for request in whole)
+    if storage == "GeoJSON":
+        assert len(layer.asked) == 1, "the file is gone through once"
+    elif shown:
+        assert whole[0].ids == {feature.id() for feature in wanted}
+    assert choice.features_let_through(layer, INFOS, [], at_most=20) == (None, [])
 
 
 def test_the_first_of_many_keys_are_looked_up_before_all_of_them(long_choice, monkeypatch):

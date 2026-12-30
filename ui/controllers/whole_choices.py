@@ -57,6 +57,7 @@ class WholeChoices(QObject):
         self._hidden_by: Any = None  # (layer id, its filter, what is chosen): this filter hides all that is chosen
         self._filters: Dict[str, str] = {}  # {layer id: its filter, as last followed}
         self._reselect: Any = None  # the layer id whose ticked rows are still to be selected on the map again
+        self._link_awaited = False  # a task reads whether the filter shows what is chosen: its rows are ticked after it
         self._beyond: Any = None  # (what was asked, the answer): ``hidden_choice``
         self._named: Any = None  # the layer the list of one feature answers for
         self._read: Any = None  # the one it reads: kept as long as QGIS reads it
@@ -258,6 +259,7 @@ class WholeChoices(QObject):
                 for group in GROUPS:
                     cache.invalidate(layer.id(), group)
         self._filters[layer.id()] = subset
+        self._link_awaited = False
         another, hides = self._take_list(), self.hides(layer)
         try:
             self.let_go(layer)
@@ -299,8 +301,8 @@ class WholeChoices(QObject):
                 or not counts_cheaply(layer) or layer.selectedFeatureIds()):
             self._reselect = None
             return
-        if several.awaitsRows():
-            return  # as they come (``_rows_came``)
+        if several.awaitsRows() or self._link_awaited:
+            return  # as they come (``_rows_came``), or as the lists follow that task
         self._reselect = None
         keys = [row[1] for row in several.checkedItems()]
         if keys:  # never one the filter hides: deleted with the selection, it would go unseen
@@ -334,6 +336,7 @@ class WholeChoices(QObject):
         if asked == self._hidden_by or several.list_widgets[layer.id()].getSubsetString() == subset:
             return False
         offered = controller._expression_of_rows(several, rows)[1]
+        self._link_awaited = offered is None
         if offered is None:
             return False  # a task reads it, then the lists follow again
         shown = bool(offered)

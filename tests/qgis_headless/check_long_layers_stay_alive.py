@@ -17,8 +17,14 @@ ticked (FM_MANY), and Filter from them: of a GeoPackage, then of a Shapefile and
 No figure of a filter that is gone is shown, and what is shown in the end is right.
 
 What the panels read holds the event loop of QGIS for less than ``MOST_HELD`` seconds: before 2026-12-28 a panel opened
-there held it 0.9 s, two filters 0.7 to 1.2 s. As a panel is opened or removed, ``MOST_HELD_REST`` longer than as one is
-opened on a short layer. « Several » and its rows: ``MOST_HELD_TICKS``.
+there held it 0.9 s, two filters 0.7 to 1.2 s. « Several » and its rows, read and drawn on this thread: ``MOST_HELD_TICKS``;
+so is what the filter leaves of the long layer it lists, under ``long_reads.MOST_AT_ONCE`` places (« a panel removed while it is
+read that EXPLORING lists »: 48 000). How many rows it holds is told beside these.
+
+As a panel is opened or removed the dock is laid out again, 0.3 to 0.4 s whatever is in it: the same is done three times with
+a panel on a short layer, then three times on the long one, and the turn in the middle holds QGIS ``MOST_LONGER`` more at most.
+None of the three as long as ``MOST_EVER`` (seen once in 60 of them, 0.53 s, where nothing was read: 2026-12-30), and nothing is
+read on this thread in one longer than ``MOST_HELD_REST``.
 
 Before that, on 300 000 places (FM_REST) in a GeoPackage, then in memory, what the panels still read on the thread of the
 interface before 2026-12-28, for less than ``MOST_HELD_REST`` seconds in a row: a joined field, a virtual field, a variable
@@ -27,16 +33,33 @@ than it is read, whose figures follow; the map that follows a table; a GeoJSON o
 EXPLORING on the very layer of the panel, whose rows are ticked as a chart is clicked. FM_ONLY plays these scenes alone, or
 one of them, by its first letters (``rest``, ``rest_listed``).
 
+The same step holds QGIS 0.1 s more or less from one time to the next. Over ``MOST_HELD_REST`` and under ``MOST_EVER``, one
+that can be done again in the same state is, three times, and the turn in the middle counts (``played``); ``MOST_AGAIN`` of
+them in a run, the last lines say which. The others fail the first time: the GeoJSON of ``rest_served``, of which QGIS and
+the panels keep the counts and the copy without a filter; ``rest_edited``, whose edits stay; the steps on ``FM_LONG`` places,
+that have more room. ``MOST_EVER`` fails whatever is done again.
+
+These seconds are those of QGIS 3.44 and 4.4 as they are distributed. A debug build, as the nightly image of 4.5, reads three
+times as slowly, without FilterMate too: ``slowness`` has QGIS go through a layer in memory first, and all these bounds,
+nothing else, are as many times longer (``METRIC speed``, and a NOTE when they are).
+
 And what a task does twice, or once too often (review of 2026-12-28), where QGIS 4.3 and 4.4 crash or QGIS before 4.3 reads a
 project being cleared; FM_TIMES says how many times each race is run. A virtual field read over a part of the map without a
 place (``rest_nowhere``), as another layer of its GeoPackage is given its first filter (``rest_together``), in « Several »
 as Filter is clicked (``rest_meanwhile``), and as the project is cleared (``rest_cleared``); clicks one after the other on
 the panel of a long GeoJSON (in ``rest_served``); more places selected than ``ROWS_AT_ONCE``, hidden by a filter
-(``rest_hidden``); an edit saved in a layer as another one of its database is read (``rest_saved``).
+(``rest_hidden``); an edit saved in a layer as another one of its database is read (``rest_saved``); two places of a long
+GeoJSON that « Exclude » hid, ticked and selected on the map again once its filter shows them (``rest_excluded``).
 
-Told alone (METRIC), without a bound, for none of it is a reading: the dock laid out again as a panel is opened or removed,
-whatever is in it, and as a project is cleared. And the extent of a GeoJSON opened with a filter, which QGIS reads from end
-to end once: ``capture_processing_settings`` asks it, for the variables of Processing.
+Told alone (METRIC), without a bound. The dock laid out again, whatever is in it: a panel opened on a short layer or removed
+from it, a project cleared. And what QGIS reads of a GeoJSON from end to end, on this thread, before this lot too: its extent
+once, as it is opened with a filter (``capture_processing_settings`` asks it, for the variables of Processing); the list of
+« Several » in ``rest_excluded``, 10 to 13 s as « Exclude » then Filter are clicked, 4 to 6 s as that filter goes (14 s and
+6 s before 2026-12-28).
+
+``rest_joined`` and ``rest_expressions`` played alone fail on a click in a chart: EXPLORING is on « One » there, and
+« Several » reads the places it ticks as its group opens, 0.65 s for 75 000, 0.83 s in memory (2 s and 2.7 s before
+2026-12-28). In a complete run ``rest_listed`` left it on « Several ».
 """
 import faulthandler
 import gc
@@ -62,7 +85,7 @@ faulthandler.enable()
 sys.dont_write_bytecode = True
 WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
 SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
-RESULTS, ERRORS = [], []
+RESULTS, ERRORS, AGAIN = [], [], []  # AGAIN: the steps done again
 START = time.monotonic()
 LONG = int(os.environ.get("FM_LONG", 480_000))
 TYPES = ("cafe", "bar", "museum", "atm")
@@ -70,10 +93,21 @@ MANY = int(os.environ.get("FM_MANY", 30_000))
 REST = int(os.environ.get("FM_REST", 300_000))
 TIMES = int(os.environ.get("FM_TIMES", 10))
 ONLY = os.environ.get("FM_ONLY", "").replace("_", " ")  # the scenes to play, by their first letters: "long", "rest_led"…
-MOST_HELD = 0.4  # seconds
-MOST_HELD_REST = 0.25
-SEEN = int(os.environ.get("FM_SEEN", 2))  # places told of what holds QGIS (``Held.blame``)
-MOST_HELD_TICKS = 5.0  # the rows themselves are read and drawn on this thread
+# The most seconds QGIS is held in a row: without what Python takes to free its memory, and with it (``Held``)
+MOST_HELD = (0.4, 0.6)
+MOST_HELD_REST = (0.25, 0.4)
+MOST_EVER = (0.5, 0.6)  # whatever is done again
+MOST_HELD_TICKS = (5.0, 6.0)  # the rows themselves are read and drawn on this thread
+MOST_LONGER = 0.15  # a panel opened on a long layer, or removed from it, than on a short one
+MOST_AGAIN = 2  # steps done again in a run
+SEEN = int(os.environ.get("FM_SEEN", 2))  # places told of what holds QGIS (``Held.blame``), 12 at least over ``MOST_EVER``
+# Seconds to go through 300 000 places in memory (``slowness``): what the bounds are said for, and under what a QGIS is an
+# ordinary one. Read on 2026-12-30, on a machine shared with other benches: 0.102 to 0.153 s in 66 runs of 3.44 and 4.4, 0.238
+# to 0.308 s in 6 of the debug build of 4.5, nothing between the two
+SPEED, SPEED_ORDINARY = 0.10, 0.20
+SPEED_MOST = 4.0  # times longer, at most
+SLOWER = 1.0  # how many times slower than that this QGIS reads (``slowness``): so many times longer it may be held
+READS = {"facets.gather", "custom_widgets.rows_of", "__init__.safe_iterate_features", "async_query.read_now"}
 
 
 def note(line):
@@ -85,8 +119,8 @@ def note(line):
 
 
 def save_report():
-    report = {"qgis": Qgis.QGIS_VERSION, "scope": "the panels on a long layer", "results": RESULTS,
-              "exceptions": ERRORS, "elapsed_seconds": round(time.monotonic() - START, 2)}
+    report = {"qgis": Qgis.QGIS_VERSION, "scope": "the panels on a long layer", "results": RESULTS, "played_again": AGAIN,
+              "slower": SLOWER, "exceptions": ERRORS, "elapsed_seconds": round(time.monotonic() - START, 2)}
     (WORK / "results.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
 
@@ -128,13 +162,28 @@ def settle(wait=150):
     QCoreApplication.processEvents()
 
 
-class Held:
-    """How long the event loop of QGIS was held at most, between two beats of a timer, and by what. ``most``: None when it
-    is told alone, for what holds it is not the reading of a panel. So is what Python takes to look for what nothing holds
-    any more: 0.05 s, up to 0.3 s after all these layers, in any turn of anything (2026-12-29)."""
+def picked(dock, layer, wait=1500):
+    """The dock on ``layer``, as when it is picked by hand in the list of FILTERING. Set there by the program alone, some
+    seconds after the project is opened, the dock went back to the layer of before, or did not hear of it (2026-12-30)."""
+    from filter_mate.ui.widgets.layer_chooser_mirror import record_user_pick
+    dock.comboBox_filtering_current_layer.setLayer(layer)
+    record_user_pick(dock, layer)
+    settle(wait)
 
-    def __init__(self, label, most=MOST_HELD):
-        self.label, self.most, self.longest, self.whole, self.by = label, most, 0.0, 0.0, Counter()
+
+class Held:
+    """How long the event loop of QGIS was held at most, between two beats of a timer, and by what. Told apart: what Python
+    takes to look for what nothing holds any more, 0.05 s, up to 0.3 s after all these layers, in any turn of anything
+    (2026-12-29).
+
+    Args:
+        most: The most seconds, without that and with it (``MOST_HELD``); None when it is told alone.
+        listed: « Several », whose rows are counted beside: the more it has, the longer they take.
+    """
+
+    def __init__(self, label, most=MOST_HELD, listed=None):
+        self.label, self.most, self.listed = label, most, listed
+        self.longest, self.whole, self.by, self.reads = 0.0, 0.0, Counter(), set()
         self.collecting = 0.0
 
     def beat(self):
@@ -143,6 +192,8 @@ class Held:
         self.whole = max(self.whole, whole)
         if held > self.longest:
             self.longest, self.by = held, self.seen
+        if held > MOST_HELD_REST[0] * SLOWER:
+            self.reads.update(name for _line, names in self.seen for name in names if name in READS)
         self.last, self.seen, self.collecting = now, Counter(), 0.0
 
     def collect(self, phase, _told):
@@ -156,15 +207,22 @@ class Held:
             if time.monotonic() - self.last > .04:
                 frame, names = sys._current_frames()[threading.main_thread().ident], []
                 line = frame.f_lineno
-                while frame is not None and len(names) < 9:
+                while frame is not None and len(names) < 30:
                     names.append(f"{Path(frame.f_code.co_filename).stem}.{frame.f_code.co_name}")
                     frame = frame.f_back
-                self.seen[f"{line} {' < '.join(names)}"] += 1
+                self.seen[line, tuple(names)] += 1
+
+    def over_most(self, most):
+        return self.longest >= most[0] * SLOWER or self.whole >= most[1] * SLOWER
 
     @property
     def blame(self):
-        """Where it was seen the most often."""
-        return " | ".join(f"{count} x {names}" for names, count in self.by.most_common(SEEN))
+        """Where it was seen the most often. More of it, and from further, of what should never last that long."""
+        long = self.longest >= MOST_EVER[0] * SLOWER and self.most is not MOST_HELD_TICKS
+        seen = Counter()
+        for (line, names), count in self.by.items():
+            seen[f"{line} {' < '.join(names[:30 if long else 9])}"] += count
+        return " | ".join(f"{count} x {names}" for names, count in seen.most_common(max(SEEN, 12) if long else SEEN))
 
     def __enter__(self):
         QCoreApplication.processEvents()  # what was due before: it came before the first beat, in the same turn
@@ -184,9 +242,79 @@ class Held:
         self.over.set()
         note(f"METRIC {self.label}: held {self.longest:.2f} s at most, {self.last - self.began:.2f} s in all"
              + (f", {self.whole:.2f} s with the garbage collected" if self.whole > self.longest + .02 else "")
+             + (f", {self.listed.list_widgets[self.listed.layer.id()].count()} rows in « Several »" if self.listed else "")
              + (f"; by {self.blame}" if self.by else ""))
         if kind is None and self.most is not None:
-            check(f"{self.label}: QGIS answers meanwhile", self.longest < self.most, f"{self.longest:.2f} s, {self.blame}")
+            answers(self.label, not self.over_most(self.most), self)
+
+
+def answers(label, right, *turns):
+    check(f"{label}: QGIS answers meanwhile", right, " / ".join(
+        [f"{held.longest:.2f} s, {held.whole:.2f} s with the garbage collected" for held in turns] + [turns[0].blame]))
+
+
+def middle(turns):
+    """``(without the garbage collected, with it)``: the turn in the middle of three."""
+    return tuple(sorted(getattr(held, of) for held in turns)[1] for of in ("longest", "whole"))
+
+
+def played(label, step, back):
+    """What ``step`` says, done while QGIS is held ``MOST_HELD_REST`` at most. When it was longer, and never as long as
+    ``MOST_EVER``, it is done again three times, after ``back``, which puts everything as it was before: the turn in the middle
+    counts."""
+    with Held(label, None) as first:
+        right = step()
+    if not first.over_most(MOST_HELD_REST) or first.over_most(MOST_EVER) or len(AGAIN) == MOST_AGAIN:
+        answers(label, not first.over_most(MOST_HELD_REST), first)
+        return right
+    AGAIN.append(label)
+    turns = []
+    for turn in range(1, 4):
+        back()
+        with Held(f"{label}, again {turn}", None) as held:
+            right = step() and right
+        turns.append(held)
+    longest, whole = middle(turns)
+    answers(label, longest < MOST_HELD_REST[0] * SLOWER and whole < MOST_HELD_REST[1] * SLOWER
+            and not any(held.over_most(MOST_EVER) for held in turns), first, *turns)
+    return right
+
+
+def laid_out(label, step, back, short=None, listed=None):
+    """A panel opened or removed, three times: the dock is laid out again. ``short``: how long the same held QGIS with a
+    panel on a short layer; None when this is it. Returns what ``step`` says, and how long it held QGIS."""
+    turns, right = [], True
+    for turn in range(1, 4):
+        if turns:
+            back()
+        with Held(f"{label}, {turn}", None, listed) as held:
+            right = step() and right
+        turns.append(held)
+    longest = middle(turns)[0]
+    if short is not None:
+        answers(label, longest < short + MOST_LONGER * SLOWER and not any(held.over_most(MOST_EVER) for held in turns), *turns)
+        reads = set().union(*(held.reads for held in turns))
+        check(f"{label}: nothing is read on this thread in a turn that long", not reads, sorted(reads))
+    return right, longest
+
+
+def slowness():
+    """How many times slower than QGIS as it is distributed this one goes through a layer in memory, that nobody else reads:
+    the shortest of five times, which a busy machine changes the least. 1 for an ordinary one, whatever it says."""
+    layer, times = places("speed", None, count=300_000), []
+    for _turn in range(5):
+        began = time.monotonic()
+        count = sum(1 for _ in layer.getFeatures())
+        times.append(time.monotonic() - began)
+        assert count == 300_000
+    slower = 1.0 if min(times) < SPEED_ORDINARY else min(min(times) / SPEED, SPEED_MOST)
+    note(f"METRIC speed: {min(times):.3f} s to go through 300 000 places in memory ({', '.join(f'{one:.3f}' for one in times)}),"
+         f" bounds x {slower:.2f}")
+    if slower != 1:
+        note(f"NOTE QGIS may be held {slower:.2f} times longer than the ordinary here, because this QGIS reads"
+             f" {min(times) / SPEED:.2f} times more slowly"
+             + (f"; {SPEED_MOST:g} times is the most that is allowed" if slower == SPEED_MOST else ""))
+    return slower
 
 
 def written(memory, driver="GPKG", suffix=".gpkg"):
@@ -231,10 +359,12 @@ def digits(text):
     return "".join(letter for letter in text.split("/")[0] if letter.isdigit())
 
 
-def steps(dock, layer, explored):
-    """The panels on ``layer``, while EXPLORING is on ``explored``: another layer, or that one, in « Several »."""
+def steps(dock, layer, explored, short=None):
+    """The panels on ``layer``, while EXPLORING is on ``explored``: a short layer, or that one, in « Several ». ``short``: how
+    long a panel opened on the short one held QGIS."""
     beside = explored is not layer
-    where, most = ("", MOST_HELD) if beside else (" that EXPLORING lists", None)
+    where, most = ("", MOST_HELD) if beside else (" that EXPLORING lists", MOST_EVER)
+    listed = dock.checkableComboBoxFeaturesListPickerWidget_exploring_multiple_selection
     from filter_mate.core.modules import model
     modules, sections = dock._fm_modules, dock._fm_sections
     seen = []  # every number the count said
@@ -271,8 +401,7 @@ def steps(dock, layer, explored):
 
     canvas = qgis.utils.iface.mapCanvas()
     canvas.freeze(True)  # the map drawn again is none of the panels
-    dock.comboBox_filtering_current_layer.setLayer(explored)
-    settle(1500)
+    picked(dock, explored)
     if not beside:
         choice = dock._fm_native.choice
         if "exploring" in sections._pages:
@@ -280,20 +409,44 @@ def steps(dock, layer, explored):
             settle(900)
         QTest.mouseClick(choice.segments(choice.current()).button("multiple_selection"), Qt.MouseButton.LeftButton)
         settle(2500)
-    # The dock laid out again, whatever is in the panel, takes 0.3 to 0.5 s of its own: more as the machine is busy
-    laid_out = None
-    if beside:
-        with Held("a panel opened on a short layer", None) as held:
-            short = panel("Short", explored)
-            show(short)
-            settle(900)
-        laid_out = held.longest + MOST_HELD_REST
-        modules.delete(short)
-        settle(900)
-    with Held(f"a panel opened on a long layer{where}", laid_out):
-        pid = panel("Places", layer)
+    pid = None
+
+    def opened(about, every):
+        nonlocal pid
+        pid = panel("Places", about)
         show(pid)
-        right = until(lambda: figure(pid) == str(LONG) and sum(bars(pid).values()) == LONG)
+        return until(lambda: figure(pid) == str(every) and sum(bars(pid).values()) == every)
+
+    def closed():
+        modules.delete(pid)
+        settle(900)
+        modules._facets.forget()  # else what was read of the layer serves again
+
+    def removed(about, every, part, others):
+        """A panel removed while a task reads: ``others``, the filters it is given, which leave one place out of ``part``."""
+        other = panel("Others", about)
+        show(other)
+        assert about.setSubsetString(next(others))
+        until(lambda: False, .4)
+        modules.delete(other)
+        show(pid)
+        return until(lambda: figure(pid) == str(every // part))
+
+    def unfiltered(about):
+        about.setSubsetString("")
+        settle(1500)
+
+    def leaving(part):
+        """Three filters that leave one place out of ``part``: none of them is read twice."""
+        return iter([f'"stars" < {100 // part}' + f" AND {turn} = {turn}" * bool(turn) for turn in range(3)])
+    if beside:
+        _right, short = laid_out("a panel opened on a short layer", lambda: opened(explored, MANY), closed)
+        others = leaving(5)
+        _right, short_removed = laid_out("a panel removed, on a short layer", lambda: removed(explored, MANY, 5, others),
+                                         lambda: unfiltered(explored))
+        unfiltered(explored)
+        closed()
+    right, _longest = laid_out(f"a panel opened on a long layer{where}", lambda: opened(layer, LONG), closed, short)
     check(f"it shows every place{where}", right, (figure(pid), bars(pid)))
 
     said = []
@@ -336,20 +489,29 @@ def steps(dock, layer, explored):
     check("clicked again, every place is counted", until(lambda: figure(pid) == str(LONG)
                                                         and not layer.selectedFeatureCount()), figure(pid))
 
-    # A panel removed while a task reads
-    with Held(f"a panel removed while it is read{where}", laid_out):
-        other = panel("Others", layer)
-        show(other)
-        queried("\"stars\" < 10")
-        until(lambda: False, .4)
-        modules.delete(other)
+    if beside:
+        # The first time EXPLORING, in view as that panel goes, takes the layer of that choice and reads its rows. 0.3 s as a
+        # rule; 1.27 s once out of ten runs, not explained (2026-12-29)
+        until(lambda: not modules._follower._timer.isActive(), 20)  # the choice is followed once its layer is read
+        with Held("a panel removed as EXPLORING takes the layer of a choice", MOST_EVER, listed):
+            first = removed(layer, LONG, 10, leaving(10))
+            until(lambda: dock.current_layer is layer, 10)
+        check("EXPLORING is on the layer of that choice", dock.current_layer is layer, dock.current_layer)
+        unfiltered(layer)
+        picked(dock, explored)
         show(pid)
-        right = until(lambda: figure(pid) == str(LONG // 10))
+        settle(900)
+        others = leaving(5)  # 96 000 places: a task reads them, not this thread as it does under ``long_reads.MOST_AT_ONCE``
+        right, _longest = laid_out("a panel removed while it is read", lambda: removed(layer, LONG, 5, others),
+                                   lambda: unfiltered(layer), short_removed, listed)
+        right = right and first
+    else:  # « Several » reads what the filter leaves on this thread: 48 000 rows, under ``long_reads.MOST_AT_ONCE``
+        with Held(f"a panel removed while it is read{where}", MOST_HELD_TICKS, listed):
+            right = removed(layer, LONG, 10, leaving(10))
     check("the other one shows what the filter leaves", right, figure(pid))
 
-    queried("")
-    settle(1500)
-    return modules, pid, show
+    unfiltered(layer)
+    return modules, pid, show, short
 
 
 class Panels:
@@ -358,7 +520,6 @@ class Panels:
 
     def __init__(self, dock, short, few):
         self.dock, self.modules, self.sections, self.short, self.few = dock, dock._fm_modules, dock._fm_sections, short, few
-        self.plain_removal = None  # seconds, of a panel removed while EXPLORING lists ``short``
 
     def made(self, title, *widgets):
         from filter_mate.core.modules import model
@@ -379,6 +540,19 @@ class Panels:
     def add(self, module_id, *widgets):
         for widget in widgets:
             self.modules.save_widget(module_id, widget)
+
+    def again(self, module_id, title):
+        """That panel removed, and another one opened for the same widgets to come in: nothing that was read is kept."""
+        self.modules.delete(module_id)
+        settle(900)
+        self.forget()
+        return self.open(title)
+
+    def forget(self):
+        """What the panels read, and whether the numbers of FILTERING are said of what « Several » holds, is not known any
+        more: a step done again reads it as the first time."""
+        self.modules._facets.forget()
+        self.dock._fm_native.counts._many = None
 
     def control(self, module_id, title):
         tab = self.modules.tab(module_id)
@@ -413,19 +587,40 @@ def columns(panels, layer, what, key, **chart):
 
     def shown():
         return {value: count for value, count in panels.bars(pid, "Values").items() if count}
-    pid = panels.open(what)
-    with Held(f"{what}: a panel opened", MOST_HELD_REST):
+
+    def opened():
         panels.add(pid, dict(kind="chart", layer=layer.id(), mode="categories", title="Values", **chart))
-        right = until(lambda: shown() == every, 20)
-    check(f"{what}: it shows every place", right, shown())
-    with Held(f"{what}: a filter set under it", MOST_HELD_REST):
+        return until(lambda: shown() == every, 20)
+
+    def not_yet():
+        nonlocal pid
+        pid = panels.again(pid, what)
+
+    def filtered():
         assert layer.setSubsetString('"stars" < 50')
-        right = until(lambda: shown() == left, 20)
-    check(f"{what}: it shows what the filter leaves", right, shown())
-    with Held(f"{what}: a click in its chart", MOST_HELD_REST):
+        return until(lambda: shown() == left, 20)
+
+    def whole():
+        layer.setSubsetString("")
+        until(lambda: shown() == every, 20)
+        settle(900)
+        panels.forget()
+
+    def clicked():
         panels.click(pid, "Values", first)
         right = until(lambda: layer.selectedFeatureCount() == left[first], 20)
         settle(1000)
+        return right
+
+    def unselected():
+        layer.removeSelection()
+        settle(1500)
+    pid = panels.open(what)
+    right = played(f"{what}: a panel opened", opened, not_yet)
+    check(f"{what}: it shows every place", right, shown())
+    right = played(f"{what}: a filter set under it", filtered, whole)
+    check(f"{what}: it shows what the filter leaves", right, shown())
+    right = played(f"{what}: a click in its chart", clicked, unselected)
     check(f"{what}: its places are selected", right and all(
         key(layer.getFeature(place)["id"]) == first for place in layer.selectedFeatureIds()[:50]),
         (layer.selectedFeatureCount(), left[first]))
@@ -457,12 +652,27 @@ def expressions(panels, layer, what):
     QgsExpressionContextUtils.setProjectVariable(project, "zone", "north")
     pid = columns(panels, layer, f"a variable of the project{what}", lambda number: f"{TYPES[number % 4]} north",
                   data_expression="\"type\" || ' ' || @zone")
-    layer.removeSelection()
-    QgsExpressionContextUtils.setProjectVariable(project, "zone", "south")
     wanted = tally(lambda number: f"{TYPES[number % 4]} south")
-    with Held(f"a variable of the project{what}: it changed", MOST_HELD_REST):
+
+    def changed():
+        layer.removeSelection()
+        QgsExpressionContextUtils.setProjectVariable(project, "zone", "south")
+
+    def shown():
         layer.setSubsetString("")
-        right = until(lambda: panels.bars(pid, "Values") == wanted)
+        return until(lambda: panels.bars(pid, "Values") == wanted)
+
+    def before():
+        QgsExpressionContextUtils.setProjectVariable(project, "zone", "north")
+        layer.setSubsetString('"stars" < 50')
+        settle(2500)
+        panels.click(pid, "Values", f"{TYPES[1]} north")
+        until(layer.selectedFeatureCount, 20)
+        settle(1000)
+        panels.forget()
+        changed()
+    changed()
+    right = played(f"a variable of the project{what}: it changed", shown, before)
     check(f"a variable of the project{what}: its new value is read", right, panels.bars(pid, "Values"))
     dropped(panels, layer, pid)
     pid = columns(panels, layer, f"an aggregate of the layer{what}", lambda number: f"{TYPES[number % 4]} 0",
@@ -489,17 +699,24 @@ def chosen(panels, layer, what):
     stars = sum(number % 100 for number in range(1, REST + 1) if number % 3)
     types = tally(lambda number: TYPES[number % 4], lambda number: number % 3)
 
-    def right():
+    def told():
         chart, summary = panels.control(pid, "Types").chart, panels.control(pid, "Summary")
-        told = {bar["value"]: count for bar, count in zip(chart.bars or (), chart.selected or ())}
-        return (panels.value(pid, "Stars") == [str(stars), str(whole)] and told == types
+        kinds = {bar["value"]: count for bar, count in zip(chart.bars or (), chart.selected or ())}
+        return (panels.value(pid, "Stars") == [str(stars), str(whole)] and kinds == types
                 and (summary.reading or {}).get("features") == len(ids)
                 and summary.reading["statistics"]["sum"] == stars
                 and len(panels.value(pid, "Twice")) == 2)
-    with Held(f"the selection{what}: two places out of three", MOST_HELD_REST):
+
+    def selected():
         layer.selectByIds(ids)
-        found = until(right)
+        found = until(told)
         settle(500)
+        return found
+
+    def unselected():
+        layer.removeSelection()
+        settle(2500)
+    found = played(f"the selection{what}: two places out of three", selected, unselected)
     check(f"the selection{what}: its figures", found, (panels.value(pid, "Stars"), panels.value(pid, "Twice"),
                                                        panels.control(pid, "Types").chart.selected))
     dropped(panels, layer, pid)
@@ -522,13 +739,19 @@ def inside(panels, layer, what):
     kept = [number for number in range(1, REST + 1) if box.contains(QgsPointXY(650000 + number % 1000,
                                                                                 6860000 + number // 1000))]
     wanted = [str(len(kept))], [str(sum(number % 100 for number in kept))]
-    canvas.setExtent(QgsRectangle(649000, 6859000, 652000, 6862000))
-    until(lambda: panels.value(pid, "Count") == [str(REST)])
-    settle(1500)
-    with Held(f"the map{what}: it moves", MOST_HELD_REST):
+
+    def moved():
         canvas.setExtent(part)
         right = until(lambda: (panels.value(pid, "Count"), panels.value(pid, "Stars")) == wanted)
         settle(500)
+        return right
+
+    def back():
+        canvas.setExtent(QgsRectangle(649000, 6859000, 652000, 6862000))
+        until(lambda: panels.value(pid, "Count") == [str(REST)])
+        settle(1500)
+    back()
+    right = played(f"the map{what}: it moves", moved, back)
     check(f"the map{what}: the places it shows are counted", right and 0 < len(kept) < REST,
           (panels.value(pid, "Count"), panels.value(pid, "Stars"), wanted))
     dropped(panels, layer, pid)
@@ -554,33 +777,61 @@ def led(panels, explored):
     assert relation.isValid(), relation.validationError()
     project.relationManager().addRelation(relation)
     settle(1500)
-    dock.comboBox_filtering_current_layer.setLayer(explored)
-    settle(900)
+    picked(dock, explored, 900)
     iface.setActiveLayer(layer)
-    pid = panels.open("Visits")
-    with Held("a table: its panel opened", MOST_HELD_REST):
+
+    def opened():
         panels.add(pid, dict(kind="chart", layer=visits.id(), field="status", mode="categories", title="Status"),
                    dict(kind="stat", layer=layer.id(), aggregate="count", title="Places"))
         dock._fm_modules._follower.leads(model.section_key(pid), visits.id())
         right = until(lambda: panels.bars(pid, "Status") == {"open": many * (each - 1), "shut": many}
                       and panels.value(pid, "Places") == [str(many)])
         settle(600)
-    check("a table: its panel shows it", right, (panels.bars(pid, "Status"), panels.value(pid, "Places")))
-    iface.setActiveLayer(project.mapLayersByName("ticked_gpkg")[0])
-    with Held("a table: a click in its chart", MOST_HELD_REST):
+        return right
+
+    def not_yet():
+        nonlocal pid
+        pid = panels.again(pid, "Visits")
+
+    def clicked():
         panels.click(pid, "Status", "open")
         right = until(lambda: layer.selectedFeatureCount() == many, 20)
         until(lambda: iface.activeLayer() is layer, 20)
         settle(1000)
-    check("a table: the places of its choice are selected", right, layer.selectedFeatureCount())
-    check("a table: their layer is the active one", iface.activeLayer() is layer, iface.activeLayer())
-    iface.setActiveLayer(project.mapLayersByName("ticked_gpkg")[0])
-    assert visits.setSubsetString('"place" > 60')  # read again
-    with Held("a table: a choice made while it is read", MOST_HELD_REST):
+        return right
+
+    def unselected():
+        visits.removeSelection()  # else its bar is still chosen: a click lets it go
+        layer.removeSelection()
+        settle(1500)
+        iface.setActiveLayer(project.mapLayersByName("ticked_gpkg")[0])
+
+    def chosen_as_it_is_read():
         until(lambda: False, .4)
         panels.click(pid, "Status", "shut")
         right = until(lambda: layer.selectedFeatureCount() == many - 60 and iface.activeLayer() is layer, 20)
         settle(1000)
+        return right
+
+    def read_again():
+        iface.setActiveLayer(project.mapLayersByName("ticked_gpkg")[0])
+        assert visits.setSubsetString('"place" > 60')
+
+    def before():
+        visits.setSubsetString("")
+        unselected()
+        clicked()
+        panels.forget()
+        read_again()
+    pid = panels.open("Visits")
+    right = played("a table: its panel opened", opened, not_yet)
+    check("a table: its panel shows it", right, (panels.bars(pid, "Status"), panels.value(pid, "Places")))
+    iface.setActiveLayer(project.mapLayersByName("ticked_gpkg")[0])
+    right = played("a table: a click in its chart", clicked, unselected)
+    check("a table: the places of its choice are selected", right, layer.selectedFeatureCount())
+    check("a table: their layer is the active one", iface.activeLayer() is layer, iface.activeLayer())
+    read_again()
+    right = played("a table: a choice made while it is read", chosen_as_it_is_read, before)
     check("a table: the map follows that one", right, (layer.selectedFeatureCount(), iface.activeLayer()))
     panels.modules.delete(pid)
     project.removeMapLayers([layer.id(), visits.id()])
@@ -592,8 +843,7 @@ def beside(dock, layer, explored):
     panel. Then EXPLORING is back on ``explored``."""
     require(f"{layer.name()} is registered", until(lambda: layer.id() in dock.PROJECT_LAYERS and idle()))
     settle(2500)
-    dock.comboBox_filtering_current_layer.setLayer(explored)
-    settle(1500)
+    picked(dock, explored)
     require(f"EXPLORING is on another layer than {layer.name()}", dock.current_layer is explored, dock.current_layer)
 
 
@@ -601,8 +851,9 @@ def served(panels, explored):
     """A GeoJSON filtered as the project opens: QGIS goes through all of it to count what its filter keeps. Then a panel that
     filters it by itself, while EXPLORING is on it: « Several » holds what its chart chooses, « One » offers these."""
     project, name = QgsProject.instance(), "a GeoJSON opened with a filter"
-    panels.dock.comboBox_filtering_current_layer.setLayer(explored)  # else the dock takes the layer that comes for its own
-    settle(2500)  # the layers to filter are listed by then: later, that list would count the one that comes, on this thread
+    # Else the dock takes the layer that comes for its own. The layers to filter are listed by then: later, that list would
+    # count the one that comes, on this thread
+    picked(panels.dock, explored, 2500)
     layer = places("carried", "GeoJSON", ".geojson", REST)
     assert layer.setSubsetString("\"type\" = 'bar'")
     layer = QgsVectorLayer(layer.source(), "carried", "ogr")  # not counted yet
@@ -637,8 +888,7 @@ def served(panels, explored):
     assert layer.setSubsetString("")
     names = project.mapLayersByName("names")[0]
     joined_to(layer, names, "type", "type")
-    panels.dock.comboBox_filtering_current_layer.setLayer(layer)
-    settle(2500)
+    picked(panels.dock, layer, 2500)
     require(f"{name}: EXPLORING is on it", panels.dock.current_layer is layer, panels.dock.current_layer)
     pid = panels.open("Labels")
 
@@ -653,6 +903,9 @@ def served(panels, explored):
     panels.click(pid, "Types", "cafe")
     until(lambda: labels() == {"CAFE": REST // 4})
     settle(1500)
+    from filter_mate.adapters.backends import source_refusal
+    opens, opened = source_refusal.unfiltered_copy, []
+    source_refusal.unfiltered_copy = lambda *given: opened.append(1) or opens(*given)
     panels.modules.act(pid, "filter")
     check(f"{name}: its panel filters it", until(lambda: idle() and layer.featureCount() == REST // 4),
           (layer.subsetString(), layer.featureCount()))
@@ -662,9 +915,8 @@ def served(panels, explored):
         right = until(lambda: labels() == {"MUSEUM": REST // 4})
         settle(2500)
     check(f"{name}: it shows what that choice leaves", right, labels())
-    from filter_mate.adapters.backends import source_refusal
-    opens, opened = source_refusal.unfiltered_copy, []
-    source_refusal.unfiltered_copy = lambda *given: opened.append(1) or opens(*given)
+    before = len(opened)
+    check(f"{name}: the file is opened a second time for it", before)
     with Held(f"{name}: clicks one after the other", MOST_HELD_REST):
         began = time.monotonic()
         for kind in ("bar", "atm", "cafe", "museum", "bar"):
@@ -674,10 +926,11 @@ def served(panels, explored):
         took = time.monotonic() - began
         settle(2500)
     source_refusal.unfiltered_copy = opens
-    note(f"METRIC {name}: clicks one after the other: the last one shown after {took:.2f} s, {len(opened)} openings")
+    note(f"METRIC {name}: clicks one after the other: the last one shown after {took:.2f} s, {len(opened) - before} openings"
+         f" after the {before} of before")
     # None when what the choice before had opened serves again
-    check(f"{name}: clicks one after the other: it is opened once at most, for the last of them", len(opened) <= 1,
-          len(opened))
+    check(f"{name}: clicks one after the other: it is opened once more at most, for the last of them",
+          len(opened) - before <= 1, len(opened) - before)
     check(f"{name}: it shows what the last click leaves", right, labels())
     check(f"{name}: and nothing is read any more", until(idle, 5), [
         task.description() for task in QgsApplication.taskManager().activeTasks()])
@@ -695,8 +948,7 @@ def listed(panels, layer, what):
         settle(900)
 
     def several(source):
-        dock.comboBox_filtering_current_layer.setLayer(source)
-        settle(1500)
+        picked(dock, source)
         QTest.mouseClick(choice.segments(choice.current()).button("multiple_selection"), Qt.MouseButton.LeftButton)
         settle(1200)
         require(f"{name}: in « Several »", dock.current_layer is source
@@ -705,23 +957,35 @@ def listed(panels, layer, what):
     def widgets(source):
         return (dict(kind="stat", layer=source.id(), aggregate="count", title="Count"),
                 dict(kind="chart", layer=source.id(), field="type", mode="categories", title="Types"))
-    if panels.plain_removal is None:
-        several(panels.short)
+
+    def removed():
+        panels.modules.delete(pid)
+        settle(2500)
+        return True
+
+    def plain():
+        nonlocal pid
         pid = panels.made("Plain", *widgets(panels.short))
         settle(900)
         panels.click(pid, "Types", "cafe")
         settle(1500)
-        with Held("a panel removed, a short layer in EXPLORING", None) as held:  # the dock is laid out again
-            panels.modules.delete(pid)
-            settle(2500)
-        panels.plain_removal = held.longest
-        panels.short.removeSelection()
+    several(panels.short)
+    plain()
+    _right, short = laid_out(f"{name}: a panel removed, a short layer in its place", removed, plain)
+    panels.short.removeSelection()
     several(layer)
-    pid = panels.open("Listed")
-    with Held(f"{name}: a panel opened", MOST_HELD_REST):
+
+    def opened():
         panels.add(pid, *widgets(layer))
         right = until(lambda: panels.value(pid, "Count") == [str(REST)] and sum(panels.bars(pid, "Types").values()) == REST)
         settle(600)
+        return right
+
+    def not_yet():
+        nonlocal pid
+        pid = panels.again(pid, "Listed")
+    pid = panels.open("Listed")
+    right = played(f"{name}: a panel opened", opened, not_yet)
     check(f"{name}: it shows every place", right, (panels.value(pid, "Count"), panels.bars(pid, "Types")))
     each, rows = REST // 4, listed.list_widgets[layer.id()]
 
@@ -743,43 +1007,67 @@ def listed(panels, layer, what):
         note(f"METRIC {name}: {step}: {parts}"[:700] + "; " + " ".join(hashlib.sha1(repr(of).encode()).hexdigest()[:10] for of in (
             shown, sorted(ticked), [tuple(row[:2]) for row in listed.checkedItems()],
             sorted(map(tuple, listed.currentSelectedFeatures())), dict(parts, one=len(parts["one"])))))
-    for step, kind in (("a click in its chart", "cafe"), ("a click on another bar", "museum")):
-        with Held(f"{name}: {step}", MOST_HELD_REST):
-            panels.click(pid, "Types", kind)
-            right = until(lambda: ticks(kind), 30)
-            settle(1500)
+
+    def clicked(kind):
+        panels.click(pid, "Types", kind)
+        right = until(lambda: ticks(kind), 30)
+        settle(1500)
+        return right
+
+    def unselected():
+        layer.removeSelection()
+        settle(2500)
+    for step, kind, before in (("a click in its chart", "cafe", unselected),
+                               ("a click on another bar", "museum", lambda: clicked("cafe"))):
+        right = played(f"{name}: {step}", lambda: clicked(kind), before)
         check(f"{name}: {step}: its places are ticked", right and ticks(kind),
               (layer.selectedFeatureCount(), listed.awaitsRows(), len(listed.getCheckedFeatureIds())))
         told(step)
         features, _expression = dock.get_current_features()
         check(f"{name}: {step}: and what Filter starts from",
               {feature.id() for feature in features} == set(layer.selectedFeatureIds()), len(features))
-    with Held(f"{name}: clicked again", MOST_HELD_REST):
+
+    def none():
         panels.click(pid, "Types", "museum")
         right = until(lambda: not layer.selectedFeatureCount(), 30)
         settle(1500)
+        return right
+    right = played(f"{name}: clicked again", none, lambda: clicked("museum"))
     check(f"{name}: clicked again: none is selected", right, layer.selectedFeatureCount())
     told("clicked again")
-    panels.click(pid, "Types", "cafe")
-    until(lambda: ticks("cafe"), 30)
-    settle(1500)
-    for step, subset, left in (("a filter set while its places are ticked", '"stars" < 50', REST // 2),
-                               ("that filter taken away", "", REST)):
-        with Held(f"{name}: {step}", None):
-            assert layer.setSubsetString(subset)
-            right = until(lambda: panels.value(pid, "Count")[-1].endswith(str(left)), 20)  # « 39,000 of 150,000 »
-            settle(2500)
+    clicked("cafe")
+
+    def filtered(subset, left):
+        assert layer.setSubsetString(subset)
+        right = until(lambda: panels.value(pid, "Count")[-1].endswith(str(left)), 20)  # « 39,000 of 150,000 »
+        settle(2500)
+        return right
+
+    def before(subset=""):
+        layer.setSubsetString("")
+        unselected()
+        clicked("cafe")
+        if subset:
+            filtered(subset, REST // 2)
+        panels.forget()
+    kept = '"stars" < 50'
+    for step, subset, left, back in (
+            ("a filter set while its places are ticked", kept, REST // 2, before),
+            ("that filter taken away", "", REST, lambda: before(kept))):
+        right = played(f"{name}: {step}", lambda: filtered(subset, left), back)
         check(f"{name}: {step}: it shows what is left", right, panels.value(pid, "Count"))
         note(f"METRIC {name}: {step}: {len(listed.getCheckedFeatureIds())} ticked, {listed.items_le.text()[:80]}")
-    panels.click(pid, "Types", "bar")
-    until(lambda: ticks("bar"), 30)
-    settle(1500)
-    with Held(f"{name}: its panel removed", panels.plain_removal + MOST_HELD_REST):
-        panels.modules.delete(pid)
-        settle(2500)
+    clicked("bar")
+
+    def there():
+        nonlocal pid
+        layer.removeSelection()
+        pid = panels.open("Listed")
+        opened()
+        clicked("bar")
+    laid_out(f"{name}: its panel removed", removed, there, short)
     layer.removeSelection()
-    dock.comboBox_filtering_current_layer.setLayer(panels.short)
-    settle(1200)
+    picked(dock, panels.short, 1200)
 
 
 def nowhere(panels, layer, what):
@@ -793,15 +1081,21 @@ def nowhere(panels, layer, what):
         dict(aggregate="count", title="Count"), dict(aggregate="sum", field="twice", title="Twice"))))
     whole = [str(2 * sum(number % 100 for number in range(1, REST + 1)))]
     check(f"{name}: it is read", until(lambda: panels.value(pid, "Twice") == whole), panels.value(pid, "Twice"))
+
+    def moved():
+        canvas.setExtent(elsewhere)
+        right = until(lambda: panels.value(pid, "Count") == ["0"], 20)
+        settle(800)
+        return right
+
+    def back():
+        canvas.setExtent(here)
+        return until(lambda: panels.value(pid, "Twice") == whole)
     for turn in range(3):
-        with Held(f"{name}: it moves where no place is, {turn}", MOST_HELD_REST):
-            canvas.setExtent(elsewhere)
-            right = until(lambda: panels.value(pid, "Count") == ["0"], 20)
-            settle(800)
+        right = played(f"{name}: it moves where no place is, {turn}", moved, back)
         check(f"{name}: none is counted, {turn}", right and panels.value(pid, "Twice") != whole,
               (panels.value(pid, "Count"), panels.value(pid, "Twice")))
-        canvas.setExtent(here)
-        check(f"{name}: and back, {turn}", until(lambda: panels.value(pid, "Twice") == whole), panels.value(pid, "Twice"))
+        check(f"{name}: and back, {turn}", back(), panels.value(pid, "Twice"))
     dropped(panels, layer, pid)
     layer.removeExpressionField(layer.fields().lookupField("twice"))
     settle(600)
@@ -949,8 +1243,7 @@ def meanwhile(panels, layer):
     if "exploring" in dock._fm_sections._pages:
         dock._fm_sections.open_section("exploring")
         settle(900)
-    dock.comboBox_filtering_current_layer.setLayer(layer)
-    settle(1500)
+    picked(dock, layer)
     QTest.mouseClick(choice.segments(choice.current()).button("multiple_selection"), Qt.MouseButton.LeftButton)
     settle(1200)
     dock.mFieldExpressionWidget_exploring_multiple_selection.setField("said")
@@ -981,30 +1274,45 @@ def meanwhile(panels, layer):
 def hidden(panels, layer, what):
     """More places selected on the map than the list reads at once, and a filter that hides them: EXPLORING goes by those
     QGIS still gives, as it does of a few. None of them in memory; every one of a file, that OGR finds by its id whatever
-    the filter (``whole_layer.among``)."""
+    the filter (``whole_layer.among``). Those the filter shows are ticked in « Several », and they alone: Filter starts from
+    the ticked rows."""
     dock, name = panels.dock, f"a large selection that the filter hides{what}"
     choice, picker = dock._fm_native.choice, dock.mFeaturePickerWidget_exploring_single_selection
+    listed = dock.checkableComboBoxFeaturesListPickerWidget_exploring_multiple_selection
     if "exploring" in dock._fm_sections._pages:
         dock._fm_sections.open_section("exploring")
         settle(900)
-    dock.comboBox_filtering_current_layer.setLayer(layer)
-    settle(1500)
+    picked(dock, layer)
+    require(f"{name}: EXPLORING is on its layer", dock.current_layer is layer, dock.current_layer)
     cafes = [feature.id() for feature in layer.getFeatures("\"type\" = 'cafe'")][:6000]
-    bars = [feature.id() for feature in layer.getFeatures("\"type\" = 'bar'")][5:7]
+    bars, last = [feature.id() for feature in layer.getFeatures("\"type\" = 'bar'")][5:7], []
     for step, ids, group in (("all of it", cafes, "single_selection"), ("all but one", cafes + bars[:1], "single_selection"),
                              ("all but two", cafes + bars, "multiple_selection")):
-        layer.setSubsetString("")
-        layer.removeSelection()
-        QTest.mouseClick(choice.segments(choice.current()).button("single_selection"), Qt.MouseButton.LeftButton)
-        settle(900)
-        assert layer.setSubsetString("\"type\" = 'bar'")
-        settle(900)
-        until(lambda: picker.feature().isValid(), 5)  # else « One » has not read its list: it shows nothing yet
-        before = picker.feature().id()
-        # Told alone in memory: a long list of « Several » filtered anew is read there on this thread (0.5 s)
-        with Held(f"{name}: {step}", MOST_HELD_REST if layer.providerType() == "ogr" else None):
+        def one():
+            layer.setSubsetString("")
+            layer.removeSelection()
+            QTest.mouseClick(choice.segments(choice.current()).button("single_selection"), Qt.MouseButton.LeftButton)
+            settle(900)
+            assert layer.setSubsetString("\"type\" = 'bar'")
+            settle(900)
+            until(lambda: picker.feature().isValid(), 5)  # else « One » has not read its list: it shows nothing yet
+
+        def selected():
             layer.selectByIds(ids)
             settle(2500)
+
+        def back():  # after the step before this one: the cards are laid out again, 0.1 s, or not, by what they last showed
+            one()
+            layer.selectByIds(last)
+            settle(2500)
+            one()
+        one()
+        before = picker.feature().id()
+        if layer.providerType() == "ogr":
+            played(f"{name}: {step}", selected, back)
+        else:  # the long list of « Several », filtered anew, is read there on this thread
+            with Held(f"{name}: {step}", MOST_HELD_TICKS, listed):
+                selected()
         given = len(layer.selectedFeatures())
         if layer.providerType() == "ogr":
             check(f"{name}: {step}: OGR gives them all the same", given == len(ids), (given, len(ids)))
@@ -1016,8 +1324,63 @@ def hidden(panels, layer, what):
         if group == "single_selection":
             wanted = before if ids is cafes else bars[0]
             check(f"{name}: {step}: what « One » shows", picker.feature().id() == wanted, (picker.feature().id(), wanted))
+        else:
+            until(lambda: not listed.awaitsRows(), 20)
+            rows = [row[1] for row in listed.checkedItems()]
+            check(f"{name}: {step}: those it shows are ticked, no other", sorted(rows) == sorted(ids[len(cafes):]),
+                  (len(rows), rows[:5]))
+        last = ids
     layer.setSubsetString("")
     layer.removeSelection()
+    settle(1200)
+
+
+def excluded(panels):
+    """Two places of a long GeoJSON, chosen on the map in « Several »: « Exclude » hides them, and they stay the choice, no
+    longer ticked. Then the filter goes, or another one shows them: a task reads whether it does, and they are ticked and
+    selected on the map again after it. The map was looked at before, and stayed bare (2026-12-30)."""
+    dock, name, project = panels.dock, "two places « Exclude » hid", QgsProject.instance()
+    listed, choice = dock.checkableComboBoxFeaturesListPickerWidget_exploring_multiple_selection, dock._fm_native.choice
+    layer = places("excluded", "GeoJSON", ".geojson", REST)
+    project.addMapLayer(layer)
+    beside(dock, layer, panels.short)
+    if "exploring" in dock._fm_sections._pages:
+        dock._fm_sections.open_section("exploring")
+        settle(900)
+    picked(dock, layer, 2500)
+    QTest.mouseClick(choice.segments(choice.current()).button("multiple_selection"), Qt.MouseButton.LeftButton)
+    settle(2500)
+    dock._fm_native.choose_here()  # a panel had the map since
+    require(f"{name}: in « Several »", dock.current_layer is layer
+            and dock.current_exploring_groupbox == "multiple_selection", dock.current_exploring_groupbox)
+    ids = sorted(feature.id() for feature in layer.getFeatures('"id" IN (7, 11)'))
+    for step, subset in (("the filter goes", ""), ("another filter shows them", '"id" < 200000')):
+        layer.selectByIds(ids)
+        check(f"{name}: {step}: they are ticked", until(lambda: len(listed.getCheckedFeatureIds()) == 2, 20),
+              listed.getCheckedFeatureIds())
+        settle(2500)
+        dock._fm_native.filtering.choose_way("exclude")
+        with Held(f"{name}: {step}: « Exclude », then Filter", None, listed):
+            QTest.mouseClick(dock.pushButton_action_filter, Qt.MouseButton.LeftButton)
+            settle(500)
+            until(idle, 100)
+            until(lambda: listed.hidesChoice(), 30)
+            settle(4000)
+        check(f"{name}: {step}: they are hidden, and still the choice", layer.featureCount() == REST - 2
+              and listed.hidesChoice() and not listed.checkedItems(), (layer.featureCount(), layer.subsetString()))
+        with Held(f"{name}: {step}", None, listed):
+            assert layer.setSubsetString(subset)
+            right = until(lambda: idle() and len(listed.checkedItems()) == 2 and layer.selectedFeatureCount(), 20)
+            settle(2500)
+        check(f"{name}: {step}: they are ticked again", len(listed.checkedItems()) == 2, listed.checkedItems())
+        check(f"{name}: {step}: and selected on the map again", right and sorted(layer.selectedFeatureIds()) == ids,
+              layer.selectedFeatureIds())
+        layer.setSubsetString("")
+        layer.removeSelection()
+        settle(2500)
+    dock._fm_native.filtering.choose_way("replace")
+    picked(dock, panels.short, 900)
+    project.removeMapLayer(layer)
     settle(1200)
 
 
@@ -1140,29 +1503,28 @@ def several(dock, layer, kept):
     if "exploring" in dock._fm_sections._pages:
         dock._fm_sections.open_section("exploring")
         settle(900)
-    dock.comboBox_filtering_current_layer.setLayer(layer)
-    settle(1500)
+    picked(dock, layer)
     require(f"{name} is the source", dock.current_layer is layer, dock.current_layer)
     QTest.mouseClick(choice.segments(choice.current()).button("multiple_selection"), Qt.MouseButton.LeftButton)
     settle(1200)
     dock._fm_native.choose_here()  # as a click in its list, not by ``select_all``: a panel had the map since ``rest``
     layer.removeSelection()
     settle(600)
-    with Held(f"{name}: every place ticked", MOST_HELD_TICKS):
+    with Held(f"{name}: every place ticked", MOST_HELD_TICKS, listed):
         listed.select_all("Select All")
         settle(1500)
     check(f"{name}: all of them are chosen", len(listed.getCheckedFeatureIds()) == layer.featureCount() == MANY,
           (len(listed.getCheckedFeatureIds()), layer.featureCount()))
     check(f"{name}: and selected on the map", layer.selectedFeatureCount() == MANY, layer.selectedFeatureCount())
     first = listed.getCheckedFeatureIds()[0]
-    with Held(f"{name}: one of them no longer", MOST_HELD_TICKS):
+    with Held(f"{name}: one of them no longer", MOST_HELD_TICKS, listed):
         check(f"{name}: its row is there", listed.uncheck_feature(first))
         settle(1500)
     check(f"{name}: the others are selected on the map", layer.selectedFeatureCount() == MANY - 1
           and first not in {feature["id"] for feature in layer.selectedFeatures()},
           (first, layer.selectedFeatureCount()))
     dock._fm_native.filtering.choose_way("replace")
-    with Held(f"{name}: Filter from them", MOST_HELD_TICKS):
+    with Held(f"{name}: Filter from them", MOST_HELD_TICKS, listed):
         QTest.mouseClick(dock.pushButton_action_filter, Qt.MouseButton.LeftButton)
         settle(500)
         until(idle, 200)
@@ -1181,12 +1543,12 @@ def several(dock, layer, kept):
     qgis.utils.iface.messageBar().clearWidgets()
     layer.setSubsetString("")
     settle(1500)
-    with Held(f"{name}: no place ticked", MOST_HELD_TICKS):
+    with Held(f"{name}: no place ticked", MOST_HELD_TICKS, listed):
         listed.deselect_all("De-select All")
         settle(1500)
     check(f"{name}: nothing is selected on the map", not layer.selectedFeatureCount(), layer.selectedFeatureCount())
     some = [feature.id() for feature in layer.getFeatures() if feature["id"] % 3]
-    with Held(f"{name}: two thirds of them selected on the map", MOST_HELD_TICKS):
+    with Held(f"{name}: two thirds of them selected on the map", MOST_HELD_TICKS, listed):
         layer.selectByIds(some)
         settle(2500)
     check(f"{name}: they are ticked in the list", len(listed.getCheckedFeatureIds()) == len(some),
@@ -1228,8 +1590,7 @@ def rest(dock, explored, layers):
     filed, memory, names, grades, few = layers
     panels = Panels(dock, explored, few)
     qgis.utils.iface.mapCanvas().freeze(True)
-    dock.comboBox_filtering_current_layer.setLayer(explored)
-    settle(1500)
+    picked(dock, explored)
 
     def plays(name):
         return f"rest {name}".startswith(ONLY)
@@ -1267,12 +1628,16 @@ def rest(dock, explored, layers):
         led(panels, explored)
     if plays("served"):
         served(panels, explored)
+    if plays("excluded"):
+        excluded(panels)
     if ONLY and plays("cleared"):  # last: nothing is left of the project
         cleared_as_it_is_read(dock)
 
 
 def main():
+    global SLOWER
     require("disposable QGIS profile", Path(QgsApplication.qgisSettingsDirPath()).is_relative_to(WORK))
+    SLOWER = slowness()
     settings = QSettings()
     settings.setValue("FilterMate/discord_welcome_dismissed", True)
     settings.setValue("FilterMate/whats_new_seen", 99)
@@ -1304,16 +1669,21 @@ def main():
     if others:
         rest(dock, ticked[0], others)
         if ONLY:
-            check("no exception", not ERRORS, ERRORS[:2])
+            ended()
             return
-    modules, pid, _show = steps(dock, layer, ticked[0])
+    modules, pid, _show, short = steps(dock, layer, ticked[0])
     filtered_file(dock, modules, ticked[0])
     modules.delete(pid)
     for one in ticked:
         several(dock, one, kept=one is ticked[0])
-    modules, pid, show = steps(dock, layer, layer)
+    modules, pid, show, _short = steps(dock, layer, layer, short)
     cleared(layer, pid, show)
     cleared_as_it_is_read(dock)
+    ended()
+
+
+def ended():
+    note(f"METRIC {len(AGAIN)} steps done again, of {MOST_AGAIN} at most: {'; '.join(AGAIN) or 'none'}")
     check("no exception", not ERRORS, ERRORS[:2])
 
 
