@@ -55,11 +55,10 @@ def dock():
     dock._layers_held_back, dock._updating_current_layer = None, False
     dock._held_back_timer = types.SimpleNamespace(start=lambda: dock.said.append("later"))
     dock._controller_integration = types.SimpleNamespace(
-        property_controller=types.SimpleNamespace(refill_layers_to_filter=lambda: dock.said.append("targets as ticked")),
+        property_controller=types.SimpleNamespace(
+            show_layers_to_filter_again=lambda: dock.said.append("targets as ticked")),
         exporting_controller=types.SimpleNamespace(refill_export_combobox=lambda: dock.said.append("exports as ticked")),
         delegate_coverage_activate_awaited=lambda: dock.awaited.append("raster"))
-    dock.key = False
-    dock.pushButton_checkable_filtering_layers_to_filter = types.SimpleNamespace(isChecked=lambda: dock.key)
     dock.shown = dock.current_layer  # in the list of the current layer
     dock.comboBox_filtering_current_layer = types.SimpleNamespace(
         currentLayer=lambda: dock.shown, setLayer=lambda layer: setattr(dock, "shown", layer))
@@ -115,14 +114,11 @@ def test_the_layers_that_came_during_a_filter_are_shown_once_it_is_over(dock):
     assert dock.said == once
 
 
-@pytest.mark.parametrize("pressed", [True, False])
-def test_the_key_of_the_targets_pressed_meanwhile_is_saved_before_the_list_is_filled(dock, pressed):
-    """The widgets are deaf from the start of the task of the layers: filled from what was saved, the list lost the ticks."""
-    dock.key, saved = pressed, []
-    dock._controller_integration.property_controller.refill_layers_to_filter = lambda: saved.append(
-        dock.PROJECT_LAYERS["current"]["filtering"]["has_layers_to_filter"])
-    _held_back(dock, {"current": {"filtering": {"has_layers_to_filter": not pressed}}, "left": {}})
-    assert saved == [pressed]
+def test_the_panel_hears_again_whatever_fails_on_the_way(dock):
+    def fails(_layer):
+        raise RuntimeError("wrapped C/C++ object has been deleted")
+    dock._fm_whole.give_one_its_layer_back = fails
+    assert _held_back(dock, {"current": {}}) == ["connected", "targets as ticked", "exports as ticked"]
 
 
 def test_the_list_of_the_current_layer_shows_it_again(dock):

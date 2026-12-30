@@ -7249,13 +7249,12 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             self.get_project_layers_from_app(project_layers, project)
             return
         self._update_project_layers_data(project_layers, project)
-        self._give_back_the_layer_shown()
-        # The task of the layers disconnected the widgets when it began: nothing saved the key pressed since. A filter reads
-        # it on screen, so do the lists.
-        self.PROJECT_LAYERS[self.current_layer.id()].setdefault("filtering", {})["has_layers_to_filter"] = \
-            self.pushButton_checkable_filtering_layers_to_filter.isChecked()
-        self.connect_widgets_signals()
-        properties.refill_layers_to_filter()
+        try:
+            self._give_back_the_layer_shown()
+        except Exception as e:  # the widgets below must hear again
+            logger.warning(f"The layer shown was not given back to its lists: {e}", exc_info=True)
+        self.connect_widgets_signals()  # the task of the layers disconnected them when it began
+        properties.show_layers_to_filter_again()
         exporting.refill_export_combobox()
         integration.delegate_coverage_activate_awaited()  # a layer picked before it was registered, as above
         self._activate_awaited_vector_layer()

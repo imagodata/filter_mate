@@ -379,9 +379,15 @@ class WholeChoices(QObject):
                 controller.forget_ticks(hidden)
 
     def give_one_its_layer_back(self, layer: Any) -> None:
-        """« One », emptied while another layer left the project, as it was: its layer, its names, its feature."""
-        if getattr(self._dock, PICKER).layer() is None:
-            self._read_one_again(layer)
+        """« One », emptied while another layer left the project: its layer and its names, the feature it still holds.
+
+        Not looked for in the layer: one the filter hides (« Exclude ») stays chosen, and no web service is waited for.
+        """
+        picker = getattr(self._dock, PICKER)
+        if picker.layer() is None:
+            shown_by = picker.displayExpression()
+            picker.setLayer(layer)
+            picker.setDisplayExpression(shown_by)
 
     def _read_one_again(self, layer: Any) -> None:
         picker, controller = getattr(self._dock, PICKER), self._dock._exploring_ctrl

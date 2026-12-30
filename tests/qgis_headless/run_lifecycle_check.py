@@ -285,6 +285,10 @@ def run_task(name):
     dock().launchTaskEvent(False, name)
 
 
+def subsets_of(name):
+    return layer(name).subsetString()[:80]
+
+
 def subsets():
     """Subset string and number of features (counted, not the provider's cached count) of zones and pts."""
     return {name: (layer(name).subsetString(), sum(1 for _ in layer(name).getFeatures())) for name in ('zones', 'pts')}
@@ -558,37 +562,86 @@ def no_targets():
     dock().pushButton_checkable_filtering_layers_to_filter.setChecked(False)
 
 
-def s_removed_after_filter():
-    """2026-12-30: the removal emptied the lists of the current layer and of « One », and nothing filled them again; the
-    ticks a click had not saved were lost when the lists were filled."""
+def combine(exclude):
     d = dock()
-    no_targets()
-    for item in (d.checkableComboBoxLayer_exporting_layers.model().item(row)
-                 for row in range(d.checkableComboBoxLayer_exporting_layers.model().rowCount())):
-        item.setCheckState(Qt.CheckState.Checked if item.text().startswith('zones_b [') else Qt.CheckState.Unchecked)
-    d.comboBox_exporting_datatype.setCurrentText('GeoJSON')
-    STATE['errors_before'] = len(STATE['python_errors'])
-    STATE['shown_before'] = lists_shown()
-
-    def remove():
-        project.removeMapLayer(layer('pts').id())
-        QTimer.singleShot(60, lambda: set_targets(['zones_b']))  # the widgets are deaf by now: nothing saves it
-
-    filter_with_buffer(0)
-    return after_the_filter(remove, 1100)
+    if exclude:
+        d.comboBox_filtering_source_layer_combine_operator.setCurrentIndex(1)  # AND NOT
+    d.pushButton_checkable_filtering_current_layer_combine_operator.setChecked(exclude)
 
 
-def s_removed_after_filter_check():
-    wanted = dict(STATE['shown_before'], targets=['zones_b'], **{'targets key': True, 'targets key saved': True})
-    now = lists_shown()
-    check('a layer removed right after a filter: the lists of the panel show what they did, ticks included', now == wanted,
-          f"while the panel kept its layer={STATE['act_in_window']}; differ: "
-          + ('; '.join(f"{key}={now[key]!r} not {wanted[key]!r}" for key in wanted if now[key] != wanted[key]) or 'none'))
-    check('a layer removed right after a filter: no error', len(STATE['python_errors']) == STATE['errors_before'],
-          '; '.join(STATE['python_errors'][-2:]))
-    run_task('reset')
-    add_points_layer()
-    return settled_after(lambda: registered('pts'))
+def removed_after_filter(exclude):
+    """2026-12-30: the removal emptied the lists of the current layer and of « One », and nothing filled them again; the
+    ticks a click had not saved were lost when the lists were filled. With « Exclude » the filter hides the feature of
+    « One », which stays chosen."""
+    def step():
+        d = dock()
+        no_targets()
+        combine(exclude)
+        for item in (d.checkableComboBoxLayer_exporting_layers.model().item(row)
+                     for row in range(d.checkableComboBoxLayer_exporting_layers.model().rowCount())):
+            item.setCheckState(Qt.CheckState.Checked if item.text().startswith('zones_b [') else Qt.CheckState.Unchecked)
+        d.comboBox_exporting_datatype.setCurrentText('GeoJSON')
+        d.pushButton_checkable_exploring_tracking.setChecked(True)
+        if exclude:
+            layer('zones').setSubsetString('"fid" > 0')  # what « Exclude » takes from
+        STATE['errors_before'] = len(STATE['python_errors'])
+        STATE['shown_before'] = lists_shown()
+
+        def remove():
+            extent = layer('dem').extent()
+            extent.scale(5)
+            iface.mapCanvas().setExtent(extent)
+            STATE['map_before'] = iface.mapCanvas().extent()
+            project.removeMapLayer(layer('pts').id())
+            QTimer.singleShot(60, lambda: set_targets(['zones_b']))  # the widgets are deaf by now: nothing saves it
+
+        filter_with_buffer(0)
+        return after_the_filter(remove, 1100)
+    step.__name__ = 's_removed_after_filter' + '_exclude' * exclude
+    return step
+
+
+def removed_after_filter_check(exclude):
+    said = 'a layer removed right after a filter' + ' that excludes' * exclude
+
+    def step():
+        wanted = dict(STATE['shown_before'], targets=['zones_b'], **{'targets key': True, 'targets key saved': True})
+        now, extent = lists_shown(), iface.mapCanvas().extent()
+        check(f'{said}: the lists of the panel show what they did, ticks included', now == wanted,
+              f"zones={subsets_of('zones')!r}; while the panel kept its layer={STATE['act_in_window']}; differ: "
+              + ('; '.join(f"{key}={now[key]!r} not {wanted[key]!r}" for key in wanted if now[key] != wanted[key]) or 'none'))
+        if exclude:
+            check(f'{said}: the case is set up', 'NOT' in layer('zones').subsetString(), layer('zones').subsetString())
+        check(f'{said}: the map stays where it was moved to', extent == STATE['map_before'],
+              f"{extent.toString(0)} not {STATE['map_before'].toString(0)}")
+        check(f'{said}: no error', len(STATE['python_errors']) == STATE['errors_before'],
+              '; '.join(STATE['python_errors'][-2:]))
+        dock().pushButton_checkable_exploring_tracking.setChecked(False)
+        combine(False)
+        run_task('reset')
+        add_points_layer()
+        return settled_after(lambda: registered('pts'))
+    step.__name__ = 's_removed_after_filter_check' + '_exclude' * exclude
+    return step
+
+
+def s_exports_layer_added():
+    """2026-12-30: with no filter either, a layer that came or left took away the ticks of the layers to export."""
+    STATE['exports_before'] = lists_shown()['exports']
+    project.addMapLayer(QgsVectorLayer(M['zones'] + '|layername=zones', 'late', 'ogr'))
+    return settled_after(lambda: registered('late'))
+
+
+def s_exports_layer_removed():
+    STATE['exports_added'] = lists_shown()['exports']
+    project.removeMapLayer(layer('late').id())
+    return settled_after(lambda: layer('late') is None, 3.0)
+
+
+def s_exports_check():
+    seen = (STATE['exports_before'], STATE['exports_added'], lists_shown()['exports'])
+    check('a layer added, then removed, with no filter: the layers to export stay ticked', seen == (['zones_b'],) * 3,
+          f"before, added, removed={seen}")
 
 
 def s_shown_layer_removed_after_filter():
@@ -1252,7 +1305,9 @@ STEPS = ([s_setup, s_open_plugin, s_zones_current, s_select_source,
          + [step for delay in (0, 30, 150) for step in (double_click(delay), double_click_check(delay))]
          + [step for delay in (0, 100)
             for step in (s_targets_listed, s_prepare_targets, remove_target_during_task(delay), remove_target_check(delay))]
-         + [s_removed_after_filter, s_removed_after_filter_check, s_shown_layer_removed_after_filter,
+         + [step for exclude in (False, True) for step in (removed_after_filter(exclude), removed_after_filter_check(exclude))]
+         + [s_exports_layer_added, s_exports_layer_removed,
+            s_exports_check, s_zones_current, s_select_source, s_shown_layer_removed_after_filter,
             s_shown_layer_removed_check, s_shown_layer_removed_hears, s_zones_current, s_select_source]
          + [s_three_layer_changes, s_selection_connections_check, s_busy_list_goes, s_busy_list_gone, s_busy_list_set_up,
             s_unload_reload, s_unloaded_check, s_reloaded_check]

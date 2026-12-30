@@ -2,7 +2,7 @@
 """The layers to export, filled again when layers came or left (ExportingController.refill_export_combobox).
 
 A click in the list is saved when the export starts, not before: the list on screen is what the user chose. 2026-12-30: a
-layer added during a filter filled it from what was saved, and the ticks were lost.
+layer added to the project filled it from what was saved, and the ticks were lost.
 """
 import types
 
@@ -42,19 +42,20 @@ def export(controller_class):  # noqa: F811
     case.formats = _Formats("GPKG", "GeoJSON", "FlatGeobuf")
 
     def fill():
-        if case.filled:
-            case.said.append("filled")
+        case.said.append("filled")
+        if case.filled is not None:  # None: it gives up before it touches the list; False: on the way
             case.items = [_Item({"layer_id": i}, CHECKED if i in case.saved else UNCHECKED) for i in case.layers]
             case.formats.setCurrentIndex(0)
-        return case.filled
+        return bool(case.filled)
 
     controller = module.ExportingController.__new__(module.ExportingController)
     controller.populate_export_combobox = fill
-    controller._dockwidget = types.SimpleNamespace(
-        widgets={"EXPORTING": {"LAYERS_TO_EXPORT": {"WIDGET": types.SimpleNamespace(model=lambda: model)},
+    controller._listed_for = None
+    controller._dockwidget = case.dock = types.SimpleNamespace(
+        project_props={"EXPORTING": {}}, widgets={"EXPORTING": {"LAYERS_TO_EXPORT": {"WIDGET": types.SimpleNamespace(model=lambda: model)},
                                "DATATYPE_TO_EXPORT": {"WIDGET": case.formats}}},
         manageSignal=lambda path, action, *signal: case.said.append((path[1], action, *signal)))
-    fill()
+    controller.refill_export_combobox()  # the project opens
     case.said.clear()
     case.refill = controller.refill_export_combobox
     case.ticked = lambda: [item.data(None)["layer_id"] for item in case.items if item.checkState() == CHECKED]
@@ -82,11 +83,30 @@ def test_the_format_shown_stays(export):
     assert export.formats.currentText() == "FlatGeobuf"
 
 
+def test_another_project_shows_what_it_saved(export):
+    """The same project opened again has the same layers: its list is the one it saved, not the one left on screen."""
+    export.items[2].setCheckState(CHECKED)
+    export.formats.setCurrentIndex(2)
+    export.dock.project_props["EXPORTING"] = {}
+    export.refill()
+    assert export.ticked() == ["roads"] and export.formats.currentText() == "GPKG"
+    export.items[1].setCheckState(CHECKED)
+    export.refill()
+    assert export.ticked() == ["roads", "rivers"]
+
+
+def test_a_list_that_could_not_be_filled_is_still_the_one_before(export):
+    export.dock.project_props["EXPORTING"], export.filled = {}, None
+    export.items[2].setCheckState(CHECKED)
+    assert not export.refill()
+    export.filled = True
+    export.refill()
+    assert export.ticked() == ["roads"]
+
+
 @pytest.mark.parametrize("filled", [True, False])
-def test_nothing_is_said_while_the_list_is_filled_and_the_lists_are_heard_after(export, filled):
+def test_nothing_is_said_while_the_list_is_filled_and_it_is_heard_after(export, filled):
+    export.items[2].setCheckState(CHECKED)
     export.filled = filled
-    assert export.refill() is filled
-    assert export.said == ([("LAYERS_TO_EXPORT", "disconnect"), ("DATATYPE_TO_EXPORT", "disconnect")]
-                           + ["filled"] * filled
-                           + [("LAYERS_TO_EXPORT", "connect", "checkedItemsChanged"),
-                              ("DATATYPE_TO_EXPORT", "connect", "currentTextChanged")])
+    assert export.refill() is filled and export.ticked() == ["roads", "zones"]  # kept if it fails on the way too
+    assert export.said == [("LAYERS_TO_EXPORT", "disconnect"), "filled", ("LAYERS_TO_EXPORT", "connect", "checkedItemsChanged")]
