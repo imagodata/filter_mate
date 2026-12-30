@@ -64,7 +64,7 @@ def test_the_two_pricing_pages_say_the_same_offer():
 
 
 @pytest.mark.parametrize("french_name, english_name, sections", [
-    ("confidentialite.fr.html", "privacy.html", 11), ("cgv.fr.html", "terms.html", 16),
+    ("confidentialite.fr.html", "privacy.html", 12), ("cgv.fr.html", "terms.html", 16),
     ("mentions-legales.fr.html", "legal-notice.html", 4)])
 def test_a_legal_page_says_the_same_in_french_and_in_english(french_name, english_name, sections):
     french, english = _page(french_name), _page(english_name)

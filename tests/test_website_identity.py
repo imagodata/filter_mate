@@ -95,6 +95,7 @@ def _nav(source):
 def _hrefs(block):
     """The targets of a block, without what a language changes."""
     targets = re.findall(r'href="([^"]+)"', block)
+    targets = [re.sub(r"(?<=/contact)\?lang=(?:fr|en)$", "", t) for t in targets]
     return [re.sub(r"\.(?:fr|de|es|it|ja|nl|pl|pt-br|ru|sv|zh-hant|zh-hans)\.html", ".html", t) for t in targets]
 
 
@@ -148,12 +149,13 @@ def test_every_page_ends_with_the_same_footer():
         assert "home-footer" not in source and "doc-foot" not in source, page.name
     assert grids == {("index.html", "guide.html", "stories.html", "roadmap.html", "cloud.html",
                       "https://github.com/imagodata/filter_mate", "https://github.com/imagodata/filter_mate/issues",
-                      "https://discord.gg/9DNbuVYQ", "feedback.html?ref=site-footer")}
+                      "https://discord.gg/9DNbuVYQ", "feedback.html?ref=site-footer", "https://filtermate.cloud/contact")}
     # each language leads to its own pages: French to French, a translated home to itself and to the English pages
     for page in PAGES:
         grid = re.search(r'<div class="footer-inner footer-grid">(.*?)</div>\n    <div class="footer-inner footer-note">',
                          page.read_text(encoding="utf-8"), re.S).group(1)
         local = [target for target in re.findall(r'href="([^"]+)"', grid) if not target.startswith("https://")]
+        assert f'filtermate.cloud/contact?lang={"fr" if page.name.endswith(".fr.html") else "en"}"' in grid, page.name
         if page.name.endswith(".fr.html"):
             assert local == ["index.fr.html", "guide.fr.html", "stories.fr.html", "roadmap.fr.html", "cloud.fr.html",
                              "feedback.fr.html?ref=site-footer"], page.name

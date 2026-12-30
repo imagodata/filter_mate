@@ -54,7 +54,7 @@
 <section class="section">
     <div class="container legal">
         <h2>Responsable du traitement</h2>
-        <p><mark data-todo="controller">[raison sociale et adresse de l’éditeur]</mark>. Contact : <mark data-todo="data_email">[adresse e-mail pour les demandes relatives aux données]</mark>.</p>
+        <p><mark data-todo="controller">[raison sociale et adresse de l’éditeur]</mark>. Contact : <mark data-todo="data_email">[adresse e-mail pour les demandes relatives aux données]</mark>, ou le <a href="https://filtermate.cloud/contact?lang=fr&amp;sujet=donnees">formulaire de contact</a>.</p>
         <h2>L’extension seule</h2>
         <p>FilterMate pour QGIS, sans compte, ne nous envoie aucune donnée.</p>
         <h2>Votre compte</h2>
@@ -73,12 +73,14 @@
         <h2>Paiement</h2>
         <p>Le paiement est traité par Stripe. Nous lui transmettons la référence technique de votre compte ; sur sa page, vous saisissez votre adresse e-mail, votre nom, votre adresse de facturation, votre moyen de paiement et, le cas échéant, votre numéro de TVA. Nous ne voyons pas le numéro de votre carte. Nous conservons l’état de votre abonnement, les identifiants du client et de l’abonnement chez Stripe, les références des factures et les montants payés.</p>
         <p>La page de paiement et l’espace de facturation sont hébergés par Stripe, sur ses propres adresses. Stripe y dépose ses propres cookies, notamment pour prévenir la fraude.</p>
+        <h2>Nous écrire</h2>
+        <p>Le formulaire de contact demande votre adresse e-mail, un sujet et votre message ; votre nom est facultatif. Nous les utilisons pour vous répondre et donner suite à votre demande. Nous gardons aussi la date d’arrivée du message, la langue de la page et la date à laquelle il a été traité. Le formulaire est servi par notre propre serveur, qui nous transmet aussi votre message par e-mail. Pour écarter les robots, nous comptons pendant un jour les messages venus d’une même adresse IP, en mémoire seulement.</p>
         <h2>Ce site</h2>
         <p>Les pages publiques du site ne posent aucun cookie. Leur audience est mesurée avec Cloudflare Web Analytics, qui n’enregistre rien dans votre navigateur. Vos réglages (thème, langue, vidéo de l’accueil) sont gardés dans votre navigateur et ne nous sont pas envoyés.</p>
-        <p>Les formulaires d’avis et de contact sont fournis par Tally et ne se chargent que si vous cliquez sur « Afficher le formulaire ». Tally enregistre alors dans votre navigateur un identifiant, qui lui permet de vous reconnaître d’une visite à l’autre et qui y reste jusqu’à ce que vous effaciez les données des sites. Il envoie aussi des données techniques, dont cet identifiant, à son service de suivi d’erreurs, Sentry, aux États-Unis.</p>
+        <p>Les formulaires de la page « Votre avis » sont fournis par Tally et ne se chargent que si vous cliquez sur « Afficher le formulaire ». Tally enregistre alors dans votre navigateur un identifiant, qui lui permet de vous reconnaître d’une visite à l’autre et qui y reste jusqu’à ce que vous effaciez les données des sites. Il envoie aussi des données techniques, dont cet identifiant, à son service de suivi d’erreurs, Sentry, aux États-Unis.</p>
         <p>Le compte web utilise des cookies strictement nécessaires, déposés par notre propre serveur. Ceux de la page de connexion s’effacent à la fermeture du navigateur ou en 5 minutes au plus. Une fois connecté, ceux du compte durent 15 minutes au plus, et ceux de la connexion 7 jours au plus. Se déconnecter ferme ces deux sessions. Si vous choisissez la langue du compte, ce choix est gardé 365 jours. Aucun ne sert à la publicité ni à la mesure d’audience.</p>
         <h2>Sous-traitants et transferts</h2>
-        <p>Anthropic (modèles d’IA, États-Unis), Stripe (paiement), Hostinger (envoi des e-mails, et hébergement du serveur, situé <mark data-todo="server_country">[pays du centre de données]</mark>), Cloudflare (mesure d’audience), Tally (formulaires).</p>
+        <p>Anthropic (modèles d’IA, États-Unis), Stripe (paiement), Hostinger (envoi des e-mails, et hébergement du serveur, situé <mark data-todo="server_country">[pays du centre de données]</mark>), Cloudflare (mesure d’audience), Tally (formulaires de la page « Votre avis »).</p>
         <p>Anthropic, Stripe et Cloudflare peuvent traiter ces données hors de l’Espace économique européen, notamment aux États-Unis. Leurs contrats comportent les clauses contractuelles types de la Commission européenne ; Stripe et Cloudflare déclarent aussi respecter le cadre de protection des données entre l’Union européenne et les États-Unis. Tally est établi en Belgique et garde les réponses aux formulaires en Europe.</p>
         <p><mark data-todo="captcha">[À publier seulement si le captcha est allumé, sinon à retirer : la page d’inscription charge reCAPTCHA, un service de Google, depuis les serveurs de Google. À compléter : ce que Google en reçoit et en fait.]</mark></p>
         <p><mark data-todo="social">[À publier seulement si la connexion par Google, GitHub ou Facebook est allumée, sinon à retirer : si vous choisissez l’un de ces boutons, le service choisi apprend que vous utilisez FilterMate Cloud et quand vous vous y connectez. Nous recevons de lui votre nom, votre adresse e-mail et votre identifiant chez lui, gardés jusqu’à la fermeture du compte.]</mark></p>
@@ -89,15 +91,17 @@
         <p>Journaux techniques de nos serveurs (erreurs et connexions refusées, avec l’adresse IP et parfois l’adresse saisie ou la référence d’un compte) : leur taille les borne, non une durée, à 3 fichiers de 10 Mo par service. Le journal du système garde aussi des références de comptes, dans la limite de sa taille. <mark data-todo="logs">[Durée maximale de ces journaux : à fixer.]</mark></p>
         <p>Identifiant et type de vos demandes, langue de votre dernière connexion et choix d’arrêter les alertes de quota : jusqu’à la fermeture du compte.</p>
         <p>E-mails que nous vous envoyons : votre adresse et le contenu du message sont effacés de la file dès la fin de l’envoi, au bout de 3 jours au plus. Le type du message, sa langue, ses dates et le résultat de l’envoi sont gardés 90 jours.</p>
+        <p>Messages du formulaire de contact : un an au plus après leur arrivée, y compris la copie que nous recevons par e-mail.</p>
         <p>Les copies de sauvegarde gardent toutes ces données plus longtemps, jusqu’à leur remplacement. <mark data-todo="backups">[Âge maximal de nos sauvegardes et de celles de l’hébergeur : à fixer.]</mark></p>
         <p>Un compte ouvert n’est pas effacé automatiquement, même s’il ne sert plus. <mark data-todo="unconfirmed">[Délai de suppression des inscriptions jamais confirmées : à fixer.]</mark></p>
         <p><mark data-todo="durations">[Durées à fixer pour le décompte de vos appels, les périodes payées, offertes ou d’essai, l’empreinte de l’adresse de l’essai, ce qui reste d’un compte fermé (sa référence et ses identifiants chez Stripe) et les identifiants des événements reçus de Stripe : tant qu’elles ne le sont pas, ces données sont gardées sans limite.]</mark></p>
         <p>Factures et pièces comptables : dix ans, la durée exigée par la loi.</p>
         <h2>Fermer votre compte</h2>
-        <p>Vous pouvez fermer votre compte vous-même, depuis le compte web. La fermeture est immédiate et sans retour (un compte suspendu ne se ferme pas ainsi : écrivez-nous). L’abonnement s’arrête, sans remboursement du temps déjà payé. Nous effaçons votre bibliothèque, le nom des skills chargées par l’agent, l’identifiant et le type de vos demandes, votre langue, votre choix d’alertes et les e-mails en attente, sauf celui qui confirme une rétractation. Une tâche automatique, qui passe toutes les dix minutes, efface ensuite du service de connexion votre nom, votre adresse, votre mot de passe et vos sessions ; si une étape échoue, elle la reprend. Un dernier e-mail confirme la fermeture.</p>
+        <p>Vous pouvez fermer votre compte vous-même, depuis le compte web. La fermeture est immédiate et sans retour (un compte suspendu ne se ferme pas ainsi : <a href="https://filtermate.cloud/contact?lang=fr&amp;sujet=compte">écrivez-nous</a>). L’abonnement s’arrête, sans remboursement du temps déjà payé. Nous effaçons votre bibliothèque, le nom des skills chargées par l’agent, l’identifiant et le type de vos demandes, votre langue, votre choix d’alertes et les e-mails en attente, sauf celui qui confirme une rétractation. Une tâche automatique, qui passe toutes les dix minutes, efface ensuite du service de connexion votre nom, votre adresse, votre mot de passe et vos sessions ; si une étape échoue, elle la reprend. Un dernier e-mail confirme la fermeture.</p>
         <p>Nous gardons le décompte de vos appels et des périodes payées, sous une référence et sans votre adresse, ainsi que l’empreinte de l’adresse qui a reçu l’essai, pour les durées dites plus haut. Le journal des connexions reste 90 jours. Le journal de votre compte est effacé un an plus tard. Stripe garde vos factures, avec le nom, l’adresse et le moyen de paiement que vous lui avez donnés. Les écritures comptables sont conservées le temps exigé par la loi.</p>
+        <p>Les messages du formulaire de contact ne sont pas rattachés à votre compte : la fermeture ne les efface pas. Demandez-le-nous si vous le souhaitez.</p>
         <h2>Vos droits</h2>
-        <p>Vous disposez d’un droit d’accès, de rectification, d’effacement, de limitation, d’opposition et de portabilité. Écrivez à <mark data-todo="data_email">[adresse e-mail pour les demandes relatives aux données]</mark>. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
+        <p>Vous disposez d’un droit d’accès, de rectification, d’effacement, de limitation, d’opposition et de portabilité. Pour les exercer, utilisez le <a href="https://filtermate.cloud/contact?lang=fr&amp;sujet=donnees">formulaire de contact</a> ou écrivez à <mark data-todo="data_email">[adresse e-mail pour les demandes relatives aux données]</mark>. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
     </div>
 </section>
 
@@ -116,6 +120,7 @@
             <li><a href="https://github.com/imagodata/filter_mate/issues">Signaler un problème</a></li>
             <li><a href="https://discord.gg/9DNbuVYQ">Discord</a></li>
             <li><a href="feedback.fr.html?ref=site-footer">Votre avis</a></li>
+            <li><a href="https://filtermate.cloud/contact?lang=fr">Nous écrire</a></li>
         </ul>
     </div>
     <div class="footer-inner footer-note">
