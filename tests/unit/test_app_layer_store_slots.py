@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-2026-09-14: the app disconnects only its own three layer-store slots when a
+2026-09-14: the app disconnects only its own layer-store slots when a
 project is switched, never every receiver of the QgsMapLayerStore signals.
 Methods extracted from filter_mate_app.py with ast (see test_app_canvas_freeze).
 """
@@ -45,6 +45,7 @@ class _Store:
     def __init__(self):
         self.layersAdded = _Signal()
         self.layersWillBeRemoved = _Signal()
+        self.layerRemoved = _Signal()
         self.allLayersRemoved = _Signal()
 
 
@@ -64,7 +65,7 @@ class TestLayerStoreSlots:
         app = _app()
         store = _Store()
         qgis_receiver = object()  # QgsProject's own forwarding connection
-        for signal in (store.layersAdded, store.layersWillBeRemoved, store.allLayersRemoved):
+        for signal in (store.layersAdded, store.layersWillBeRemoved, store.layerRemoved, store.allLayersRemoved):
             signal.connect(qgis_receiver)
 
         app._connect_layer_store_slots(store)
@@ -72,7 +73,7 @@ class TestLayerStoreSlots:
 
         app._disconnect_layer_store_slots(store)
 
-        for signal in (store.layersAdded, store.layersWillBeRemoved, store.allLayersRemoved):
+        for signal in (store.layersAdded, store.layersWillBeRemoved, store.layerRemoved, store.allLayersRemoved):
             assert signal.slots == [qgis_receiver]
             assert signal.bare_disconnects == 0
         assert app._layer_store_slots == {}
