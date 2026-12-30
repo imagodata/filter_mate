@@ -91,6 +91,13 @@ class Model(QtCore.QAbstractListModel):
     def data(self, index, role=0):
         return self.rows[index.row()].id() if role == LAYER_ID_ROLE else None
 
+    def removeRows(self, row, count, parent=QtCore.QModelIndex()):  # noqa: N802 - QGIS: the rows asked, no search
+        self.asked.append((row, count))
+        self.beginRemoveRows(parent, row, row + count - 1)
+        del self.rows[row:row + count]
+        self.endRemoveRows()
+        return True
+
     @QtCore.pyqtSlot("QStringList")
     def removeLayers(self, layer_ids):  # noqa: N802 - QGIS name
         self.asked.append(list(layer_ids))
@@ -185,6 +192,7 @@ def test_a_combo_made_before_follows_every_removal(world):
 @pytest.mark.parametrize("ids, left", [
     (("dtm", "dtm_2019", "other"), ["dtm_2019", "other"]),
     (("dtm_2019", "dtm", "other"), ["other"]),  # QGIS itself takes « dtm_2019 » out; « dtm » does not stay behind it
+    (("DTM_2019", "DTM_2020", "DTM_2021", "dtm", "other"), ["DTM_2020", "DTM_2021", "other"]),  # nor behind three
 ])
 def test_a_layer_whose_id_begins_with_the_one_that_left_is_not_asked_out(world, ids, left):
     """2026-12-30: QGIS takes « dtm » out first; asked again, it took « dtm_2019 », which is still in the project."""
@@ -192,18 +200,20 @@ def test_a_layer_whose_id_begins_with_the_one_that_left_is_not_asked_out(world, 
     combo = world.combo()
     world.project.remove("dtm")
     assert _rows(combo) == left and not world.project.read_dead
+    world.project.remove("other")  # QGIS reads every row before the one it takes out
+    assert not world.project.read_dead
 
 
 @pytest.mark.parametrize("ids, left", [
     (("dtm", "dtm_2019", "other"), ["dtm_2019", "other"]),  # the order of the ids, the one of a list just made
-    # « DTM_2019 » is the one QGIS would take out: nothing is asked, the layer gone stays in the list
-    (("DTM_2019", "dtm", "other"), ["DTM_2019", "dtm", "other"]),
+    # « DTM_2019 » is the one QGIS would take out, asked by the id: the row of « dtm » is taken out by its place
+    (("DTM_2019", "dtm", "other"), ["DTM_2019", "other"]),
 ])
 def test_no_layer_of_the_project_is_lost_for_the_one_that_leaves(world, ids, left):
     world.project.fill(*ids)
     made = world.make(world.combo)
     world.project.remove("dtm")
-    assert _rows(made[0]) == left
+    assert _rows(made[0]) == left and not world.project.read_dead
 
 
 def test_nothing_is_asked_of_a_combo_that_is_gone(world):
@@ -277,23 +287,22 @@ def test_one_left_out_that_came_later_and_goes(world):
     assert combo.offered() == ["other", "dtm"]
 
 
-def test_one_left_out_that_stays_in_the_list_of_qgis_keeps_its_address_left_out(world):
-    """Two ids in capitals before the one that leaves: QGIS takes a wrong row out, and the one deleted stays in its
-    model. Its address was left out and never read; told the list again without it, QGIS offered it and died."""
+def test_one_left_out_goes_from_the_list_whatever_comes_before_it(world):
+    """Two ids in capitals before the one that leaves: QGIS takes a wrong row out, and kept the row of the one it
+    deletes. Left out by its address, that row was not read; told the list again without it, QGIS offered it and died."""
     world.project.fill("TILES_A_1", "TILES_A_2", "tiles_a", "other")
     combo = world.combo()
     combo.leave_out(_tiles)
     world.project.remove("tiles_a")
-    assert [layer.deleted for layer in combo.source.rows] == [False, True, False], "QGIS kept the one that is gone"
-    combo.offered()
-    assert world.project.read_dead == []
+    assert _rows(combo) == ["TILES_A_2", "other"] and combo.offered() == ["TILES_A_2", "other"]
     world.project.add("dtm")  # takes the address of the one gone
-    world.project.add("tiles_b")  # nothing more is told to QGIS: a list without that address would offer the one gone
-    combo.offered()
-    assert world.project.read_dead == []
+    world.project.add("tiles_b")  # and the list goes on following the project
+    assert combo.offered() == ["TILES_A_2", "other", "dtm"]
+    world.project.remove("other")
+    assert combo.offered() == ["TILES_A_2", "dtm"] and world.project.read_dead == []
 
 
-def test_leaving_out_twice_listens_once(world):
+def test_leaving_out_twice_listens_once_and_only_to_the_layers_to_leave_out(world):
     world.project.fill("tiles", "other")
     combo = world.combo()
     told = []
@@ -301,5 +310,7 @@ def test_leaving_out_twice_listens_once(world):
     combo.leave_out(_tiles)
     combo.leave_out(_tiles)
     del told[:]
+    world.project.add("dtm")
+    assert told == []
     world.project.add("tiles_2")
     assert len(told) == 1

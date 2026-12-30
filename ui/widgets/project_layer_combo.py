@@ -7,22 +7,20 @@ dock turns to the next one within that signal. The first raster or point cloud o
 list of terrain models kept the layer that QGIS deleted right after, and QGIS died when it read that one: to measure the
 list, or at a later removal, which reads them all.
 
-Two cases stay as QGIS leaves them, the layer gone is still in the list:
+2026-12-30: the row of the layer that leaves is taken out by its place (``removeRows``), found by its whole id. QGIS
+finds a row by the beginning of its id, whatever the case, and takes the first one out: with ``DTM_2019`` before ``dtm``
+in the list, it took out a layer of the project and kept the one it deleted.
 
-- the list is made in a slot of ``layerWillBeRemoved(QgsMapLayer*)``, the last word of QGIS before it deletes the layer;
-- the list is made during the removal, and another layer comes first in it whose id begins with the one that leaves. A
-  list just made has the order of the ids, only their case can do that (``DTM_2019`` before ``dtm``). ``removeLayers``
-  would take that other one out, a layer of the project: it is not called.
+Two cases stay as QGIS leaves them:
 
-In a list made before, QGIS itself takes that other layer out, as in its own lists. The one gone leaves this one after
-it when a single such layer came first; with two or more, it stays here too, as in the lists of QGIS.
-
-2026-12-30: a layer that is never offered (``leave_out``) and stays in the list that way keeps its address left out:
-from then on QGIS is told nothing more, or it would offer a deleted layer and read it.
+- the list is made in a slot of ``layerWillBeRemoved(QgsMapLayer*)``, the last word of QGIS before it deletes the layer:
+  the layer gone is still in the list, and it is offered, one that was left out too (``leave_out``) once the layers to
+  leave out are told again;
+- a list made before the removal, with another layer first in it whose id begins with the one that leaves: QGIS itself
+  takes that other layer out, as in its own lists. It is missing here until the panel is made again.
 """
 from qgis.core import QgsMapLayer, QgsMapLayerModel, QgsProject
 from qgis.gui import QgsMapLayerComboBox
-from qgis.PyQt.QtCore import Q_ARG, QMetaObject, Qt
 
 
 class ProjectLayerCombo(QgsMapLayerComboBox):
@@ -43,18 +41,12 @@ class ProjectLayerCombo(QgsMapLayerComboBox):
         layer_id = layer.id()
         model = self.model().sourceModel()
         role = QgsMapLayerModel.LayerIdRole
-        # removeLayers takes out the first row whose id begins with this one (the search of match() by default): once
-        # « dtm » is out, that would be « dtm_2019 »
-        found = model.match(model.index(0, 0), role, layer_id, 1)
-        if found and found[0].data(role) == layer_id:
-            # A protected slot: Python may not call it, Qt does by its name
-            QMetaObject.invokeMethod(model, "removeLayers", Qt.ConnectionType.DirectConnection,
-                                     Q_ARG("QStringList", [layer_id]))
-        elif found and layer_id in self._left_out:
-            # Another layer comes first. Behind it, this one stays in the list once deleted (the second case above):
-            # what QGIS leaves out then stays as it is, this address in it
-            if any(index.data(role) == layer_id for index in model.match(model.index(0, 0), role, layer_id, -1)):
-                self._unwanted, self._left_out = None, ()
+        # Every row whose id begins with this one (the search of match() by default), then the one that has it whole:
+        # the first found may be « dtm_2019 » when « dtm » leaves
+        for index in model.match(model.index(0, 0), role, layer_id, -1):
+            if index.data(role) == layer_id:
+                model.removeRows(index.row(), 1)
+                break
         if layer_id in self._left_out:
             self._tell_left_out(leaving=layer_id)
 
@@ -70,7 +62,7 @@ class ProjectLayerCombo(QgsMapLayerComboBox):
         self._tell_left_out()
 
     def _arrived(self, layer):
-        if self._unwanted is not None and self._unwanted(layer):
+        if self._unwanted is not None and self._unwanted(layer):  # no other layer changes what is left out
             self._tell_left_out()
 
     def _tell_left_out(self, leaving=None):

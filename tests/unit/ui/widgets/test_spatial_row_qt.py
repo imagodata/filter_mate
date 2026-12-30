@@ -115,7 +115,7 @@ class FakeLayer(QtCore.QObject):
         return len(self.getFeatures())
 
     def displayExpression(self):  # noqa: N802 - QGIS name
-        return ""
+        return getattr(self, "display", "")
 
 
 class FakeFeaturePicker(QtWidgets.QWidget):
@@ -740,6 +740,15 @@ def test_the_picker_names_the_features_as_the_widget_asks_each_time_it_is_given_
     assert control.control.layer is back and control.control.display == "upper(name)"
     control.set_stage('"id" < 10')
     assert control.control.layer is not back and control.control.display == "upper(name)"
+
+
+def test_a_widget_that_asks_no_expression_names_the_features_as_its_layer_does_now(world):
+    """QGIS keeps the names of a layer its picker lists already: the layer named them otherwise since."""
+    control = world.build(make_row("single_selection", expression="", chosen=[4]))
+    assert control.control.display == ""
+    world.layers["Z"].display = "upper(name)"
+    control.refill()
+    assert control.control.display == "upper(name)"
 
 
 def test_no_empty_entry_is_asked_of_a_picker_without_a_layer(world, monkeypatch):

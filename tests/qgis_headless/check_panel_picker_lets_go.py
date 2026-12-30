@@ -23,9 +23,10 @@ Then: the picker holds no layer as soon as the removal is over (asked before any
 gone and keeps its choice; QGIS outlives what draws the panel and reads its picker again. The layer comes back under its
 own id: the picker lists it again, on the feature chosen.
 
-FM_SCENES=name,name plays only those. Without the fix, QGIS 3.22 and 3.28 die in eight scenes (the last NOTE of
-checks.log says where, there may be no FAIL at all); 3.44.15 and 4.4 die in « reading », and leave the picker empty once
-the layer is back in the others. A whole run is 83 PASS and no FAIL.
+FM_SCENES=name,name plays only those. Without the fix, QGIS 3.22 and 3.28 die in every scene but « taken » (the last
+NOTE of checks.log says where, there may be no FAIL at all). 3.44.15 and 4.4 die in « reading », where the picker was
+clicked right before; « close » passes; in « taken » the picker keeps its layer and shows no name; in the others it is
+left empty once the layer is back. A whole run is 83 PASS and no FAIL.
 """
 import faulthandler
 import importlib

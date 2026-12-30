@@ -967,10 +967,9 @@ class SpatialRow(QWidget):
         self._user_acted = False
         self.control.setLayer(layer)
         self._hold(layer)
-        if self.widget.get("expression"):
-            # After the layer: QGIS names the features as a layer just set does, whatever was asked before. The list
-            # named them one way and the field another (2026-12-30)
-            self.control.setDisplayExpression(self.widget["expression"])
+        # After the layer: QGIS names the features as a layer just set does, whatever was asked before, and keeps the
+        # names of a layer it lists already. The list named them one way and the field another (2026-12-30)
+        self.control.setDisplayExpression(self._expression(layer))
         self._show_chosen(layer)
 
     def _hold(self, layer):

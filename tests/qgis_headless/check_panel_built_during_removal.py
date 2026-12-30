@@ -37,12 +37,13 @@ only when one did. Those added once the panel was built were offered: without th
 later fail every time.
 
 « stuck » (30/12/2026) joins the two: a raster of tiles goes, and two terrain models come before it in the list whose
-ids begin with its own, in capitals. QGIS takes one of them out and keeps the row of the raster it deletes, as in its own
-lists. Left out by its address, that row is never read. Told again which layers to leave out, without that one, QGIS
-offered it and died as it drew the list.
+ids begin with its own, in capitals. QGIS takes one of them out and kept the row of the raster it deletes, as in its own
+lists. Left out by its address, that row was not offered; told again which layers to leave out, without that one, QGIS
+offered it and died as it drew the list. The list now takes that row out itself. Then tiles come and go: QGIS reads every
+row of the list to find theirs.
 
 FM_SCENES=name,name plays only those. When QGIS dies, the last NOTE of checks.log says where, and there may be no FAIL at
-all: a whole run is 132 PASS and no FAIL, 112 before QGIS 3.26 (FilterMate takes no point cloud there: « cloud » and
+all: a whole run is 134 PASS and no FAIL, 114 before QGIS 3.26 (FilterMate takes no point cloud there: « cloud » and
 « several » are not played, a NOTE says so).
 """
 import faulthandler
@@ -383,17 +384,29 @@ def play_stuck(app):
     log("NOTE stuck: « gone » goes")
     project.removeMapLayer("tiles_of_a_town")
     rows = combo.model().sourceModel().rowCount() - 1
-    log(f"NOTE stuck: the project has {project.count()} layers, the list of QGIS keeps {rows} rows; its entries are read")
-    names = [combo.itemText(row).split(" [")[0] for row in range(combo.count())]  # a deleted layer offered is read here
-    check("stuck: QGIS took « model 1 » out and kept the row of the raster it deleted, which is not offered",
-          rows == project.count() and [name for name in names if name] == ["model 2"], (rows, project.count(), names))
+    log(f"NOTE stuck: the project has {project.count()} layers, the list keeps {rows} rows; its entries are read")
+
+    def offered():  # a deleted layer offered is read here
+        return [name for name in (combo.itemText(row).split(" [")[0] for row in range(combo.count())) if name]
+
+    check("stuck: the row of the raster deleted is out of the list, with « model 1 » that QGIS took out of it",
+          rows == project.count() - 1 and offered() == ["model 2"], (rows, project.count(), offered()))
     log("NOTE stuck: the popup of the list opens")
     QTest.qWait(500)
     combo.showPopup()
     QTest.qWait(1000)
     combo.hidePopup()
     QTest.qWait(500)
-    check("stuck: QGIS outlives a list read with that row in it", True)
+    check("stuck: QGIS outlives the list drawn", True)
+    log("NOTE stuck: tiles come")
+    late = tiles("late tiles")
+    project.addMapLayer(late)
+    QTest.qWait(500)
+    check("stuck: tiles added next are not offered", offered() == ["model 2"], offered())
+    log("NOTE stuck: and go, QGIS reads every row of the list")
+    project.removeMapLayer(late.id())
+    QTest.qWait(500)
+    check("stuck: QGIS outlives the next removal", offered() == ["model 2"], offered())
 
 
 def main():
