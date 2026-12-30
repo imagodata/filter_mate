@@ -159,11 +159,50 @@ def test_the_rest_of_a_filter_given_is_read_from_it(adapter):
 def test_the_count_of_a_filter_that_is_not_exactly_the_one_asked_is_said_about(adapter, monkeypatch):
     """2026-12-28: a widget of the agent wrote 45 where FILTERING says « ≈ 45 »."""
     agent_widgets, layer = adapter
+    layer.providerType = lambda: "memory"
     base = _PKG + ".adapters.qgis"
     for name, content in (("", {}), (".source_capability_probe", {"counts_cheaply": lambda layer: True}),
-                          (".feature_count", {"exact_feature_count": lambda layer: 45,
+                          (".feature_count", {"_file_times": None, "_is_geopackage": None, "read_by_qgis": None,
+                                              "exact_feature_count": lambda layer: 45,
                                               "of_result": lambda layer, count: (layer.id(), count)})):
         module = types.ModuleType(base + name)
         module.__dict__.update(content)
         monkeypatch.setitem(sys.modules, base + name, module)
     assert agent_widgets.stat_value({"kind": "stat", "layer_id": "L1", "aggregate": "count"}) == ("L1", 45)
+
+
+def test_the_features_the_map_shows_of_a_long_layer_are_counted_elsewhere(monkeypatch):
+    """2026-12-28: ``layer_statistics`` counted them on the thread of the interface, at each move of the map."""
+    agent_widgets, asked = _agent_widgets(monkeypatch), []
+    sys.modules[_PKG + ".adapters.public_api.introspection"].layer_statistics = None  # not to be called
+
+    class Request(_Request):
+        class Flag:
+            NoGeometry, ExactIntersect = 1, 2
+        flag = 0
+
+        def flags(self):
+            return self.flag
+
+        def setFlags(self, flags):  # noqa: N802 - QGIS name
+            self.flag = flags
+            return self
+
+        def setNoAttributes(self):  # noqa: N802 - QGIS name
+            return self
+
+        def setFilterRect(self, rect):  # noqa: N802 - QGIS name
+            self.rect = rect
+            return self
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsFeatureRequest", Request, raising=False)
+    monkeypatch.setattr(agent_widgets, "widget_layer", lambda _widget: _Layer([], 0))
+    given = [5]
+
+    def ahead(request, gather):
+        asked.append((request.rect, request.flag, request.limit))
+        return gather([types.SimpleNamespace(id=lambda: 1)] * given[0])
+    widget = {"kind": "stat", "layer_id": "L1", "aggregate": "count"}
+    assert agent_widgets.stat_value(widget, extent="the map", ahead=ahead) == 5.0
+    assert asked == [("the map", 3, 6)]
+    given[0] = 6
+    assert agent_widgets.stat_value(widget, extent="the map", ahead=ahead) is None, "more than a reading takes"

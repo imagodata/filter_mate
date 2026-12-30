@@ -69,7 +69,7 @@ def holding(column: Column, values: Iterable[Any]) -> Set[int]:
     """The features whose value in ``column`` is one of ``values``; NULL is the key of nothing. A key kept as a number
     on one side and as a text on the other is the same key."""
     wanted = {_as_key(value) for value in values if value is not None}
-    found = {feature for feature, value in column.items() if value is not None and _as_key(value) in wanted}
+    found = {feature for feature, value in column.items() if value in wanted}  # 12.0 is found where 12 is, True where 1 is
     if found or not wanted:
         return found
     texts = {isinstance(value, str) for value in wanted}
@@ -218,9 +218,9 @@ class Facets:
                 follows.append(Follow(layer_id, asked[0][0], asked[0][1], tuple(asked[1:])))
         return follows
 
-    def _keys(self, layer_id: str, field: str, ids: Ids) -> Tuple[Any, ...]:
-        column = self._column(layer_id, field)
-        return _in_order({_as_key(column.get(feature)) for feature in ids} - {None})
+    def _keys(self, layer_id: str, field: str, ids: Ids) -> Set[Any]:
+        """The values of ``field`` in ``ids``, NULL aside, for ``holding``."""
+        return set(map(self._column(layer_id, field).get, ids)) - {None}
 
     def _result(self, without: Iterable[str]) -> "_Crossed":
         rows = {criterion.row_id for criterion in self.criteria}

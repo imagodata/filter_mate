@@ -113,7 +113,7 @@ def widget(monkeypatch):
             _identifier_is_numeric=lambda: True, _make_display_evaluator=MagicMock(return_value=(None, None)),
             _row_attributes=lambda expression, identifier: ['id', 'name'], _population_loading=MagicMock(),
             _search_expression=MagicMock(), _display_expression_sql=MagicMock(),
-            _apply_population=MagicMock(), _recover_remote_rows=MagicMock(), select_all=MagicMock(),
+            _apply_population=MagicMock(), _recover_remote_rows=MagicMock(), select_all=MagicMock(), bringRows=MagicMock(),
             _rows_to_keep=lambda list_widget: [], _to_search=lambda list_widget: '',
             _read_layer=lambda: layer, _hidden_rows=lambda list_widget, rows: set(),
             _defer_populate_while_canvas_draws=lambda *args: False, _orders_server_side=lambda: True)
@@ -223,6 +223,7 @@ def test_the_link_expression_filters_the_rows_read_synchronously(widget, monkeyp
     env.rows.getLimit.return_value = 0
     env.rows.count.return_value = 0
     seen = []
+    env.state._request_of_rows = MethodType(_method('_request_of_rows'), env.state)
     populate_sync = MethodType(
         _method('_populate_features_sync', {'safe_iterate_features': lambda layer, request: seen.append(request)
                                             or iter([0, 1, 2, 3]), 'POPULATE_DEDUPE_SECONDS': 3.0}), env.state)

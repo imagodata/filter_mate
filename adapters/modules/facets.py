@@ -9,14 +9,14 @@ from __future__ import annotations
 
 import logging
 from collections import OrderedDict
-from functools import lru_cache
+from functools import lru_cache, partial
 from types import MappingProxyType
-from typing import Any, Callable, Collection, Dict, FrozenSet, Hashable, Iterable, List, Mapping, NamedTuple, Optional, \
-    Sequence, Set, Tuple
+from typing import Any, Callable, Collection, Dict, FrozenSet, Hashable, Iterable, Iterator, List, Mapping, NamedTuple, \
+    Optional, Sequence, Set, Tuple
 
 from qgis.core import (
-    QgsExpression, QgsExpressionContext, QgsExpressionContextUtils, QgsFeatureRequest, QgsVectorLayer,
-    QgsVectorLayerFeatureSource,
+    QgsExpression, QgsExpressionContext, QgsExpressionContextScope, QgsExpressionContextUtils, QgsFeatureRequest, QgsField,
+    QgsVectorLayer,
 )
 
 from ...core.agent.widgets import conjuncts, recomposed
@@ -28,9 +28,11 @@ from ...core.modules.facets import Criterion, Facets, Follow, Link, ancestors, c
 from ...core.modules.selection_summary import selected_counts
 from ...core.agent.widgets import category_bars, histogram_bars, label_bars, read_range
 from ..agent import agent_widgets
-from ..qgis.main_thread_reads import worker_source
+from ..qgis.async_query import task_source
 from ..qgis.whole_layer import keeps_ids
-from .long_reads import LongReads, Unread, Waits, apart, geopackage, is_long, long_file, read_in, to_read
+from .long_reads import (
+    Late, LongReads, Unread, Waits, apart, geopackage, is_long, long_file, opening, read_in, to_read, whole,
+)
 
 logger = logging.getLogger("FilterMate.Modules")
 
@@ -43,14 +45,16 @@ MOST_LINKED = 3  # the features linked to the one a card shows, told one by one
 class Table:
     """The values of a layer, by feature: those of the filter ``base``, the features the panels filtered out too."""
 
-    __slots__ = ("base", "stamp", "ids", "columns", "notes", "late")
+    __slots__ = ("base", "stamp", "ids", "columns", "made_of", "notes", "late", "behind")
 
     def __init__(self, base: str, stamp: Hashable) -> None:
         self.base, self.stamp = base, stamp
         self.ids: Optional[FrozenSet[int]] = None
         self.columns: Dict[Column, Dict[int, Any]] = {}
+        self.made_of: Dict[Column, Optional[Tuple]] = {}  # ``variables_of`` each column, as it was read
         self.notes: Dict[Hashable, Any] = {}  # what was worked out on the whole table: the bars of a chart
         self.late = False  # whether a task read it
+        self.behind = False  # whether it is shown as it was, while it is read again (``Tables.of_before``)
 
 
 @lru_cache(maxsize=128)
@@ -74,31 +78,85 @@ _STEADY_FUNCTIONS = frozenset("""
     to_time trim try upper week x x_max x_min y y_max y_min year $geometry $id $x $y""".split())
 
 
-def _stored(layer, column: Column) -> bool:
-    """Whether the values of ``column`` only change with the layer: a field of its own, or an expression that reads
-    nothing else (no join, no virtual field, no variable, no aggregate, no date of the day)."""
+MOVED = "$geometry"  # what a geometry being edited is told by, beside the names of the variables (``variables_of``)
+
+
+def _origin(fields, name: str) -> Tuple[int, int]:
+    """Where the field ``name`` is, and where it comes from: 1 the provider, 2 a join, 3 the edits, 4 an expression."""
+    index = fields.lookupField(name)
+    origin = fields.fieldOrigin(index) if index >= 0 else 0
+    return index, int(getattr(origin, "value", origin))
+
+
+def variables_of(layer, column: Column, moved: Hashable = None,
+                 within: Tuple[str, ...] = ()) -> Optional[Tuple[Tuple[str, Any], ...]]:
+    """What the values of ``column`` change with, besides the data of the layer: ``()`` for a field of its own or an
+    expression that reads nothing else; the variables such an expression reads, as they are now, ``(name, value)``; what
+    a virtual field is made of, when it is one of these without a variable. A task can read them all.
+
+    None for what changes without a word, or takes the project to be read: a joined field, an aggregate, the date of the
+    day, a variable that holds a layer.
+
+    Args:
+        moved: What tells two states of the geometries of a layer being edited apart; None: nothing does.
+        within: The virtual fields ``column`` is part of.
+    """
     is_expression, text = column
     fields = layer.fields()
-
-    def own(name: str) -> bool:
-        index = fields.lookupField(name)
-        origin = fields.fieldOrigin(index) if index >= 0 else None
-        return origin is not None and int(getattr(origin, "value", origin)) in (1, 3)
     if not is_expression:
-        return own(text)
+        index, origin = _origin(fields, text)
+        if origin in (1, 3):
+            return ()
+        name, text = text, layer.expressionField(index) if origin == 4 and text not in within else ""
+        made_of = variables_of(layer, (True, text), moved, (*within, name)) if text else None
+        # QGIS says nothing when the expression of a virtual field changes; it reads its variables in the project
+        return None if made_of is None or any(variable not in ("", MOVED) for variable, _value in made_of) \
+            else (("", text), *made_of)
     expression = QgsExpression(text)
-    names = expression.referencedColumns()
-    return (not expression.hasParserError() and not expression.referencedVariables()
-            and expression.referencedFunctions() <= _STEADY_FUNCTIONS
-            and not (layer.isEditable() and expression.needsGeometry())  # a vertex moved says nothing of it
-            and QgsFeatureRequest.ALL_ATTRIBUTES not in names and all(own(name) for name in names))
+    names, variables = expression.referencedColumns(), expression.referencedVariables()
+    edited = layer.isEditable() and expression.needsGeometry()  # a vertex moved is no change of the data (``stamp_of``)
+    if (expression.hasParserError() or not expression.referencedFunctions() <= _STEADY_FUNCTIONS | {"var"}
+            or edited and moved is None or QgsFeatureRequest.ALL_ATTRIBUTES in names
+            or not all(variables)):  # one named as it is evaluated: var("field")
+        return None
+    found: List[Tuple[str, Any]] = [(MOVED, moved)] if edited else []
+    context = _context(layer, fields) if variables else None
+    for name in sorted(variables):
+        value = context.variable(name)
+        if value is not None and (not isinstance(value, (bool, int, float, str)) or value != value):  # a layer, NaN…
+            return None
+        found.append((name, value))
+    for name in sorted(names):
+        made_of = variables_of(layer, (False, name), moved, within)
+        if made_of is None:
+            return None
+        found += made_of
+    return tuple(found)
 
 
 def _context(layer, fields) -> QgsExpressionContext:
-    """With the project and ``layer`` in its scopes; None for ``layer``: the values of its fields alone, in a task."""
-    context = QgsExpressionContext([] if layer is None else QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+    """With the project and ``layer`` in its scopes."""
+    context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
     context.setFields(fields)
     return context
+
+
+def task_context(variables: Iterable[Tuple[str, Any]], fields) -> QgsExpressionContext:
+    """With the values of ``variables`` (``variables_of``), and nothing of the project: for a task."""
+    scope = QgsExpressionContextScope()
+    for name, value in variables:
+        if name not in ("", MOVED) and value is not None:  # None: of the feature (@id), or of nothing
+            scope.setVariable(name, value, True)
+    context = QgsExpressionContext()
+    context.appendScope(scope)
+    context.setFields(fields)
+    return context
+
+
+def evaluated_in(layer, variables: Optional[Iterable[Tuple[str, Any]]]) -> Callable[[Any], QgsExpressionContext]:
+    """What makes the context of the expressions read in ``layer``, of its fields: ``variables``, for a task; None: the
+    project as it is, for the thread of the interface."""
+    return partial(_context, layer) if variables is None else partial(task_context, variables)
 
 
 def _readable(layer, column: Column) -> bool:
@@ -112,20 +170,11 @@ def _readable(layer, column: Column) -> bool:
 Values = Dict[Column, Dict[int, Any]]
 
 
-def _read(layer, columns: Sequence[Column], most: int, asked=None) -> Optional[Values]:
-    """The values of ``columns`` in one pass over ``layer``; without a column, its features alone (under None).
-    ``asked``: the layer of the project ``layer`` is a copy of: expressions are about that one (@layer, aggregates)."""
-    planned = _planned(layer, columns, most, layer if asked is None else asked)
-    if planned is None:
-        return None
-    request, gather = planned
-    return gather(layer.getFeatures(request))
-
-
-def _planned(layer, columns: Sequence[Column], most: int, asked
+def _planned(layer, columns: Sequence[Column], most: int, context_of: Callable[[Any], QgsExpressionContext]
              ) -> Optional[Tuple[QgsFeatureRequest, Callable[[Iterable[Any]], Optional[Values]]]]:
-    """What ``_read`` asks of ``layer``, and what makes the values of the features it gives; None when it has not what
-    ``columns`` read. ``asked``: as for ``_context``."""
+    """What to ask of ``layer`` for the values of ``columns`` in one pass, and what makes them of the features it gives:
+    without a column, its features alone (under None). None when it has not what ``columns`` read.
+    ``context_of(its fields)``: what the expressions are evaluated in."""
     fields = layer.fields()
     request = QgsFeatureRequest().setLimit(most + 1)
     readers: List[Tuple[Optional[Column], Callable]] = []
@@ -140,7 +189,7 @@ def _planned(layer, columns: Sequence[Column], most: int, asked
             readers.append((column, lambda feature, index=index: feature.attribute(index)))
             continue
         if context is None:
-            context = _context(asked, fields)
+            context = context_of(fields)
         expression = QgsExpression(text)
         if not expression.prepare(context):
             return None
@@ -154,10 +203,12 @@ def _planned(layer, columns: Sequence[Column], most: int, asked
     if not every:
         request.setSubsetOfAttributes(sorted(attributes))
 
-    def gather(features: Iterable[Any]) -> Optional[Values]:
+    @whole
+    def gather(features: Iterable[Any]) -> Iterator[None]:
         found: Dict[Any, Dict[int, Any]] = {column: {} for column, _read_one in readers} or {None: {}}
         count = 0
         for feature in features:
+            yield
             count += 1
             if count > most:
                 return None
@@ -177,13 +228,22 @@ class Tables:
     that read them, stay.
 
     Args:
-        reads: What reads the long ones in a task, while ``in_tasks`` is set (``PanelFacets.in_tasks``); else all of
-            them are read at once.
+        reads: What reads the long ones without holding the interface, while ``in_tasks`` is set
+            (``PanelFacets.in_tasks``); else all of them are read at once.
+        changes: ``changes(layer id)``: how many changes that layer told of, one of its geometries too, or all of them
+            did (""); None: nobody counts them.
+
+    Attributes:
+        of_before: Whether a layer that changed since it was read is given as it was then, while it is read again: for
+            who shows it and says so (``Reading.behind``), not for who chooses or filters by it.
     """
 
-    def __init__(self, reads: Optional[LongReads] = None) -> None:
-        self.reads, self.in_tasks = reads, False
+    def __init__(self, reads: Optional[LongReads] = None,
+                 changes: Callable[[str], Hashable] = lambda _layer_id: None) -> None:
+        self.reads, self.in_tasks, self.of_before = reads, False, False
+        self._changes = changes
         self._kept: "OrderedDict[Tuple[str, Tuple[str, ...]], Table]" = OrderedDict()
+        self._before: Dict[Tuple[str, Tuple[str, ...]], Table] = {}  # those of a layer edited since
         self._turn: set = set()  # those a task read, asked for since ``turn``: never let go for another one
         self._shown: Dict[str, Tuple[Hashable, FrozenSet[int]]] = {}
         self._fresh: set = set()  # the (table, column) that change without a word, read since ``turn``
@@ -197,6 +257,7 @@ class Tables:
 
     def forget(self) -> None:
         self._kept.clear()
+        self._before.clear()
         self._shown.clear()
         self._fresh.clear()
         self._refused.clear()
@@ -217,20 +278,28 @@ class Tables:
             return None
         table = self._kept.get(key)
         if table is not None and table.stamp != stamp:
-            del self._kept[key]  # its data changed
+            self._noted(self._before, key, self._kept.pop(key))  # its data changed
             table = None
         columns = list(dict.fromkeys(columns))
+        moved = self._changes(layer.id())
+        made_of = {column: variables_of(layer, column, moved) for column in columns}
         missing = [column for column in columns if table is None or column not in table.columns
-                   or (key, column) not in self._fresh and not _stored(layer, column)]
+                   or made_of[column] != table.made_of[column]
+                   or made_of[column] is None and (key, column) not in self._fresh]
         if table is None or missing:
             try:
                 _refuse_web_service(layer)
             except ValueError:
                 return None
             try:
-                found = self._values(layer, base, text, missing, stamp, most)
+                found = self._values(layer, base, text, {column: made_of[column] for column in missing}, stamp, most)
             except Unread:  # ``reads`` says when it is tried again; Filter reads it all the same
                 return None
+            except Waits as waits:
+                before = self._as_before(key, base, table, waits, columns) if self.of_before else None
+                if before is None:
+                    raise
+                return before
             if found is None:
                 self._noted(self._refused, key, state)
                 return None
@@ -244,8 +313,10 @@ class Tables:
             if table is None:
                 table = Table(base, stamp)
                 table.ids = ids
+            self._before.pop(key, None)
             table.late |= late
             table.columns.update((column, values) for column, values in read.items() if column is not None)
+            table.made_of.update((column, made_of[column]) for column in missing)
             if any(column is not None for column in read):
                 table.notes.clear()
             self._kept[key] = table
@@ -254,9 +325,27 @@ class Tables:
                 if len(self._kept) <= MOST_TABLES:
                     break
                 del self._kept[old]
+        table.behind = False
         if table.late:
             self._turn.add(key)
         self._kept.move_to_end(key)
+        return table
+
+    def _as_before(self, key, base, table: Optional[Table], waits: Waits, columns: Sequence[Column]) -> Optional[Table]:
+        """What was last read of ``key`` before it changed, with all of ``columns``; None for nothing."""
+        table = table or self._before.get(key)
+        if isinstance(waits, Late) and waits.found is not None:
+            read, ids, _shown = waits.found
+            if table is None or table.ids != ids:
+                table = Table(base, None)
+                table.ids = ids
+                self._noted(self._before, key, table)
+            table.columns.update((column, values) for column, values in read.items() if column is not None)
+            table.made_of.update((column, None) for column in read)  # not as they are now
+            table.notes.clear()
+        if table is None or any(column not in table.columns for column in columns):
+            return None
+        table.behind = True
         return table
 
     @staticmethod
@@ -267,40 +356,47 @@ class Tables:
             notes.pop(next(iter(notes)))
         notes[key] = value
 
-    def _values(self, layer, base, text, missing, stamp, most) -> Optional[Tuple[Values, FrozenSet[int], bool]]:
-        """The values of the columns ``missing`` of ``layer`` filtered by ``base``, its features, and whether a task read
-        them: when it is long (``Waits``, ``in_tasks``) and they only change with it. Else they are read now."""
+    def _values(self, layer, base, text, made_of, stamp, most) -> Optional[Tuple[Values, FrozenSet[int], bool]]:
+        """The values of the columns of ``made_of`` of ``layer`` filtered by ``base``, its features, and whether they were
+        waited for (``Waits``): when it is long, while ``in_tasks`` is set. Else they are read now."""
         from ..qgis.feature_count import features_to_read
-        reads = self.reads if self.in_tasks else None
-        asked = (layer.id(), base, text, stamp, tuple(missing), most)
-        given = reads.taken(asked) if reads is not None else None
+        reads, missing = self.reads if self.in_tasks else None, list(made_of)
+        here = None in made_of.values()  # on this thread, a part at a time: a task cannot read them all
+        asked = (layer.id(), base, text, tuple(missing), most)
+        state = (stamp, tuple(made_of.values()), self._changes("") if here else None)
+        given = reads.taken(asked, state) if reads is not None else None
         if given is not None:
             found = given[0]
         else:
-            copied = base != text
+            there, copied, variables = None, base != text, [variable for known in made_of.values() for variable in known or ()]
             if copied and (layer.isEditable() or not keeps_ids(layer)):
                 return None
-            in_task = reads is not None and all(_stored(layer, column) for column in missing)
-            if in_task and copied and long_file(layer) is not None:  # QGIS reads it whole to open it: the task does
-                planned = _planned(layer, missing, most, None)
-                return None if planned is None else reads.read(asked, layer, _in_task(planned, layer, base=base))
-            if in_task and reads.busy and asked in self._late:
+            # QGIS reads a long file whole to open it: a task does
+            file = long_file(layer) if reads is not None and copied else None
+            if file is not None and not here:
+                return reads.read(asked, layer, _in_task_apart(layer, missing, most, variables, base), state=state)
+            if reads is not None and reads.busy and asked in self._late:
                 raise Waits
-            source = _copy_of(layer, base) if copied else layer
+            if file is not None:
+                opened, there = reads.read((layer.id(), base, text, file), layer, _opened_apart(layer, base))
+                source = _joined_as(layer, opened)
+            else:
+                source = _copy_of(layer, base) if copied else layer
             if source is None:
                 return None
-            count = to_read(source) if in_task else features_to_read(source)
+            count = to_read(source) if reads is not None else features_to_read(source)
             if isinstance(count, int) and count > most:
                 return None
-            if is_long(count):
-                if in_task:
-                    self._noted(self._late, asked, True)
-                    planned = _planned(source, missing, most, None)
-                    return None if planned is None else reads.read(
-                        asked, layer, _in_task(planned, layer, source if copied else None), source)
-                if self.reads is not None and reads is None:
-                    self.reads.forget()  # wanted now: a task would read it a second time, and slow this one down
-            read = _read(source, missing, most, layer)
+            waited = reads is not None and is_long(count)
+            planned = _planned(source, missing, most, evaluated_in(layer, variables if waited and not here else None))
+            if waited:
+                self._noted(self._late, asked, True)
+                run = partial(_in_slices, there=there) if here else _in_task
+                return None if planned is None else reads.read(
+                    asked, layer, run(planned, layer, source if copied else None), source, state, here)
+            if self.reads is not None and reads is None and is_long(count):
+                self.reads.forget()  # wanted now: a task would read it a second time, and slow this one down
+            read = None if planned is None else planned[1](source.getFeatures(planned[0]))
             found = None if read is None else (read, frozenset(next(iter(read.values()))), None)
         if found is None:
             return None
@@ -326,35 +422,123 @@ class Tables:
         return self._shown[layer.id()][1]
 
 
-def _in_task(planned, layer, copy=None, base: Optional[str] = None
-             ) -> Callable[[Any], Optional[Tuple[Values, FrozenSet[int], Optional[FrozenSet[int]]]]]:
+Whole = Tuple[Values, FrozenSet[int], Optional[FrozenSet[int]]]
+
+
+def _in_task(planned, layer, copy=None) -> Callable[[Any], Optional[Whole]]:
     """What a task runs to read ``layer`` as it was ``planned`` (``LongReads``): the values, the features they are of, and
-    those it shows when they are read elsewhere: on a ``copy`` of it, or on one the task opens, filtered by ``base``."""
+    those it shows when they are read on a ``copy`` of it."""
     request, gather = planned
-    source = None if copy is None else worker_source(QgsVectorLayerFeatureSource(copy), copy)
-    shown_in, file = geopackage(layer), None if base is None else apart(layer)
-    read_from = shown_in if copy is None else geopackage(copy)
+    source = None if copy is None else task_source(copy)
+    shown_in, read_from = geopackage(layer), geopackage(layer if copy is None else copy)
 
     def compute(task):
-        opened, there = None, source
-        try:
-            if file is not None:
-                from ..backends.source_refusal import unfiltered_copy
-                opened = unfiltered_copy(file)
-                if opened is None or base and not opened.setSubsetString(base):
-                    raise Unread
-                there = QgsVectorLayerFeatureSource(opened)
-            read = read_in(task, request, gather, read_from, there)
-            if read is None:
-                return None
-            ids = frozenset(next(iter(read.values())))
-            if there is None:
-                return read, ids, None
-        finally:
-            opened = there = None  # let go in the thread that opened it, whatever an error keeps of this call
-        bare = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes()
-        return read, ids, read_in(task, bare, lambda features: frozenset(feature.id() for feature in features), shown_in)
+        return _whole(task, request, gather, read_from, source, shown_in)
     return compute
+
+
+def _open(file, base: str) -> QgsVectorLayer:
+    """The ``file`` of a layer (``apart``), in the task that calls it, filtered by ``base``."""
+    from ..backends.source_refusal import unfiltered_copy
+    opened = unfiltered_copy(file)
+    if opened is not None and base and not opened.setSubsetString(base):
+        opened = None
+    if opened is None:
+        raise Unread
+    return opened
+
+
+def _opened_apart(layer, base: str) -> Callable[[Any], Tuple[QgsVectorLayer, FrozenSet[int]]]:
+    """What a task runs to ``_open`` the file of ``layer`` for the thread of the interface, and the features ``layer``
+    shows: QGIS opens a file once more to read it, whole again, and keeps it open for the next reading."""
+    file, home = apart(layer), layer.thread()
+
+    def compute(task):
+        with opening(task):
+            opened = _open(file, base)
+            try:
+                shown = read_in(task, _bare(), _ids)
+            except Exception:
+                opened = None  # let go in the thread that opened it, whatever the error keeps of this call
+                raise
+        opened.moveToThread(home)
+        return opened, shown
+    return compute
+
+
+def _joined_as(layer, opened: QgsVectorLayer) -> QgsVectorLayer:
+    """``opened`` (``_opened_apart``) with the joins and the virtual fields of ``layer``."""
+    if opened.fields().count() < layer.fields().count():  # not given them at an earlier turn
+        for join in layer.vectorJoins():
+            opened.addJoin(join)
+        for expression, field in _virtual(layer):
+            opened.addExpressionField(expression, field)
+    return opened
+
+
+def _virtual(layer) -> List[Tuple[str, QgsField]]:
+    """The virtual fields of ``layer``, as ``(expression, field)``."""
+    fields = layer.fields()
+    return [(layer.expressionField(index), QgsField(fields.at(index))) for index in range(fields.count())
+            if _origin(fields, fields.at(index).name()) == (index, 4)]
+
+
+def _in_task_apart(layer, columns: Sequence[Column], most: int, variables, base: str) -> Callable[[Any], Optional[Whole]]:
+    """As ``_in_task``, for ``columns`` of the file of ``layer``, that the task opens, filtered by ``base``."""
+    shown_in, file, virtual = geopackage(layer), apart(layer), _virtual(layer) if "" in dict(variables) else []
+
+    def compute(task):
+        opened = there = planned = None
+        with opening(task):
+            try:
+                opened = _open(file, base)
+                for expression, field in virtual:
+                    opened.addExpressionField(expression, field)
+                planned = _planned(opened, columns, most, partial(task_context, variables))
+                if planned is None:
+                    raise Unread
+                there = task.own_source(opened)
+                return _whole(task, *planned, shown_in, there, shown_in)
+            finally:
+                opened = there = planned = None  # let go in the thread that opened it, whatever an error keeps of this call
+    return compute
+
+
+def _whole(task, request, gather, file, source, shown_in) -> Optional[Whole]:
+    """What ``_in_task`` gives, read in ``source``, of the GeoPackage ``file``; None: ``layer`` itself."""
+    read = read_in(task, request, gather, file, source)
+    if read is None:
+        return None
+    ids = frozenset(next(iter(read.values())))
+    return read, ids, None if source is None else read_in(task, _bare(), _ids, shown_in)
+
+
+def _in_slices(planned, _layer, copy=None, there=None) -> Callable[[Any], Iterator[None]]:
+    """``_in_task`` for what only the thread of the interface reads, a part at a time. ``there``: the features the layer
+    shows, when a task read them already."""
+    request, gather = planned
+
+    def compute(read):
+        found = yield from gather.steps(read.features(request, copy))
+        if found is None:
+            return None
+        shown = there if copy is None or there is not None else (yield from _ids.steps(read.features(_bare())))
+        return found, frozenset(next(iter(found.values()))), shown
+    return compute
+
+
+def _bare() -> QgsFeatureRequest:
+    """For the features alone, without their values."""
+    return QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes()
+
+
+@whole
+def _ids(features: Iterable[Any]) -> Iterator[None]:
+    found = []
+    for feature in features:
+        yield
+        found.append(feature.id())
+    return frozenset(found)
 
 
 def _copy_of(layer, base: str) -> Optional[QgsVectorLayer]:
@@ -450,6 +634,8 @@ class Reading:
         # The widgets of the panels read, without those of the panels beside them: a card and the results that show
         # one choice are of one duo
         self._mine = {key: row for key, row in self._rows.items() if not own or key[0] in own}
+        # Whether a layer changed since: these figures are of before, until it is read again (``Tables.of_before``)
+        self.behind = any(table.behind for table in self._tables.values())
 
     @property
     def layers(self) -> Tuple[str, ...]:

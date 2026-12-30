@@ -334,10 +334,10 @@ def test_the_widget_empties_itself_without_announcing_it(monkeypatch):
     for row in rows:
         row.setCheckState = MethodType(lambda self, state: setattr(self, 'state', state), row)
     list_widget = SimpleNamespace(count=lambda: len(rows), item=lambda index: rows[index],
-                                  setSelectedFeaturesList=MagicMock())
+                                  setSelectedFeaturesList=MagicMock(), takes_time=lambda: False)
     widget = SimpleNamespace(layer=layer, list_widgets={'zones': list_widget}, items_le=MagicMock(),
                              deselect_all=MagicMock(), _emit_checked_items_update=MagicMock(),
-                             updatingCheckedItemList=MagicMock())
+                             updatingCheckedItemList=MagicMock(), _drop_awaited=MagicMock())
     set_checked = _method('ui/widgets/custom_widgets.py', 'QgsCheckableComboBoxFeaturesListPickerWidget',
                           'setCheckedFeatureIds', Qt=Qt, is_layer_valid=lambda layer: layer is not None)
 

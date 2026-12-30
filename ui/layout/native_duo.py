@@ -292,14 +292,14 @@ class ChoiceCard(CardTitles):
         a layer changed."""
         from ..widgets.check_field import hidden_lines, said_hidden
         picker = getattr(self._dock, SEVERAL, None)
-        if picker is None:
+        if picker is None or picker.awaitsTicks():  # what it said before stays until they come
             return
         try:
             count, first = self.hidden()
             said = said_hidden(count)
             picker.items_le.setPlaceholderText(said)  # the line under the list, while it is a row
             if self.on and self.several is not None:
-                names = [str(row[0]) for row in picker.checkedItems()]
+                names = [str(row[0]) for row in picker.tickedRows()]
                 self.several.set_names(names, hidden_lines(count, first), nothing=said)
         except RuntimeError:  # the list was made again
             return

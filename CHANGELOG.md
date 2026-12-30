@@ -32,6 +32,10 @@ All notable changes to FilterMate will be documented in this file.
 - **Closing a project while a filter runs no longer crashes QGIS**: the filter still read a layer QGIS had just removed.
   The filter is now stopped first, and QGIS waits for it, three seconds at most. A layer removed from the project during
   a filter no longer does it either: the filter stops when it is its source, and goes on with the other targets otherwise.
+  Nor is a project closed while QGIS reads its variables for a virtual field that a panel or a list shows, before QGIS 4.3.
+- **A list of features that shows a virtual field no longer risks a crash in QGIS 4.3 and 4.4**: on PostgreSQL or a web
+  service, the ticked rows looked for beyond the end of the list evaluated that field a second time in the same reading.
+  Nor does a field joined to the layer by a virtual field, which QGIS evaluates as well.
 - **Removing several layers at once no longer crashes QGIS**: « Remove Layer » on several selected layers could
   close it, one of them leaving while FilterMate was still forgetting the one before. FilterMate could also keep that
   one, with its settings and its history, as if it were still in the project.
@@ -124,14 +128,27 @@ All notable changes to FilterMate will be documented in this file.
   could not be read (a file another program holds, a database away for a moment) is read again half a minute later, then
   less and less often, and the message says it once.
   « Loading values… » also shows for a moment at each filter where few features are read: on a GeoPackage table of more
-  than 50 000 rows, whatever the filter leaves; on a file of more than 5 MB, or a PostgreSQL layer opened with estimated
-  metadata, however small, that its own panel filters.
+  than 50 000 rows, until QGIS has counted what the filter leaves; on a file of more than 5 MB, or a PostgreSQL layer
+  opened with estimated metadata, however small, that its own panel filters. Fewer than 50 000 features left by a filter,
+  once counted, are read at once, and QGIS is held meanwhile: up to a second for 48 000 that « Several » lists too.
   On a GeoPackage table of more than 50 000 rows, the band gives the number of features a filter leaves a moment later.
-  Still read as before, with QGIS held as long as it lasts: a joined or a virtual field, an expression with a variable of
-  the project, the figures of the selection, the count inside the map extent, the layer on the map that follows a choice
-  made in a table, and the count QGIS makes itself of a GeoJSON it opens with a filter. With EXPLORING in « Several » on
-  that same large layer, a click in a chart and the removal of a panel hold QGIS for seconds, as before. A layer edited
-  faster than it is read keeps « Loading values… », and the widgets of the agent show the figure of before without a word.
+  The same goes for a virtual field, an expression with a variable of the project, the figures of the selection, the
+  count inside the map extent, the layer on the map that follows a choice made in a table, and the count of a GeoJSON
+  opened with a filter. A joined field, an aggregate and a label computed by an expression can only be read by QGIS
+  itself: they are read a part at a time, and QGIS answers between two of them. An edit begun or saved meanwhile in
+  another layer of the same SpatiaLite or GeoPackage file finds it free: that reading stops, and starts again after it.
+  « Several » does not start again: the rows it was about to tick are read at once, half a second for 75 000.
+  A layer edited faster than it is read shows the figures of a moment before, with « Loading values… », and follows the
+  edits; it showed nothing new until they stopped.
+- **A click in a chart no longer freezes QGIS when « Several » lists the same large layer**: the 75 000 places of a bar
+  held it for 3 seconds, and the removal of a panel for 2 more. The features are ticked a moment later; Filter, clicked
+  meanwhile, starts from them all the same. They are then read at once, and QGIS is held as long as that takes; so are
+  they when the filter of the layer changes before they are ticked. And when EXPLORING was on « One » as the bar was
+  clicked: 0.7 to 0.8 seconds for 75 000 (2 to 2.7 before), « Several » reads them as its group opens.
+- **On a GeoJSON, a Shapefile or a CSV of more than 5 MB, « One » no longer holds QGIS to follow the features ticked in
+  « Several »**: each new filter had it read the file twice, 1.3 seconds for 300 000 places. « One » keeps its list
+  until a task has read them. « Several » still holds QGIS on such a file: for 300 000 places of a GeoJSON, « Exclude »
+  then Filter take more than 10 seconds (14 before), and 4 to 6 when that filter is removed (6 before).
 - A large GeoJSON, Shapefile or CSV filtered when the project opens no longer holds QGIS for the total that follows its
   count (« 12 000 of 48 000 »): the file is read without its filter in a task, once whatever filters follow, and the total
   comes a little later. A task given up while GDAL opens such a file ends once it is open.

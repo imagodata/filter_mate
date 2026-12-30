@@ -57,6 +57,7 @@ class WholeChoices(QObject):
         self._hidden_by: Any = None  # (layer id, its filter, what is chosen): this filter hides all that is chosen
         self._filters: Dict[str, str] = {}  # {layer id: its filter, as last followed}
         self._reselect: Any = None  # the layer id whose ticked rows are still to be selected on the map again
+        self._link_awaited = False  # a task reads whether the filter shows what is chosen: its rows are ticked after it
         self._beyond: Any = None  # (what was asked, the answer): ``hidden_choice``
         self._named: Any = None  # the layer the list of one feature answers for
         self._read: Any = None  # the one it reads: kept as long as QGIS reads it
@@ -138,7 +139,7 @@ class WholeChoices(QObject):
         from ..widgets.check_field import HIDDEN_NAMES
         dock, several = self._dock, self._several()
         layer = dock.current_layer
-        if several.layer is not layer or not counts_cheaply(layer):
+        if several.layer is not layer or not counts_cheaply(layer) or several.awaitsTicks():
             return 0, []
         kept = dock._last_multiple_selection_fids if dock._last_multiple_selection_layer_id == layer.id() else None
         on_map = [] if kept or dock.current_exploring_groupbox != "multiple_selection" else sorted(
@@ -245,7 +246,7 @@ class WholeChoices(QObject):
         if self._heard.get(layer.id()) is not layer:  # never let go of: that would read a layer QGIS may have deleted
             self._heard[layer.id()] = layer
             layer.subsetStringChanged.connect(self._changed)
-        if getattr(dock, "_filtering_in_progress", False) is True:
+        if getattr(dock, "_filtering_in_progress", False) is True or self._several().awaitsTicks():
             self._timer.start(300)
             return
         self._timer.setInterval(0)
@@ -258,6 +259,7 @@ class WholeChoices(QObject):
                 for group in GROUPS:
                     cache.invalidate(layer.id(), group)
         self._filters[layer.id()] = subset
+        self._link_awaited = False
         another, hides = self._take_list(), self.hides(layer)
         try:
             self.let_go(layer)
@@ -299,8 +301,8 @@ class WholeChoices(QObject):
                 or not counts_cheaply(layer) or layer.selectedFeatureIds()):
             self._reselect = None
             return
-        if several.awaitsRows():
-            return  # as they come (``_rows_came``)
+        if several.awaitsRows() or self._link_awaited:
+            return  # as they come (``_rows_came``), or as the lists follow that task
         self._reselect = None
         keys = [row[1] for row in several.checkedItems()]
         if keys:  # never one the filter hides: deleted with the selection, it would go unseen
@@ -333,7 +335,11 @@ class WholeChoices(QObject):
         asked = (layer.id(), subset, [str(row[1]) for row in rows])
         if asked == self._hidden_by or several.list_widgets[layer.id()].getSubsetString() == subset:
             return False
-        shown = bool(controller._expression_of_rows(several, rows)[1])
+        offered = controller._expression_of_rows(several, rows)[1]
+        self._link_awaited = offered is None
+        if offered is None:
+            return False  # a task reads it, then the lists follow again
+        shown = bool(offered)
         self._hidden_by = None if shown else asked
         return shown
 

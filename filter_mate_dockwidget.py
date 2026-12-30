@@ -2028,6 +2028,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     saved_checked_fids = None
                     if hasattr(picker, 'list_widgets') and layer_id in picker.list_widgets:
                         try:
+                            picker.bringRows()
                             list_widget = picker.list_widgets[layer_id]
                             saved_checked_fids = list_widget.getSelectedFeaturesList()
                             logger.debug(f"  → Saved {len(saved_checked_fids) if saved_checked_fids else 0} checked items")
@@ -4993,7 +4994,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             # Signal might already be connected, or layer deleted
             logger.warning(f"⚠️ _ensure_selection_changed_connected error: {e}")
 
-    def on_layer_selection_changed(self, selected, deselected, clearAndSelect):
+    @QtCore.pyqtSlot()  # told without the features: Python makes sets of them, 0.03 s for the 75,000 of a click in a chart
+    def on_layer_selection_changed(self, selected=(), deselected=(), clearAndSelect=False):
         """
         v4.0 Sprint 18: Handle layer selection change - delegates to ExploringController.
 
@@ -5002,7 +5004,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         causing tracking to only work for the first feature change.
         """
         # FIX v10: DEBUG - Confirm signal is triggered
-        logger.info(f"🔔 on_layer_selection_changed TRIGGERED: selected={len(selected)}, deselected={len(deselected)}, clearAndSelect={clearAndSelect}")
+        logger.info("🔔 on_layer_selection_changed TRIGGERED")
         self.refresh_selection_strip()  # the EXPLORING widgets follow the map selection
 
         # FIX v5: Ensure signal stays connected (self-healing)

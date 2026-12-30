@@ -239,10 +239,12 @@ class ModulesController(QObject):
         driver = self._driver
         chosen = criteria.chosen(driver._together(host_id))
         if layers is None:
-            facets = getattr(driver, "facets", None)
-            joined = getattr(facets.of(host_id) if facets is not None else None, "joined", None)
-            layers = {layer_id, *(row_layer for row_layer, _words, _passes in chosen.values()
-                                  if row_layer and callable(joined) and joined(row_layer, layer_id))}
+            facets, others = getattr(driver, "facets", None), {row_layer for row_layer, _words, _passes in chosen.values()}
+            reading = facets and facets.known(host_id)
+            if facets and (reading is None or not all(map(reading.covers, {layer_id, *others} - {""}))):
+                reading = facets.of(host_id)  # or it was read before a widget was put
+            joined = getattr(reading, "joined", None)
+            layers = {layer_id, *(other for other in others if other and callable(joined) and joined(other, layer_id))}
         layers = tuple(sorted(layers))
         found = sorted((passes, host, row_id, words) for (host, row_id), (row_layer, words, passes) in chosen.items()
                        if words and row_layer in layers)

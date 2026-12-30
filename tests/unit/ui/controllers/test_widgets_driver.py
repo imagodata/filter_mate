@@ -26,7 +26,13 @@ class Signal:
 
     def emit(self, *args):
         for slot in list(self.slots):
-            slot(*args)
+            takes = getattr(slot, "takes", None)
+            slot(*args[:takes if isinstance(takes, int) else len(args)])
+
+
+def pyqtSlot(*types_):  # noqa: N802 - Qt name
+    """A slot is given what it says that it takes, and no more."""
+    return lambda slot: setattr(slot, "takes", len(types_)) or slot
 
 
 class Object:
@@ -63,7 +69,8 @@ def env(monkeypatch):
         package.__path__ = [str(ROOT.joinpath(*suffix.strip(".").split(".")))] if suffix else [str(ROOT)]
         monkeypatch.setitem(sys.modules, package.__name__, package)
     qt = types.ModuleType("qgis.PyQt.QtCore")
-    qt.QObject, qt.pyqtSignal, qt.QTimer = Object, Signal, Mock(side_effect=lambda *_args: Mock())
+    qt.QObject, qt.pyqtSignal, qt.pyqtSlot, qt.QTimer = Object, Signal, pyqtSlot, Mock(side_effect=lambda *_args: Mock(
+        **{"interval.return_value": 300, "isActive.return_value": False}))
     qt.QCoreApplication = types.SimpleNamespace(translate=lambda context, text: text)
     monkeypatch.setitem(sys.modules, qt.__name__, qt)
     project = types.SimpleNamespace(layers={}, **{name: Signal() for name in (
@@ -87,7 +94,7 @@ def env(monkeypatch):
     module = importlib.import_module(PKG + ".ui.controllers.widgets_driver")
     model = importlib.import_module(PKG + ".core.agent.widgets")
     driver = module.WidgetsDriver(Object())
-    layer = types.SimpleNamespace(id=lambda: "L", subsetString=lambda: "", **{
+    layer = types.SimpleNamespace(id=lambda: "L", subsetString=lambda: "", providerType=lambda: "memory", **{
         name: Signal() for name in ("subsetStringChanged",) + driver.CHANGES + (
             "dataChanged", "updatedFields", "geometryChanged")})
     layer.fields = lambda: types.SimpleNamespace(lookupField=lambda name: 0, fieldOrigin=lambda index: 1)

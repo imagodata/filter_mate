@@ -12,7 +12,7 @@ from . import periods
 from .choosers import CHOOSE_ONE, CUSTOM, PERIOD, PICK, RECORD, RESULTS, filters_by_expression, mode_of
 from .map_choice import MAP_CHOICE
 from .widget_types import (
-    CATEGORIES, CHART, EXTENT, PER, RANGE, SELECTION, SHARE, STAT, SUMMARY, VALUES, _number,
+    CATEGORIES, CHART, EXTENT, PER, RANGE, SELECTION, SHARE, STAT, SUMMARY, VALUES, _number, _numbers,
 )
 
 Test = Callable[[Any], bool]
@@ -160,7 +160,7 @@ def aggregate(name: str, values: Sequence[Any], features: int) -> Optional[float
     """The figure of a stat over ``values``, those of ``features`` features; None without a number."""
     if name == "count":
         return float(features)
-    numbers = [number for number in map(_number, values) if number is not None]
+    numbers = _numbers(values)
     if not numbers:
         return None
     if name == "sum":

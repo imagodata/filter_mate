@@ -61,19 +61,20 @@ class PanelFacets:
     def __init__(self, panels: Any) -> None:
         self._panels = panels
         self.reads = LongReads(self._read_over)
-        self._tables = Tables(self.reads)
+        self._tables = Tables(self.reads, lambda layer_id: panels._driver.changes(layer_id))
         self._held: Dict[Tuple[str, ...], Optional[Reading]] = {}
         self._last: Dict[Tuple[str, ...], Optional[Reading]] = {}  # as ``_held`` before the last turn
 
     @contextmanager
-    def in_tasks(self) -> Iterator[None]:
+    def in_tasks(self, shown: bool = False) -> Iterator[None]:
         """What is asked for inside raises ``Waits`` while a task reads its long layers, for who can ask again once they
-        are read (``WidgetsDriver.read_over``). Elsewhere they are read at once: Filter writes what they say now."""
-        self._tables.in_tasks = True
+        are read (``WidgetsDriver.read_over``). Elsewhere they are read at once: Filter writes what they say now.
+        ``shown``: to show them: as they were before their last edits, meanwhile (``Reading.behind``)."""
+        self._tables.in_tasks, self._tables.of_before = True, shown
         try:
             yield
         finally:
-            self._tables.in_tasks = False
+            self._tables.in_tasks = self._tables.of_before = False
 
     def _read_over(self) -> None:
         driver = getattr(self._panels, "_driver", None)
@@ -110,7 +111,8 @@ class PanelFacets:
         if name is None or panels.tab(name) is None:
             return None
         names = tuple(panels._duos.of(name, list(modules.values())))
-        if names not in self._held:
+        held = self._held.get(names)
+        if names not in self._held or held is not None and held.behind and not self._tables.of_before:
             self._held[names] = self._read([modules[key] for key in names if key in modules],
                                            [module for key, module in modules.items() if key not in names])
         return self._held[names]

@@ -104,7 +104,8 @@ def test_the_choices_select_what_they_leave_in_every_layer(env, read_together, m
         (layer.id(), sorted(ids))) or True)
     read_together.facets.reading = Reading(chosen={"L": frozenset((3, 1)), "V": frozenset((7,))})
     read_together.driver._layers["V"] = types.SimpleNamespace(
-        id=lambda: "V", selectedFeatureIds=lambda: [], selectedFeatureCount=lambda: 0)
+        id=lambda: "V", selectedFeatureIds=lambda: [], selectedFeatureCount=lambda: 0, subsetString=lambda: "",
+        providerType=lambda: "memory")
     env.layer.selectedFeatureIds = lambda: []
     read_together.driver._select_choices("module_m1", env.layer, "L")
     assert calls == [("L", [1, 3]), ("V", [7])]
@@ -283,7 +284,7 @@ def read_in_tasks(env, read_together):
     state = types.SimpleNamespace(waits=set(), inside=False, at_once=[])
 
     @contextlib.contextmanager
-    def in_tasks():
+    def in_tasks(_shown=False):
         state.inside = True
         yield
         state.inside = False
@@ -347,10 +348,57 @@ def test_a_choice_made_while_its_layer_is_read_selects_once_it_is(env, read_in_t
     assert selected == [] and worked == []
     facets.reading = Reading(chosen={"L": frozenset((3, 1))})
     read_in_tasks.state.waits.clear()
+    driver._selection_timer.start.reset_mock()
+    read_in_tasks.other.set_bars.reset_mock()
     driver.refresh_stats()
     assert selected == [("L", [1, 3])] and worked == [("module_m1", "L")]
+    # 75 000 features selected take 0.2 s, their figures 0.1 s: QGIS answers between the two
+    assert driver._selection_timer.start.call_args.args == (0,) and not read_in_tasks.host.set_figure.called
     driver.refresh_stats()
-    assert len(selected) == 1
+    assert len(selected) == 1 and read_in_tasks.host.set_figure.called and read_in_tasks.other.set_bars.called
+
+
+def test_a_selection_is_told_without_its_features(env):
+    """2026-12-28: for each slot told of it, Python made two sets of the 75 000 features of a click in a chart."""
+    env.layer.selectionChanged = support.Signal()
+    env.layer.selectedFeatureIds, env.layer.selectedFeatureCount = lambda: [1], lambda: 1
+    env.driver.add_host(Host("module_m1", [env.row]))
+    slot, = env.layer.selectionChanged.slots
+    assert slot.takes == 0
+    env.layer.selectionChanged.emit([1], [], True)
+    assert env.driver._selection_changes["L"] == 1
+    env.driver.remove_host("module_m1")
+    assert not env.layer.selectionChanged.slots
+
+
+@pytest.mark.parametrize("nested, ours", [(None, True), ((3, 1), True), ((9, 8), False), ((9,), False)])
+def test_what_a_choice_selects_is_not_read_back_from_qgis(env, read_together, monkeypatch, nested, ours):
+    """2026-12-28: the 75 000 features of a click in a chart came back twice from QGIS, which had just been given them.
+    ``nested``: what another slot told of that selection selects in its turn, which is then no choice of the panel."""
+    import importlib
+    chart_selection = importlib.import_module(support.PKG + ".adapters.modules.chart_selection")
+    driver, state, read_back = read_together.driver, [], []
+
+    def select_ids(layer, _expression="", *, ids=()):
+        state[:] = ids
+        layer.selectionChanged.emit(list(ids), [], True)
+        return True
+    monkeypatch.setattr(chart_selection, "select_ids", select_ids)
+    env.layer.selectedFeatureIds = lambda: read_back.append(len(state)) or list(state)
+    env.layer.selectedFeatureCount, env.layer.selectionChanged = lambda: len(state), support.Signal()
+    env.layer.featureCount = lambda: 3
+    driver.remove_host("module_m1")
+    driver.add_host(read_together.host)  # told of the selection from now on
+
+    def another(*_given):
+        if nested and state[:] != list(nested):
+            select_ids(env.layer, ids=nested)
+    env.layer.selectionChanged.connect(another)
+    read_together.facets.reading = Reading(chosen={"L": frozenset((3, 1))})
+    read_together.facets.reading.layers = ("L",)
+    driver._select_choices("module_m1", env.layer, "L")
+    assert driver._selected_by(env.layer, ["module_m1"]) is ours
+    assert sorted(state) == sorted(nested or (3, 1)) and (nested or len(read_back) == 1), "asked by this test alone"
 
 
 def test_what_a_panel_closed_meanwhile_had_chosen_is_not_selected(env, read_in_tasks, selected):
@@ -526,7 +574,7 @@ def alone(env, monkeypatch):
     state = types.SimpleNamespace(tasks=[], counts=[], count=60_000, long_reads=long_reads, now=1000.0,
                                   features=[types.SimpleNamespace(id=lambda key=key: key) for key in range(5)])
 
-    def submit(owner, attribute, _layer, _words, compute, deliver, quiet=False):
+    def submit(owner, attribute, _layer, _words, compute, deliver, **_options):
         task = Task(compute, deliver, state.features)
         state.tasks.append(task)
         setattr(owner, attribute, types.SimpleNamespace(cancel=task.cancel))
@@ -537,7 +585,7 @@ def alone(env, monkeypatch):
     monkeypatch.setattr(long_reads, "QTimer", Mock(), raising=False)
     monkeypatch.setattr(feature_count, "features_to_read", lambda layer: state.counts.append(layer.id()) or state.count)
     monkeypatch.setattr(env.module, "QgsFeatureRequest", lambda request=None: request)
-    env.layer.providerType = lambda: "ogr"
+    env.layer.providerType, env.layer.source = lambda: "ogr", lambda: "/no/such/file.geojson"
     env.layer.dataProvider = lambda: types.SimpleNamespace(storageType=lambda: "GeoJSON")
     env.layer.getFeatures = Mock(side_effect=AssertionError("read on the thread of the interface"))
     for name in ("_range_shown", "_range_colors"):  # no map
@@ -640,3 +688,169 @@ def test_a_long_layer_is_counted_once_for_all_that_wait_for_it(env, alone):
     env.layer.subsetString = lambda: "n > 3"
     alone.turns()
     assert alone.counts == ["L"] * 3
+
+
+def test_a_layer_is_counted_once_until_it_changes_whoever_asks(env, alone, monkeypatch):
+    """2026-12-28: QGIS goes through the whole of a layer in memory that holds a filter to count it, 0.1 s for 300 000
+    features: a click in a chart asked three times, the band above the panels once more."""
+    driver, held = env.driver, ["n > 2"]
+    env.layer.providerType, env.layer.subsetString = lambda: "memory", lambda: held[0]
+    env.layer.featureCount = Mock(side_effect=AssertionError("QGIS goes through the layer"))
+    driver.add_host(Host("module_m1", [stat("s", "sum")]))
+
+    def ask():
+        return driver.goes_through(env.layer), driver._too_many(env.layer)
+    assert ask() == ask() == (60_000, False) and alone.counts == ["L"]
+    alone.count = 300_001
+    env.layer.dataChanged.emit()
+    assert ask() == ask() == (300_001, True) and alone.counts == ["L"] * 2
+    held[0], alone.count = "n > 3", 7  # not told yet
+    assert ask() == ask() == (7, False) and alone.counts == ["L"] * 3
+    driver.remove_host("module_m1")
+    ask(), ask()
+    assert len(alone.counts) == 7, "nothing tells of the changes of a layer no panel reads"
+    alone.count = 9  # edited since, and nobody told
+    driver.add_host(Host("module_m1", [stat("s", "sum")]))
+    assert ask() == ask() == (9, False) and len(alone.counts) == 8, "counted again as a panel reads it, then once"
+
+
+@pytest.fixture
+def chosen_there(env, alone, monkeypatch):
+    """``ids`` selected in the long layer; ``read``: the ids each figure of the selection was asked for."""
+    import importlib
+    state = types.SimpleNamespace(ids=set(range(3)), read=[], taken=[])
+    env.layer.selectionChanged = support.Signal()
+    env.layer.selectedFeatureIds = lambda: state.taken.append(1) or list(state.ids)
+    env.layer.selectedFeatureCount = lambda: len(state.ids)
+    monkeypatch.setattr(env.module, "MOST_SELECTED_AT_ONCE", 2)
+    monkeypatch.setattr(env.module, "MOST_BY_ID", 2)
+    summary = importlib.import_module(support.PKG + ".adapters.modules.selection_summary")
+
+    def read(row, _bars=None, ahead=None):
+        if ahead is None:
+            state.read.append("at once")
+            return dict(value=1.0, counts=None, limited=False)
+        chosen = ahead.chosen
+        value = ahead("request", lambda features: float(sum(feature.id() in chosen for feature in features)))
+        state.read.append(value)
+        return dict(value=value, counts=None, limited=False)
+    monkeypatch.setattr(summary, "read", read)
+    env.adapter.stat_value = Mock(return_value=9.0)
+    host = Host("module_m1", [dict(stat(name, name), scope="selection") for name in ("sum", "mean")])
+    env.driver.add_host(host)
+    state.host = host
+    return state
+
+
+def test_the_figures_of_a_large_selection_are_read_in_a_task(env, alone, chosen_there):
+    """2026-12-28: 200 000 places selected on the map held QGIS 3.7 s: the figures of the selection were read on the
+    thread of the interface, whatever their number."""
+    state = chosen_there
+    assert alone.turns() == 2 and state.read == [3.0, 3.0] and len(state.taken) == 1, "its ids are taken once"
+    assert [call.args[1] for call in state.host.set_value.call_args_list[-2:]] == ["3.0 / 9.0"] * 2
+    assert alone.turns() == 0 and state.read == [3.0, 3.0]
+    state.ids = {4, 1, 0, 9}  # 9: the filter of the layer hides it
+    env.layer.selectionChanged.emit([], [], True)
+    env.driver.refresh_stats()
+    assert env.driver.loads("module_m1")
+    assert alone.turns() == 2 and state.read[2:] == [3.0, 3.0] and len(state.taken) == 2
+    state.ids = {1, 2}
+    env.layer.selectionChanged.emit([], [], True)
+    assert alone.turns() == 0 and state.read[4:] == ["at once"] * 2, "a short one is read as before"
+
+
+def test_a_few_features_among_many_are_not_picked_out_of_them(env, alone, chosen_there, monkeypatch):
+    """The layer would be read whole for them: a figure of 20 000 among 5 000 000 took a while."""
+    monkeypatch.setattr(env.module, "MOST_BY_ID", 10)
+    given = []
+    ahead = env.driver._ahead
+    monkeypatch.setattr(env.driver, "_ahead", lambda *args, **options: given.append(ahead(*args, **options)) or given[-1])
+    alone.count, chosen_there.ids = 60_000, set(range(4))
+    env.driver.refresh_stats()
+    assert [one.chosen for one in given if one._state[1] is not None] == [None, None]
+    monkeypatch.setattr(env.module, "MOST_SELECTED_AT_ONCE", 0)
+    monkeypatch.setattr(alone.long_reads, "MOST_AT_ONCE", 10)
+    alone.count, given[:] = 30, []
+    env.layer.dataChanged.emit()
+    env.driver.refresh_stats()
+    assert [one.chosen for one in given if one._state[1] is not None] == [frozenset(range(4))] * 2
+
+
+def test_the_part_of_a_long_layer_the_map_shows_is_counted_in_a_task(env, alone):
+    """It was counted on the thread of the interface, at each move of the map."""
+    env.adapter.canvas_extent = lambda _layer, _canvas: types.SimpleNamespace(
+        xMinimum=lambda: 0, yMinimum=lambda: 0, xMaximum=lambda: 1, yMaximum=lambda: 1)
+    env.adapter.stat_value = Mock(side_effect=lambda _row, ahead=None, extent=None: float(
+        len(ahead("request", list)) if ahead else -1))
+    host = Host("module_m1", [dict(stat("s", "count"), scope="extent")])
+    env.driver.add_host(host)
+    env.driver.refresh_stats()
+    assert env.driver.loads("module_m1") and not host.set_value.called
+    assert alone.turns() == 1 and host.set_value.call_args.args == ("s", "5.0")
+
+
+@pytest.fixture
+def long_geojson(env, alone, tmp_path, monkeypatch):
+    """The layer of ``alone`` filtered, on a file long enough; ``counted``: what a second layer said of it."""
+    import importlib
+    refusal = importlib.import_module(support.PKG + ".adapters.backends.source_refusal")
+    path, state = tmp_path / "places.geojson", types.SimpleNamespace(counted=[], subset="n > 3", shown=7)
+    path.write_bytes(b"x" * 20)
+    monkeypatch.setattr(alone.long_reads, "LONG_FILE", 10)
+    alone.long_reads._COUNTED.clear()
+    env.layer.source = lambda: f"{path}|subset={state.subset}"
+    env.layer.name, env.layer.isModified = lambda: "places", lambda: False
+    env.layer.subsetString = lambda: state.subset
+    env.layer.featureCount = Mock(side_effect=AssertionError("counted on the thread of the interface"))
+
+    def copy(given, *_more):
+        def apply(text):
+            state.counted.append(text)
+            return True
+        return types.SimpleNamespace(setSubsetString=apply, featureCount=lambda: state.shown)
+    monkeypatch.setattr(refusal, "unfiltered_copy", copy)
+    state.path = path
+    return state
+
+
+def test_a_file_filtered_as_the_project_opens_is_counted_in_a_task(env, alone, long_geojson):
+    """2026-12-28: QGIS goes through the whole of a GeoJSON to count what its filter keeps: 1.1 s for 480 000 places."""
+    state, reads = long_geojson, alone.long_reads
+    assert reads.to_read(env.layer) == -1, "and nobody asks QGIS whether it is long"
+
+    def count(_row, **_options):
+        return reads.file_count(reads.filtered_file(env.layer), env.layer)
+    env.adapter.stat_value = Mock(side_effect=count)
+    host = Host("module_m1", [stat("s", "count")])
+    env.driver.add_host(host)
+    env.driver.refresh_stats()
+    assert env.driver.loads("module_m1") and state.counted == [] and not host.set_value.called
+    assert alone.turns() == 1 and state.counted == ["n > 3"] and host.set_value.call_args.args == ("s", "7")
+    assert alone.turns() == 0, "once for a filter and a file"
+    state.subset, state.shown = "n > 4", 6
+    env.layer.subsetStringChanged.emit()
+    assert alone.turns() == 1 and host.set_value.call_args.args == ("s", "6")
+    state.subset = "n > 3"
+    env.layer.subsetStringChanged.emit()
+    assert alone.turns() == 0 and host.set_value.call_args.args == ("s", "7")
+    state.path.write_bytes(b"y" * 30)
+    env.layer.dataChanged.emit()
+    assert alone.turns() == 1, "the file is another one"
+
+
+def test_edits_put_the_figures_off_for_a_moment_only(env, monkeypatch):
+    """2026-12-28: each edit started the wait again: the widgets of a layer edited twice a second showed the figure of
+    before, without a word, as long as it lasted."""
+    now = [100.0]
+    monkeypatch.setattr(env.module.time, "monotonic", lambda: now[0])
+    env.driver.add_host(Host("module", [env.row]))
+    timer, started = env.driver._stat_timer, []
+    timer.isActive = lambda: bool(started) and now[0] < started[-1] + timer.interval() / 1000
+    timer.start = lambda *_ms: started.append(now[0])
+    for _edit in range(20):
+        env.layer.attributeValueChanged.emit(1, 0, 5)
+        now[0] += 0.1
+    # Two waits at most, then the figures are read: the timer of the last start came to its end
+    waited = [after - before for before, after in zip(started, started[1:])]
+    assert max(waited) > timer.interval() / 1000, "it was left alone long enough to be over"
+    assert started[-1] - started[0] > env.module.PUT_OFF * timer.interval() / 1000, "and put off again after that"

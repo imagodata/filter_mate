@@ -12,7 +12,7 @@ import pytest
 
 from .test_feature_list_follows_filter import (  # noqa: F401 - offers and canvas are fixtures
     MUSEUMS, NAMES, TREES, Checked, canvas, chosen, greyed, offers, rows, shown, ticked)
-from .test_linked_list_of_one_qt import Places, linked  # noqa: F401 - linked is a fixture
+from .test_linked_list_of_one_qt import Filed, Places, Reading, linked  # noqa: F401 - linked is a fixture
 from .test_module_tab_qt import PKG, real_qt  # noqa: F401 - real_qt is a fixture
 
 pytestmark = pytest.mark.unit
@@ -39,7 +39,7 @@ def steps(linked, monkeypatch):  # noqa: F811
         dock._exploring_ctrl.exploring_features_changed = lambda ticks, _by_key: told.append(
             ([row[1] for row in ticks], dock._suppress_tracking_zoom))
         follower = Follower(_dock=dock, _several=lambda: several, _stepped={}, _heard={}, _listed={}, _list=None,
-                            _hidden_by=None, _beyond=None, _filters={}, _reselect=None,
+                            _hidden_by=None, _beyond=None, _filters={}, _reselect=None, _link_awaited=False,
                             _copy=lambda read: Places(read.rows),
                             _timer=MagicMock(), _changed=lambda *_args: due.append(1), of=lambda read: read,
                             hides=lambda _layer: False, forget_layers=lambda: None)
@@ -320,6 +320,40 @@ def test_rows_on_their_way_are_selected_as_they_come(steps, monkeypatch):
     assert on_map(at, monkeypatch, layer) == [] and at.follower._reselect == layer.id()
     at.several.awaitsRows = lambda: False
     assert on_map(at, monkeypatch, layer) == [[101, 102]]
+
+
+@pytest.mark.parametrize("kind", [Places, Filed], ids=["short", "a long file"])
+@pytest.mark.parametrize("closed", [False, True, "for a while"], ids=["list open", "list closed", "opened meanwhile"])
+def test_what_exclude_hid_is_selected_again_once_shown(steps, monkeypatch, kind, closed):
+    """2026-12-30: a task reads whether the filter shows them, of a long file: the rows were ticked again after it, and
+    the map, looked at before, stayed bare."""
+    tasks, layer = [], kind()
+
+    def submit(_owner, _attribute, read, _description, compute, deliver, **_options):
+        tasks.append(Reading(read, compute, deliver))
+        return tasks[-1]
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.qgis.async_query"), "submit_query", submit)
+    at = steps(layer, [1, 2], "multiple_selection")
+    monkeypatch.setattr(importlib.import_module(PKG + ".ui.controllers.whole_choices"), "whole_choices",
+                        lambda _dock: SimpleNamespace(schedule=at.follower._changed))
+    selected = on_map(at, monkeypatch, layer)
+
+    def settle():
+        at.read()
+        while tasks:
+            tasks.pop(0).end()
+            at.read()
+    at.filtered("museum")  # « Exclude » hides the two
+    settle()
+    assert not ticked(at.several) and not selected
+    if closed:
+        at.several.hide()
+    layer.subset = ""
+    at.follower.follow()
+    if closed == "for a while":
+        at.several.show()
+    settle()
+    assert ticked(at.several) == NAMES[:2] and selected == [[101, 102]] and at.follower._reselect is None
 
 
 def test_the_filter_that_changed_is_noted(steps):

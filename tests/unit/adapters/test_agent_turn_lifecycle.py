@@ -316,6 +316,8 @@ def test_back_to_a_step_restores_the_settings_changed_from_it(monkeypatch, check
 
 def test_a_count_widget_does_not_count_a_web_service(monkeypatch, packages):
     """2026-11-12: featureCount() of a WFS layer can be a request to its server, at each refresh of the widgets."""
+    _module(monkeypatch, ".adapters.modules")
+    _module(monkeypatch, ".adapters.modules.long_reads", filtered_file=lambda _layer: None, file_count=None)
     _module(monkeypatch, ".adapters.qgis.source_capability_probe", counts_cheaply=lambda layer: not layer.remote)
     _module(monkeypatch, ".adapters.qgis.feature_count", exact_feature_count=lambda layer: layer.featureCount(),
             of_result=lambda layer, count: count)
@@ -340,6 +342,8 @@ def test_a_count_widget_keeps_that_postgresql_only_estimates_it(monkeypatch, pac
     spec = importlib.util.spec_from_file_location("fm_counts_of_stats", _ROOT / "adapters/qgis/feature_count.py")
     counts = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(counts)
+    _module(monkeypatch, ".adapters.modules")
+    _module(monkeypatch, ".adapters.modules.long_reads", filtered_file=lambda _layer: None, file_count=None)
     _module(monkeypatch, ".adapters.qgis.source_capability_probe", counts_cheaply=lambda layer: True)
     _module(monkeypatch, ".adapters.qgis.feature_count", exact_feature_count=lambda layer: layer,
             Estimate=counts.Estimate, EstimatedRatio=counts.EstimatedRatio,

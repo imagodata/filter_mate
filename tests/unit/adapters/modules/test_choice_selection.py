@@ -140,6 +140,20 @@ def test_a_zone_that_leaves_its_layer_whole_is_shown_apart(spatial):
     assert spatial.waiting(made, Layer(), pointed=True) == []
 
 
+def test_a_long_file_that_holds_a_filter_is_not_counted_here(selection, monkeypatch):
+    """QGIS goes through all of it to count what its filter leaves: 1.1 s for a GeoJSON of 480 000 places (2026-12-28)."""
+    layer = Layer(subset="\"type\" = 'bar'", features=selection.MAX_FEATURES + 1)
+    monkeypatch.setattr(selection, "filtered_file", lambda given: ("the file", 1) if given is layer else None)
+    monkeypatch.setattr(selection, "file_count", lambda _file, _layer: 12)
+    assert not selection.too_many(layer), "a task counted it"
+    monkeypatch.setattr(selection, "file_count", lambda _file, _layer: selection.MAX_FEATURES + 1)
+    layer.features = 12
+    assert selection.too_many(layer)
+    for unknown in (-1, None):  # not counted yet, or no task can
+        monkeypatch.setattr(selection, "file_count", lambda _file, _layer, unknown=unknown: unknown)
+        assert not selection.too_many(layer)
+
+
 def test_a_count_the_provider_does_not_know_is_too_many(selection):
     assert selection.too_many(Layer(features=-1)) and not selection.too_many(Layer(features=0))
     assert selection.too_many(Layer(features=selection.MAX_FEATURES + 1))
