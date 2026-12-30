@@ -6,16 +6,18 @@
 name=FilterMate
 qgisMinimumVersion=3.22
 qgisMaximumVersion=4.99
-description=Filter several QGIS layers at once by location, buffer or expression, or ask an AI agent in one sentence. Vector, raster and LiDAR. Free and open source, no account to filter; the agent works with a FilterMate Cloud account.
+description=Filter multiple layers at once by location, buffer or expression, build your own panels, widgets and dashboards inside QGIS, then export. Vector, raster and LiDAR. Free and open source, no account for any of that; the AI agent works with a FilterMate Cloud account.
 version=5.2.0
 author=imagodata
 email=simon.ducournau+filter_mate@gmail.com
 
 about=Select something on one layer and the other layers keep only what relates to it: buildings near main roads, parcels on steep slopes, LiDAR points under rooftops.
+    Pick a polygon (a commune, a parcel, a catchment) and every other layer keeps only what falls inside it, touches it or lies within a distance: select by location, for the whole project at once.
 
     🧭 EXPLORING: select features or an expression on a vector layer, a range of values on a raster, classes or heights on a point cloud (LAS, LAZ, COPC).
     🔍 FILTERING: keep what intersects, touches or lies within a distance of the selection. Layers are filtered by their own definition query: nothing is copied, styles stay.
     📦 EXPORTING: save the filtered layers (GeoPackage, Shapefile, GeoTIFF, LAZ...). Undo and redo every filter, keep favorites, compare before and after.
+    🧩 PANELS: build your own GIS app from lists, ranges, figures and charts, without code. What you choose filters the layers, and a GeoPackage export takes the panels along. How: https://www.filtermate.cloud/gis-app.html
 
     🤖 AGENT (experimental, optional): type or dictate "buildings above 1200 m in the selected commune". It filters, styles, brings data in (OpenStreetMap, cadastre, elevation, open data, WFS, WMS), draws charts, makes print layouts and exports, step by step and undoable. Answer, Propose, Act or Auto decide what it may change without asking. It works with a FilterMate Cloud account, signed in from its settings, and a monthly plan; a new account starts with trial credit when the service offers one: https://www.filtermate.cloud/cloud.html. No plugin telemetry. What is sent and when: https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md
 
@@ -40,7 +42,7 @@ deprecated=False
 server=False
 
 # Comma separated, spaces allowed inside a tag. Words people search the plugin list with.
-tags=filter,spatial filter,spatial query,select by location,multi-layer,subset,definition query,query,expression,selection,buffer,vector,raster,point cloud,lidar,las,laz,copc,dem,postgis,postgresql,geopackage,spatialite,wfs,wms,export,processing,undo,ai,ai agent,agent,assistant,chat,llm,natural language,claude,sam,segmentation,open data,openstreetmap,osm,cadastre,basemap,elevation,symbology,print layout,atlas,charts,dictation,speech to text
+tags=filter,spatial filter,spatial query,select by location,multi-layer,subset,definition query,query,expression,selection,buffer,vector,raster,point cloud,lidar,las,laz,copc,dem,postgis,postgresql,geopackage,spatialite,wfs,wms,export,processing,undo,ai,ai agent,agent,assistant,chat,llm,natural language,claude,sam,segmentation,open data,openstreetmap,osm,cadastre,basemap,elevation,symbology,print layout,atlas,charts,dictation,speech to text,filter layers,layer filter,multilayer,ai assistant,gis agent,intersect,within distance,filter and export,export filtered,filtre,filtrer,couches,parcel,lidar hd,interactive dashboard,custom panel,widget,no-code,app builder,gis app,tableau de bord,application sig
 
 # Python packages FilterMate installs when this Python lacks them and the user agrees,
 # into the QGIS profile (adapters/qgis/python_dependencies.py). Not plugin_dependencies:
