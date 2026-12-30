@@ -1,4 +1,5 @@
 """Cancellable reads from a layer snapshot; delivery always runs on the GUI thread."""
+import builtins
 import logging
 import threading
 import time
@@ -13,6 +14,9 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_facts import canceled_with
 
 logger = logging.getLogger(__name__)
+
+
+_GROUPS = getattr(builtins, 'BaseExceptionGroup', ())  # several errors raised as one, since Python 3.11
 
 
 class UnsafeExpressionError(ValueError):
@@ -107,6 +111,25 @@ class _CalculatedSource:
 
     def getFeatures(self, request):  # noqa: N802 - QGIS name
         return self.one(request)[0].getFeatures(request)
+
+
+def _without_traces(error):
+    """``error``, with no frame left: its own trace, and those of the errors it was raised from or while handling. The
+    frames hold what was being read. Kept by a task until finished(), QGIS closed it on the thread of the interface; kept
+    by a read in slices, with the read itself, it stayed open until Python looked for what nothing reaches any more."""
+    seen, left = set(), [error]
+    while left:
+        one = left.pop()
+        if one is None or id(one) in seen:
+            continue
+        seen.add(id(one))
+        # Not ``one.__traceback__ = None``: an error may be a frozen dataclass. Nor its own ``with_traceback``: it may
+        # have written another
+        BaseException.with_traceback(one, None)
+        left += [one.__cause__, one.__context__]
+        if isinstance(one, _GROUPS):
+            left += one.exceptions
+    return error
 
 
 class SnapshotQueryTask(QgsTask):
@@ -217,7 +240,7 @@ class SnapshotQueryTask(QgsTask):
                 self.result = self.compute(self)
             return not self.isCanceled()
         except Exception as exc:
-            self.error = exc.with_traceback(None)  # what it holds goes here: a layer the task opened for itself
+            self.error = _without_traces(exc)  # what it holds goes here: a layer the task opened for itself
             return False
 
     def finished(self, success):
@@ -227,7 +250,7 @@ class SnapshotQueryTask(QgsTask):
             elif self.error is not None and not self.isCanceled():
                 logger.warning("Snapshot query failed (%s)", type(self.error).__name__)
         except Exception as exc:
-            self.error = exc
+            self.error = _without_traces(exc)  # its frames hold this task, or this read, and what it found
             logger.warning("Snapshot delivery failed (%s)", type(exc).__name__)
         finally:
             self.deliver = None
@@ -320,7 +343,7 @@ class SlicedRead:
         except StopIteration as done:
             self.result, success = done.value, True
         except Exception as exc:
-            self.error = exc
+            self.error = _without_traces(exc)  # its frames hold the read, which holds the error: the file stayed open
         self._end(success)
 
     def _end(self, success):

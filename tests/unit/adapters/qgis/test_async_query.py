@@ -1,4 +1,5 @@
 """Cancellation and generation guards independent of a running QGIS application."""
+import builtins
 import importlib.util
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -1100,6 +1101,158 @@ def test_a_failure_keeps_nothing_of_what_the_task_opened(module, caplog, cancele
     assert not task.run() and isinstance(task.error, ValueError) and held == ['gone']
     task.finished(False)
     assert ('Snapshot query failed (ValueError)' in caplog.text) is not canceled
+
+
+@pytest.mark.parametrize('raised', [
+    'while another is handled', 'from one met before', 'while one raised from another is handled',
+    pytest.param('in a group', marks=pytest.mark.skipif(not hasattr(builtins, 'ExceptionGroup'), reason='Python 3.11'))])
+def test_a_failure_that_comes_with_another_keeps_nothing_either(module, raised):
+    """2026-12-30: the trace of the first error stayed, on the one the task keeps: what was being read when it was raised
+    went out of the task with it, and QGIS closed it on the thread of the interface (a crash: -11 on 3.44 and 4.4)."""
+    held = []
+
+    class Opened:
+        def __del__(self):
+            held.append('gone')
+
+    def first():
+        opened = Opened()
+        raise KeyError(opened is None)
+
+    def met():
+        try:
+            first()
+        except KeyError as error:
+            return error
+
+    def compute(_task):
+        if raised == 'from one met before':
+            raise ValueError('not read') from met()
+        if raised == 'in a group':
+            raise builtins.ExceptionGroup('not read', [ValueError('one'), met()])
+        try:
+            try:
+                first()
+            except KeyError as error:
+                if raised.startswith('while one'):
+                    raise LookupError('no such row') from error
+                raise ValueError('not read')
+        except LookupError:
+            raise ValueError('not read')
+    task = module.SnapshotQueryTask('read', MagicMock(), compute, MagicMock())
+    assert not task.run() and held == ['gone']
+    with_it = task.error.exceptions[1] if raised == 'in a group' else task.error.__cause__ or task.error.__context__
+    assert isinstance(with_it, LookupError), "the errors themselves stay, for who reads them"
+
+
+def test_an_error_that_cannot_be_written_in_loses_its_trace_too(module):
+    """A frozen dataclass refuses ``__traceback__ = None``: ``run()`` would have ended on that refusal, in QGIS. Since
+    Python 3.11 ``contextlib`` meets the same refusal, and the error the task keeps is that one, raised while handling
+    the first."""
+    import dataclasses
+
+    @dataclasses.dataclass(frozen=True)
+    class Refused(Exception):
+        why: str = ''
+
+    def compute(_task):
+        raise Refused('no')
+    task = module.SnapshotQueryTask('read', MagicMock(), compute, MagicMock())
+    assert not task.run()
+    error, errors = task.error, []
+    while error is not None:
+        errors.append(error)
+        error = error.__context__
+    assert any(isinstance(error, Refused) for error in errors) and not any(error.__traceback__ for error in errors)
+
+
+@pytest.mark.parametrize('raised', ['alone', 'while another is handled'])
+@pytest.mark.parametrize('kept', ['the read is kept', 'nobody keeps the read'])
+def test_a_read_in_slices_that_fails_keeps_nothing_of_the_file(module, turns, kept, raised):
+    """2026-12-30: its error held its trace, the trace the read, and the read its error: what it read of the file stayed
+    open until Python looked for what nothing reaches. A save in that SpatiaLite waited 5 s and was refused; after four
+    such reads of one file, the fifth held QGIS with no end (3.44 and 4.4). The same for an error raised while that one
+    is handled, which is the one kept."""
+    import gc
+    gone = []
+
+    class Features:
+        def __iter__(self):
+            return iter([1, 2, 3])
+
+        def __del__(self):
+            gone.append(True)
+    owner, layer = _owner_layer()
+    layer.getFeatures.side_effect = lambda _request: Features()
+
+    def steps(features):
+        for _feature in features:
+            yield
+            raise ValueError('not read')
+
+    def compute(read):
+        try:
+            yield from steps(read.features('request'))
+        except ValueError:
+            if raised == 'alone':
+                raise
+            raise LookupError('no such row')
+    gc.disable()  # what a cycle holds would go here by chance
+    try:
+        read = module.submit_query(owner, 'query', layer, 'read', compute, MagicMock(), in_slices=True)
+        if kept.startswith('nobody'):
+            read = None
+        turns()
+        assert owner.query.task is None and gone == [True]
+        assert read is None or isinstance(read.error, ValueError if raised == 'alone' else LookupError)
+    finally:
+        gc.enable()
+
+
+@pytest.mark.parametrize('in_slices', [False, True], ids=['a task', 'in slices'])
+def test_a_delivery_that_fails_keeps_nothing_of_what_was_read(module, turns, in_slices):
+    """2026-12-30: the error of a delivery was kept with its trace: its frames held the task, or the read in slices, and
+    what it had found with it, until Python looked for what nothing reaches."""
+    import gc
+    gone = []
+
+    class Found:
+        def __del__(self):
+            gone.append(True)
+
+    def deliver(_found):
+        raise ValueError('not shown')
+
+    def steps(_read):
+        yield
+        return Found()
+    gc.disable()  # what a cycle holds would go here by chance
+    try:
+        if in_slices:
+            owner, layer = _owner_layer()
+            read = module.submit_query(owner, 'query', layer, 'read', steps, deliver, in_slices=True)
+            turns()
+        else:
+            read = module.SnapshotQueryTask('read', MagicMock(), lambda _task: Found(), deliver)
+            assert read.run()
+            read.finished(True)
+        assert isinstance(read.error, ValueError) and not read.error.__traceback__ and not gone
+        read = None
+        assert gone == [True]
+    finally:
+        gc.enable()
+
+
+def test_an_error_that_has_its_own_way_with_traces_loses_its_trace_too(module):
+    """``with_traceback`` written again by an error, that refuses or keeps the trace: the one of every error is called."""
+    class Keeps(Exception):
+        def with_traceback(self, _trace):
+            raise TypeError('mine')
+
+    def compute(_task):
+        raise Keeps()
+    task = module.SnapshotQueryTask('read', MagicMock(), compute, MagicMock())
+    assert not task.run() and isinstance(task.error, Keeps) and task.error.__traceback__ is None
 
 
 def test_a_read_here_can_fail_without_a_word_to_the_user(module, monkeypatch):
