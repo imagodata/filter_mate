@@ -121,7 +121,7 @@ def build(check=False):
         page = page.replace('rel="canonical" href="https://www.filtermate.cloud/"', f'rel="canonical" href="https://www.filtermate.cloud/{filename}"')
         page = insert_alternates(page)
         for target in ('guide.html', 'stories.html', 'roadmap.html', 'cloud.html', 'feedback.html', 'upgrade-5.2.html',
-                       'https://filtermate.cloud/contact'):
+                       'gis-app.html', 'https://filtermate.cloud/contact'):
             page = re.sub(r'(<a\b[^>]*href="' + re.escape(target) + r'(?:[?#][^"]*)?"[^>]*>)(.*?)(</a>)',
                           lambda m: m[1].replace('>', ' hreflang="en">', 1) + m[2] + ' <small lang="en">(EN)</small>' + m[3], page)
         page = page.replace('<script src="assets/fm.js">', f'<script src="assets/i18n/{lang.lower()}.js"></script>\n<script src="assets/fm.js">')
@@ -136,7 +136,8 @@ def build(check=False):
     # (scripts/site_release_check.py).
     urls = [filename for _, filename in LANGUAGES.values()] + ['guide.html', 'guide.fr.html', 'stories.html', 'stories.fr.html', 'roadmap.html', 'roadmap.fr.html',
                                                                  'cloud.html', 'cloud.fr.html', 'feedback.html', 'feedback.fr.html',
-                                                                 'upgrade-5.2.html', 'upgrade-5.2.fr.html']
+                                                                 'upgrade-5.2.html', 'upgrade-5.2.fr.html',
+                                                                 'gis-app.html', 'application-sig.fr.html']
     sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     sitemap += ''.join(f'  <url><loc>https://www.filtermate.cloud/{name if name != "index.html" else ""}</loc></url>\n' for name in urls)
     write(ROOT / 'sitemap.xml', sitemap + '</urlset>\n')
