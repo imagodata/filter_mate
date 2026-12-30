@@ -127,6 +127,48 @@ def _project(writer, layer_map, **options):
     return ET.fromstring(text)  # nosec B314 - made here
 
 
+def _view(writer, meta, **options):
+    layer_map = {f"l{number}": table for number, table in enumerate(meta)}
+    hierarchy = {"type": "group", "name": "root", "children": [{"type": "layer", "layer_id": key} for key in layer_map]}
+    root = ET.fromstring(writer._build_project_xml(  # nosec B314 - made here
+        "Title", "3.44.0", "out.gpkg", layer_map, meta, hierarchy, **options))
+    extent = root.find("mapcanvas/extent")
+    return None if extent is None else [float(extent.findtext(side)) for side in ("xmin", "ymin", "xmax", "ymax")]
+
+
+def test_the_map_opens_on_every_layer(writer):
+    lambert = {"geom_type": "POINT", "authid": "EPSG:2154"}
+    assert _view(writer, {"a": dict(lambert, extent=(100.0, 200.0, 300.0, 300.0)), "b": lambert,
+                          "c": dict(lambert, extent=(150.0, 100.0, 200.0, 250.0))}) == [90, 90, 310, 310]
+    assert _view(writer, {"a": lambert}) is None  # nothing in it: QGIS decides, as before
+    assert _view(writer, {"a": dict(lambert, extent=(5.0, 6.0, 5.0, 6.0))}) == [-95, -94, 105, 106]  # one point
+    degrees = _view(writer, {"a": {"geom_type": "POINT", "authid": "EPSG:4326", "extent": (5.0, 6.0, 5.0, 6.0)}})
+    assert degrees == pytest.approx([4.999, 5.999, 5.001, 6.001])
+
+
+def test_a_layer_of_another_projection_counts_where_the_project_sees_it(writer, monkeypatch):
+    lambert = {"geom_type": "POINT", "authid": "EPSG:2154", "extent": (0.0, 0.0, 100.0, 100.0)}
+    degrees = {"geom_type": "POINT", "authid": "EPSG:4326", "extent": (1.0, 43.0, 2.0, 44.0)}
+    seen = {"EPSG:4326": (200.0, 0.0, 1100.0, 100.0), "EPSG:2154": (0.0, 0.0, 100.0, 100.0)}
+    monkeypatch.setattr(writer, "_extent_in", lambda extent, source, target: seen[source["authid"]])
+    assert _view(writer, {"a": lambert, "b": degrees}) == [-55, -55, 1155, 155]
+    seen["EPSG:4326"] = None  # it cannot be told: the others say what to show
+    assert _view(writer, {"a": lambert, "b": degrees}) == [-5, -5, 105, 105]
+
+
+def test_the_extents_are_read_in_the_file(writer, tmp_path):
+    path = str(tmp_path / "out.gpkg")
+    conn = sqlite3.connect(path)
+    conn.execute("CREATE TABLE gpkg_contents (table_name TEXT, data_type TEXT, min_x, min_y, max_x, max_y)")
+    conn.executemany("INSERT INTO gpkg_contents VALUES (?, 'features', ?, ?, ?, ?)", [
+        ("good", 1, 2.5, 3, 4), ("empty", None, None, None, None), ("wrong", 1e999, 0, -1e999, 0),
+        ("turned", 3, 4, 1, 2)])
+    conn.commit()
+    conn.close()
+    assert {table: meta.get("extent") for table, meta in writer._read_gpkg_metadata(path).items()} == {
+        "good": (1, 2.5, 3, 4), "empty": None, "wrong": None, "turned": None}
+
+
 def test_the_panels_are_kept_as_filtermate_keeps_them_in_a_project(writer):
     from core.modules import model
     from core.modules.facets import Link

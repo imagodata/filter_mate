@@ -11,6 +11,8 @@ All notable changes to FilterMate will be documented in this file.
   chosen in them stays with you, and their lists and ranges say the values of the features exported only. A widget of a
   layer that is not exported, a raster or a point cloud included, does not go. It works without groups too.
 - **« Figures of » a layer says its count in words**: its title showed the text it is made of, `('{} (count)', 'Roads')`.
+- **The project of a GeoPackage export opens on its layers**: it did not say what to show, and QGIS opened an empty map
+  around the point (0, 0). The map shows every layer of the file now, in whatever projection each is.
 - **The archive of a GeoPackage export has its project**: with the groups kept and a ZIP asked for, the project was
   written after the archive was made, which held the file without it.
 - **« + » and the map of the relations propose the links your forms and your joins say**: a field shown as « Value
