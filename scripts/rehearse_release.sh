@@ -5,6 +5,8 @@
 #
 #   bash scripts/rehearse_release.sh <new directory> [--served <agent_texts.json>] [--values <sheet.ini>] [--descriptor <json>]
 #
+# A line « TO DO » is something a person writes before the release; it does not fail the rehearsal.
+#
 # --served      the texts of the service (../filtermate-cloud/filtermate_cloud/agent_texts.json)
 # --values      the sheet of the site (~/.config/filtermate/release-site.ini)
 # --descriptor  what the service offers, saved; without it, the service is asked (https://filtermate.cloud, read only)
@@ -50,11 +52,13 @@ version_section() {
 import datetime, re, sys
 path, version = sys.argv[1:]
 source = open(path, encoding='utf-8').read()
-if not re.search(rf'^## \[{re.escape(version)}\]', source, re.M):
+if re.search(rf'^## \[{re.escape(version)}\]', source, re.M):
+    print(f'CHANGELOG has its section {version}')
+else:
+    print(f'TO DO: CHANGELOG has no section {version}; one was added to this copy only')
     source = source.replace('## [Unreleased]\n', f'## [Unreleased]\n\n## [{version}] - {datetime.date.today()}\n', 1)
     open(path, 'w', encoding='utf-8').write(source)
 assert re.search(rf'^## \[{re.escape(version)}\] - \d{{4}}-\d\d-\d\d$', source, re.M), 'no section of the version'
-print(f'CHANGELOG has its section {version}')
 PY
 }
 commit_section() { git -C "$tree" -c user.name=rehearsal -c user.email=rehearsal@invalid commit -qam "Rehearsal of $version" --allow-empty && echo "rehearsed as $(git -C "$tree" log --format=%h -1), from $(git -C "$here" rev-parse --short HEAD)"; }
@@ -70,14 +74,17 @@ version=''
 version_section > "$out/0-version.log" 2>&1 || { cat "$out/0-version.log"; exit 1; }
 version=$(sed -n 's/^version=//p' "$tree/metadata.txt")
 zip=$tree/dist/filter_mate_v$version-cloud.zip
+results+=("$(sed 's/^TO DO: /TO DO   0-changelog: /; s/^CHANGELOG has/passed  0-changelog: CHANGELOG has/' "$out/0-version.log" | tail -n 1)")
+echo "${results[-1]}"
 step 0-version commit_section
 step 1-texts python3 "$tree/scripts/check_service_texts.py" --served "$served"
+step 2-settings python3 "$tree/scripts/build_release_site.py" --values "$values" --server-lines
 step 2-site python3 "$tree/scripts/build_release_site.py" --values "$values" --out "$out/site"
 step 2-promises python3 "$tree/scripts/check_release_promises.py" "${service[@]}" --site "$out/site"
 step 4-zip build_zip
 step 5-validate python3 "$tree/scripts/publish_qgis.py" "$zip" --validate-only
 step 6-public public_copy
-step 11-addresses python3 "$tree/scripts/check_release_links.py"
+step 11-listed python3 "$tree/scripts/check_release_links.py"
 echo
 printf '%s\n' "${results[@]}"
 [ ! -f "$zip" ] || sha256sum "$zip"

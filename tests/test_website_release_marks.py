@@ -59,8 +59,8 @@ def test_the_two_pricing_pages_say_the_same_offer():
         assert len(re.findall(r"<details[^>]*><summary>", source)) == 8
     later = '<span data-only="sales-closed">{}</span></small>'
     for price in ("9", "29"):
-        assert f"{price} € <small>HT par mois" + later.format(", à l’ouverture des ventes") in french
-        assert f"€{price} <small>per month excl. VAT" + later.format(", once sales open") in english
+        assert f'{price} € <small><span data-only="vat-charged">HT </span>par mois' + later.format(", à l’ouverture des ventes") in french
+        assert f'€{price} <small>per month<span data-only="vat-charged"> excl. VAT</span>' + later.format(", once sales open") in english
 
 
 @pytest.mark.parametrize("french_name, english_name, sections", [

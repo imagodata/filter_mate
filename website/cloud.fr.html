@@ -68,7 +68,7 @@
             </article>
             <article class="feature-card">
                 <h3 class="feature-title">Essentiel</h3>
-                <p class="tier-price">9 € <small>HT par mois<span data-only="sales-closed">, à l’ouverture des ventes</span></small></p>
+                <p class="tier-price">9 € <small><span data-only="vat-charged">HT </span>par mois<span data-only="sales-closed">, à l’ouverture des ventes</span></small></p>
                 <ul class="feature-desc">
                     <li>L’agent avec Haiku</li>
                     <li>300 unités d’usage IA par mois</li>
@@ -77,7 +77,7 @@
             </article>
             <article class="feature-card">
                 <h3 class="feature-title">Pro</h3>
-                <p class="tier-price">29 € <small>HT par mois<span data-only="sales-closed">, à l’ouverture des ventes</span></small></p>
+                <p class="tier-price">29 € <small><span data-only="vat-charged">HT </span>par mois<span data-only="sales-closed">, à l’ouverture des ventes</span></small></p>
                 <ul class="feature-desc">
                     <li>L’agent avec Haiku et Sonnet</li>
                     <li>1 500 unités d’usage IA par mois</li>
@@ -86,7 +86,7 @@
             </article>
         </div>
         <p class="cloud-note"><strong>Essai.</strong> Quand le service l’offre, un nouveau compte reçoit un crédit d’essai, une fois par adresse e-mail vérifiée, sans carte bancaire. L’essai utilise Haiku et n’a pas de date limite : il dure tant qu’il reste du crédit. Une fois le crédit consommé, l’agent attend une formule ; le reste de FilterMate continue de fonctionner.</p>
-        <p class="cloud-note">Les prix sont hors taxes. Le quota se renouvelle à chaque période payée, sans report, sans recharge et sans dépassement facturé.</p>
+        <p class="cloud-note"><span data-only="vat-charged">Les prix sont hors taxes. </span><span data-only="vat-none">TVA non applicable, article 293 B du code général des impôts. </span>Le quota se renouvelle à chaque période payée, sans report, sans recharge et sans dépassement facturé.</p>
     </div>
 </section>
 
@@ -121,7 +121,7 @@
             <h2 class="section-title">Changer de formule, résilier</h2>
         </div>
         <ul class="cloud-list">
-            <li><strong>Passer en Pro : tout de suite.</strong> Vous payez la différence de prix pour le temps qui reste de la période, et les unités de ce temps s’ajoutent. À mi-période : environ 10 € HT, et 600 unités de plus.</li>
+            <li><strong>Passer en Pro : tout de suite.</strong> Vous payez la différence de prix pour le temps qui reste de la période, et les unités de ce temps s’ajoutent. À mi-période : environ 10 €<span data-only="vat-charged"> HT</span>, et 600 unités de plus.</li>
             <li><strong>Revenir en Essentiel : à la fin de la période payée.</strong> Votre période Pro reste telle quelle jusque-là, sans remboursement, et vous pouvez revenir sur ce choix.</li>
             <li><strong>Résilier : à tout moment.</strong> L’accès à l’agent dure jusqu’à la fin de la période payée. Votre bibliothèque reste consultable ensuite.</li>
         </ul>
@@ -138,7 +138,7 @@
         </div>
         <ol class="steps">
             <li>Dans QGIS, ouvrez AGENT et cliquez sur <strong>Essayer sur ce projet</strong>. Créez votre compte dans le navigateur et vérifiez votre adresse e-mail.</li>
-            <li>Quand le service offre un essai, votre crédit d’essai est prêt. Pour vous abonner, cliquez sur <strong>Voir les offres</strong> dans QGIS ou choisissez une formule dans votre compte web. Le paiement se fait dans le navigateur chez Stripe ; une fois confirmé, actualisez votre compte Cloud dans QGIS.</li>
+            <li>Quand le service offre un essai, votre crédit d’essai est prêt.<span data-only="sales-open"> Pour vous abonner, cliquez sur <strong>Voir les offres</strong> dans QGIS ou choisissez une formule dans votre compte web. Le paiement se fait dans le navigateur chez Stripe ; une fois confirmé, actualisez votre compte Cloud dans QGIS.</span></li>
             <li>Utilisez l’agent dans QGIS. Votre compte web affiche les unités restantes, et vous choisissez les favoris ou recettes à copier dans votre bibliothèque privée.</li>
         </ol>
     </div>
@@ -158,7 +158,7 @@
             <details><summary>Que contient l’essai ?</summary><p>Quand le service l’offre : un crédit d’unités avec Haiku, une fois par adresse e-mail vérifiée, sans carte bancaire et sans date limite. Les essais partagent un budget mensuel : s’il est atteint, le vôtre reprend le mois suivant avec ce qu’il lui reste.</p></details>
             <details><summary>Quelle différence entre Haiku et Sonnet ?</summary><p>Haiku est rapide et économe : il suffit pour filtrer, explorer et interroger une couche. Sonnet raisonne plus loin sur les tâches longues et consomme nettement plus d’unités par demande. En Pro, vous choisissez le modèle dans le panneau AGENT.</p></details>
             <details><summary>Mes données quittent-elles mon poste ?</summary><p>Votre demande et le contexte que QGIS transmet à l’agent passent par FilterMate Cloud et Anthropic. Les opérations SIG s’exécutent dans QGIS, sur votre poste. FilterMate Cloud compte les unités de chaque appel et ne conserve ni vos demandes ni les réponses. <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md">Le détail des données transmises à l’agent</a>.</p></details>
-            <details><summary>Comment sont gérées la facture et la TVA ?</summary><p>Stripe calcule la taxe selon votre pays, enregistre votre numéro de TVA si vous en avez un et émet une facture à chaque paiement. Vous les retrouvez dans votre compte web, sous « Gérer ma facturation ».</p></details>
+            <details><summary>Comment sont gérées la facture et la TVA ?</summary><p><span data-only="vat-charged">Stripe calcule la taxe selon votre pays, enregistre votre numéro de TVA si vous en avez un et émet une facture à chaque paiement. </span><span data-only="vat-none">La TVA n’est pas applicable (article 293 B du code général des impôts) : le prix affiché est celui que vous payez. Stripe émet une facture à chaque paiement. </span>Vous retrouvez vos factures dans votre compte web, sous « Gérer ma facturation ».</p></details>
             <details data-only="equipes.fr.html"><summary>Peut-on payer pour plusieurs personnes, par virement ou sur bon de commande ?</summary><p>Oui, sur demande : voir <a href="equipes.fr.html">Équipes et entreprises</a>.</p></details>
         </div>
     </div>

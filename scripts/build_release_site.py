@@ -12,7 +12,8 @@ into a new directory, and leaves website/ as it is:
 - A page becomes public once every blank has its value **and** the sheet holds the date it was reviewed on: its banner and
   its ``noindex`` go, and it joins the sitemap. A page that is not ready stops the build, unless the sheet names it in
   ``leave_out``: it is then left out, with every element that leads to it (``data-only="<the page>"``).
-- ``data-only="sales-closed"`` and ``data-only="sales-open"`` are kept or dropped with ``sales`` of the sheet.
+- ``data-only="sales-closed"`` or ``"sales-open"`` is kept or dropped with ``sales`` of the sheet, ``"vat-charged"`` or
+  ``"vat-none"`` with the VAT number of the publisher.
 - Every page leads to the legal notice and to the privacy policy, when they are published.
 
 Exit status: 0 when the directory can be published (ops/deploy_site.sh of the service), 1 otherwise, with what is missing.
@@ -48,6 +49,7 @@ DURATIONS = {"calls_days": ("KEEP_CALLS_DAYS", 91), "trial_addresses_days": ("KE
 MONTHS = {"fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(),
           "en": "January February March April May June July August September October November December".split()}
 PRICES = (9, 29)  # euros a month excluding tax: Essentiel, Pro
+LEFTOVER = re.compile(r"\bTODO\b|\bXXX|à compléter|to be completed|^\[.*\]$|\s#", re.I)  # a blank filled with a blank
 NONE = object()  # a blank with nothing to say: it goes, with its paragraph when it was alone there
 
 
@@ -70,7 +72,24 @@ class Sheet:
         value = self.optional(section, key)
         if not value:
             raise Missing(f"{section}.{key}")
+        if LEFTOVER.search(value):
+            raise ValueError(f"{section}.{key} still holds a note rather than its value: {value[:60]}")
         return value
+
+    def shaped(self, section, key, pattern, said):
+        value = self.get(section, key)
+        if not re.fullmatch(pattern, value):
+            raise ValueError(f"{section}.{key} is {said}")
+        return value
+
+    def email(self, key):
+        return self.shaped("publisher", key, r"[\w.+-]+@[\w-]+(\.[\w-]+)+", "an email address")
+
+    @property
+    def vat(self):
+        """The VAT number, or None for a publisher who charges none."""
+        value = self.shaped("publisher", "vat", r"(?i:none)|[A-Z]{2} ?[0-9A-Z ]{8,16}", "a VAT number, or: none")
+        return None if value.lower() == "none" else value
 
     def choice(self, section, key, values):
         value = self.get(section, key).lower()
@@ -88,9 +107,12 @@ class Sheet:
         """The date of a review, or None: a page nobody reviewed is not published."""
         value = self.optional(section, key)
         try:
-            return datetime.date.fromisoformat(value) if value else None
+            day = datetime.date.fromisoformat(value) if value else None
         except ValueError:
             raise ValueError(f"{section}.{key} is a date written 2027-01-31") from None
+        if day and day > datetime.date.today():
+            raise ValueError(f"{section}.{key} is still to come: a page is published once it was read")
+        return day
 
     @property
     def left_out(self):
@@ -105,7 +127,7 @@ def lasting(days, lang):
     years = round(days / 365.25)
     if years and abs(days - 365.25 * years) < 1:
         return f"{years} " + ({"fr": "an", "en": "year"}[lang] + ("s" if years > 1 else ""))
-    return f"{days} " + {"fr": "jours", "en": "days"}[lang]
+    return f"{days} " + {"fr": "jour", "en": "day"}[lang] + ("s" if days > 1 else "")
 
 
 def money(euros, lang):
@@ -120,35 +142,36 @@ def filled(key, sheet, lang):
         return sheet.get(section, f"{name}_{lang}")
 
     if key == "publisher":
-        form = sheet.optional("publisher", f"legal_form_{lang}")
+        said = any(sheet.optional("publisher", f"legal_form_{one}") for one in ("fr", "en"))
+        form = both("publisher", "legal_form") if said else ""
         return sheet.get("publisher", "name") + (f", {form}" if form else "")
     if key == "publisher_name":
         return sheet.get("publisher", "name")
     if key == "publisher_address":
         return sheet.get("publisher", "address")
     if key == "publisher_phone":
-        return sheet.get("publisher", "phone")
+        return sheet.shaped("publisher", "phone", r"\+?[\d ().-]{8,}", "a telephone number")
     if key == "registration":
         return both("publisher", "registration")
     if key == "vat":
-        number = sheet.get("publisher", "vat")
-        if number.lower() == "none":
+        number = sheet.vat
+        if not number:
             return ("TVA non applicable, article 293 B du code général des impôts." if fr else
                     "VAT not applicable, article 293 B of the French tax code.")
         return f"Numéro de TVA intracommunautaire : {number}." if fr else f"Intra-Community VAT number: {number}."
     if key == "director":
         return sheet.get("publisher", "director")
     if key == "contact_email":
-        return sheet.get("publisher", "contact_email")
+        return sheet.email("contact_email")
     if key == "data_email":
-        return sheet.optional("publisher", "data_email") or sheet.get("publisher", "contact_email")
+        return sheet.email("data_email" if sheet.optional("publisher", "data_email") else "contact_email")
     if key == "controller":
         return f"{sheet.get('publisher', 'name')}, {sheet.get('publisher', 'address')}"
     if key == "contact_address":
         return ", ".join(sheet.get("publisher", name) for name in ("contact_email", "name", "address"))
     if key == "host":
         return (f"{sheet.get('host', 'name')}, {sheet.get('host', 'address')}"
-                + (", téléphone " if fr else ", telephone ") + sheet.get("host", "phone"))
+                + (", téléphone " if fr else ", telephone ") + sheet.shaped("host", "phone", r"\+?[\d ().-]{8,}", "a telephone number"))
     if key == "server_country":
         return both("host", "country")
     if key == "prevails":
@@ -166,36 +189,45 @@ def filled(key, sheet, lang):
     if key == "backups":
         ours = lasting(max(sheet.days("durations", "server_backups_days"), sheet.days("durations", "outside_backups_days")), lang)
         host = lasting(sheet.days("durations", "host_backups_days"), lang)
-        return (f"Une sauvegarde est effacée au bout de {ours} au plus, et celles de l’hébergeur au bout de {host} au plus." if fr
-                else f"A backup is erased after {ours} at most, and those of the hosting company after {host} at most.")
+        return (f"À chaque nouvelle copie, celles de plus de {ours} sont effacées ; la plus récente est toujours gardée. Les "
+                f"sauvegardes de l’hébergeur remontent à {host} au plus." if fr else
+                f"With each new copy, those older than {ours} are erased; the latest one is always kept. The backups of the "
+                f"hosting company go back {host} at most.")
     if key == "unconfirmed":
         said = lasting(sheet.days("durations", "unconfirmed_days"), lang)
-        return (f"Une inscription jamais confirmée est effacée au bout de {said}." if fr
-                else f"A sign-up that was never confirmed is erased after {said}.")
+        return (f"Une inscription jamais confirmée est effacée au bout de {said}, ou un peu plus tard si vous avez redemandé "
+                "l’e-mail de confirmation pendant les derniers jours." if fr else
+                f"A sign-up that was never confirmed is erased after {said}, or a little later if you asked for the "
+                "confirmation email again during the last days.")
     if key == "durations":
         calls, trial, periods, closed, events = (
             lasting(sheet.days("durations", name, DURATIONS[name][1]), lang) for name in
             ("calls_days", "trial_addresses_days", "periods_days", "closed_accounts_days", "stripe_events_days"))
         if fr:
-            return (f"Décompte de vos appels : {calls}. Périodes payées, offertes ou d’essai : {periods} après leur fin, la "
-                    f"dernière étant gardée avec le compte. Empreinte de l’adresse de l’essai : {trial}. Ce qui reste d’un compte "
+            return (f"Décompte de vos appels : {calls}. Périodes payées ou offertes : {periods} après leur fin ; l’essai et "
+                    f"la dernière période payée sont gardés avec le compte. Empreinte de l’adresse de l’essai : {trial}. Ce qui reste d’un compte "
                     f"fermé (sa référence et ses identifiants chez Stripe) : {closed} après la fermeture. Identifiants des "
                     f"événements reçus de Stripe : {events}.")
-        return (f"Count of your calls: {calls}. Paid, free and trial periods: {periods} after they end, the last one being kept "
-                f"with the account. Fingerprint of the address of the trial: {trial}. What remains of a closed account (its "
+        return (f"Count of your calls: {calls}. Paid and free periods: {periods} after they end; the trial and the last "
+                f"paid period are kept with the account. Fingerprint of the address of the trial: {trial}. What remains of a closed account (its "
                 f"reference and its identifiers at Stripe): {closed} after it is closed. Identifiers of the events received from "
                 f"Stripe: {events}.")
     if key == "tax_included":
-        if sheet.get("publisher", "vat").lower() == "none":
-            return ("TVA non applicable, article 293 B du code général des impôts : ces prix sont ceux que vous payez." if fr else
-                    "VAT not applicable, article 293 B of the French tax code: these prices are what you pay.")
-        rate = sheet.get("terms", "tax_percent")
+        if not sheet.vat:
+            return NONE  # the sentence before it says so (vat-none)
+        rate = sheet.shaped("terms", "tax_percent", r"\d{1,2}(\.\d{1,2})?", "a rate in percent: 20, 5.5")
         small, large = (money(price * (1 + float(rate) / 100), lang) for price in PRICES)
-        return (f"Pour un client en France, avec une TVA de {rate.replace('.', ',')} % : {small} et {large} toutes taxes comprises "
-                "par mois." if fr else f"For a customer in France, with VAT at {rate}%: {small} and {large} per month including tax.")
+        later = sheet.choice("site", "sales", ("open", "closed")) == "closed"
+        if fr:
+            return (("À l’ouverture des ventes, p" if later else "P") + "our un client en France, avec une TVA de "
+                    f"{rate.replace('.', ',')} % : {small} et {large} toutes taxes comprises par mois.")
+        return (("Once sales open, f" if later else "F") + f"or a customer in France, with VAT at {rate}%: {small} and {large} "
+                "per month including tax.")
     if key == "jurisdiction":
-        mediator = f"{sheet.get('terms', 'mediator_name')}, {sheet.get('terms', 'mediator_address')}"
-        return both("terms", key).replace("{mediator}", mediator)
+        text = both("terms", key)
+        if "{mediator}" not in text:
+            raise ValueError(f"terms.{key}_{lang} must hold {{mediator}}, where the mediator is named")
+        return text.replace("{mediator}", ", ".join(sheet.get("terms", f"mediator_{said}") for said in ("name", "address", "site")))
     if key in ("termination_notice", "withdrawal", "compensation", "liability", "changes_notice"):
         return both("terms", key)
     raise ValueError(f"no blank is called {key!r}")
@@ -281,11 +313,16 @@ def build(sheet, out, website=ROOT / "website"):
     problems = []
     if sales == "open" and "terms" in sheet.left_out:
         problems.append("site.sales is open and the terms of sale are left out")
+    if sales == "closed" and "teams" not in sheet.left_out:
+        problems.append("the pages for teams offer invoices for several plans: leave them out while site.sales is closed")
+    # Without the legal pages the VAT number may still be unknown: prices are then said without tax, as the service says them.
+    vat = "vat-none" if sheet.optional("publisher", "vat") and not sheet.vat else "vat-charged"
+    durations(sheet)
     pages = {path.name: path.read_text(encoding="utf-8") for path in sorted(website.glob("*.html")) if path.name not in away}
     there = set(pages)
 
     def keep(only):
-        return only == f"sales-{sales}" if only.startswith("sales-") else only in there
+        return only in (f"sales-{sales}", vat) or only in there
 
     new, waiting = [], {}
     for group, names in DRAFTS.items():
@@ -318,20 +355,39 @@ def build(sheet, out, website=ROOT / "website"):
     return problems
 
 
+def durations(sheet):
+    """The settings of the durations given, as the service takes them. Refuses those that would erase later than they say."""
+    given = {name: sheet.days("durations", name, least) for name, (_, least) in DURATIONS.items()
+             if sheet.optional("durations", name)}
+    for name, other in (("periods_days", "calls_days"), ("closed_accounts_days", "trial_addresses_days")):
+        if name in given and other in given and given[name] < given[other]:
+            raise ValueError(f"durations.{name} is at least durations.{other}: the service waits for the second to be erased")
+    return given
+
+
 def server_lines(sheet):
-    """The settings of the service that make the published pages true, one a line, then where the rest is set."""
-    out = [f"{setting}={sheet.days('durations', name, least)}" for name, (setting, least) in DURATIONS.items()]
-    out += [f"LEGAL_NOTICE_URL={SITE}mentions-legales.fr.html", f"LEGAL_PRIVACY_URL={SITE}confidentialite.fr.html"]
-    if "terms" not in sheet.left_out:
-        reviewed = sheet.date("reviewed", "terms")
-        if reviewed is None:
-            raise Missing("reviewed.terms")
-        out += [f"LEGAL_TERMS_URL={SITE}cgv.fr.html", f"TERMS_VERSION={reviewed.isoformat()}", "CHECKOUT_CONSENT=true",
-                "WITHDRAWAL_DAYS=14"]
-        out += (["TAX_ALERT=false"] if sheet.get("publisher", "vat").lower() == "none"
-                else [f"DISPLAY_TAX_PERCENT={sheet.get('terms', 'tax_percent')}"])
-    out += [f"# filtermate-cloud-backup.service: BACKUP_MAX_DAYS={sheet.days('durations', 'server_backups_days')}",
-            f"# the task that pulls the copies: PULL_MAX_DAYS={sheet.days('durations', 'outside_backups_days')}"]
+    """The settings of the service that make the published pages true, in the order they are set."""
+    given = durations(sheet)
+    for name in DURATIONS:
+        sheet.get("durations", name)
+    out = ["# Before the site is published: what its pages say of the durations is then true.",
+           *(f"{setting}={given[name]}" for name, (setting, _) in DURATIONS.items()),
+           f"# in filtermate-cloud-backup.service: BACKUP_MAX_DAYS={sheet.days('durations', 'server_backups_days')}",
+           f"# in the task that pulls the copies:  PULL_MAX_DAYS={sheet.days('durations', 'outside_backups_days')}"]
+    ready = {group: group not in sheet.left_out and sheet.date("reviewed", group) for group in ("legal", "terms")}
+    later = []
+    if ready["legal"]:
+        later += [f"LEGAL_NOTICE_URL={SITE}{LEGAL[0][0]}", f"LEGAL_PRIVACY_URL={SITE}{LEGAL[1][0]}"]
+    if ready["terms"]:
+        later += [f"LEGAL_TERMS_URL={SITE}{TERMS[0]}", f"TERMS_VERSION={ready['terms'].isoformat()}", "CHECKOUT_CONSENT=true",
+                  "# The next one needs the mail server (SMTP_HOST and the others): without it, the API does not start.",
+                  "WITHDRAWAL_DAYS=14",
+                  f"DISPLAY_TAX_PERCENT={sheet.get('terms', 'tax_percent')}" if sheet.vat else "TAX_ALERT=false"]
+    waiting = [group for group, date in ready.items() if not date]
+    if later:
+        out += ["# Once the site is published, and the pages answer:", *later]
+    if waiting:
+        out.append(f"# Not given: the addresses of {' and '.join(waiting)}, left out of the site or not reviewed yet.")
     return out
 
 
@@ -359,6 +415,8 @@ def main(argv=None) -> int:
     if problems:
         print(f"{len(problems)} thing(s) missing: {args.out} cannot be published")
         return 1
+    if "legal" in sheet.left_out:
+        print("WARNING: a site that opens accounts owes its visitors a legal notice and a privacy policy: they are left out")
     print(f"Site ready to publish in {args.out}" + (f", without: {', '.join(sorted(sheet.left_out))}" if sheet.left_out else ""))
     return 0
 

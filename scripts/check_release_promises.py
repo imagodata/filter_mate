@@ -45,8 +45,8 @@ WHEN_SOLD = re.compile(r"\b(?:when|once) (?:the )?sales (?:are )?open|\bwhen pla
                        r"|(?:quand|lorsque) les (?:ventes|formules) (?:sont|seront) (?:ouvertes|en vente)"
                        r"|à l[’']ouverture des ventes", re.I)
 MONTHLY = re.compile(r"per month|a month\b|/ ?month|monthly|par mois|/ ?mois", re.I)
-# A price said with its tax explains the one without, which is the one compared.
-TAX_INCLUDED = re.compile(r"toutes taxes comprises|\bTTC\b|\bincluding tax\b|\bincl\. VAT", re.I)
+# The tax said after a price: with it, the price is not the one the service gives, and is not compared.
+TAX = re.compile(r"(toutes taxes comprises|\bTTC\b|\bincluding tax\b|\bincl\. VAT)|\bHT\b|\bhors taxes\b|\bexcl\. VAT|\bexcluding tax\b", re.I)
 PRICE = re.compile(r"€\s?(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s?€")
 UNITS = re.compile(r"(?<![\d.,])(\d{1,3}(?:[,\u00a0\u202f ]\d{3})+|\d+(?:[.,]\d+)?)\s+(?:AI usage )?(?:units\b|unités(?!\w))", re.I)
 # « excl. VAT » ends no sentence.
@@ -137,10 +137,13 @@ def problems_of(sentence: str, heading, descriptor: dict):
         elif value not in [plan.get(field) for plan in plans.values()]:
             yield f"says {figure}, no plan of the service has it"
 
-    if MONTHLY.search(sentence) and not TAX_INCLUDED.search(sentence):
+    if MONTHLY.search(sentence):
         priced = False
         for match in PRICE.finditer(sentence):
             priced = True
+            tax = TAX.search(sentence, match.end())
+            if tax and tax.group(1):
+                continue
             cents = round(float((match.group(1) or match.group(2)).replace(",", ".")) * 100)
             yield from wrong(match.group(0).strip(), "monthly_eur_cents_ex_tax", cents, plan_at(match.start()), "cents")
         if priced and not WHEN_SOLD.search(sentence) and descriptor.get("sales_open") is not True:

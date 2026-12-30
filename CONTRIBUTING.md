@@ -114,7 +114,7 @@ One list, in this order. Each step says who does it, the command, what proves it
    python3 scripts/check_release_promises.py --url https://filtermate.cloud --site build/site-$V
    python3 scripts/build_release_site.py --server-lines                # what .env of the service must hold
    ```
-   - Proof: « Site ready to publish », then « Every firm promise is confirmed », exit status 0 for both. It reads English and French; the other home pages are generated from `website/index.html`. The durations a page says are true once the lines of the third command are in `.env` of the service (its README, « Données gardées et durées »): set them before step 3.
+   - Proof: « Site ready to publish », then « Every firm promise is confirmed », exit status 0 for both. It reads English and French; the other home pages are generated from `website/index.html`. The third command gives its lines in two groups: the durations go in `.env` of the service **before** step 3 (its README, « Données gardées et durées »), so that what the privacy policy says is true; the addresses of the legal pages **after** it, once they answer.
    - Undo: delete the directory; nothing has left this computer.
 
 3. **Publish the site.** *A person.* A push of `website/` publishes nothing: the script of the service copies the site of step 2 to the server, and refuses a page that still holds a mark. **Never give it `website/` itself**: it holds the drafts.

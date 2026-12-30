@@ -68,7 +68,7 @@
             </article>
             <article class="feature-card">
                 <h3 class="feature-title">Essentiel</h3>
-                <p class="tier-price">€9 <small>per month excl. VAT<span data-only="sales-closed">, once sales open</span></small></p>
+                <p class="tier-price">€9 <small>per month<span data-only="vat-charged"> excl. VAT</span><span data-only="sales-closed">, once sales open</span></small></p>
                 <ul class="feature-desc">
                     <li>The agent with Haiku</li>
                     <li>300 AI usage units per month</li>
@@ -77,7 +77,7 @@
             </article>
             <article class="feature-card">
                 <h3 class="feature-title">Pro</h3>
-                <p class="tier-price">€29 <small>per month excl. VAT<span data-only="sales-closed">, once sales open</span></small></p>
+                <p class="tier-price">€29 <small>per month<span data-only="vat-charged"> excl. VAT</span><span data-only="sales-closed">, once sales open</span></small></p>
                 <ul class="feature-desc">
                     <li>The agent with Haiku and Sonnet</li>
                     <li>1,500 AI usage units per month</li>
@@ -86,7 +86,7 @@
             </article>
         </div>
         <p class="cloud-note"><strong>Trial.</strong> When the service offers it, a new account receives trial credit once per verified email address, without a card. The trial uses Haiku and has no end date: it lasts as long as credit is left. When it is spent, the agent waits for a plan; the rest of FilterMate keeps working.</p>
-        <p class="cloud-note">Prices exclude tax. Your allowance renews with each paid period, with no rollover, no top-ups and no overage charges.</p>
+        <p class="cloud-note"><span data-only="vat-charged">Prices exclude tax. </span><span data-only="vat-none">VAT not applicable, article 293 B of the French tax code. </span>Your allowance renews with each paid period, with no rollover, no top-ups and no overage charges.</p>
     </div>
 </section>
 
@@ -121,7 +121,7 @@
             <h2 class="section-title">Changing plan, cancelling</h2>
         </div>
         <ul class="cloud-list">
-            <li><strong>Moving to Pro: right away.</strong> You pay the difference in price for the time left of the period, and the units of that time are added. Half-way through a period: about €10 excl. VAT, and 600 more units.</li>
+            <li><strong>Moving to Pro: right away.</strong> You pay the difference in price for the time left of the period, and the units of that time are added. Half-way through a period: about €10<span data-only="vat-charged"> excl. VAT</span>, and 600 more units.</li>
             <li><strong>Going back to Essentiel: at the end of the paid period.</strong> Your Pro period stays as it is until then, with no refund, and you can go back on that choice.</li>
             <li><strong>Cancelling: at any time.</strong> Access to the agent lasts until the end of the paid period. Your library can still be read afterwards.</li>
         </ul>
@@ -138,7 +138,7 @@
         </div>
         <ol class="steps">
             <li>In QGIS, open AGENT and click <strong>Try it on this project</strong>. Create your account in the browser and verify your email address.</li>
-            <li>When the service offers a trial, your trial credit is ready. To subscribe, click <strong>See the plans</strong> in QGIS or choose a plan in your web account. Stripe handles payment in the browser; once it confirms, refresh your Cloud account in QGIS.</li>
+            <li>When the service offers a trial, your trial credit is ready.<span data-only="sales-open"> To subscribe, click <strong>See the plans</strong> in QGIS or choose a plan in your web account. Stripe handles payment in the browser; once it confirms, refresh your Cloud account in QGIS.</span></li>
             <li>Use the agent in QGIS. Your web account shows the units left, and you choose which favorites or recipes to copy to your private library.</li>
         </ol>
     </div>
@@ -158,7 +158,7 @@
             <details><summary>What is in the trial?</summary><p>When the service offers it: a credit of units with Haiku, once per verified email address, without a card and with no end date. Trials share a monthly budget: when it is reached, yours resumes the next month with what it has left.</p></details>
             <details><summary>What is the difference between Haiku and Sonnet?</summary><p>Haiku is fast and frugal: it is enough to filter, explore and question a layer. Sonnet reasons further on long tasks and uses markedly more units per request. On Pro, you choose the model in the AGENT panel.</p></details>
             <details><summary>Does my data leave my computer?</summary><p>Your request and the context QGIS hands to the agent pass through FilterMate Cloud and Anthropic. GIS operations run in QGIS, on your computer. FilterMate Cloud counts the units of each call and keeps neither your requests nor the answers. <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md">How the agent handles your data</a>.</p></details>
-            <details><summary>How are invoices and VAT handled?</summary><p>Stripe works out the tax for your country, records your VAT number if you have one and issues an invoice with each payment. You find them in your web account, under “Manage my billing”.</p></details>
+            <details><summary>How are invoices and VAT handled?</summary><p><span data-only="vat-charged">Stripe works out the tax for your country, records your VAT number if you have one and issues an invoice with each payment. </span><span data-only="vat-none">VAT is not applicable (article 293 B of the French tax code): the price shown is what you pay. Stripe issues an invoice with each payment. </span>You find your invoices in your web account, under “Manage my billing”.</p></details>
             <details data-only="teams.html"><summary>Can we pay for several people, by bank transfer or with a purchase order?</summary><p>Yes, on request: see <a href="teams.html">Teams and companies</a>.</p></details>
         </div>
     </div>

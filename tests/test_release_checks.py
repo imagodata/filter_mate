@@ -110,6 +110,10 @@ def test_a_price_with_its_tax_explains_the_one_without(tmp_path):
     said = "<p>Pro : 29 € hors taxes par mois.</p><p>Avec une TVA de 20 % : 34,80 € toutes taxes comprises par mois.</p>"
     assert _found(tmp_path, OPEN, **{"website/cgv.fr.html": said}) == []
     assert len(_found(tmp_path, OPEN, **{"website/cgv.fr.html": said.replace("toutes taxes comprises", "")})) == 1
+    # It is a sale all the same, and it hides no other price of its sentence.
+    assert "sales_open" in _found(tmp_path, dict(OPEN, sales_open=False), **{"README.md": "Pro is €34.80 a month including tax."})[0]
+    both = _found(tmp_path, OPEN, **{"website/cgv.fr.html": "", "README.md": "Pro: €35 per month excl. VAT, €42 incl. VAT."})
+    assert len(both) == 1 and "says €35 for Pro" in both[0]
 
 
 def test_the_pages_read_can_be_those_of_the_site_to_publish(tmp_path):

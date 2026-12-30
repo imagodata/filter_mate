@@ -21,10 +21,10 @@ GIVEN = {"publisher": {"name": "Exemple & Fils", "legal_form_fr": "SAS au capita
                        "address": "1 rue de l’Exemple, 69000 Lyon", "phone": "01 00 00 00 00", "registration_fr": "SIREN 000 000 000",
                        "registration_en": "SIREN 000 000 000", "vat": "FR00000000000", "director": "Prénom Nom",
                        "contact_email": "contact@example.org"},
-         "host": {"phone": "+357 00", "country_fr": "en France", "country_en": "France"},
-         "durations": {"host_backups_days": "14"}, "reviewed": {"legal": "2027-01-01"}}
-OPEN = {"site": {"sales": "open", "leave_out": "teams"}, "reviewed": {"terms": "2027-02-10"},
-        "terms": {"mediator_name": "Médiateur Exemple", "mediator_address": "2 rue X, 75000 Paris"}}
+         "host": {"phone": "+357 00 000 000", "country_fr": "en France", "country_en": "France"},
+         "durations": {"host_backups_days": "14"}, "reviewed": {"legal": "2026-12-01"}}
+OPEN = {"site": {"sales": "open", "leave_out": "teams"}, "reviewed": {"terms": "2026-12-10"},
+        "terms": {"mediator_name": "Médiateur Exemple", "mediator_address": "2 rue X, 75000 Paris", "mediator_site": "mediateur.example"}}
 LEGAL = tool.DRAFTS["legal"]
 
 
@@ -83,11 +83,11 @@ def test_the_blanks_are_filled_in_both_languages(tmp_path):
     assert problems == []
     notice, french = page("legal-notice.html"), page("mentions-legales.fr.html")
     assert "Exemple &amp; Fils, SAS au capital de 1 000 €, 1 rue de l’Exemple" in french and "Exemple &amp; Fils, SAS, capital" in notice
-    assert "Version du 1er janvier 2027." in french and "Version of 1 January 2027. It translates the <a" in notice
+    assert "Version du 1er décembre 2026." in french and "Version of 1 December 2026. It translates the <a" in notice
     assert "The French version prevails.</p>" in notice and '<a href="mailto:contact@example.org">' in french
     privacy = page("confidentialite.fr.html")
-    assert "Décompte de vos appels : 400 jours. Périodes payées, offertes ou d’essai : 5 ans après" in privacy
-    assert "au bout de 60 jours au plus, et celles de l’hébergeur au bout de 14 jours" in privacy
+    assert "Décompte de vos appels : 400 jours. Périodes payées ou offertes : 5 ans après" in privacy
+    assert "celles de plus de 60 jours sont effacées ; la plus récente" in privacy and "remontent à 14 jours au plus" in privacy
     # What the service does not offer has no paragraph left, not even an empty one.
     for name in LEGAL:
         assert "reCAPTCHA" not in page(name) and "noindex" not in page(name) and not re.search(r"<p>\s*</p>|\[", page(name).split("<main")[1].split("</main>")[0])
@@ -96,10 +96,10 @@ def test_the_blanks_are_filled_in_both_languages(tmp_path):
 def test_sales_open_bring_the_terms_and_the_price_without_reserve(tmp_path):
     problems, page = _built(tmp_path, OPEN)
     assert problems == []
-    assert "ouverture des ventes" not in page("cloud.fr.html") and "9 € <small>HT par mois</small>" in page("cloud.fr.html")
+    assert "ouverture des ventes" not in page("cloud.fr.html") and "9 € <small><span>HT </span>par mois</small>" in page("cloud.fr.html")
     terms = page("cgv.fr.html")
-    assert "10,80 € et 34,80 € toutes taxes comprises" in terms and "Médiateur Exemple, 2 rue X" in terms and "{" not in terms.split("<main")[1].split("</main>")[0]
-    assert "€10.80 and €34.80 per month including tax" in page("terms.html") and "Version of 10 February 2027" in page("terms.html")
+    assert "10,80 € et 34,80 € toutes taxes comprises" in terms and "Médiateur Exemple, 2 rue X, 75000 Paris, mediateur.example" in terms and "{" not in terms.split("<main")[1].split("</main>")[0]
+    assert "€10.80 and €34.80 per month including tax" in page("terms.html") and "Version of 10 December 2026" in page("terms.html")
     assert 'href="cgv.fr.html"' in page("cloud.fr.html")
 
 
@@ -116,7 +116,8 @@ def test_what_the_built_site_promises_is_what_the_service_offers(tmp_path, sales
     ({"site": {"sales": "open"}}, "the terms of sale are left out"),
     ({"service": {"captcha": "yes"}}, "service.captcha_fr"),
     ({"reviewed": {"legal": ""}}, "reviewed.legal"),
-    ({"site": {"leave_out": "terms"}}, "reviewed.teams"),
+    ({"site": {"leave_out": "terms"}}, "reviewed.teams"), ({"site": {"leave_out": "terms"}}, "while site.sales is closed"),
+    ({"publisher": {"legal_form_en": ""}}, "publisher.legal_form_en"),
 ])
 def test_a_site_that_is_not_ready_says_why(tmp_path, layer, said):
     problems, _ = _built(tmp_path, layer)
@@ -125,10 +126,43 @@ def test_a_site_that_is_not_ready_says_why(tmp_path, layer, said):
 
 @pytest.mark.parametrize("layer, said", [
     ({"durations": {"calls_days": "30"}}, "91 at least"), ({"reviewed": {"legal": "1 janvier"}}, "2027-01-31"),
-    ({"site": {"leave_out": "cloud"}}, "legal, terms, teams"), ({"site": {"sales": "soon"}}, "open, closed")])
+    ({"site": {"leave_out": "cloud"}}, "legal, terms, teams"), ({"site": {"sales": "soon"}}, "open, closed"),
+    ({"publisher": {"director": "TODO"}}, "publisher.director"), ({"publisher": {"address": "[à compléter]"}}, "publisher.address"),
+    ({"publisher": {"phone": "[numéro]"}}, "publisher.phone"), ({"publisher": {"phone": "poste 12"}}, "a telephone number"),
+    ({"publisher": {"vat": "non"}}, "a VAT number, or: none"), ({"publisher": {"vat": "none  # franchise"}}, "publisher.vat"),
+    ({"publisher": {"contact_email": "à venir"}}, "an email address"), ({"reviewed": {"legal": "2999-01-01"}}, "still to come"),
+    ({"durations": {"periods_days": "200"}}, "at least durations.calls_days"),
+    ({"durations": {"closed_accounts_days": "400"}}, "at least durations.trial_addresses_days")])
 def test_a_value_the_service_or_the_tool_refuses_builds_nothing(tmp_path, capsys, layer, said):
     assert tool.main(["--values", str(_sheet(tmp_path, GIVEN, layer)), "--out", str(tmp_path / "site")]) == 1
     assert said in capsys.readouterr().out
+
+
+def test_a_publisher_who_charges_no_vat_says_so_everywhere(tmp_path):
+    problems, page = _built(tmp_path, OPEN, {"publisher": {"vat": "none"}})
+    assert problems == []
+    for name in ("cloud.fr.html", "guide.fr.html", "cgv.fr.html", "mentions-legales.fr.html"):
+        assert not re.search(r"\bHT\b|hors taxes|taxes comprises|taxes applicables|calcule la taxe", page(name)), name
+        assert "293 B" in page(name) or name == "guide.fr.html"
+    for name in ("cloud.html", "guide.html", "terms.html", "legal-notice.html"):
+        assert not re.search(r"excl\. VAT|xclud(?:e|ing) tax|including tax|Applicable taxes|works out the tax", page(name)), name
+    with_it = _built(tmp_path / "charged", OPEN)[1] if (tmp_path / "charged").mkdir() is None else None
+    assert "293 B" not in with_it("cloud.fr.html") + with_it("terms.html") + with_it("mentions-legales.fr.html")
+
+
+def test_a_clause_without_its_mediator_is_refused(tmp_path, capsys):
+    sheet = _sheet(tmp_path, GIVEN, OPEN, {"terms": {"jurisdiction_fr": "Le tribunal du siège."}})
+    assert tool.main(["--values", str(sheet), "--out", str(tmp_path / "site")]) == 1
+    assert "{mediator}" in capsys.readouterr().out
+
+
+def test_leaving_the_legal_pages_out_is_said_aloud(tmp_path, capsys):
+    sheet = _sheet(tmp_path, GIVEN, {"site": {"leave_out": "legal, terms, teams"}})
+    assert tool.main(["--values", str(sheet), "--out", str(tmp_path / "site")]) == 0
+    assert "WARNING" in capsys.readouterr().out
+    assert tool.main(["--values", str(sheet), "--server-lines"]) == 0
+    said = capsys.readouterr().out
+    assert "LEGAL_" not in said and "legal and terms" in said and "KEEP_CALLS_DAYS=400" in said
 
 
 def test_nothing_is_written_over(tmp_path, capsys):
@@ -142,16 +176,19 @@ def test_the_settings_of_the_service_are_those_the_pages_say(tmp_path, capsys):
     assert tool.main(["--values", str(_sheet(tmp_path, GIVEN)), "--server-lines"]) == 0
     closed = capsys.readouterr().out
     assert "KEEP_CALLS_DAYS=400\n" in closed and "KEEP_UNCONFIRMED_DAYS=30\n" in closed and "TERMS" not in closed
+    # The addresses of the pages come after the durations: they are set once the pages answer.
+    assert closed.index("KEEP_CALLS_DAYS") < closed.index("Once the site is published") < closed.index("LEGAL_PRIVACY_URL")
     assert tool.main(["--values", str(_sheet(tmp_path, GIVEN, OPEN)), "--server-lines"]) == 0
     opened = capsys.readouterr().out
-    for line in ("LEGAL_TERMS_URL=https://www.filtermate.cloud/cgv.fr.html", "TERMS_VERSION=2027-02-10", "WITHDRAWAL_DAYS=14",
+    for line in ("LEGAL_TERMS_URL=https://www.filtermate.cloud/cgv.fr.html", "TERMS_VERSION=2026-12-10", "WITHDRAWAL_DAYS=14",
                  "CHECKOUT_CONSENT=true", "DISPLAY_TAX_PERCENT=20"):
         assert line + "\n" in opened, line
+    assert opened.index("SMTP_HOST") < opened.index("WITHDRAWAL_DAYS=14")
 
 
 def test_every_blank_of_the_pages_has_a_text(tmp_path):
     """A key misspelt in a page would only be seen on the day the site is published."""
-    problems, _ = _built(tmp_path, OPEN, {"site": {"leave_out": ""}, "reviewed": {"teams": "2027-03-01"}})
+    problems, _ = _built(tmp_path, OPEN, {"site": {"leave_out": ""}, "reviewed": {"teams": "2026-12-11"}})
     assert problems == []
 
 
