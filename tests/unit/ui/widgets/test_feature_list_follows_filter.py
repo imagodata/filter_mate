@@ -178,6 +178,8 @@ def offers(real_qt, monkeypatch):  # noqa: F811
         return widget
     yield make
     for widget in made:
+        # Else a list that waits for the canvas reads 15 s later, in the test of another file: PyQt5 stops the whole run.
+        widget._cancel_deferred_populate()
         widget.close()
         widget.deleteLater()
 
