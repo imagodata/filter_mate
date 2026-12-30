@@ -33,6 +33,9 @@ All notable changes to FilterMate will be documented in this file.
 - **Removing several layers at once no longer crashes QGIS**: « Remove Layer » on several selected layers could
   close it, one of them leaving while FilterMate was still forgetting the one before. FilterMate could also keep that
   one, with its settings and its history, as if it were still in the project.
+- **Removing the layer shown no longer crashes QGIS**: when a script, another extension or the agent removed the
+  layer FilterMate showed, and the next one was the first raster or point cloud of the session, QGIS closed at once or
+  the next time a layer left the project.
 - **A request is no longer lost to the reasoning of the ones before it**: what the model thought came back to it with the
   tools or the instructions of another request, or after an earlier answer had lost its image or been shortened, which the
   newest Claude models refuse. That reasoning now leaves the conversation when what came before it changes, and a request
