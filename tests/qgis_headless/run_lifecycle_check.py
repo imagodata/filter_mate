@@ -564,26 +564,55 @@ def no_targets():
 
 def combine(exclude):
     d = dock()
-    if exclude:
-        d.comboBox_filtering_source_layer_combine_operator.setCurrentIndex(1)  # AND NOT
     d.pushButton_checkable_filtering_current_layer_combine_operator.setChecked(exclude)
+    if exclude:
+        d.comboBox_filtering_source_layer_combine_operator.setCurrentIndex(1)  # AND NOT; the key first: it opens the list
+
+
+def before_the_filter(exclude):
+    def step():
+        no_targets()
+        combine(exclude)
+        if exclude:
+            layer('zones').setSubsetString('"fid" > 0')  # what « Exclude » takes from
+        one = dock().mFeaturePickerWidget_exploring_single_selection
+        one.setFeature(1)  # the filter that excludes hides it, « One » then shows the next one
+        return settled_after(lambda: one.layer() is not None and one.feature().isValid() and one.feature().id() == 1)
+    step.__name__ = 's_before_the_filter' + '_exclude' * exclude
+    return step
+
+
+def filtered_alone(exclude):
+    """The same filter with no layer removed: what « One » shows once it is over is what is wanted of the other."""
+    def step():
+        filter_with_buffer(0)
+        return settled_after(lambda: not dock()._filtering_in_progress
+                             and getattr(dock(), '_end_post_filter_window', None) is None, 2.0)
+    step.__name__ = 's_filtered_alone' + '_exclude' * exclude
+    return step
+
+
+def filtered_alone_check(exclude):
+    def step():
+        STATE['one_alone'] = lists_shown()['one']
+        run_task('reset')
+        return settled_after(lambda: not dock()._filtering_in_progress
+                             and getattr(dock(), '_end_post_filter_window', None) is None, 2.0)
+    step.__name__ = 's_filtered_alone_check' + '_exclude' * exclude
+    return step
 
 
 def removed_after_filter(exclude):
     """2026-12-30: the removal emptied the lists of the current layer and of « One », and nothing filled them again; the
     ticks a click had not saved were lost when the lists were filled. With « Exclude » the filter hides the feature of
-    « One », which stays chosen."""
+    « One »."""
     def step():
         d = dock()
-        no_targets()
-        combine(exclude)
         for item in (d.checkableComboBoxLayer_exporting_layers.model().item(row)
                      for row in range(d.checkableComboBoxLayer_exporting_layers.model().rowCount())):
             item.setCheckState(Qt.CheckState.Checked if item.text().startswith('zones_b [') else Qt.CheckState.Unchecked)
         d.comboBox_exporting_datatype.setCurrentText('GeoJSON')
         d.pushButton_checkable_exploring_tracking.setChecked(True)
-        if exclude:
-            layer('zones').setSubsetString('"fid" > 0')  # what « Exclude » takes from
         STATE['errors_before'] = len(STATE['python_errors'])
         STATE['shown_before'] = lists_shown()
 
@@ -605,7 +634,8 @@ def removed_after_filter_check(exclude):
     said = 'a layer removed right after a filter' + ' that excludes' * exclude
 
     def step():
-        wanted = dict(STATE['shown_before'], targets=['zones_b'], **{'targets key': True, 'targets key saved': True})
+        wanted = dict(STATE['shown_before'], one=STATE['one_alone'], targets=['zones_b'],
+                      **{'targets key': True, 'targets key saved': True})
         now, extent = lists_shown(), iface.mapCanvas().extent()
         check(f'{said}: the lists of the panel show what they did, ticks included', now == wanted,
               f"zones={subsets_of('zones')!r}; while the panel kept its layer={STATE['act_in_window']}; differ: "
@@ -1305,7 +1335,9 @@ STEPS = ([s_setup, s_open_plugin, s_zones_current, s_select_source,
          + [step for delay in (0, 30, 150) for step in (double_click(delay), double_click_check(delay))]
          + [step for delay in (0, 100)
             for step in (s_targets_listed, s_prepare_targets, remove_target_during_task(delay), remove_target_check(delay))]
-         + [step for exclude in (False, True) for step in (removed_after_filter(exclude), removed_after_filter_check(exclude))]
+         + [step for exclude in (False, True) for step in (
+             before_the_filter(exclude), filtered_alone(exclude), filtered_alone_check(exclude),
+             before_the_filter(exclude), removed_after_filter(exclude), removed_after_filter_check(exclude))]
          + [s_exports_layer_added, s_exports_layer_removed,
             s_exports_check, s_zones_current, s_select_source, s_shown_layer_removed_after_filter,
             s_shown_layer_removed_check, s_shown_layer_removed_hears, s_zones_current, s_select_source]
