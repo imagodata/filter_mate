@@ -26,6 +26,9 @@ All notable changes to FilterMate will be documented in this file.
   around the point (0, 0). The map shows every layer of the file now, in whatever projection each is.
 - **The archive of a GeoPackage export has its project**: with the groups kept and a ZIP asked for, the project was
   written after the archive was made, which held the file without it.
+- **The Filter of the banner of the panels window shows when it can be clicked**: as soon as choices waited to be
+  applied, its icon was white on white, and smaller than those of Undo, Redo and Unfilter beside it. The icons of the
+  banner also follow the theme when it changes while the window is open.
 - **« + » and the map of the relations propose the links your forms and your joins say**: a field shown as « Value
   relation » in the form of its layer, or a table joined to a layer, often says that two layers go together. Such a link
   is now the first one proposed, once its values prove it: each value of the key once and none missing, and every value

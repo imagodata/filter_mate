@@ -65,7 +65,9 @@ WINDOW_NAME = "FilterMatePanelsWindow"
 CONTENTS_NAME = "dockWidgetContents"  # the rules of the style sheets of the dock all start from this name
 MARGIN = 2  # as the contents of the dock and of its panels
 GAP = 6  # between two blocks, and between a block and the map: the handle of the splitter
-ACTIONS = ("filter", "undo", "redo", "unfilter")  # of the banner, as the buttons of the dock it takes its icons from
+# The actions of the banner, and the buttons of the dock it takes their icons from
+ACTIONS = {"filter": "pushButton_action_filter", "undo": "pushButton_action_undo_filter",
+           "redo": "pushButton_action_redo_filter", "unfilter": "pushButton_action_unfilter"}
 DASHBOARD, RELATIONS = "dashboard", "relations"  # its two tabs
 # Narrower than this, the banner keeps its room for its tabs and for what waits for Filter: its name is in the title
 # of the window. (The tabs took the room of the notes: at 900 px, what waits was cut to a word.)
@@ -92,6 +94,25 @@ def _plain(text: str) -> str:
     """``text`` as it is in the informative text of a question, which Qt takes for HTML when it looks like some: a
     name with « < » in it is said whole."""
     return "<p>{}</p>".format(html.escape(text, quote=False)) if "<" in text else text
+
+
+def _take_icon(button: Any, dock: Any, name: str) -> bool:
+    """On a button of the banner, the icon of the button ``name`` of the dock; False when it has none.
+
+    Drawn from the file that button is configured with, in the ink of the theme, not copied as it is now: with the row
+    of tabs, Filter is the main button of the dock (ui/layout/main_action.py), its icon small and white, for a ground
+    in colour the banner does not have. At the size of the icon of Undo, which is never the main button. The name of the
+    file stays on the button of the banner (``icon_name``): IconManager draws it again when the theme changes."""
+    source = getattr(dock, name, None)
+    if source is None or source.icon().isNull():
+        return False
+    button.setIcon(source.icon())
+    icons, file_name = getattr(dock, "_icon_manager", None), source.property("icon_name")
+    if icons is not None and file_name:
+        icons.set_button_icon(button, file_name)
+    beside = getattr(dock, ACTIONS["undo"], None)
+    button.setIconSize((source if beside is None else beside).iconSize())
+    return True
 
 
 def _mnemonic_free(text: str) -> str:
@@ -898,18 +919,12 @@ class PanelsWindow(QWidget):
         self.tab_gap.hide()
         row.addWidget(self.tab_gap, 1)
         self.action_buttons: Dict[str, QPushButton] = {}
-        for command in ACTIONS:
+        for command, source_name in ACTIONS.items():
             button = QPushButton(self.bar)
             button.setObjectName(f"pushButton_panels_window_{command}")
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-            source = getattr(dock, {"filter": "pushButton_action_filter", "undo": "pushButton_action_undo_filter",
-                                    "redo": "pushButton_action_redo_filter",
-                                    "unfilter": "pushButton_action_unfilter"}[command], None)
-            if source is not None and not source.icon().isNull():
-                button.setIcon(source.icon())
-                button.setIconSize(source.iconSize())
-            else:
+            if not _take_icon(button, dock, source_name):
                 button.setText({"filter": _tr("Filter"), "undo": _tr("Undo"), "redo": _tr("Redo"),
                                 "unfilter": _tr("Unfilter")}[command])
             button.setEnabled(False)
@@ -920,8 +935,8 @@ class PanelsWindow(QWidget):
         # Discard says it in the words of the bar of a session of the dock.
         self.edit_actions: Dict[str, QPushButton] = {}
         for command, source_name, text, tip in (
-                ("undo", "pushButton_action_undo_filter", _tr("Undo"), with_keys(_tr("Undo"), UNDO_KEYS)),
-                ("redo", "pushButton_action_redo_filter", _tr("Redo"), with_keys(_tr("Redo"), REDO_KEYS)),
+                ("undo", ACTIONS["undo"], _tr("Undo"), with_keys(_tr("Undo"), UNDO_KEYS)),
+                ("redo", ACTIONS["redo"], _tr("Redo"), with_keys(_tr("Redo"), REDO_KEYS)),
                 ("reset", "", _tr("Reset"), _tr("Reset the layout of the window")),
                 ("discard", "", QCoreApplication.translate("LayoutEditor", "Discard"),
                  QCoreApplication.translate("LayoutEditor", "Discard layout edits"))):
@@ -929,11 +944,7 @@ class PanelsWindow(QWidget):
             button.setObjectName(f"pushButton_panels_window_page_{command}")
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-            source = getattr(dock, source_name, None) if source_name else None
-            if source is not None and not source.icon().isNull():
-                button.setIcon(source.icon())
-                button.setIconSize(source.iconSize())
-            else:
+            if not source_name or not _take_icon(button, dock, source_name):
                 button.setText(text)
             button.setToolTip(tip)
             button.setAccessibleName(text if command in ("undo", "redo") else tip)
