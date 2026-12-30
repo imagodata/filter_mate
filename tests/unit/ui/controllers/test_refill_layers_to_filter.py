@@ -175,3 +175,40 @@ def test_switching_the_key_on_still_restores_the_saved_targets(controller_class)
     controller._refresh_layers_to_filter()
     assert dock.screen() == {"v1": True, "v2": False, "r1": True}
     assert dock.saved == ["v1", "r1"]
+
+
+# --- layers came or left while the widgets were deaf (30/12/2026) ----------------------------------------------------
+
+def _again(controller_class, dock, pressed):
+    dock.pushButton_checkable_filtering_layers_to_filter = types.SimpleNamespace(isChecked=lambda: pressed)
+    _controller(controller_class, dock).show_layers_to_filter_again()
+    return dock.PROJECT_LAYERS["src"]["filtering"]["has_layers_to_filter"]
+
+
+def test_a_key_pressed_meanwhile_is_saved_with_what_was_ticked(controller_class):
+    """Filled from what was saved, the list lost the ticks: the next Filter left those targets alone."""
+    dock = _Dock(saved=[], key_on=False)
+    dock.click("v2", CHECKED)
+    assert _again(controller_class, dock, True) is True
+    assert dock.screen() == {"v1": False, "v2": True, "r1": False} and dock.saved == ["v2"]
+
+
+def test_a_key_pressed_meanwhile_brings_the_saved_targets_back(controller_class):
+    """As pressing it does. Filled as on screen, with nothing ticked, the list wiped them."""
+    dock = _Dock(saved=["v1", "r1"], key_on=False)
+    _again(controller_class, dock, True)
+    assert dock.screen() == {"v1": True, "v2": False, "r1": True} and dock.saved == ["v1", "r1"]
+
+
+def test_a_key_released_meanwhile_leaves_the_saved_targets_alone(controller_class):
+    dock = _Dock(saved=["v1"])
+    dock.click("v1", UNCHECKED)
+    assert _again(controller_class, dock, False) is False and dock.saved == ["v1"]
+
+
+def test_with_the_key_as_it_was_the_list_stays_as_on_screen(controller_class):
+    dock = _Dock(saved=["v1", "v2"])
+    dock.click("v2", UNCHECKED)
+    dock.click("r1", CHECKED)
+    assert _again(controller_class, dock, True) is True
+    assert dock.screen() == {"v1": True, "v2": False, "r1": True} and dock.saved == ["v1", "r1"]

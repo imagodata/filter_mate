@@ -843,14 +843,8 @@ class ControllerIntegration:
         # Step 2: Populate export layers combobox
         if self._exporting_controller:
             try:
-                dw.manageSignal(["EXPORTING", "LAYERS_TO_EXPORT"], 'disconnect')
-                if hasattr(self._exporting_controller, 'populate_export_combobox'):
-                    self._exporting_controller.populate_export_combobox()
-                    logger.debug("Export layers combobox populated via controller")
-                elif hasattr(self._exporting_controller, 'refresh_layers'):
-                    self._exporting_controller.refresh_layers()
-                    logger.debug("Export layers combobox populated via refresh_layers")
-                dw.manageSignal(["EXPORTING", "LAYERS_TO_EXPORT"], 'connect', 'checkedItemsChanged')
+                self._exporting_controller.refill_export_combobox()
+                logger.debug("Export layers combobox populated via controller")
             except Exception as e:
                 logger.debug(f"Could not populate export layers: {e}")
 

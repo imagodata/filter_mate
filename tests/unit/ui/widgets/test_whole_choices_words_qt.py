@@ -219,3 +219,22 @@ def test_the_copy_without_the_filter_is_kept_until_the_layer_is_edited(lists, mo
         follower._beyond = ("asked", (1, ["a name"]))
         gone(follower)
         assert follower._beyond is None
+
+
+# --- « One » emptied while another layer leaves the project (30/12/2026) ---------------------------------------------
+
+@pytest.mark.parametrize("emptied", [True, False])
+def test_the_list_of_one_feature_gets_its_layer_back_only_when_it_has_none(lists, emptied):
+    """With the names it had: a layer given to it brings its own. The feature is not looked for, nor let go: « Exclude »
+    hides it, and it stays chosen."""
+    whole = importlib.import_module(PKG + ".ui.controllers.whole_choices")
+    picker = MagicMock()
+    picker.layer.return_value, picker.displayExpression.return_value = None if emptied else lists.layer, "name"
+    setattr(lists.follower._dock, whole.PICKER, picker)
+    whole.WholeChoices.give_one_its_layer_back(lists.follower, lists.layer)
+    done = [name for name, *_ in picker.method_calls if name not in ("layer", "displayExpression")]
+    assert done == (["setLayer", "setDisplayExpression"] if emptied else [])
+    if emptied:
+        picker.setLayer.assert_called_once_with(lists.layer)
+        picker.setDisplayExpression.assert_called_once_with("name")
+    lists.follower._dock._exploring_ctrl.single_selection_emptied.assert_not_called()

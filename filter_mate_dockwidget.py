@@ -265,6 +265,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         self.current_layer, self.current_layer_selection_connection = None, None
         self._updating_layers = self._updating_current_layer = self._updating_groupbox = self._signals_connected = False
         self._pending_layers_update = self._plugin_busy = self._syncing_from_qgis = False
+        # 2026-12-30: the layers added or removed during a filter, shown once it is over (get_project_layers_from_app)
+        self._layers_held_back, self._held_back_timer = None, QTimer()
+        self._held_back_timer.setSingleShot(True); self._held_back_timer.setInterval(200)
+        self._held_back_timer.timeout.connect(self._show_layers_held_back)
         self._filtering_in_progress, self._filter_completed_time, self._saved_layer_id_before_filter = False, 0, None
         self._layer_tree_view_signal_connected, self._signal_connection_states, self._theme_watcher = False, {}, None
         # FIX 2026-01-19: Flag to prevent feedback loop when widget updates QGIS selection
@@ -1796,6 +1800,11 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             # applies the layer's expressions, a debounced replay afterwards
             # would write the echoed value back as a layer property.
             return
+        waiting = getattr(self, '_pending_expression_change', None)
+        if waiting is not None and waiting[0] != groupbox:
+            # One change waits at a time. 2026-12-30: the refresh of the panel after a filter sets the three fields in a
+            # row; the first two were replaced here, and « One » and « Several » kept the wait cursor.
+            self._set_expression_loading_state(False, waiting[0])
         self._pending_expression_change = (groupbox, expression); self._set_expression_loading_state(True, groupbox); self._expression_debounce_timer.start()
 
     def _cancel_pending_expression_change(self):
@@ -1903,8 +1912,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         groupbox, expression = self._pending_expression_change; self._pending_expression_change = None
         try:
             self.layer_property_changed(f"{groupbox}_expression", expression, {"ON_CHANGE": lambda x: self._execute_expression_params_change(groupbox)})
-        except Exception:
-            self._set_expression_loading_state(False)
+        except Exception as e:  # catch-all safety net: called by a timer
+            logger.warning(f"Expression of {groupbox} not applied: {e}")
+        finally:  # also when nothing was applied: the layer is no longer one of FilterMate's (2026-12-30)
+            self._set_expression_loading_state(False, groupbox)
 
     def _refresh_feature_pickers_for_field_change(self, groupbox: str, field_or_expression: str):
         """
@@ -7145,8 +7156,13 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         if self._filtering_in_progress:
             if project_layers: self.PROJECT_LAYERS = project_layers
             if project: self.PROJECT = project
+            # 2026-12-30: nothing did the rest afterwards. A target removed during a filter, then added again, stayed in the
+            # list of FILTERING as the layer that had left: ticked, it filtered nothing, until another layer was picked.
+            self._layers_held_back = (project_layers, project)
+            self._held_back_timer.start()
             return
         if self._updating_layers: return
+        self._layers_held_back = None  # these layers are later than those a filter held back
         if project_layers is None: project_layers = {}
 
         self._updating_layers, self._plugin_busy = True, True
@@ -7211,6 +7227,48 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 _activate_awaited_vector()
             if activate_awaited:
                 self._show_combo_layer_when_none()
+
+    def _show_layers_held_back(self):
+        """The layers that came or left during a filter, shown once it is over and the panel is free.
+
+        The lists alone, when the layer shown is still there: made again, its whole change finds the filter just applied
+        and turns « combine » on, and a second click on Filter then narrows the first instead of replacing it.
+        """
+        if self._layers_held_back is None or getattr(self, '_released', False):
+            return
+        if self._filtering_in_progress or self._updating_layers or self._updating_current_layer or self._plugin_busy:
+            self._held_back_timer.start()
+            return
+        project_layers, project = self._layers_held_back
+        self._layers_held_back = None
+        integration = getattr(self, '_controller_integration', None)
+        properties = getattr(integration, 'property_controller', None)
+        exporting = getattr(integration, 'exporting_controller', None)
+        if (properties is None or exporting is None or not self.widgets_initialized or is_sip_deleted(self.current_layer)
+                or self.current_layer.id() not in (project_layers or {})):
+            self.get_project_layers_from_app(project_layers, project)
+            return
+        self._update_project_layers_data(project_layers, project)
+        try:
+            self._give_back_the_layer_shown()
+        except Exception as e:  # the widgets below must hear again
+            logger.warning(f"The layer shown was not given back to its lists: {e}", exc_info=True)
+        self.connect_widgets_signals()  # the task of the layers disconnected them when it began
+        properties.show_layers_to_filter_again()
+        exporting.refill_export_combobox()
+        integration.delegate_coverage_activate_awaited()  # a layer picked before it was registered, as above
+        self._activate_awaited_vector_layer()
+
+    def _give_back_the_layer_shown(self):
+        """The removal of a layer empties the list of the current layer and « One » when it begins (FilterMateApp
+        .on_remove_layer_task_begun): the change of layer that fills them again does not run after a filter."""
+        layer = self.current_layer
+        if self.comboBox_filtering_current_layer.currentLayer() is None:
+            self.manageSignal(["FILTERING", "CURRENT_LAYER"], 'disconnect')
+            self.comboBox_filtering_current_layer.setLayer(layer)
+        whole = getattr(self, '_fm_whole', None)
+        if whole is not None and isinstance(layer, QgsVectorLayer):
+            whole.give_one_its_layer_back(layer)
 
     def _show_combo_layer_when_none(self):
         """Apply the layer the current-layer combo box shows when the dock has no current layer yet.
@@ -7433,23 +7491,30 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         self._released = True  # shown again while the sections come back (showEvent): not the active dock any more
         layout_editor = getattr(self, '_fm_layout_editor', None)
         if layout_editor is not None:
-            layout_editor.teardown()
+            try:
+                layout_editor.teardown()
+            except Exception as e:  # nothing below may be left undone
+                logger.warning(f"Layout editor not torn down: {e}", exc_info=True)
         modules = getattr(self, '_fm_modules', None)
         if modules is not None:
             try:
                 modules.teardown()
             except Exception as e:  # teardown goes on if another QGIS object has already been deleted
-                logger.debug(f"Custom tabs not torn down: {e}")
+                logger.warning(f"Custom tabs not torn down: {e}", exc_info=True)
         widgets_driver = getattr(self, '_fm_widgets_driver', None)
         if widgets_driver is not None:
             try:
                 widgets_driver.teardown()
             except Exception as e:  # catch-all safety net: teardown goes on
-                logger.debug(f"Widgets driver not torn down: {e}")
+                logger.warning(f"Widgets driver not torn down: {e}", exc_info=True)
         policy = getattr(self, '_cursor_policy', None)
         if policy is not None:
-            policy.close()
-        for timer_name in ('_feature_picker_debounce_timer', '_expression_debounce_timer'):
+            try:
+                policy.close()
+            except Exception as e:  # 2026-12-30: a list deleted with its layer stopped the teardown here, and QGIS kept
+                # calling the unloaded dock at each change of layer
+                logger.warning(f"Cursor policy not closed: {e}", exc_info=True)
+        for timer_name in ('_feature_picker_debounce_timer', '_expression_debounce_timer', '_held_back_timer'):
             timer = getattr(self, timer_name, None)
             if timer is not None:
                 try:
@@ -7486,7 +7551,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             try:
                 unfilter_menu.teardown()
             except Exception as e:  # catch-all safety net: teardown goes on
-                logger.debug(f"Unfilter menu not torn down: {e}")
+                logger.warning(f"Unfilter menu not torn down: {e}", exc_info=True)
         global _active_dockwidget
         if _active_dockwidget is self:
             _active_dockwidget = None

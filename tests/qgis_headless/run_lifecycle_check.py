@@ -13,11 +13,16 @@ unloaded and loaded again. QGIS runs it at startup (``--code``) and quits with i
 Checks (2026-10-17):
 
 - a second click on Filter while the first task runs: the final subsets are the second task's;
-- a target layer removed while a filter task runs: no crash, no critical message;
+- a target layer removed while a filter task runs: no crash, no critical message; added again meanwhile, it is the one the
+  list of the targets names (``FM_LIFECYCLE_ONLY=tasks`` runs these groups alone);
+- a layer removed right after a filter, while the panel still keeps its layer: the lists of the current layer, of « One »,
+  of the targets and of the layers to export show what they did, ticks of the meantime included; the layer shown removed
+  then: the panel goes on with another one;
 - three changes of the current layer: the dock is connected to the current layer's selectionChanged
   once, and to the previous layers' not at all;
 - unload then load the plugin again: no second toolbar, and QGIS no longer calls the unloaded instance
-  (project fileNameChanged, layer tree view currentLayerChanged, selectionChanged);
+  (project fileNameChanged, layer tree view currentLayerChanged, selectionChanged; ``FM_LIFECYCLE_ONLY=unload`` runs this
+  group alone), a list of the panel deleted with its layer while it was busy;
 - a layer picked in the combo box right before a late refresh of the panel stays the panel's layer
   (``run_gui_smoke.py`` "a late refresh keeps the layer the user picked", repeated);
 - the plugin unloaded with AGENT, FILTERING and EXPLORING in their own panels: the sections come back while the
@@ -44,6 +49,7 @@ import time
 import traceback
 
 from qgis.core import Qgis, QgsApplication, QgsProject, QgsRasterLayer, QgsVectorLayer
+from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QSettings, Qt, QTimer
 from qgis.utils import iface
 import qgis.utils
@@ -122,12 +128,19 @@ def _scan_message_bar():
 iface.messageBar().widgetAdded.connect(lambda *_args: _scan_message_bar())
 
 
+# What the plugin says of a part of its unload that failed (release_qgis_connections, FilterMate.unload): the rest is undone
+# all the same, so nothing else shows it.
+_TEARDOWN_FAILED = ('not torn down', 'not closed', 'not released')
+
+
 class _ErrorRecords(logging.Handler):
     def emit(self, record):
-        STATE['python_errors'].append(f"[{record.name}] {record.getMessage()[:300]}")
+        message = record.getMessage()
+        if record.levelno >= logging.ERROR or any(words in message for words in _TEARDOWN_FAILED):
+            STATE['python_errors'].append(f"[{record.name}] {message[:300]}")
 
 
-_ERRORS = _ErrorRecords(level=logging.ERROR)
+_ERRORS = _ErrorRecords(level=logging.WARNING)
 
 
 def watch_plugin_loggers():
@@ -272,6 +285,10 @@ def run_task(name):
     dock().launchTaskEvent(False, name)
 
 
+def subsets_of(name):
+    return layer(name).subsetString()[:80]
+
+
 def subsets():
     """Subset string and number of features (counted, not the provider's cached count) of zones and pts."""
     return {name: (layer(name).subsetString(), sum(1 for _ in layer(name).getFeatures())) for name in ('zones', 'pts')}
@@ -358,6 +375,14 @@ def s_reference_small():
 
 
 def s_reference_small_record():
+    d = dock()
+    waiting = [name for name in ('mFieldExpressionWidget_exploring_single_selection',
+                                 'mFeaturePickerWidget_exploring_single_selection',
+                                 'mFieldExpressionWidget_exploring_multiple_selection',
+                                 'checkableComboBoxFeaturesListPickerWidget_exploring_multiple_selection',
+                                 'mFieldExpressionWidget_exploring_custom_selection')
+               if getattr(getattr(d, name), '_filtermate_busy_leases', None)]
+    check('a filter over: no field and no list of EXPLORING keeps the wait cursor', not waiting, ', '.join(waiting))
     STATE['ref_small'] = subsets()
     print(f"   reference, buffer 0: {STATE['ref_small']['pts'][1]} points, subset "
           f"{STATE['ref_small']['pts'][0][:160]!r}", flush=True)
@@ -423,8 +448,28 @@ def double_click_check(delay_ms):
     return step
 
 
+def s_targets_listed():
+    """The list of the targets names the pts of the project, which came back with a new id during the Reset.
+
+    2026-12-30: nothing filled it again once the filter was over, and it kept the pts that had left: ticked, that line
+    filtered nothing."""
+    STATE['listed_since'] = time.time()
+    return lambda: listed_target('pts') == layer('pts').id() or time.time() - STATE['listed_since'] > 20
+
+
+def listed_target(name):
+    model = dock().checkableComboBoxLayer_filtering_layers_to_filter.model()
+    for item in (model.item(row) for row in range(model.rowCount())):
+        if item.text().startswith(name + ' ['):
+            return (item.data(Qt.ItemDataRole.UserRole) or {}).get('layer_id')
+    return None
+
+
 def s_prepare_targets():
     """pts again as the target (a removed and added again layer has a new id)."""
+    listed = listed_target('pts')
+    check('the list of the targets has the layer added again, not the one that left', listed == layer('pts').id(),
+          f"listed={listed} in the project={layer('pts').id()} after {time.time() - STATE['listed_since']:.1f} s")
     set_targets(['pts'])
     return targets_ready(['pts'])
 
@@ -475,6 +520,185 @@ def remove_target_check(delay_ms):
     return step
 
 
+def after_the_filter(act, delay_ms):
+    """``act`` once a filter is over, while the panel keeps its layer: the last check is at 1000 ms, the end at 1500."""
+    STATE['act_in_window'], since = None, time.time()
+
+    def now():
+        STATE['act_in_window'] = bool(dock()._filtering_in_progress)
+        act()
+
+    def look():
+        if getattr(dock(), '_end_post_filter_window', None) is not None:
+            QTimer.singleShot(delay_ms, now)
+        elif time.time() - since < 30:
+            QTimer.singleShot(25, look)
+
+    QTimer.singleShot(0, look)
+    return settled_after(lambda: STATE['act_in_window'] is not None, 3.0)
+
+
+def lists_shown():
+    """What the panel shows: the current layer, « One » (its layer, its names, its feature), the ticks, the keys."""
+    d = dock()
+
+    def ticked(combo):
+        items = [combo.model().item(row) for row in range(combo.model().rowCount())]
+        return sorted(item.text().split(' [')[0] for item in items if item.checkState() == Qt.CheckState.Checked)
+
+    one = d.mFeaturePickerWidget_exploring_single_selection
+    return {'current': getattr(d.comboBox_filtering_current_layer.currentLayer(), 'name', lambda: None)(),
+            'one': (getattr(one.layer(), 'name', lambda: None)(), one.displayExpression(), one.feature().id()),
+            'targets': ticked(d.checkableComboBoxLayer_filtering_layers_to_filter),
+            'targets key': d.pushButton_checkable_filtering_layers_to_filter.isChecked(),
+            'targets key saved': d.PROJECT_LAYERS[d.current_layer.id()]['filtering']['has_layers_to_filter'],
+            'exports': ticked(d.checkableComboBoxLayer_exporting_layers),
+            'format': d.comboBox_exporting_datatype.currentText(),
+            'combine': d.pushButton_checkable_filtering_current_layer_combine_operator.isChecked()}
+
+
+def no_targets():
+    set_targets([])
+    dock().pushButton_checkable_filtering_layers_to_filter.setChecked(False)
+
+
+def combine(exclude):
+    d = dock()
+    d.pushButton_checkable_filtering_current_layer_combine_operator.setChecked(exclude)
+    if exclude:
+        d.comboBox_filtering_source_layer_combine_operator.setCurrentIndex(1)  # AND NOT; the key first: it opens the list
+
+
+def before_the_filter(exclude):
+    def step():
+        no_targets()
+        combine(exclude)
+        if exclude:
+            layer('zones').setSubsetString('"fid" > 0')  # what « Exclude » takes from
+        one = dock().mFeaturePickerWidget_exploring_single_selection
+        one.setFeature(1)  # the filter that excludes hides it, « One » then shows the next one
+        return settled_after(lambda: one.layer() is not None and one.feature().isValid() and one.feature().id() == 1)
+    step.__name__ = 's_before_the_filter' + '_exclude' * exclude
+    return step
+
+
+def filtered_alone(exclude):
+    """The same filter with no layer removed: what « One » shows once it is over is what is wanted of the other."""
+    def step():
+        filter_with_buffer(0)
+        return settled_after(lambda: not dock()._filtering_in_progress
+                             and getattr(dock(), '_end_post_filter_window', None) is None, 2.0)
+    step.__name__ = 's_filtered_alone' + '_exclude' * exclude
+    return step
+
+
+def filtered_alone_check(exclude):
+    def step():
+        STATE['one_alone'] = lists_shown()['one']
+        run_task('reset')
+        return settled_after(lambda: not dock()._filtering_in_progress
+                             and getattr(dock(), '_end_post_filter_window', None) is None, 2.0)
+    step.__name__ = 's_filtered_alone_check' + '_exclude' * exclude
+    return step
+
+
+def removed_after_filter(exclude):
+    """2026-12-30: the removal emptied the lists of the current layer and of « One », and nothing filled them again; the
+    ticks a click had not saved were lost when the lists were filled. With « Exclude » the filter hides the feature of
+    « One »."""
+    def step():
+        d = dock()
+        for item in (d.checkableComboBoxLayer_exporting_layers.model().item(row)
+                     for row in range(d.checkableComboBoxLayer_exporting_layers.model().rowCount())):
+            item.setCheckState(Qt.CheckState.Checked if item.text().startswith('zones_b [') else Qt.CheckState.Unchecked)
+        d.comboBox_exporting_datatype.setCurrentText('GeoJSON')
+        d.pushButton_checkable_exploring_tracking.setChecked(True)
+        STATE['errors_before'] = len(STATE['python_errors'])
+        STATE['shown_before'] = lists_shown()
+
+        def remove():
+            extent = layer('dem').extent()
+            extent.scale(5)
+            iface.mapCanvas().setExtent(extent)
+            STATE['map_before'] = iface.mapCanvas().extent()
+            project.removeMapLayer(layer('pts').id())
+            QTimer.singleShot(60, lambda: set_targets(['zones_b']))  # the widgets are deaf by now: nothing saves it
+
+        filter_with_buffer(0)
+        return after_the_filter(remove, 1100)
+    step.__name__ = 's_removed_after_filter' + '_exclude' * exclude
+    return step
+
+
+def removed_after_filter_check(exclude):
+    said = 'a layer removed right after a filter' + ' that excludes' * exclude
+
+    def step():
+        wanted = dict(STATE['shown_before'], one=STATE['one_alone'], targets=['zones_b'],
+                      **{'targets key': True, 'targets key saved': True})
+        now, extent = lists_shown(), iface.mapCanvas().extent()
+        check(f'{said}: the lists of the panel show what they did, ticks included', now == wanted,
+              f"zones={subsets_of('zones')!r}; while the panel kept its layer={STATE['act_in_window']}; differ: "
+              + ('; '.join(f"{key}={now[key]!r} not {wanted[key]!r}" for key in wanted if now[key] != wanted[key]) or 'none'))
+        if exclude:
+            check(f'{said}: the case is set up', 'NOT' in layer('zones').subsetString(), layer('zones').subsetString())
+        check(f'{said}: the map stays where it was moved to', extent == STATE['map_before'],
+              f"{extent.toString(0)} not {STATE['map_before'].toString(0)}")
+        check(f'{said}: no error', len(STATE['python_errors']) == STATE['errors_before'],
+              '; '.join(STATE['python_errors'][-2:]))
+        dock().pushButton_checkable_exploring_tracking.setChecked(False)
+        combine(False)
+        run_task('reset')
+        add_points_layer()
+        return settled_after(lambda: registered('pts'))
+    step.__name__ = 's_removed_after_filter_check' + '_exclude' * exclude
+    return step
+
+
+def s_exports_layer_added():
+    """2026-12-30: with no filter either, a layer that came or left took away the ticks of the layers to export."""
+    STATE['exports_before'] = lists_shown()['exports']
+    project.addMapLayer(QgsVectorLayer(M['zones'] + '|layername=zones', 'late', 'ogr'))
+    return settled_after(lambda: registered('late'))
+
+
+def s_exports_layer_removed():
+    STATE['exports_added'] = lists_shown()['exports']
+    project.removeMapLayer(layer('late').id())
+    return settled_after(lambda: layer('late') is None, 3.0)
+
+
+def s_exports_check():
+    seen = (STATE['exports_before'], STATE['exports_added'], lists_shown()['exports'])
+    check('a layer added, then removed, with no filter: the layers to export stay ticked', seen == (['zones_b'],) * 3,
+          f"before, added, removed={seen}")
+
+
+def s_shown_layer_removed_after_filter():
+    no_targets()
+    STATE['errors_before'] = len(STATE['python_errors'])
+    filter_with_buffer(0)
+    return after_the_filter(lambda: project.removeMapLayer(layer('zones').id()), 300)
+
+
+def s_shown_layer_removed_check():
+    shown = getattr(dock().current_layer, 'name', lambda: None)()
+    check('the layer shown removed right after its filter: the panel shows another one',
+          shown in ('zones_b', 'pts', 'dem') and lists_shown()['current'] == shown,
+          f"shown={shown}, in its list={lists_shown()['current']}, while the panel kept its layer={STATE['act_in_window']}")
+    dock().comboBox_filtering_current_layer.setLayer(layer('pts' if shown == 'zones_b' else 'zones_b'))
+    STATE['picked_next'] = 'pts' if shown == 'zones_b' else 'zones_b'
+    return current_is(STATE['picked_next'])
+
+
+def s_shown_layer_removed_hears():
+    check('the layer shown removed right after its filter: the panel takes the next one picked, no error',
+          dock().current_layer.name() == STATE['picked_next'] and len(STATE['python_errors']) == STATE['errors_before'],
+          f"current={dock().current_layer.name()} {'; '.join(STATE['python_errors'][-2:])}")
+    project.addMapLayer(QgsVectorLayer(M['zones'] + '|layername=zones', 'zones', 'ogr'))
+    return settled_after(lambda: registered('zones'))
+
+
 def s_three_layer_changes():
     STATE['changes'] = ['pts', 'zones', 'zones_b']
 
@@ -514,6 +738,37 @@ def s_selection_connections_check():
     check('three layer changes: the previous layers no longer reach the dock',
           calls['zones'] == 0 and calls['pts'] == 0, f"calls={calls}")
     return settled(1.0)
+
+
+def _busy_states_of_deleted_lists():
+    states = sys.modules[f'{PACKAGE}.ui.cursors']._STATES
+    return [state for state in list(states) if state.leases and sip.isdeleted(state.widget())]
+
+
+def s_busy_list_goes():
+    """The list of « Several » still busy when its layer leaves the project: its busy state outlives it.
+
+    2026-12-30: this stopped the unload half way. Until then the refresh of the panel after a filter left the list busy;
+    here it is made so."""
+    dock().comboBox_filtering_current_layer.setLayer(layer('pts'))
+    return current_is('pts')
+
+
+def s_busy_list_gone():
+    from filter_mate.ui.cursors import set_widget_busy
+    several = dock().checkableComboBoxFeaturesListPickerWidget_exploring_multiple_selection
+    set_widget_busy(several, True, 'bench')
+    project.removeMapLayer(layer('pts').id())
+    since = time.time()
+    return lambda: layer('pts') is None and tasks_idle() and time.time() - since > 1.5
+
+
+def s_busy_list_set_up():
+    dead = _busy_states_of_deleted_lists()
+    check('unload with a busy list deleted with its layer: the case is set up', dead, f"{len(dead)} state(s)")
+    add_points_layer()
+    dock().comboBox_filtering_current_layer.setLayer(layer('zones_b'))
+    return settled_after(lambda: registered('pts') and getattr(dock().current_layer, 'name', lambda: None)() == 'zones_b')
 
 
 def s_unload_reload():
@@ -576,12 +831,29 @@ def press(key):
                            QKeyEvent(QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier))
 
 
+SAFETY_ROUNDS = 2 * 6
+
+
+def in_round(key, callback, last=False):
+    """``callback`` for a timer of the round ``key``, over once its ``last`` one has run, or as soon as one raises (said by
+    QGIS in its log): a round that is lost costs itself, not a wait of STEP_TIMEOUT for each one after it."""
+    def run():
+        over = True
+        try:
+            callback()
+            over = last
+        finally:
+            if over:
+                STATE['rounds_over'].add(key)
+    return run
+
+
 def pick_then_refresh(round_index):
     def step():
         combo = dock().comboBox_filtering_current_layer
         before = combo.currentLayer()
-        for key in (Qt.Key.Key_Down, Qt.Key.Key_Up):
-            press(key)
+        for arrow in (Qt.Key.Key_Down, Qt.Key.Key_Up):
+            press(arrow)
             if combo.currentLayer() is not None and combo.currentLayer() is not before:
                 break
         picked = combo.currentLayer().name() if combo.currentLayer() else None
@@ -594,9 +866,9 @@ def pick_then_refresh(round_index):
             STATE['late_refresh'].append((picked, delay, shown_before.name() if shown_before else None,
                                           shown.name() if shown else None))
 
-        QTimer.singleShot(delay, refresh)
-        since = time.time()
-        return settled_after(lambda: time.time() - since > delay / 1000.0 + 0.3, 1.5)
+        key = ('late', round_index)
+        QTimer.singleShot(delay, in_round(key, refresh, last=True))
+        return settled_after(lambda: key in STATE['rounds_over'], 1.5)
     step.__name__ = f"s_pick_then_refresh_{round_index}"
     return step
 
@@ -637,33 +909,39 @@ def pick_after_safety_refresh(round_index):
         def pick():
             combo = dock().comboBox_filtering_current_layer
             before = combo.currentLayer()
-            for key in (Qt.Key.Key_Up, Qt.Key.Key_Down):
-                press(key)
+            for arrow in (Qt.Key.Key_Up, Qt.Key.Key_Down):
+                press(arrow)
                 if combo.currentLayer() is not None and combo.currentLayer() is not before:
                     break
             picked = combo.currentLayer().name() if combo.currentLayer() else None
+            asked_for = time.time() + 0.5
 
             def refresh():
+                late = time.time() - asked_for
                 shown_before = getattr(dock(), 'current_layer', None)
                 app()._refresh_ui_with_layers()
                 shown = getattr(dock(), 'current_layer', None)
                 entry = (picked, delay, shown_before.name() if shown_before else None, shown.name() if shown else None)
                 STATE['safety_rounds'].append(entry)
+                if late > 0.5:
+                    print(f"   round {round_index}: refreshed {late:.1f} s later than asked", flush=True)
                 if entry[0] != entry[3] or entry[0] != entry[2]:
                     trace = '\n'.join(f"   | {line}" for line in handler.lines[-40:])
                     print(f"   round {round_index}: {entry}\n{trace}", flush=True)
                 app_logger.setLevel(STATE['saved_level'])
 
-            QTimer.singleShot(500, refresh)
+            QTimer.singleShot(500, in_round(key, refresh, last=True))
 
         def start():
             if initializer is not None:
                 initializer._ensure_ui_enabled_after_startup()
-            QTimer.singleShot(delay, pick)
+            QTimer.singleShot(delay, in_round(key, pick))
 
-        QTimer.singleShot(2600, start)  # once the layer change above is over
-        since = time.time()
-        return settled_after(lambda: time.time() - since > 2.6 + delay / 1000.0 + 0.8, 1.0)
+        key = ('safety', round_index)
+        QTimer.singleShot(2600, in_round(key, start))  # once the layer change above is over
+        # 2026-12-30: a delay was waited for instead; a refresh later than it was read after the next round had put pts
+        # back, and taken for a pick that the panel lost (one round, in 4 runs of 9)
+        return settled_after(lambda: key in STATE['rounds_over'], 1.0)
     step.__name__ = f"s_pick_after_safety_refresh_{round_index}"
     return step
 
@@ -672,14 +950,15 @@ def s_safety_refresh_report():
     rounds = STATE['safety_rounds']
     wrong = [entry for entry in rounds if entry[0] != entry[2] or entry[0] != entry[3]]
     check(f"a pick right after the start-up safety refresh is applied and kept ({len(rounds)} rounds)",
-          rounds and not wrong, f"(picked, delay ms, panel before the refresh, panel after) wrong={wrong}")
+          len(rounds) == SAFETY_ROUNDS and not wrong,
+          f"(picked, delay ms, panel before the refresh, panel after) wrong={wrong}")
 
 
 def s_late_refresh_report():
     rounds = STATE['late_refresh']
     wrong = [entry for entry in rounds if entry[0] != entry[3]]
-    check(f"a late refresh keeps the layer the user picked ({len(rounds)} rounds)", rounds and not wrong,
-          f"(picked, delay ms, panel before, panel after) wrong={wrong}")
+    check(f"a late refresh keeps the layer the user picked ({len(rounds)} rounds)",
+          len(rounds) == REPEATS and not wrong, f"(picked, delay ms, panel before, panel after) wrong={wrong}")
 
 
 def raster_picked_before_registration(round_index):
@@ -1050,16 +1329,23 @@ def s_finish():
 
 STATE['late_refresh'] = []
 STATE['safety_rounds'] = []
+STATE['rounds_over'] = set()
 STEPS = ([s_setup, s_open_plugin, s_zones_current, s_select_source,
           s_reference_small, s_reference_small_record, s_reference_large, s_reference_large_record]
          + [step for delay in (0, 30, 150) for step in (double_click(delay), double_click_check(delay))]
          + [step for delay in (0, 100)
-            for step in (s_prepare_targets, remove_target_during_task(delay), remove_target_check(delay))]
-         + [s_three_layer_changes, s_selection_connections_check, s_unload_reload, s_unloaded_check,
-            s_reloaded_check]
+            for step in (s_targets_listed, s_prepare_targets, remove_target_during_task(delay), remove_target_check(delay))]
+         + [step for exclude in (False, True) for step in (
+             before_the_filter(exclude), filtered_alone(exclude), filtered_alone_check(exclude),
+             before_the_filter(exclude), removed_after_filter(exclude), removed_after_filter_check(exclude))]
+         + [s_exports_layer_added, s_exports_layer_removed,
+            s_exports_check, s_zones_current, s_select_source, s_shown_layer_removed_after_filter,
+            s_shown_layer_removed_check, s_shown_layer_removed_hears, s_zones_current, s_select_source]
+         + [s_three_layer_changes, s_selection_connections_check, s_busy_list_goes, s_busy_list_gone, s_busy_list_set_up,
+            s_unload_reload, s_unloaded_check, s_reloaded_check]
          + [pick_then_refresh(index) for index in range(REPEATS)]
          + [s_late_refresh_report]
-         + [pick_after_safety_refresh(index) for index in range(2 * 6)]
+         + [pick_after_safety_refresh(index) for index in range(SAFETY_ROUNDS)]
          + [s_safety_refresh_report]
          + [step for index in range(3)
             for step in (raster_picked_before_registration(index), raster_picked_before_registration_check(index))]
@@ -1083,9 +1369,15 @@ if os.environ.get('FM_LIFECYCLE_ONLY') == 'await':  # the raster picked before i
              + [step for index in range(3)
                 for step in (raster_picked_before_registration(index), raster_picked_before_registration_check(index))]
              + [s_finish])
+if os.environ.get('FM_LIFECYCLE_ONLY') == 'unload':  # the plugin unloaded, then loaded again, alone
+    STEPS = [s_setup, s_open_plugin, s_zones_current, s_three_layer_changes, s_selection_connections_check,
+             s_busy_list_goes, s_busy_list_gone, s_busy_list_set_up, s_unload_reload, s_unloaded_check, s_reloaded_check,
+             s_finish]
+if os.environ.get('FM_LIFECYCLE_ONLY') == 'tasks':  # the tasks that overlap and the target that leaves, alone
+    STEPS = STEPS[:STEPS.index(s_three_layer_changes)] + [s_finish]
 if os.environ.get('FM_LIFECYCLE_ONLY') == 'pick':  # the layer pick rounds alone (faster to iterate)
     STEPS = ([s_setup, s_open_plugin, s_zones_current] + [pick_then_refresh(index) for index in range(REPEATS)]
-             + [s_late_refresh_report] + [pick_after_safety_refresh(index) for index in range(2 * 6)]
+             + [s_late_refresh_report] + [pick_after_safety_refresh(index) for index in range(SAFETY_ROUNDS)]
              + [s_safety_refresh_report, s_finish])
 
 
