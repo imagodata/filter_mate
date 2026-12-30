@@ -1145,6 +1145,63 @@ def test_a_failure_that_comes_with_another_keeps_nothing_either(module, raised):
     assert isinstance(with_it, LookupError), "the errors themselves stay, for who reads them"
 
 
+def test_an_error_that_cannot_be_written_in_loses_its_trace_too(module):
+    """A frozen dataclass refuses ``__traceback__ = None``: ``run()`` would have ended on that refusal, in QGIS. Since
+    Python 3.11 ``contextlib`` meets the same refusal, and the error the task keeps is that one, raised while handling
+    the first."""
+    import dataclasses
+
+    @dataclasses.dataclass(frozen=True)
+    class Refused(Exception):
+        why: str = ''
+
+    def compute(_task):
+        raise Refused('no')
+    task = module.SnapshotQueryTask('read', MagicMock(), compute, MagicMock())
+    assert not task.run()
+    error, errors = task.error, []
+    while error is not None:
+        errors.append(error)
+        error = error.__context__
+    assert any(isinstance(error, Refused) for error in errors) and not any(error.__traceback__ for error in errors)
+
+
+@pytest.mark.parametrize('kept', ['the read is kept', 'nobody keeps the read'])
+def test_a_read_in_slices_that_fails_keeps_nothing_of_the_file(module, turns, kept):
+    """2026-12-30: its error held its trace, the trace the read, and the read its error: what it read of the file stayed
+    open until Python looked for what nothing reaches. A save in that SpatiaLite or GeoPackage waited 5 s and was
+    refused; after four such reads of one file, the fifth held QGIS with no end (3.44 and 4.4)."""
+    import gc
+    gone = []
+
+    class Features:
+        def __iter__(self):
+            return iter([1, 2, 3])
+
+        def __del__(self):
+            gone.append(True)
+    owner, layer = _owner_layer()
+    layer.getFeatures.side_effect = lambda _request: Features()
+
+    def steps(features):
+        for _feature in features:
+            yield
+            raise ValueError('not read')
+
+    def compute(read):
+        yield from steps(read.features('request'))
+    gc.disable()  # what a cycle holds would go here by chance
+    try:
+        read = module.submit_query(owner, 'query', layer, 'read', compute, MagicMock(), in_slices=True)
+        if kept.startswith('nobody'):
+            read = None
+        turns()
+        assert owner.query.task is None and gone == [True]
+        assert read is None or isinstance(read.error, ValueError)
+    finally:
+        gc.enable()
+
+
 def test_a_read_here_can_fail_without_a_word_to_the_user(module, monkeypatch):
     import sys
     import types

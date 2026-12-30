@@ -1,4 +1,5 @@
 """Cancellable reads from a layer snapshot; delivery always runs on the GUI thread."""
+import builtins
 import logging
 import threading
 import time
@@ -13,6 +14,9 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_facts import canceled_with
 
 logger = logging.getLogger(__name__)
+
+
+_GROUPS = getattr(builtins, 'BaseExceptionGroup', ())  # several errors raised as one, since Python 3.11
 
 
 class UnsafeExpressionError(ValueError):
@@ -111,15 +115,18 @@ class _CalculatedSource:
 
 def _without_traces(error):
     """``error``, with no frame left: its own trace, and those of the errors it was raised from or while handling. The
-    frames hold what the task was reading: kept until finished(), QGIS closed it on the thread of the interface."""
+    frames hold what was being read. Kept by a task until finished(), QGIS closed it on the thread of the interface; kept
+    by a read in slices, with the read itself, it stayed open until Python looked for what nothing reaches any more."""
     seen, left = set(), [error]
     while left:
         one = left.pop()
         if one is None or id(one) in seen:
             continue
         seen.add(id(one))
-        one.__traceback__ = None
-        left += [one.__cause__, one.__context__, *getattr(one, 'exceptions', ())]  # those of a group too (Python 3.11)
+        one.with_traceback(None)  # not ``__traceback__ = None``: an error may be a frozen dataclass
+        left += [one.__cause__, one.__context__]
+        if isinstance(one, _GROUPS):
+            left += one.exceptions
     return error
 
 
@@ -334,7 +341,7 @@ class SlicedRead:
         except StopIteration as done:
             self.result, success = done.value, True
         except Exception as exc:
-            self.error = exc
+            self.error = _without_traces(exc)  # its frames hold the read, which holds the error: the file stayed open
         self._end(success)
 
     def _end(self, success):
