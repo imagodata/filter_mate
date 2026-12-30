@@ -8,6 +8,7 @@ Python 3.8 grammar and unscoped Qt enums in the Python files of the archive.
 import configparser
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -375,3 +376,18 @@ def test_detect_secrets_findings_in_a_successful_scan_still_reject_the_archive(t
     scanners["detect_secrets"] = subprocess.CompletedProcess([], 0, json.dumps(report), "")
     with pytest.raises(ValueError, match="Secret Keyword"):
         publish_qgis.validate(_build(tmp_path), security=True)
+
+
+def test_the_listing_leads_to_pages_of_the_site_and_repeats_no_tag():
+    """QGIS searches its plugin list for the text typed, as it is, in the name, the description and the tags. An upload
+    replaces those of plugins.qgis.org with these."""
+    root = Path(__file__).resolve().parents[1]
+    parser = configparser.ConfigParser()  # with interpolation, as QGIS reads it
+    parser.read_string((root / "metadata.txt").read_text(encoding="utf-8"))
+    general = parser["general"]
+    pages = re.findall(r"https://www\.filtermate\.cloud/([\w.-]*\w|)", general["about"] + " " + general["homepage"])
+    assert len(pages) > 3 and [page for page in pages if page and not (root / "website" / page).is_file()] == []
+    assert "github.io" not in general["about"] + general["homepage"]
+    assert not re.search(r"</?\w+>", general["description"] + general["about"])
+    tags = general["tags"].split(",")
+    assert tags == [tag.strip().lower() for tag in tags] and len(set(tags)) == len(tags)
