@@ -378,6 +378,11 @@ class WholeChoices(QObject):
             if hidden:
                 controller.forget_ticks(hidden)
 
+    def give_one_its_layer_back(self, layer: Any) -> None:
+        """« One », emptied while another layer left the project, as it was: its layer, its names, its feature."""
+        if getattr(self._dock, PICKER).layer() is None:
+            self._read_one_again(layer)
+
     def _read_one_again(self, layer: Any) -> None:
         picker, controller = getattr(self._dock, PICKER), self._dock._exploring_ctrl
         feature = picker.feature()

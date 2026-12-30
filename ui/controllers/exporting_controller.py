@@ -460,6 +460,35 @@ class ExportingController(BaseController):
             logger.error(f"populate_export_combobox failed: {e}")
             return False
 
+    def refill_export_combobox(self) -> bool:
+        """Fill the list again when layers came or left: what was chosen on screen stays.
+
+        A click in the list is saved when the export starts, not before: filled from what is saved, the list lost the
+        ticks. A layer it did not have comes as saved; the format shown stays too.
+        """
+        from qgis.PyQt.QtCore import Qt
+        from .property_controller import _checked_target_ids, _listed_target_ids
+        dw = self._dockwidget
+        exporting = dw.widgets["EXPORTING"]
+        layers, formats = exporting["LAYERS_TO_EXPORT"]["WIDGET"], exporting["DATATYPE_TO_EXPORT"]["WIDGET"]
+        listed, ticked, shown = set(_listed_target_ids(layers)), set(_checked_target_ids(layers)), formats.currentText()
+        dw.manageSignal(["EXPORTING", "LAYERS_TO_EXPORT"], 'disconnect')
+        dw.manageSignal(["EXPORTING", "DATATYPE_TO_EXPORT"], 'disconnect')
+        try:
+            if not self.populate_export_combobox():
+                return False
+            model = layers.model()
+            for item in (model.item(row) for row in range(model.rowCount())):
+                layer_id = (item.data(Qt.ItemDataRole.UserRole) or {}).get("layer_id")
+                if layer_id in listed:
+                    item.setCheckState(Qt.CheckState.Checked if layer_id in ticked else Qt.CheckState.Unchecked)
+            if formats.findText(shown) >= 0:
+                formats.setCurrentIndex(formats.findText(shown))
+            return True
+        finally:
+            dw.manageSignal(["EXPORTING", "LAYERS_TO_EXPORT"], 'connect', 'checkedItemsChanged')
+            dw.manageSignal(["EXPORTING", "DATATYPE_TO_EXPORT"], 'connect', 'currentTextChanged')
+
     def set_layers_to_export(self, layer_ids: List[str]) -> None:
         """
         Set layers to export.

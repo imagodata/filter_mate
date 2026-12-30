@@ -51,7 +51,7 @@ def _dock():
                          ["release_qgis_connections", "_disconnect_layer_selection_signal"],
                          {"logger": MagicMock(), "_MAX_SELECTION_CONNECTIONS": 32})
     dock = types.SimpleNamespace(
-        _feature_picker_debounce_timer=MagicMock(), _expression_debounce_timer=MagicMock(),
+        _feature_picker_debounce_timer=MagicMock(), _expression_debounce_timer=MagicMock(), _held_back_timer=MagicMock(),
         _theme_watcher=MagicMock(), _disconnect_feature_picker_layer_deletion=MagicMock(),
         current_layer=types.SimpleNamespace(selectionChanged=_Signal()), current_layer_selection_connection=True,
         _layer_tree_view_signal_connected=True,
@@ -81,6 +81,7 @@ def test_the_dock_releases_what_ties_it_to_qgis():
     dock._theme_watcher.remove_callback.assert_called_once_with(dock._on_qgis_theme_changed)
     dock._feature_picker_debounce_timer.stop.assert_called_once_with()
     dock._expression_debounce_timer.stop.assert_called_once_with()
+    dock._held_back_timer.stop.assert_called_once_with()
     dock._disconnect_feature_picker_layer_deletion.assert_called_once_with()
     assert namespace["_active_dockwidget"] is None
     assert dock._layer_tree_view_signal_connected is False and dock.current_layer_selection_connection is None

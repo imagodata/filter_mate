@@ -14,7 +14,10 @@ Checks (2026-10-17):
 
 - a second click on Filter while the first task runs: the final subsets are the second task's;
 - a target layer removed while a filter task runs: no crash, no critical message; added again meanwhile, it is the one the
-  list of the targets names (``FM_LIFECYCLE_ONLY=tasks`` runs both groups alone);
+  list of the targets names (``FM_LIFECYCLE_ONLY=tasks`` runs these groups alone);
+- a layer removed right after a filter, while the panel still keeps its layer: the lists of the current layer, of « One »,
+  of the targets and of the layers to export show what they did, ticks of the meantime included; the layer shown removed
+  then: the panel goes on with another one;
 - three changes of the current layer: the dock is connected to the current layer's selectionChanged
   once, and to the previous layers' not at all;
 - unload then load the plugin again: no second toolbar, and QGIS no longer calls the unloaded instance
@@ -511,6 +514,106 @@ def remove_target_check(delay_ms):
         return settled_after(lambda: registered('pts'))
     step.__name__ = f"s_remove_target_{delay_ms}ms_check"
     return step
+
+
+def after_the_filter(act, delay_ms):
+    """``act`` once a filter is over, while the panel keeps its layer: the last check is at 1000 ms, the end at 1500."""
+    STATE['act_in_window'], since = None, time.time()
+
+    def now():
+        STATE['act_in_window'] = bool(dock()._filtering_in_progress)
+        act()
+
+    def look():
+        if getattr(dock(), '_end_post_filter_window', None) is not None:
+            QTimer.singleShot(delay_ms, now)
+        elif time.time() - since < 30:
+            QTimer.singleShot(25, look)
+
+    QTimer.singleShot(0, look)
+    return settled_after(lambda: STATE['act_in_window'] is not None, 3.0)
+
+
+def lists_shown():
+    """What the panel shows: the current layer, « One » (its layer, its names, its feature), the ticks, the keys."""
+    d = dock()
+
+    def ticked(combo):
+        items = [combo.model().item(row) for row in range(combo.model().rowCount())]
+        return sorted(item.text().split(' [')[0] for item in items if item.checkState() == Qt.CheckState.Checked)
+
+    one = d.mFeaturePickerWidget_exploring_single_selection
+    return {'current': getattr(d.comboBox_filtering_current_layer.currentLayer(), 'name', lambda: None)(),
+            'one': (getattr(one.layer(), 'name', lambda: None)(), one.displayExpression(), one.feature().id()),
+            'targets': ticked(d.checkableComboBoxLayer_filtering_layers_to_filter),
+            'targets key': d.pushButton_checkable_filtering_layers_to_filter.isChecked(),
+            'targets key saved': d.PROJECT_LAYERS[d.current_layer.id()]['filtering']['has_layers_to_filter'],
+            'exports': ticked(d.checkableComboBoxLayer_exporting_layers),
+            'format': d.comboBox_exporting_datatype.currentText(),
+            'combine': d.pushButton_checkable_filtering_current_layer_combine_operator.isChecked()}
+
+
+def no_targets():
+    set_targets([])
+    dock().pushButton_checkable_filtering_layers_to_filter.setChecked(False)
+
+
+def s_removed_after_filter():
+    """2026-12-30: the removal emptied the lists of the current layer and of « One », and nothing filled them again; the
+    ticks a click had not saved were lost when the lists were filled."""
+    d = dock()
+    no_targets()
+    for item in (d.checkableComboBoxLayer_exporting_layers.model().item(row)
+                 for row in range(d.checkableComboBoxLayer_exporting_layers.model().rowCount())):
+        item.setCheckState(Qt.CheckState.Checked if item.text().startswith('zones_b [') else Qt.CheckState.Unchecked)
+    d.comboBox_exporting_datatype.setCurrentText('GeoJSON')
+    STATE['errors_before'] = len(STATE['python_errors'])
+    STATE['shown_before'] = lists_shown()
+
+    def remove():
+        project.removeMapLayer(layer('pts').id())
+        QTimer.singleShot(60, lambda: set_targets(['zones_b']))  # the widgets are deaf by now: nothing saves it
+
+    filter_with_buffer(0)
+    return after_the_filter(remove, 1100)
+
+
+def s_removed_after_filter_check():
+    wanted = dict(STATE['shown_before'], targets=['zones_b'], **{'targets key': True, 'targets key saved': True})
+    now = lists_shown()
+    check('a layer removed right after a filter: the lists of the panel show what they did, ticks included', now == wanted,
+          f"while the panel kept its layer={STATE['act_in_window']}; differ: "
+          + ('; '.join(f"{key}={now[key]!r} not {wanted[key]!r}" for key in wanted if now[key] != wanted[key]) or 'none'))
+    check('a layer removed right after a filter: no error', len(STATE['python_errors']) == STATE['errors_before'],
+          '; '.join(STATE['python_errors'][-2:]))
+    run_task('reset')
+    add_points_layer()
+    return settled_after(lambda: registered('pts'))
+
+
+def s_shown_layer_removed_after_filter():
+    no_targets()
+    STATE['errors_before'] = len(STATE['python_errors'])
+    filter_with_buffer(0)
+    return after_the_filter(lambda: project.removeMapLayer(layer('zones').id()), 300)
+
+
+def s_shown_layer_removed_check():
+    shown = getattr(dock().current_layer, 'name', lambda: None)()
+    check('the layer shown removed right after its filter: the panel shows another one',
+          shown in ('zones_b', 'pts', 'dem') and lists_shown()['current'] == shown,
+          f"shown={shown}, in its list={lists_shown()['current']}, while the panel kept its layer={STATE['act_in_window']}")
+    dock().comboBox_filtering_current_layer.setLayer(layer('pts' if shown == 'zones_b' else 'zones_b'))
+    STATE['picked_next'] = 'pts' if shown == 'zones_b' else 'zones_b'
+    return current_is(STATE['picked_next'])
+
+
+def s_shown_layer_removed_hears():
+    check('the layer shown removed right after its filter: the panel takes the next one picked, no error',
+          dock().current_layer.name() == STATE['picked_next'] and len(STATE['python_errors']) == STATE['errors_before'],
+          f"current={dock().current_layer.name()} {'; '.join(STATE['python_errors'][-2:])}")
+    project.addMapLayer(QgsVectorLayer(M['zones'] + '|layername=zones', 'zones', 'ogr'))
+    return settled_after(lambda: registered('zones'))
 
 
 def s_three_layer_changes():
@@ -1149,6 +1252,8 @@ STEPS = ([s_setup, s_open_plugin, s_zones_current, s_select_source,
          + [step for delay in (0, 30, 150) for step in (double_click(delay), double_click_check(delay))]
          + [step for delay in (0, 100)
             for step in (s_targets_listed, s_prepare_targets, remove_target_during_task(delay), remove_target_check(delay))]
+         + [s_removed_after_filter, s_removed_after_filter_check, s_shown_layer_removed_after_filter,
+            s_shown_layer_removed_check, s_shown_layer_removed_hears, s_zones_current, s_select_source]
          + [s_three_layer_changes, s_selection_connections_check, s_busy_list_goes, s_busy_list_gone, s_busy_list_set_up,
             s_unload_reload, s_unloaded_check, s_reloaded_check]
          + [pick_then_refresh(index) for index in range(REPEATS)]

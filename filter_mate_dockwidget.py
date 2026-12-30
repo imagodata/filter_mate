@@ -7234,7 +7234,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         The lists alone, when the layer shown is still there: made again, its whole change finds the filter just applied
         and turns « combine » on, and a second click on Filter then narrows the first instead of replacing it.
         """
-        if self._layers_held_back is None:
+        if self._layers_held_back is None or getattr(self, '_released', False):
             return
         if self._filtering_in_progress or self._updating_layers or self._updating_current_layer or self._plugin_busy:
             self._held_back_timer.start()
@@ -7243,16 +7243,33 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         self._layers_held_back = None
         integration = getattr(self, '_controller_integration', None)
         properties = getattr(integration, 'property_controller', None)
-        if (properties is None or not self.widgets_initialized or is_sip_deleted(self.current_layer)
+        exporting = getattr(integration, 'exporting_controller', None)
+        if (properties is None or exporting is None or not self.widgets_initialized or is_sip_deleted(self.current_layer)
                 or self.current_layer.id() not in (project_layers or {})):
             self.get_project_layers_from_app(project_layers, project)
             return
         self._update_project_layers_data(project_layers, project)
-        self.connect_widgets_signals()  # the task of the layers disconnected them when it began
-        properties.refill_layers_to_filter()  # as ticked on screen
-        self.projectLayersReady.emit()  # the lists of the layers, from what is saved
+        self._give_back_the_layer_shown()
+        # The task of the layers disconnected the widgets when it began: nothing saved the key pressed since. A filter reads
+        # it on screen, so do the lists.
+        self.PROJECT_LAYERS[self.current_layer.id()].setdefault("filtering", {})["has_layers_to_filter"] = \
+            self.pushButton_checkable_filtering_layers_to_filter.isChecked()
+        self.connect_widgets_signals()
+        properties.refill_layers_to_filter()
+        exporting.refill_export_combobox()
         integration.delegate_coverage_activate_awaited()  # a layer picked before it was registered, as above
         self._activate_awaited_vector_layer()
+
+    def _give_back_the_layer_shown(self):
+        """The removal of a layer empties the list of the current layer and « One » when it begins (FilterMateApp
+        .on_remove_layer_task_begun): the change of layer that fills them again does not run after a filter."""
+        layer = self.current_layer
+        if self.comboBox_filtering_current_layer.currentLayer() is None:
+            self.manageSignal(["FILTERING", "CURRENT_LAYER"], 'disconnect')
+            self.comboBox_filtering_current_layer.setLayer(layer)
+        whole = getattr(self, '_fm_whole', None)
+        if whole is not None and isinstance(layer, QgsVectorLayer):
+            whole.give_one_its_layer_back(layer)
 
     def _show_combo_layer_when_none(self):
         """Apply the layer the current-layer combo box shows when the dock has no current layer yet.

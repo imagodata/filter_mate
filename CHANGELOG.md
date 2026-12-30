@@ -55,7 +55,7 @@ All notable changes to FilterMate will be documented in this file.
   opened, and when its layer came back, the list named them as the layer does, not by the expression of the widget.
 - **A layer added or removed while a filter runs is shown once it is over**: the list of the layers to filter kept a layer
   that had left the project, and not the one added again in its place. Ticked, that line filtered nothing, until another
-  layer was picked.
+  layer was picked. After a layer was removed, the list of the current layer and « One » could stay empty as well.
 - **« One » and « Several » no longer keep the wait cursor after a filter**: once a filter had run, the pointer stayed
   busy over their field and their list, with nothing being read.
 - **Updating or reloading FilterMate leaves nothing of the former one behind**: when a layer had been removed while the
