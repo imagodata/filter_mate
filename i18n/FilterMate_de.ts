@@ -12829,6 +12829,16 @@ Auto verwenden?</translation>
         <translation>Keine Gruppe erkannt – alle Layer befinden sich auf der Stammebene</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>Bedienfelder mitnehmen ({0})</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>Bettet ein QGIS-Projekt mit den Bedienfeldern ein, die diese Layer lesen: Mit FilterMate geöffnet, filtern sie die exportierten Layer. Was darin ausgewählt ist, wird nicht übernommen.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>

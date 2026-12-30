@@ -21,6 +21,7 @@ Thread Safety:
 
 import logging
 import os
+from functools import partial
 from typing import Any, Callable, Dict, List, Optional
 
 try:
@@ -129,6 +130,7 @@ class ExportHandler:
                 'batch_output_folder': result.batch_output_folder,
                 'batch_zip': result.batch_zip,
                 'preserve_groups': result.preserve_groups,
+                'with_panels': result.with_panels,
             }
         else:
             self._last_validation_error = result.error_message
@@ -321,6 +323,7 @@ class ExportHandler:
                 project, layer_exporter, batch_exporter, sanitize_filename,
                 preserve_groups=export_config.get('preserve_groups', False),
                 export_crs=projection,
+                with_panels=export_config.get('with_panels', False),
             )
 
         # Detect file-path vs directory-path output. The dialog returns a full
@@ -496,6 +499,7 @@ class ExportHandler:
         sanitize_filename_fn: Callable,
         preserve_groups: bool = False,
         export_crs: Any = None,
+        with_panels: bool = False,
     ) -> tuple:
         """Handle GPKG export mode.
 
@@ -510,6 +514,7 @@ class ExportHandler:
             sanitize_filename_fn: Function to sanitize filenames
             preserve_groups: Whether to preserve layer group structure in GPKG
             export_crs: Optional QgsCoordinateReferenceSystem for reprojection
+            with_panels: Whether the panels that read these layers go with them, in the project of the GeoPackage
 
         Returns:
             tuple: (success: bool, message: str, error_details: Optional[str])
@@ -557,28 +562,36 @@ class ExportHandler:
         if not result.success:
             return False, result.error_message or 'GPKG export failed', None
 
-        # Store deferred layer tree write for main thread execution (in finished())
-        if preserve_groups:
-            layer_ids = []
-            for layer_item in layers:
-                if isinstance(layer_item, dict):
-                    layer_ids.append(layer_item.get('layer_id', ''))
-                else:
-                    layer_ids.append(str(layer_item))
-            self._pending_layer_tree_write = {
+        layer_ids = [layer_item.get('layer_id', '') if isinstance(layer_item, dict) else str(layer_item)
+                     for layer_item in layers]
+        panels = self._panels_for(gpkg_output_path, layer_ids, project) if with_panels else None
+        embedded = None  # whether the project is in the file; None: none is asked for, or it is written in finished()
+        if preserve_groups or panels is not None:
+            pending = {
                 'gpkg_path': gpkg_output_path,
                 'layer_ids': layer_ids,
                 'project_title': project.title() or 'FilterMate Export',
                 'export_crs_authid': export_crs.authid() if export_crs and export_crs.isValid() else None,
                 'save_styles': save_styles,
+                'panels': panels,
+                'groups': preserve_groups,
             }
-            logger.info("Layer tree write deferred to main thread (finished callback)")
+            embedded = self._embed_project(pending)
+            if embedded is False and panels is not None and preserve_groups:  # the groups do not go with them
+                panels = None
+                embedded = self._embed_project(dict(pending, panels=None))
+                if embedded is not False:
+                    self._last_warnings.append("The panels were not written in the GeoPackage: it holds the layers "
+                                               "and their groups.")
+            if embedded is False:
+                self._last_warnings.append("The QGIS project was not written in the GeoPackage: it holds the layers only.")
 
         message = f'Layer(s) exported to <a href="file:///{gpkg_output_path}">{gpkg_output_path}</a>'
 
-        if preserve_groups:
+        if (preserve_groups or panels is not None) and embedded is not False:
+            what = 'with its panels' if panels is not None else 'with group structure'
             message += (
-                '<br/><i>To open with group structure: '
+                f'<br/><i>To open {what}: '
                 'Project &gt; Open from &gt; GeoPackage</i>'
             )
 
@@ -586,8 +599,52 @@ class ExportHandler:
             gpkg_dir = os.path.dirname(gpkg_output_path)
             if batch_exporter_class.create_zip_archive(zip_path, gpkg_dir):
                 message += f' and Zip file has been exported to <a href="file:///{zip_path}">{zip_path}</a>'
+                if getattr(self, '_pending_layer_tree_write', None):
+                    self._last_warnings.append("QGIS was busy: the QGIS project is written in the GeoPackage, and not "
+                                               "in the one of the ZIP file.")
 
         return True, message, None
+
+    def _panels_for(self, gpkg_path: str, layer_ids: List[str], project: Any) -> Optional[Any]:
+        """The panels that go with the layers written in ``gpkg_path`` (core/modules/carried.py), None for none. The
+        user is told when those they asked for do not go; the layers are exported all the same."""
+        try:
+            from ...adapters.modules import carried_panels
+            from ..export.gpkg_layer_tree_writer import layer_names, panels_of_the_file
+            panels = _on_main_thread(carried_panels.read, layer_ids, project)
+            if panels is not None:
+                names = _on_main_thread(layer_names, project, layer_ids)
+                there, lost = panels_of_the_file(gpkg_path, names, panels)
+                if there.modules:
+                    if lost:
+                        self._last_warnings.append(
+                            f"{lost} widget(s) of the panels did not go: the GeoPackage does not hold what they read.")
+                    return there
+            self._last_warnings.append("No panel reads the features exported: the GeoPackage holds none.")
+        except TimeoutError:  # the export is canceled, or the main thread did not answer
+            logger.info("The panels were not read for the export: the main thread did not answer")
+            self._last_warnings.append("The panels were not written in the GeoPackage: QGIS was busy.")
+        except Exception as exc:  # the layers are written: the panels must not lose them
+            logger.error(f"The panels were not read for the export: {exc}", exc_info=True)
+            self._last_warnings.append("The panels were not written in the GeoPackage: it holds the layers only.")
+        return None
+
+    def _embed_project(self, pending: Dict[str, Any]) -> Optional[bool]:
+        """Write the QGIS project of ``pending`` in its GeoPackage, before a ZIP takes the file. It reads the project
+        that is open, on the main thread.
+
+        Returns:
+            Whether it is written; None when the main thread did not answer: finished() writes it.
+        """
+        from ..export.gpkg_layer_tree_writer import write_layer_tree_to_gpkg
+        options = dict(pending)
+        paths = options.pop('gpkg_path'), options.pop('layer_ids'), options.pop('project_title')
+        try:
+            return bool(_on_main_thread(partial(write_layer_tree_to_gpkg, *paths, **options)))
+        except TimeoutError:
+            logger.info("Layer tree write deferred to main thread (finished callback)")
+            self._pending_layer_tree_write = pending
+            return None
 
     def _export_with_streaming(
         self,

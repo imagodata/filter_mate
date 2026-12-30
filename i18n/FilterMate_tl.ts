@@ -12829,6 +12829,16 @@ Gamitin ang Auto?</translation>
         <translation>Walang grupo na nakita - lahat ng layer ay nasa root level</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>Isama ang mga panel ({0})</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>Naglalagay ng proyektong QGIS na may mga panel na bumabasa sa mga layer na ito: kapag binuksan gamit ang FilterMate, sinasala nila ang mga na-export na layer. Hindi itinatago ang napili sa mga ito.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>Kanselahin</translation>

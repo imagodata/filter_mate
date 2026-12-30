@@ -3489,7 +3489,8 @@ class FilterEngineTask(QgsTask):
         self._pending_subset_requests = cleared_pending
         self.ogr_source_geom = cleared_ogr
 
-        # GPKG layer tree write (sqlite3-based, no QgsProject/QgsVectorLayer creation)
+        # GPKG layer tree write (sqlite3-based, no QgsProject/QgsVectorLayer creation), when the main thread could not
+        # take it while the task ran (ExportHandler._embed_project)
         if result and self.task_action == 'export':
             pending = getattr(self._export_handler, '_pending_layer_tree_write', None)
             if pending:
@@ -3502,11 +3503,17 @@ class FilterEngineTask(QgsTask):
                         pending['project_title'],
                         export_crs_authid=pending.get('export_crs_authid'),
                         save_styles=pending.get('save_styles', False),
+                        panels=pending.get('panels'),
+                        groups=pending.get('groups', True),
                     )
                     if success:
                         logger.info(f"Layer tree written to GPKG: {pending['gpkg_path']}")
                     else:
                         logger.warning("Failed to write layer tree to GPKG")
+                        # Said to be there by the message of the task, which ended before it was written
+                        from .task_completion_handler import display_warning_messages
+                        display_warning_messages(
+                            ["The QGIS project was not written in the GeoPackage: it holds the layers only."])
                 except Exception as e:
                     logger.error(f"Error writing layer tree to GPKG: {e}")
 

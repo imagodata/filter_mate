@@ -12829,6 +12829,16 @@ Bruke Auto?</translation>
         <translation>Ingen gruppe oppdaget - alle lag er paa rotnivaa</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>Ta med panelene ({0})</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>Legger inn et QGIS-prosjekt med panelene som leser disse lagene: Åpnet med FilterMate filtrerer de de eksporterte lagene. Det som er valgt i dem, beholdes ikke.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>Avbryt</translation>

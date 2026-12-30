@@ -12829,6 +12829,16 @@ Käytetäänkö Autoa?</translation>
         <translation>Ryhmaa ei havaittu - kaikki tasot ovat juuritasolla</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>Ota paneelit mukaan ({0})</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>Upottaa QGIS-projektin, jossa ovat näitä tasoja lukevat paneelit: FilterMatella avattuina ne suodattavat viedyt tasot. Niissä tehtyjä valintoja ei säilytetä.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>Peruuta</translation>

@@ -2,7 +2,8 @@
 Export Group Recap Dialog.
 
 Shown before GPKG or KML export. Displays the layer group structure
-and lets the user choose whether to preserve it in the exported file.
+and lets the user choose whether to preserve it in the exported file, and
+whether the panels that read these layers go with them (GPKG).
 """
 
 import logging
@@ -56,6 +57,8 @@ class ExportGroupRecapDialog(QDialog):
         export_format: str = 'GPKG',
         preserve_default: bool = False,
         parent: Optional['QWidget'] = None,
+        panel_count: int = 0,
+        panels_default: bool = True,
     ):
         """Initialize the dialog.
 
@@ -66,6 +69,8 @@ class ExportGroupRecapDialog(QDialog):
             export_format: Export format key ('GPKG', 'KML').
             preserve_default: Default state of the preserve checkbox (from config).
             parent: Parent widget.
+            panel_count: How many panels read the layers to export; the box that takes them along shows with one.
+            panels_default: Default state of that box.
         """
         super().__init__(parent)
         self._hierarchy = hierarchy
@@ -73,6 +78,8 @@ class ExportGroupRecapDialog(QDialog):
         self._output_path = output_path
         self._export_format = export_format.upper()
         self._preserve_default = preserve_default
+        self._panel_count = panel_count if self._export_format == 'GPKG' else 0
+        self._panels_default = panels_default
 
         texts = _FORMAT_TEXT.get(self._export_format, _FORMAT_TEXT['GPKG'])
         self._texts = texts
@@ -83,6 +90,7 @@ class ExportGroupRecapDialog(QDialog):
         self.setModal(True)
 
         self._preserve_cb = None
+        self._panels_cb = None
         self._setup_ui()
 
     def tr(self, message):
@@ -93,6 +101,14 @@ class ExportGroupRecapDialog(QDialog):
         if self._preserve_cb:
             return self._preserve_cb.isChecked()
         return False
+
+    def offers_panels(self) -> bool:
+        """Return whether there are panels to take along."""
+        return self._panels_cb is not None
+
+    def with_panels(self) -> bool:
+        """Return whether the panels go with the layers."""
+        return self._panels_cb is not None and self._panels_cb.isChecked()
 
     def _setup_ui(self):
         """Build the dialog layout."""
@@ -147,6 +163,15 @@ class ExportGroupRecapDialog(QDialog):
                 self.tr("No group detected - all layers are at the root level")
             )
         layout.addWidget(self._preserve_cb)
+
+        if self._panel_count:
+            self._panels_cb = QCheckBox(self.tr("Take the panels along ({0})").format(self._panel_count))
+            self._panels_cb.setToolTip(self.tr(
+                "Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter "
+                "the exported layers. What is chosen in them is not kept."
+            ))
+            self._panels_cb.setChecked(self._panels_default)
+            layout.addWidget(self._panels_cb)
 
         # Buttons
         button_layout = QHBoxLayout()

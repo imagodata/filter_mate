@@ -12829,6 +12829,16 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Guruh aniqlanmadi - barcha qatlamlar asosiy darajada</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>Panellarni ham olib ketish ({0})</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>Bu qatlamlarni o‘qiydigan panellar bilan QGIS loyihasini joylaydi: FilterMate bilan ochilganda ular eksport qilingan qatlamlarni filtrlaydi. Ularda tanlangan narsa saqlanmaydi.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>Bekor qilish</translation>
