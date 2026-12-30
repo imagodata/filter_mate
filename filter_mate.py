@@ -1599,7 +1599,7 @@ class FilterMate:
             try:
                 self.app.dockwidget.release_qgis_connections()
             except Exception as e:
-                logger.debug(f"FilterMate: dock connections not released on unload: {e}")
+                logger.warning(f"FilterMate: dock connections not released on unload: {e}")
 
         # The variables manager lets go of the project signals, or one instance stays alive at every
         # reload (audit of 2026-11-24).

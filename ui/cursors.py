@@ -284,12 +284,11 @@ def install_cursor_policy(root):
                 for state in list(_STATES):
                     widget = state.widget()
                     try:
-                        owned = widget is not None and self.owns(widget)
-                    except RuntimeError:  # deleted, its busy state with it
-                        owned = False
-                    if owned:
-                        for token in list(state.leases):
-                            state.release(token)
+                        if widget is not None and self.owns(widget):
+                            for token in list(state.leases):
+                                state.release(token)
+                    except RuntimeError:  # deleted, its busy state with it: the list of a layer that was removed, which
+                        pass  # ``owns`` knows by its class alone, without asking Qt (2026-12-30)
                 self.deleteLater()
 
         _POLICY_CLASS = CursorPolicy

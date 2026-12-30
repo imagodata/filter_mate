@@ -17,7 +17,8 @@ Checks (2026-10-17):
 - three changes of the current layer: the dock is connected to the current layer's selectionChanged
   once, and to the previous layers' not at all;
 - unload then load the plugin again: no second toolbar, and QGIS no longer calls the unloaded instance
-  (project fileNameChanged, layer tree view currentLayerChanged, selectionChanged);
+  (project fileNameChanged, layer tree view currentLayerChanged, selectionChanged; ``FM_LIFECYCLE_ONLY=unload`` runs this
+  group alone, after a target layer was removed);
 - a layer picked in the combo box right before a late refresh of the panel stays the panel's layer
   (``run_gui_smoke.py`` "a late refresh keeps the layer the user picked", repeated);
 - the plugin unloaded with AGENT, FILTERING and EXPLORING in their own panels: the sections come back while the
@@ -595,8 +596,7 @@ def pick_then_refresh(round_index):
                                           shown.name() if shown else None))
 
         QTimer.singleShot(delay, refresh)
-        since = time.time()
-        return settled_after(lambda: time.time() - since > delay / 1000.0 + 0.3, 1.5)
+        return settled_after(lambda: len(STATE['late_refresh']) > round_index, 1.5)  # the refresh of this round ran
     step.__name__ = f"s_pick_then_refresh_{round_index}"
     return step
 
@@ -642,6 +642,7 @@ def pick_after_safety_refresh(round_index):
                 if combo.currentLayer() is not None and combo.currentLayer() is not before:
                     break
             picked = combo.currentLayer().name() if combo.currentLayer() else None
+            picked_at = time.time()
 
             def refresh():
                 shown_before = getattr(dock(), 'current_layer', None)
@@ -649,6 +650,9 @@ def pick_after_safety_refresh(round_index):
                 shown = getattr(dock(), 'current_layer', None)
                 entry = (picked, delay, shown_before.name() if shown_before else None, shown.name() if shown else None)
                 STATE['safety_rounds'].append(entry)
+                late = time.time() - picked_at - 0.5
+                if late > 0.5:
+                    print(f"   round {round_index}: refreshed {late:.1f} s later than asked", flush=True)
                 if entry[0] != entry[3] or entry[0] != entry[2]:
                     trace = '\n'.join(f"   | {line}" for line in handler.lines[-40:])
                     print(f"   round {round_index}: {entry}\n{trace}", flush=True)
@@ -662,8 +666,9 @@ def pick_after_safety_refresh(round_index):
             QTimer.singleShot(delay, pick)
 
         QTimer.singleShot(2600, start)  # once the layer change above is over
-        since = time.time()
-        return settled_after(lambda: time.time() - since > 2.6 + delay / 1000.0 + 0.8, 1.0)
+        # The refresh of this round ran. 2026-12-30: a delay was waited for instead; a refresh later than it was read after
+        # the next round had put pts back, and taken for a pick that the panel lost (one round, in 4 runs of 9)
+        return settled_after(lambda: len(STATE['safety_rounds']) > round_index, 1.0)
     step.__name__ = f"s_pick_after_safety_refresh_{round_index}"
     return step
 
@@ -1083,6 +1088,10 @@ if os.environ.get('FM_LIFECYCLE_ONLY') == 'await':  # the raster picked before i
              + [step for index in range(3)
                 for step in (raster_picked_before_registration(index), raster_picked_before_registration_check(index))]
              + [s_finish])
+if os.environ.get('FM_LIFECYCLE_ONLY') == 'unload':  # the plugin unloaded, then loaded again, alone
+    STEPS = [s_setup, s_open_plugin, s_zones_current, s_select_source, s_prepare_targets, remove_target_during_task(0),
+             remove_target_check(0), s_three_layer_changes, s_selection_connections_check, s_unload_reload,
+             s_unloaded_check, s_reloaded_check, s_finish]
 if os.environ.get('FM_LIFECYCLE_ONLY') == 'pick':  # the layer pick rounds alone (faster to iterate)
     STEPS = ([s_setup, s_open_plugin, s_zones_current] + [pick_then_refresh(index) for index in range(REPEATS)]
              + [s_late_refresh_report] + [pick_after_safety_refresh(index) for index in range(2 * 6)]

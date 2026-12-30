@@ -179,6 +179,24 @@ def test_unload_restores_owned_cursors_and_completion_after_widget_deletion_is_s
     lease.close()
 
 
+def test_a_busy_list_deleted_with_its_layer_does_not_stop_the_unload(controls):
+    """2026-12-30: the list of a layer in « Several » is a class of the plugin, so ``owns`` says yes without asking Qt; removed
+    with its layer while its cursor was busy, it raised in ``close``, and the dock left the rest of its teardown undone."""
+    root, policy, button, *_ = controls
+    kept = type('ListWidgetWrapper', (QtWidgets.QListWidget,), {'__module__': _PKG + '.ui.widgets.custom_widgets'})
+    listed, busy = kept(root), cursors.CursorLease([button])
+    held = cursors.CursorLease([listed])  # never given back: what read the layer ended with it
+    listed.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    with pytest.raises(RuntimeError):
+        listed.cursor()  # the wrapper of Python is still held, Qt's list is gone
+    assert policy.owns(listed)
+    policy.close()
+    assert not policy.active and button.cursor().shape() == Qt.CursorShape.PointingHandCursor
+    held.close()
+    busy.close()
+
+
 @pytest.mark.parametrize('name, enabled_shape', [('QgsFieldExpressionWidget', Qt.CursorShape.PointingHandCursor),
                                                  ('QgsProjectionSelectionWidget', Qt.CursorShape.PointingHandCursor),
                                                  ('QgsDoubleSpinBox', Qt.CursorShape.IBeamCursor)])

@@ -7433,7 +7433,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         self._released = True  # shown again while the sections come back (showEvent): not the active dock any more
         layout_editor = getattr(self, '_fm_layout_editor', None)
         if layout_editor is not None:
-            layout_editor.teardown()
+            try:
+                layout_editor.teardown()
+            except Exception as e:  # nothing below may be left undone
+                logger.warning(f"Layout editor not torn down: {e}")
         modules = getattr(self, '_fm_modules', None)
         if modules is not None:
             try:
@@ -7448,7 +7451,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 logger.debug(f"Widgets driver not torn down: {e}")
         policy = getattr(self, '_cursor_policy', None)
         if policy is not None:
-            policy.close()
+            try:
+                policy.close()
+            except Exception as e:  # 2026-12-30: a list deleted with its layer stopped the teardown here, and QGIS kept
+                logger.warning(f"Cursor policy not closed: {e}")  # calling the unloaded dock at each change of layer
         for timer_name in ('_feature_picker_debounce_timer', '_expression_debounce_timer'):
             timer = getattr(self, timer_name, None)
             if timer is not None:
