@@ -13,7 +13,7 @@ This service extracts task management logic from the FilterMateApp god class.
 Author: FilterMate Team
 Date: January 2026
 """
-from typing import List, Optional, Any, Callable
+from typing import Any, Callable, Dict, List, Optional
 from dataclasses import dataclass
 import functools
 import logging
@@ -49,10 +49,22 @@ _PLUGIN_PACKAGE = __name__.split('.')[0]
 # delete. A worker inside a long query of its database is not waited for further: its layers are kept for it.
 WORKERS_LEAVE_SECONDS = 3.0
 
-# 2026-12-29: the layers kept for the running tasks, [(their keeper, the tasks they wait for)]. The tasks themselves are
-# held here until their finished(): the app forgets a task when the next one of its kind starts, and QGIS holds the C++
-# task only. Kept on the task alone, they went with its Python object: deleted while QGIS was removing them.
-_kept_layers: List[Any] = []
+# 2026-12-29: the tasks QGIS has not said over yet, {id(task): task} (hold_until_over).
+_held_tasks: Dict[int, Any] = {}
+
+
+def hold_until_over(task: Any) -> None:
+    """Hold the Python object of ``task`` until QGIS says it is over (after its finished()).
+
+    2026-12-29: QGIS holds the C++ task only, and the app forgets a task when the next one of its kind starts. Its Python
+    object went then, and with it its finished(), its run() if it was still queued, and the layers kept for it: deleted
+    while QGIS was removing them, which killed it.
+    """
+    key = id(task)
+    if key not in _held_tasks:
+        _held_tasks[key] = task
+        for over in (task.taskCompleted, task.taskTerminated):
+            over.connect(lambda: _held_tasks.pop(key, None))
 
 
 def calls_project_layers(cls):
@@ -73,8 +85,10 @@ def calls_project_layers(cls):
 
     @functools.wraps(finished)
     def finished_after_release(self, result):
-        _delete_kept_layers(self)  # what follows finds them deleted, as after any removal
-        finished(self, result)
+        try:
+            _delete_kept_layers(self)  # what follows finds them deleted, as after any removal
+        finally:
+            finished(self, result)
 
     cls.run, cls.finished = run_with_lock, finished_after_release
     cls.calls_project_layers = True
@@ -88,12 +102,10 @@ def _run_lock(task: Any) -> Any:
 
 def _delete_kept_layers(task: Any) -> None:
     """Delete the layers kept for ``task`` alone (main thread, its run() is over)."""
-    for kept in [kept for kept in _kept_layers if task in kept[1]]:
-        keeper, users = kept
-        users.discard(task)
+    for keeper, users in task.__dict__.pop('_kept_layers', []):
+        users.discard(id(task))
         if users:
             continue
-        _kept_layers.remove(kept)
         project = QgsProject.instance()
         for layer in keeper.children():  # one taken back meanwhile (takeMapLayer) is no longer a child
             if project.mapLayer(layer.id()) is layer:
@@ -236,13 +248,36 @@ class TaskManagementService:
             if not tasks:
                 return
             keeper = QObject()
-            _kept_layers.append((keeper, set(tasks)))
+            kept = (keeper, {id(task) for task in tasks})
+            for task in tasks:
+                hold_until_over(task)
+                # On the task: its finished() finds it there, also when the plugin was reloaded since its start
+                task.__dict__.setdefault('_kept_layers', []).append(kept)
             project = QgsProject.instance()
             for layer in [project.mapLayer(layer_id) for layer_id in layer_ids]:
                 if layer is not None and layer.parent() is project.layerStore():  # not a layer lent to the project
                     layer.setParent(keeper)
         except Exception as e:  # catch-all safety net: a slot of QGIS, the removal goes on
             logger.warning(f"Could not keep the removed layers for the running tasks: {e}")
+
+    def keep_layers_after_unload(self) -> None:
+        """The plugin goes while tasks it canceled still run: the layers removed until they end are kept for them.
+
+        2026-12-29: a worker inside a long query of its database leaves run() long after its cancellation, and the slots
+        of the app are released by then: a layer removed was deleted under it. This slot goes at the first removal
+        once they are over.
+        """
+        if not _unfinished_layer_tasks():
+            return
+        project = QgsProject.instance()
+
+        def keep(layer_ids):
+            if _unfinished_layer_tasks():
+                self.keep_layers_of_running_tasks(layer_ids)
+            else:
+                project.layersWillBeRemoved.disconnect(keep)
+
+        project.layersWillBeRemoved.connect(keep)
 
     def cancel_layer_tasks(
         self,

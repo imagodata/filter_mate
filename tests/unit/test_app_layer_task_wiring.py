@@ -24,6 +24,7 @@ def _extract(names, namespace):
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FilterMateApp")
     methods = [node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name in names]
     assert len(methods) == len(names)
+    namespace.setdefault("hold_until_over", lambda task: None)
     exec(compile(ast.Module(body=methods, type_ignores=[]), str(_APP), "exec"), namespace)
     return namespace
 
@@ -91,7 +92,8 @@ def test_the_ids_reach_the_handler():
     namespace = _extract(["layer_management_engine_task_completed"], {
         "init_env_vars": lambda: None, "ENV_VARS": {"PROJECT": object()}, "logger": MagicMock(),
     })
-    app = types.SimpleNamespace(_layer_task_completion_handler=handler, _loading_new_project=False)
+    app = types.SimpleNamespace(_layer_task_completion_handler=handler, _loading_new_project=False,
+                                _register_layers_back=MagicMock())
 
     namespace["layer_management_engine_task_completed"](app, {"A": {}}, "remove_layers", ["B"])
     namespace["layer_management_engine_task_completed"](app, {"A": {}}, "add_layers")
@@ -99,6 +101,35 @@ def test_the_ids_reach_the_handler():
     first, second = handler.handle_task_completion.call_args_list
     assert first.kwargs["changed_layer_ids"] == ["B"]
     assert second.kwargs["changed_layer_ids"] is None
+    app._register_layers_back.assert_called_once_with(["B"])  # after a removal only
+
+
+def test_a_layer_back_is_registered_again_when_the_end_of_its_removal_fails():
+    """2026-12-30: an error of the dock, once the layer was forgotten, left it unknown until F5."""
+    handler = MagicMock()
+    handler.handle_task_completion.side_effect = RuntimeError("the dock")
+    namespace = _extract(["layer_management_engine_task_completed"], {
+        "init_env_vars": lambda: None, "ENV_VARS": {"PROJECT": object()}, "logger": MagicMock(),
+    })
+    app = types.SimpleNamespace(_layer_task_completion_handler=handler, _loading_new_project=False,
+                                _register_layers_back=MagicMock())
+    namespace["layer_management_engine_task_completed"](app, {"A": {}}, "remove_layers", ["B"])
+    app._register_layers_back.assert_called_once_with(["B"])
+
+
+def test_a_layer_back_before_the_end_of_its_removal_is_registered_again():
+    """2026-12-29, a turn of the agent undone while a removal lasts: the addition of the layer, back under its id, found
+    it registered, then the end of the removal forgot it until F5."""
+    project = _Project("back", "waiting")
+    namespace = _extract(["_register_layers_back"], {"QgsProject": MagicMock(instance=lambda: project)})
+    app = types.SimpleNamespace(_on_layers_added=MagicMock(), _pending_added_layers=[project.layers["waiting"]],
+                                _removing_layer_ids=set())
+    namespace["_register_layers_back"](app, ["back", "waiting", "gone"])
+    app._on_layers_added.assert_called_once_with([project.layers["back"]])  # the other is about to be registered
+
+    app._on_layers_added.reset_mock()
+    namespace["_register_layers_back"](app, ["gone"])
+    app._on_layers_added.assert_not_called()
 
 
 def test_no_slot_calls_a_missing_method(tasks_package):
@@ -461,6 +492,74 @@ def test_the_layers_removed_one_by_one_from_a_project_just_opened_do_not_end_its
         timers.fire()
     app.register()
     assert set(app.PROJECT_LAYERS) == {"L15"}
+
+
+def _removing_app(project, known):
+    """The app with a removal of filter_mate_app.py, from its task to its completion; ``completed``: the ids of each."""
+    names = ["_execute_layer_task", "_handle_layer_task_terminated", "layer_management_engine_task_completed",
+             "_register_layers_back"]
+    manager = MagicMock()
+    namespace = _extract(names, {
+        "__package__": _PKG, "Qt": MagicMock(), "QgsApplication": MagicMock(taskManager=lambda: manager),
+        "QgsProject": MagicMock(instance=lambda: project), "logger": MagicMock(), "init_env_vars": lambda: None,
+        "ENV_VARS": {"PROJECT": project},
+    })
+    app = types.SimpleNamespace(
+        appTasks={}, tasks_descriptions={"remove_layers": "Removing layers"}, dockwidget=MagicMock(), completed=[],
+        PROJECT=project, PROJECT_LAYERS=dict.fromkeys(known, {}), on_remove_layer_task_begun=MagicMock(),
+        _removing_layer_ids=set(), _loading_new_project=False, _initializing_project=False, _pending_add_layers_tasks=0,
+        _filter_usable_layers=lambda layers: [], _on_layers_added=MagicMock(), manage_task=MagicMock(), manager=manager)
+
+    def handle_task_completion(result_project_layers, task_name, loading_new_project, changed_layer_ids):
+        app.completed.append(changed_layer_ids)
+        app.PROJECT_LAYERS = {key: value for key, value in result_project_layers.items() if key not in changed_layer_ids}
+
+    app._layer_task_completion_handler = types.SimpleNamespace(handle_task_completion=handle_task_completion)
+    for name in names:
+        setattr(app, name, types.MethodType(namespace[name], app))
+    return app
+
+
+@pytest.mark.parametrize("end", ["taskTerminated", "taskCompleted"])
+def test_the_layers_of_a_canceled_removal_are_forgotten(tasks_package, end):
+    """2026-12-30: canceled in the task list of QGIS, at work or once its work was over (QGIS then says it completed,
+    without results), it left the layers of its whole group registered. No other task, which could be canceled too."""
+    project = _Project("known", "back", "leaving")
+    app = _removing_app(project, ["known", "A", "B", "back", "leaving"])
+    app._removing_layer_ids.add("leaving")  # a slot of another extension runs the event loop during its removal
+    app._execute_layer_task("remove_layers", {"task": {"layers": ["A", "B", "back", "leaving", "unknown"]}})
+    getattr(app.appTasks["remove_layers"], end).emit()
+    assert app.completed == [["A", "B", "leaving"]] and set(app.PROJECT_LAYERS) == {"known", "back"}
+    assert app.manager.addTask.call_count == 1 and not app.manage_task.called and not app._on_layers_added.called
+
+
+def test_a_removal_that_failed_midway_forgets_the_rest(tasks_package):
+    app = _removing_app(_Project("known"), ["known", "A", "B"])
+    app._execute_layer_task("remove_layers", {"task": {"layers": ["A", "B"]}})
+    task = app.appTasks["remove_layers"]
+    task.changed_layer_ids.append("A")
+    task.resultingLayers.emit({"known": {}, "B": {}})
+    task.taskTerminated.emit()
+    assert app.completed == [["A"], ["B"]] and set(app.PROJECT_LAYERS) == {"known"}
+
+
+def test_a_removal_that_ends_well_is_completed_once(tasks_package):
+    app = _removing_app(_Project("known"), ["known", "A"])
+    app._execute_layer_task("remove_layers", {"task": {"layers": ["A"]}})
+    task = app.appTasks["remove_layers"]
+    task.changed_layer_ids.append("A")
+    task.resultingLayers.emit({"known": {}})
+    task.taskCompleted.emit()
+    assert app.completed == [["A"]] and not app.dockwidget.get_project_layers_from_app.called
+
+
+def test_a_canceled_unregistration_of_a_kind_turned_off_deletes_nothing(tasks_package):
+    """Given as layers, and still in the project: their settings and their history are not deleted."""
+    project = _Project("known", "heights")
+    app = _removing_app(project, ["known", "heights"])
+    app._execute_layer_task("remove_layers", {"task": {"layers": [project.layers["heights"]]}})
+    app.appTasks["remove_layers"].taskTerminated.emit()
+    assert app.completed == [] and set(app.PROJECT_LAYERS) == {"known", "heights"}
 
 
 class _ReentrantDock:

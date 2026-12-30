@@ -7153,6 +7153,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         activate_awaited = False
 
         try:
+            # 2026-12-29: the layer the panel turned to left the project while it did (folding a box processes events).
+            # Every reload failed on it from then on, the widgets disconnected by the task: the panel stayed deaf.
+            if is_sip_deleted(self.current_layer):
+                self.current_layer = None
             self._update_project_layers_data(project_layers, project)
             if not self.widgets_initialized:
                 self._pending_layers_update = True

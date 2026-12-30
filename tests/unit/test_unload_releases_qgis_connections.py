@@ -107,6 +107,7 @@ def _app():
         _signals_connected=False, _dockwidget_signals_connected=False, PROJECT_LAYERS={}, project_datasources={},
         _stop_pending_layer_additions=MagicMock(), _safe_cancel_all_tasks=MagicMock(),
         _get_layer_lifecycle_service=lambda: None, _unfreeze_canvas_after_task=MagicMock(),
+        _get_task_management_service=lambda: None,
     )
     for name in ("save_project_variables", "_disconnect_all_signals", "_disconnect_layer_store_slots", "cleanup"):
         setattr(app, name, types.MethodType(namespace[name], app))
