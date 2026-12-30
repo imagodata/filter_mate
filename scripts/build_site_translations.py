@@ -120,7 +120,8 @@ def build(check=False):
         page = page.replace('content="https://www.filtermate.cloud/"', f'content="https://www.filtermate.cloud/{filename}"')
         page = page.replace('rel="canonical" href="https://www.filtermate.cloud/"', f'rel="canonical" href="https://www.filtermate.cloud/{filename}"')
         page = insert_alternates(page)
-        for target in ('guide.html', 'stories.html', 'roadmap.html', 'cloud.html', 'feedback.html', 'upgrade-5.2.html', 'gis-app.html'):
+        for target in ('guide.html', 'stories.html', 'roadmap.html', 'cloud.html', 'feedback.html', 'upgrade-5.2.html',
+                       'gis-app.html', 'https://filtermate.cloud/contact'):
             page = re.sub(r'(<a\b[^>]*href="' + re.escape(target) + r'(?:[?#][^"]*)?"[^>]*>)(.*?)(</a>)',
                           lambda m: m[1].replace('>', ' hreflang="en">', 1) + m[2] + ' <small lang="en">(EN)</small>' + m[3], page)
         page = page.replace('<script src="assets/fm.js">', f'<script src="assets/i18n/{lang.lower()}.js"></script>\n<script src="assets/fm.js">')

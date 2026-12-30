@@ -108,7 +108,7 @@ One list, in this order. Each step says who does it, the command, what proves it
    - Proof: the last command says the service holds the texts of this plugin.
    - Undo: deploy the former revision of the service, after `python3 ops/published_texts.py check --texts <its agent_texts.json>`. `--merge` keeps the texts of the versions before, which stay served.
 
-2. **Build the site, and check the promises.** *Scripts, run by a person.* The service must already offer what the texts promise firmly (trial, dictation, sales, units, prices): open it first, or write « when the service offers it ». `sales = closed` of the sheet says the prices « once sales open ».
+2. **Build the site, and check the promises.** *Scripts, run by a person.* The service must already offer what the texts promise firmly (trial, dictation, sales, units, prices): open it first, or write « when the service offers it ». `sales = closed` of the sheet says the prices « once sales open ». It must have the contact form too (`https://filtermate.cloud/contact`), where every page leads: no page prints an email address, robots gather them.
    ```bash
    python3 scripts/build_release_site.py --out build/site-$V           # a new directory
    python3 scripts/check_release_promises.py --url https://filtermate.cloud --site build/site-$V

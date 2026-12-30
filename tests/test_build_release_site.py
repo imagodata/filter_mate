@@ -84,13 +84,37 @@ def test_the_blanks_are_filled_in_both_languages(tmp_path):
     notice, french = page("legal-notice.html"), page("mentions-legales.fr.html")
     assert "Exemple &amp; Fils, SAS au capital de 1 000 €, 1 rue de l’Exemple" in french and "Exemple &amp; Fils, SAS, capital" in notice
     assert "Version du 1er décembre 2026." in french and "Version of 1 December 2026. It translates the <a" in notice
-    assert "The French version prevails.</p>" in notice and '<a href="mailto:contact@example.org">' in french
+    assert "The French version prevails.</p>" in notice and '<span class="fm-mail">contact (arobase) example (point) org</span>' in french
+    assert '<span class="fm-mail">contact (at) example (dot) org</span>' in notice
     privacy = page("confidentialite.fr.html")
     assert "Décompte de vos appels : 400 jours. Périodes payées ou offertes : 5 ans après" in privacy
     assert "celles de plus de 60 jours sont effacées ; la plus récente" in privacy and "remontent à 14 jours au plus" in privacy
     # What the service does not offer has no paragraph left, not even an empty one.
     for name in LEGAL:
         assert "reCAPTCHA" not in page(name) and "noindex" not in page(name) and not re.search(r"<p>\s*</p>|\[", page(name).split("<main")[1].split("</main>")[0])
+
+
+def test_no_page_prints_an_address_robots_would_gather(tmp_path):
+    """The contact form takes its place, in the pages as they are and in the site to publish, drafts included."""
+    problems, _ = _built(tmp_path, OPEN, {"site": {"leave_out": ""}, "reviewed": {"teams": "2026-12-10"}})
+    assert problems == []
+    for folder in (ROOT / "website", tmp_path / "site"):
+        for path in sorted(folder.glob("*.html")):
+            source = path.read_text(encoding="utf-8")
+            assert not tool.ADDRESS.findall(source) and "mailto:" not in source, path.name
+            if "<footer" in source:
+                lang = "fr" if '<html lang="fr"' in source else "en"
+                assert f'href="https://filtermate.cloud/contact?lang={lang}"' in source.split("<footer")[-1], path.name
+    assert not tool.ADDRESS.findall((ROOT / "README.md").read_text(encoding="utf-8"))
+
+
+def test_a_page_that_prints_an_address_stops_the_build(tmp_path):
+    website = tmp_path / "website"
+    shutil.copytree(ROOT / "website", website, ignore=lambda folder, names: [name for name in names if name in ("assets", "videos")])
+    page = website / "stories.html"
+    page.write_text(page.read_text(encoding="utf-8").replace("</main>", "<p>someone@example.org</p></main>"), encoding="utf-8")
+    problems = tool.build(tool.Sheet(_sheet(tmp_path, GIVEN)), tmp_path / "site", website)
+    assert problems == ["stories.html: prints an email address, which robots gather: lead to the contact form instead"]
 
 
 def test_sales_open_bring_the_terms_and_the_price_without_reserve(tmp_path):

@@ -15,6 +15,9 @@ into a new directory, and leaves website/ as it is:
 - ``data-only="sales-closed"`` or ``"sales-open"`` is kept or dropped with ``sales`` of the sheet, ``"vat-charged"`` or
   ``"vat-none"`` with the VAT number of the publisher.
 - Every page leads to the legal notice and to the privacy policy, when they are published.
+- An email address of the sheet is written « name (at) domain (dot) org »: anyone can read it, robots do not gather it,
+  and a click makes a link of it (assets/fm.js). A page that prints one in clear stops the build: the contact form of the
+  service (https://filtermate.cloud/contact) takes its place.
 
 Exit status: 0 when the directory can be published (ops/deploy_site.sh of the service), 1 otherwise, with what is missing.
 It reads files and writes ``--out``, which must not exist or be empty. It sends nothing.
@@ -50,6 +53,7 @@ MONTHS = {"fr": "janvier février mars avril mai juin juillet août septembre oc
           "en": "January February March April May June July August September October November December".split()}
 PRICES = (9, 29)  # euros a month excluding tax: Essentiel, Pro
 LEFTOVER = re.compile(r"\bTODO\b|\bXXX|à compléter|to be completed|^\[.*\]$|\s#", re.I)  # a blank filled with a blank
+ADDRESS = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 NONE = object()  # a blank with nothing to say: it goes, with its paragraph when it was alone there
 
 
@@ -233,10 +237,11 @@ def filled(key, sheet, lang):
     raise ValueError(f"no blank is called {key!r}")
 
 
-def written(text):
-    """A value as the page writes it: no markup of its own, and an address that can be clicked."""
-    text = html.escape(text, quote=False)
-    return re.sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", lambda m: f'<a href="mailto:{m[0]}">{m[0]}</a>', text)
+def written(text, lang):
+    """A value as the page writes it: no markup of its own, and no address a robot can gather."""
+    at, dot = (" (arobase) ", " (point) ") if lang == "fr" else (" (at) ", " (dot) ")
+    return ADDRESS.sub(lambda m: f'<span class="fm-mail">{m[0].replace(".", dot).replace("@", at)}</span>',
+                       html.escape(text, quote=False))
 
 
 def without(source, keep):
@@ -272,7 +277,7 @@ def complete(source, sheet, reviewed, review):
         except Missing as absent:
             missing.append(str(absent))
             return match[0]
-        return "" if value is NONE else written(value)
+        return "" if value is NONE else written(value, lang)
 
     source = re.sub(r'<mark data-todo="(\w+)">.*?</mark>', blank, source, flags=re.S)
     source = re.sub(r"\n\s*<p>\s*</p>", "", source)
@@ -336,6 +341,8 @@ def build(sheet, out, website=ROOT / "website"):
     problems += [f"{what}, for {', '.join(dict.fromkeys(names))}" for what, names in waiting.items()]
     for name, source in pages.items():
         pages[name] = links_to(without(source, keep), there, language(source))
+        problems += [f"{name}: prints an email address, which robots gather: lead to the contact form instead"
+                     for _ in ADDRESS.findall(pages[name])[:1]]
         for target in re.findall(r'href="([^"#?:]+\.html)[#?"]', pages[name]):
             if target not in there:
                 problems.append(f"{name}: leads to {target}, which is not in the site")
