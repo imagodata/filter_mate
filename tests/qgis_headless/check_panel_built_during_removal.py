@@ -16,17 +16,23 @@ the layer goes:
 - « several »: it goes with the raster next, a point cloud follows;
 - « group »: it goes with a vector layer and the only raster, which the dock shows on its way to the vector layer left;
 - « agent »: the agent removes it;
+- « companion »: another extension takes it away in a slot of ``layerWillBeRemoved(str)``, when « z stays » goes;
+- « active »: « z stays » goes, and another extension makes a raster active in that same slot;
 - « clear »: a witness, the project is closed with a raster in it, and another project is filled;
 - « vector »: a witness, it goes with the vector layer next, another follows, and the raster is picked later;
 - « tree »: a witness, « Remove Layer » of the Layers panel, which turns the dock to the next layer before the removal.
 
 Then: the dock shows the next layer as soon as the removal is over; the list holds the layers of the project and only
-them; QGIS outlives the removal of the others, one by one, and the list still follows the project. FM_SCENES=name,name
-plays only those. Without the fix, QGIS reads a deleted layer: it dies there or later, or lives on with a wrong list, by
-the luck of the memory; the first five scenes fail every time, the witnesses never. When QGIS dies, the last NOTE of
-checks.log says where.
+them; QGIS outlives the removal of the others, one by one, and the list still follows the project. Without the fix, QGIS
+reads a deleted layer: it dies there or later, or lives on with a wrong list, by the luck of the memory; the first seven
+scenes fail every time, the witnesses never.
 
-Before QGIS 3.26 FilterMate takes no point cloud: « cloud » and « several » are not played there, a NOTE says so.
+« prefix » is another story: the panel is there, a raster goes whose id begins the one of the raster chosen (ids given by
+hand, or by a tool). The first fix asked QGIS to take out a layer QGIS had taken out already, and lost the other one.
+
+FM_SCENES=name,name plays only those. When QGIS dies, the last NOTE of checks.log says where, and there may be no FAIL at
+all: a whole run is 109 PASS and no FAIL, 89 before QGIS 3.26 (FilterMate takes no point cloud there: « cloud » and
+« several » are not played, a NOTE says so).
 """
 import faulthandler
 import json
@@ -174,6 +180,29 @@ def by_the_agent(layers):
     remove_layers([layer.name() for layer in layers])
 
 
+def by_a_companion(layers):
+    _with_z_stays(lambda: by_script(layers))
+
+
+def by_the_next_made_active(_layers):
+    _with_z_stays(lambda: qgis.utils.iface.setActiveLayer(project.mapLayersByName("b")[0]))
+
+
+def _with_z_stays(act):
+    """« z stays » is removed, and the slot of another extension on ``layerWillBeRemoved(str)`` does something of its own."""
+    gone = project.mapLayersByName("z stays")[0].id()
+
+    def slot(layer_id):
+        if layer_id == gone:
+            act()
+
+    project.layerWillBeRemoved[str].connect(slot)
+    try:
+        project.removeMapLayer(gone)
+    finally:
+        project.layerWillBeRemoved[str].disconnect(slot)
+
+
 def by_closing(_layers):
     project.clear()
 
@@ -195,6 +224,8 @@ SCENES = {  # {key: (the layers besides « a leaves », how many of them go with
     "several": ((("b", raster), ("c", cloud), ("d", raster)), 1, by_script, "c"),
     "group": ((("b", points), ("c", raster), ("d", points)), 2, by_script, "d"),
     "agent": ((("b", raster), ("c", points)), 0, by_the_agent, "b"),
+    "companion": ((("b", raster), ("c", points)), 0, by_a_companion, "b"),
+    "active": ((("b", raster), ("c", points)), 0, by_the_next_made_active, "b"),
     "clear": ((("b", raster), ("c", points)), 2, by_closing, None),
     "vector": ((("b", points), ("c", points), ("d", raster)), 1, by_script, "c"),
     "tree": ((("b", raster), ("c", points)), 0, by_the_layers_panel, "b"),
@@ -215,7 +246,7 @@ def play(key, app):
     require(f"{key}: « a leaves » is shown, no raster panel is built yet",
             until(lambda: shown(app) == "a leaves", 10) and coverage_panel(app) is None, (shown(app), coverage_panel(app)))
     QTest.qWait(700)
-    log(f"NOTE {key}: « a leaves » goes")
+    log(f"NOTE {key}: the removal")
     remove(layers[:1 + along])
     QCoreApplication.processEvents()
     if following is not None:
@@ -241,6 +272,34 @@ def play(key, app):
     check(f"{key}: the list follows the project", listed(app) == right(app), (listed(app), right(app)))
 
 
+def play_prefix(app):
+    """The raster chosen has the id « terrain_model_2019 », and « terrain_model » goes."""
+    layers = {"terrain_model": raster("model"), "terrain_model_2019": raster("model of 2019")}
+    project.addMapLayers(list(layers.values()))
+    path = WORK / "prefix.qgs"  # QgsMapLayer.setId() is of QGIS 3.38: a project file gives the ids in every version
+    require("prefix: the project is written", project.write(str(path)))
+    text = path.read_text(encoding="utf-8")
+    for layer_id, layer in layers.items():
+        text = text.replace(layer.id(), layer_id)
+    path.write_text(text, encoding="utf-8")
+    require("prefix: it is read again, with its ids", project.read(str(path)) and set(layers) <= set(project.mapLayers()),
+            list(project.mapLayers()))
+    require("prefix: FilterMate knows them", until(lambda: set(layers) <= set(app.PROJECT_LAYERS), 60),
+            app.PROJECT_LAYERS.keys())
+    QTest.qWait(1500)
+    app.dockwidget.comboBox_filtering_current_layer.setLayer(project.mapLayer("terrain_model_2019"))
+    require("prefix: the raster panel is built", until(lambda: coverage_panel(app) is not None, 10))
+    terrain_list(app).setLayer(project.mapLayer("terrain_model_2019"))
+    log("NOTE prefix: « terrain_model » goes")
+    project.removeMapLayer("terrain_model")
+    QTest.qWait(1000)
+    check("prefix: the list of terrain models holds the layers of the project, and only them", listed(app) == right(app),
+          (listed(app), right(app)))
+    chosen = terrain_list(app).currentLayer()
+    check("prefix: the raster chosen is still chosen", chosen is not None and chosen.id() == "terrain_model_2019",
+          chosen.id() if chosen is not None else None)
+
+
 def main():
     require("disposable QGIS profile", Path(QgsApplication.qgisSettingsDirPath()).is_relative_to(WORK))
     settings = QSettings()
@@ -259,11 +318,13 @@ def main():
     qgis.utils.showException = exception
     sys.excepthook = exception
     played = 0
-    for key in [key for key in SCENES if not ONLY or key in ONLY]:
-        if Qgis.QGIS_VERSION_INT < POINT_CLOUD_MIN_VERSION and any(make is cloud for _name, make in SCENES[key][0]):
+    for key in [key for key in (*SCENES, "prefix") if not ONLY or key in ONLY]:
+        others = SCENES[key][0] if key in SCENES else ()
+        if Qgis.QGIS_VERSION_INT < POINT_CLOUD_MIN_VERSION and any(make is cloud for _name, make in others):
             log(f"NOTE {key}: not played, FilterMate takes no point cloud before QGIS 3.26 ({Qgis.QGIS_VERSION})")
             continue
-        play(key, start_plugin(running=played > 0))
+        app = start_plugin(running=played > 0)
+        play(key, app) if key in SCENES else play_prefix(app)
         played += 1
     check("no exception", not ERRORS, ERRORS[:2])
 

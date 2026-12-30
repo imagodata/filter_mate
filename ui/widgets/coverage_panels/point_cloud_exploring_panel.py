@@ -61,9 +61,12 @@ except ImportError:
 
 try:
     from qgis.gui import QgsCollapsibleGroupBox
-    from ..project_layer_combo import ProjectLayerCombo
 except ImportError:
     QgsCollapsibleGroupBox = None
+
+try:
+    from ..project_layer_combo import ProjectLayerCombo
+except ImportError:
     ProjectLayerCombo = None
 
 try:
