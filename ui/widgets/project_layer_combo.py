@@ -14,7 +14,8 @@ Two cases stay as QGIS leaves them, the layer gone is still in the list:
   list just made has the order of the ids, only their case can do that (``DTM_2019`` before ``dtm``). ``removeLayers``
   would take that other one out, a layer of the project: it is not called.
 
-In a list made before, QGIS itself takes that other layer out, as in its own lists. The one gone leaves this one after it.
+In a list made before, QGIS itself takes that other layer out, as in its own lists. The one gone leaves this one after
+it when a single such layer came first; with two or more, it stays here too, as in the lists of QGIS.
 """
 from qgis.core import QgsMapLayer, QgsMapLayerModel, QgsProject
 from qgis.gui import QgsMapLayerComboBox

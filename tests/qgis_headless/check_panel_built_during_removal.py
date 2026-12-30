@@ -31,7 +31,7 @@ scenes fail every time, the witnesses never.
 hand, or by a tool). The first fix asked QGIS to take out a layer QGIS had taken out already, and lost the other one.
 
 FM_SCENES=name,name plays only those. When QGIS dies, the last NOTE of checks.log says where, and there may be no FAIL at
-all: a whole run is 109 PASS and no FAIL, 89 before QGIS 3.26 (FilterMate takes no point cloud there: « cloud » and
+all: a whole run is 111 PASS and no FAIL, 91 before QGIS 3.26 (FilterMate takes no point cloud there: « cloud » and
 « several » are not played, a NOTE says so).
 """
 import faulthandler
@@ -181,20 +181,23 @@ def by_the_agent(layers):
 
 
 def by_a_companion(layers):
-    _with_z_stays(lambda: by_script(layers))
+    _with_z_stays("companion", lambda: by_script(layers))
 
 
 def by_the_next_made_active(_layers):
-    _with_z_stays(lambda: qgis.utils.iface.setActiveLayer(project.mapLayersByName("b")[0]))
+    _with_z_stays("active", lambda: qgis.utils.iface.setActiveLayer(project.mapLayersByName("b")[0]))
 
 
-def _with_z_stays(act):
+def _with_z_stays(key, act):
     """« z stays » is removed, and the slot of another extension on ``layerWillBeRemoved(str)`` does something of its own."""
     gone = project.mapLayersByName("z stays")[0].id()
+    app = qgis.utils.plugins["filter_mate"].app
 
     def slot(layer_id):
         if layer_id == gone:
             act()
+            # Built later, at the next turn of the loop, the panel would prove nothing here
+            check(f"{key}: the panel of the raster is built within that slot", coverage_panel(app) is not None)
 
     project.layerWillBeRemoved[str].connect(slot)
     try:
