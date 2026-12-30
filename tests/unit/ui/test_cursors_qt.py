@@ -182,19 +182,35 @@ def test_unload_restores_owned_cursors_and_completion_after_widget_deletion_is_s
 def test_a_busy_list_deleted_with_its_layer_does_not_stop_the_unload(controls):
     """2026-12-30: the list of a layer in « Several » is a class of the plugin, so ``owns`` says yes without asking Qt; removed
     with its layer while its cursor was busy, it raised in ``close``, and the dock left the rest of its teardown undone."""
-    root, policy, button, *_ = controls
+    root, policy, button, edit, text, combo, drag = controls
     kept = type('ListWidgetWrapper', (QtWidgets.QListWidget,), {'__module__': _PKG + '.ui.widgets.custom_widgets'})
-    listed, busy = kept(root), cursors.CursorLease([button])
-    held = cursors.CursorLease([listed])  # never given back: what read the layer ended with it
-    listed.deleteLater()
+    shapes = {widget: widget.cursor().shape() for widget in (button, edit, combo, drag, root, text)}
+    # Several of each, one after the other: the states are a set without an order, and one deleted list must not keep
+    # any of the others busy, whichever comes first.
+    lists = [kept(root) for _ in shapes]
+    held = [cursors.CursorLease([widget]) for pair in zip(lists, shapes) for widget in pair]
+    for listed in lists:
+        listed.deleteLater()
     QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
     with pytest.raises(RuntimeError):
-        listed.cursor()  # the wrapper of Python is still held, Qt's list is gone
-    assert policy.owns(listed)
+        lists[0].cursor()  # the wrapper of Python is still held, Qt's list is gone
+    assert policy.owns(lists[0]) and button.cursor().shape() == Qt.CursorShape.BusyCursor
     policy.close()
-    assert not policy.active and button.cursor().shape() == Qt.CursorShape.PointingHandCursor
-    held.close()
-    busy.close()
+    assert not policy.active
+    assert {widget: widget.cursor().shape() for widget in shapes} == shapes
+    for lease in held:
+        lease.close()
+
+
+def test_a_deleted_widget_does_not_leave_the_others_of_its_lease_busy(controls):
+    """2026-12-30: ``with CursorLease([dock, viewport])`` raised on the deleted one, and never gave the first back."""
+    root, policy, button, *_ = controls
+    gone = QtWidgets.QWidget(root)
+    gone.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    with cursors.CursorLease([button, gone]):
+        assert button.cursor().shape() == Qt.CursorShape.BusyCursor
+    assert button.cursor().shape() == Qt.CursorShape.PointingHandCursor
 
 
 @pytest.mark.parametrize('name, enabled_shape', [('QgsFieldExpressionWidget', Qt.CursorShape.PointingHandCursor),

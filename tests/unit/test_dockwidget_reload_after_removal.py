@@ -45,9 +45,18 @@ def dock():
         PROJECT=None, PROJECT_LAYERS={}, current_layer=_Layer("current"), said=[], widgets_initialized=True,
         _filtering_in_progress=False, _updating_layers=False, _plugin_busy=False, _signals_connected=True,
         iface=types.SimpleNamespace(activeLayer=lambda: left), left=left)
-    for name, method in zip(("reload", "_determine_active_layer", "_update_project_layers_data"), _methods(
-            "get_project_layers_from_app", "_determine_active_layer", "_update_project_layers_data")):
+    for name, method in zip(("reload", "_determine_active_layer", "_update_project_layers_data", "held_back"), _methods(
+            "get_project_layers_from_app", "_determine_active_layer", "_update_project_layers_data",
+            "_show_layers_held_back")):
         setattr(dock, name, types.MethodType(method, dock))
+    dock.get_project_layers_from_app = dock.reload
+    dock._layers_held_back, dock._updating_current_layer = None, False
+    dock._held_back_timer = types.SimpleNamespace(start=lambda: dock.said.append("later"))
+    dock._controller_integration = types.SimpleNamespace(
+        property_controller=types.SimpleNamespace(refill_layers_to_filter=lambda: dock.said.append("targets as ticked")),
+        delegate_coverage_activate_awaited=lambda: None)
+    dock.awaited = []
+    dock._activate_awaited_vector_layer = lambda: dock.awaited.append(dict(dock.PROJECT_LAYERS))
     dock.connect_widgets_signals = lambda: dock.said.append("connected")
     dock.projectLayersReady = types.SimpleNamespace(emit=lambda: dock.said.append("ready"))
     dock._refresh_layer_specific_widgets = lambda layer: dock.said.append(layer.id())
@@ -70,3 +79,58 @@ def test_the_layer_shown_stays_when_another_one_left(dock):
     dock.reload({"left": {}}, types.SimpleNamespace(mapLayer=lambda _layer_id: dock.left))
     assert dock.current_layer is shown
     assert dock.said == ["left", "connected", "ready"]
+
+
+def _held_back(dock, layers):
+    dock._layers_held_back = (layers, types.SimpleNamespace(mapLayer=lambda _layer_id: dock.left))
+    dock.held_back()
+    return dock.said
+
+
+def test_the_layers_that_came_during_a_filter_are_shown_once_it_is_over(dock):
+    """2026-12-30: a target removed during a filter, then added again, stayed in the list as the layer that had left."""
+    project = types.SimpleNamespace(mapLayer=lambda _layer_id: dock.left)
+    dock._filtering_in_progress = True
+    dock.reload({"current": {}}, project)
+    dock.reload({"current": {}, "left": {}}, project)
+    assert dock.said == ["later", "later"]
+    dock.held_back()  # the filter still runs
+    assert dock.said == ["later"] * 3
+    dock._filtering_in_progress, dock.said[:] = False, []
+    dock.held_back()
+    assert dock.PROJECT_LAYERS == {"current": {}, "left": {}}
+    once = ["connected", "targets as ticked", "ready"]
+    assert dock.said == once and dock.awaited == [dock.PROJECT_LAYERS]
+    dock.held_back()
+    assert dock.said == once
+
+
+def test_the_layer_shown_is_not_changed_again_for_the_layers_held_back(dock):
+    """Its whole change finds the filter just applied and turns « combine » on: the next Filter narrowed that one."""
+    shown = dock.current_layer
+    assert "current" not in _held_back(dock, {"current": {}, "left": {}}) and dock.current_layer is shown
+
+
+@pytest.mark.parametrize("change", ["left the project", "destroyed", "no layer"])
+def test_the_whole_reload_runs_when_the_layer_shown_left_during_the_filter(dock, change):
+    layers = {"left": {}}
+    if change == "destroyed":
+        dock.current_layer.deleted = True
+    elif change == "no layer":
+        dock.current_layer = None
+    assert _held_back(dock, layers)[:3] == ["left", "connected", "ready"] and dock.PROJECT_LAYERS is layers
+
+
+@pytest.mark.parametrize("busy", ["_updating_layers", "_updating_current_layer", "_plugin_busy"])
+def test_the_layers_held_back_wait_for_a_free_panel(dock, busy):
+    setattr(dock, busy, True)
+    assert _held_back(dock, {"current": {}}) == ["later"] and dock._layers_held_back is not None
+
+
+def test_a_later_update_replaces_the_one_a_filter_held_back(dock):
+    dock._layers_held_back = ({"old": {}}, None)
+    dock.reload({"left": {}}, types.SimpleNamespace(mapLayer=lambda _layer_id: dock.left))
+    assert dock._layers_held_back is None
+    dock.said.clear()
+    dock.held_back()
+    assert dock.said == [] and dock.PROJECT_LAYERS == {"left": {}}

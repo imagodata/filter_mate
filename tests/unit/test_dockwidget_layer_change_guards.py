@@ -59,6 +59,41 @@ def test_a_field_change_outside_a_layer_change_is_debounced():
     dock._expression_debounce_timer.start.assert_called_once()
 
 
+def _busy_dock(**attrs):
+    """A dock whose groups say whether they wait, as ``_set_expression_loading_state`` leaves their cursors."""
+    dock = _expression_dock(_updating_current_layer=False, busy=set(), **attrs)
+
+    def loading(on, groupbox=None):
+        groups = {groupbox} if groupbox else {"single_selection", "multiple_selection", "custom_selection"}
+        dock.busy = dock.busy | groups if on else dock.busy - groups
+
+    dock._set_expression_loading_state = loading
+    return dock
+
+
+def test_three_fields_set_in_a_row_leave_no_group_waiting():
+    """2026-12-30: the refresh of the panel after a filter. The last one waits alone, and gives its cursor back."""
+    dock = _busy_dock(applied=[])
+    dock.layer_property_changed = lambda name, value, functions: dock.applied.append((name, value))
+    schedule = _bound("_schedule_expression_change", dock)
+    for group in ("single_selection", "multiple_selection", "custom_selection"):
+        schedule(group, "name")
+        assert dock.busy == {group}
+    _bound("_execute_debounced_expression_change", dock)()
+    assert dock.applied == [("custom_selection_expression", "name")] and dock.busy == set()
+
+
+@pytest.mark.parametrize("raises", [False, True])
+def test_a_change_that_is_not_applied_leaves_no_wait_cursor(raises):
+    """2026-12-30: the layer left FilterMate meanwhile: what follows the change is never called."""
+    dock = _busy_dock()
+    dock.layer_property_changed = MagicMock(side_effect=RuntimeError("deleted") if raises else None)
+    _bound("_schedule_expression_change", dock)("multiple_selection", "name")
+    _bound("_execute_debounced_expression_change", dock)()
+    dock.layer_property_changed.assert_called_once()
+    assert dock.busy == set() and dock._pending_expression_change is None
+
+
 def test_a_pending_change_is_cancelled():
     dock = _expression_dock()
     dock._pending_expression_change = ("single_selection", "field_of_a")
