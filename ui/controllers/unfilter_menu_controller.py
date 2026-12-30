@@ -61,7 +61,8 @@ def _label(name: str) -> str:
 
 
 def _say(kind: str, text: str) -> None:
-    """``kind`` is ``info``, ``success`` or ``warning``: the message bar of QGIS, as the rest of the dock."""
+    """``kind`` is ``success`` or ``warning``: the message bar of QGIS, as the rest of the dock (an ``info`` is not seen
+    at the default level of messages)."""
     from ...infrastructure import feedback
     getattr(feedback, f"show_{kind}")(text)
 
@@ -301,7 +302,7 @@ class UnfilterMenuController(QObject):
         if mode is UnfilterMode.NONE and self._panels_hold(panels):
             return False  # their layers were emptied elsewhere: the panels let go of them, and say it
         if mode is UnfilterMode.NONE:  # a button still on while nothing is filtered: say so, and grey it
-            _say("info", _tr("No active filter"))
+            _say("warning", _tr("No active filter"))
             self.refresh_enabled()
         elif mode is UnfilterMode.ACTIVE:
             self._unfilter([active[0].layer_id], panels)
@@ -317,7 +318,7 @@ class UnfilterMenuController(QObject):
             logger.warning("Unfilter menu not opened", exc_info=True)
             return
         if decide("", rows, right_click=True) is UnfilterMode.NONE:  # as a left click says it
-            _say("info", _tr("No active filter"))
+            _say("warning", _tr("No active filter"))
             self.refresh_enabled()
             return
         self._popup(rows, button, panels)
@@ -522,4 +523,4 @@ class UnfilterMenuController(QObject):
         elif getattr(report, "error", ""):  # refused (a task started since the check above), or the layers went
             _say("warning", _tr("Unfilter not done: {reason}").format(reason=report.error))
         else:
-            _say("info", _tr("No active filter"))
+            _say("warning", _tr("No active filter"))

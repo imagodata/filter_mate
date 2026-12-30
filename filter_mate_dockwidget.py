@@ -1620,7 +1620,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         if self._backend_ctrl:
             enabled = self._backend_ctrl.toggle_pg_auto_cleanup()
             msg = self.tr("PostgreSQL auto-cleanup enabled") if enabled else self.tr("PostgreSQL auto-cleanup disabled")
-            (show_success if enabled else show_info)("FilterMate", msg)
+            show_success(msg)
 
     def _cleanup_postgresql_session_views(self):
         """Sprint 18: → BackendController via _backend_ctrl property."""
@@ -1645,7 +1645,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             listing = self._backend_ctrl.list_postgresql_schema_objects()
             proceed, level, reason = self._backend_ctrl.describe_schema_listing(listing)
             if not proceed:
-                (show_warning if level == 'warning' else show_info)("FilterMate", reason)
+                (show_warning if level == 'warning' else show_success)(reason)
                 return
             lines = [f"{schema}.{name} ({kind})" for kind, schema, name in listing['objects']]
             if lines:
@@ -7884,7 +7884,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """Undo (``undo``) or Redo a turn of the agent from the buttons of the dock. The chat says what it did in the
         status line of its panel, which is folded unless AGENT has the focus: out of it, the same words go to the
         message bar of QGIS, after the turn they are about. The chat is not changed: its ``set_status`` is watched
-        for the length of the call."""
+        for the length of the call. A step that put everything back is a success, any other a warning."""
         step = chat._on_undo if undo else chat._on_redo
         panel = getattr(chat, 'panel', None)
         original = getattr(panel, 'set_status', None)
@@ -7906,8 +7906,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             return original(text, error, *args, **kwargs)
         own = vars(panel).get('set_status')  # None: the method of the class
         panel.set_status = watch
+        whole = False
         try:
-            step()
+            whole = step()
         finally:
             if own is not None:
                 panel.set_status = own
@@ -7915,7 +7916,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 del panel.set_status
         if said:
             text, error = said[-1]
-            (show_warning if error else show_info)(labelled(label, text) if label else text)
+            (show_success if whole and not error else show_warning)(labelled(label, text) if label else text)
 
     # The Unfilter button's controller (ui/controllers/unfilter_menu_controller.py): None until installed, and when it
     # could not be (the historical Unfilter then runs alone).

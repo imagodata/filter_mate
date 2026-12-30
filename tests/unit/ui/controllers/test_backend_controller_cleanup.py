@@ -285,7 +285,7 @@ class TestConfirmation:
         FakeProject.layers = [FakeLayer(f"{db}|layername=routes")]
         controller.run_global_cleanup_with_confirmation()
         assert FakeMessageBox.last is None
-        feedback.show_info.assert_called_once()
+        feedback.show_success.assert_called_once()
 
 
 class TestSpatialiteProvider:
@@ -512,7 +512,7 @@ class TestSchemaListing:
 
     @pytest.mark.parametrize("listing, proceed, level, fragment", [
         ({"status": "ok", "schema": "s", "objects": []}, True, None, ""),
-        ({"status": "absent", "schema": "s"}, False, "info", "does not exist"),
+        ({"status": "absent", "schema": "s"}, False, "success", "does not exist"),
         ({"status": "foreign", "schema": "s", "foreign": ["mine", "yours"]}, False, "warning", "mine, yours"),
         ({"status": "not_filtermate_schema", "schema": "public"}, False, "warning", "not a FilterMate"),
         ({"status": "no_connection", "schema": None}, False, "warning", "No PostgreSQL connection"),

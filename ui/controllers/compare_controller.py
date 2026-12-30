@@ -394,7 +394,7 @@ class CompareController(QObject):
             state = map_state(self._canvas())
         except Exception:  # whatever a layer raises: nothing is pinned, and the user is told
             logger.warning("Compare: map not pinned", exc_info=True)
-            self._say(_tr("The map could not be pinned."))
+            self._say(_tr("The map could not be pinned."), warning=True)
             return None
         self.pin_state(state)
         self._say(_tr("Map pinned at {}: Compare shows it left of the line.").format(_clock(state.taken_at)))
@@ -537,7 +537,7 @@ class CompareController(QObject):
         with a pin, the comparison stays on and fills in at the next change)."""
         canvas = self._canvas()
         if canvas is None:
-            self._say(_tr("Nothing to compare: no filter to undo here."))
+            self._say(_tr("Nothing to compare: no filter to undo here."), warning=True)
             self._set_checked(False)
             return 0
         self._given = None
@@ -559,7 +559,7 @@ class CompareController(QObject):
             return count
         if not count:
             if not self._said:  # a step whose changes cannot be drawn was named instead
-                self._say(_tr("Nothing to compare: no filter to undo here."))
+                self._say(_tr("Nothing to compare: no filter to undo here."), warning=True)
             self._set_checked(False)
         return count
 
@@ -608,7 +608,7 @@ class CompareController(QObject):
         self._shown = before if self.session.active else None
         names = self._names(before, self.session.refused)
         if names and names != self._said:
-            self._say(_tr("Not drawn as they were: {}").format(", ".join(names)))
+            self._say(_tr("Not drawn as they were: {}").format(", ".join(names)), warning=True)
         self._said = names
         if keep and before.empty and not names and not quiet:
             self._say(_tr("Nothing changed since the pin."))
@@ -616,7 +616,7 @@ class CompareController(QObject):
 
     def _fail(self) -> None:
         self.stop()
-        self._say(_tr("Compare stopped: the map could not be read."))
+        self._say(_tr("Compare stopped: the map could not be read."), warning=True)
 
     def _on_map_drawn(self) -> None:
         """The map was drawn: a pin is compared again if something may have changed, at most every FOLLOW_DELAY_MS
@@ -715,9 +715,9 @@ class CompareController(QObject):
         except RuntimeError:  # the button was deleted with the dock
             pass
 
-    def _say(self, text: str) -> None:
+    def _say(self, text: str, warning: bool = False) -> None:
         try:
-            from ...infrastructure.feedback import show_info
-            show_info(text)
+            from ...infrastructure.feedback import show_success, show_warning
+            (show_warning if warning else show_success)(text)
         except Exception:
             logger.debug("Compare: %s", text)

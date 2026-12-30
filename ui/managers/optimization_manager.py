@@ -49,12 +49,11 @@ class OptimizationManager:
 
     def toggle_optimization_enabled(self):
         """Toggle auto-optimization enabled state. Delegates to BackendController."""
-        from ...infrastructure.feedback import show_success, show_info
+        from ...infrastructure.feedback import show_success
         dw = self.dockwidget
         if dw._backend_ctrl:
             enabled = dw._backend_ctrl.toggle_optimization_enabled()
-            (show_success if enabled else show_info)(
-                "FilterMate",
+            show_success(
                 dw.tr("Auto-optimization {0}").format(
                     dw.tr("enabled") if enabled else dw.tr("disabled")
                 )
@@ -62,12 +61,11 @@ class OptimizationManager:
 
     def toggle_centroid_auto(self):
         """Toggle auto-centroid enabled state. Delegates to BackendController."""
-        from ...infrastructure.feedback import show_success, show_info
+        from ...infrastructure.feedback import show_success
         dw = self.dockwidget
         if dw._backend_ctrl:
             enabled = dw._backend_ctrl.toggle_centroid_auto()
-            (show_success if enabled else show_info)(
-                "FilterMate",
+            show_success(
                 dw.tr("Auto-centroid {0}").format(
                     dw.tr("enabled") if enabled else dw.tr("disabled")
                 )
@@ -75,11 +73,10 @@ class OptimizationManager:
 
     def toggle_optimization_ask_before(self):
         """Toggle optimization confirmation dialog."""
-        from ...infrastructure.feedback import show_success, show_info
+        from ...infrastructure.feedback import show_success
         dw = self.dockwidget
         dw._optimization_ask_before = not getattr(dw, '_optimization_ask_before', True)
-        (show_success if dw._optimization_ask_before else show_info)(
-            "FilterMate",
+        show_success(
             dw.tr("Confirmation {0}").format(
                 dw.tr("enabled") if dw._optimization_ask_before else dw.tr("disabled")
             )
@@ -91,7 +88,7 @@ class OptimizationManager:
 
     def analyze_layer_optimizations(self):
         """Analyze current layer and show optimization recommendations."""
-        from ...infrastructure.feedback import show_warning, show_info, show_success
+        from ...infrastructure.feedback import show_warning, show_success
         dw = self.dockwidget
         if not dw.current_layer:
             show_warning("FilterMate", dw.tr("No layer selected. Please select a layer first."))
@@ -105,8 +102,7 @@ class OptimizationManager:
                 return
             layer_analysis = LayerAnalyzer().analyze_layer(dw.current_layer)
             if not layer_analysis:
-                show_info(
-                    "FilterMate",
+                show_warning(
                     dw.tr("Could not analyze layer '{0}'").format(dw.current_layer.name())
                 )
                 return
@@ -165,7 +161,7 @@ class OptimizationManager:
 
     def apply_optimization_selections(self, selected, layer):
         """Apply selected optimization overrides to a layer."""
-        from ...infrastructure.feedback import show_success, show_info
+        from ...infrastructure.feedback import show_success, show_warning
         dw = self.dockwidget
         applied = []
         tr = QCoreApplication.translate
@@ -193,7 +189,7 @@ class OptimizationManager:
                 )
             )
         else:
-            show_info("FilterMate", dw.tr("No optimizations selected to apply."))
+            show_warning(dw.tr("No optimizations selected to apply."))
 
     # ========================================
     # OPTIMIZATION SETTINGS DIALOGS
@@ -404,7 +400,7 @@ class OptimizationManager:
 
     def auto_select_optimal_backends(self):
         """Delegate backend auto-selection to BackendController."""
-        from ...infrastructure.feedback import show_success, show_info, show_warning
+        from ...infrastructure.feedback import show_success, show_warning
         dw = self.dockwidget
         if dw._controller_integration and dw._controller_integration.backend_controller:
             try:
@@ -415,8 +411,7 @@ class OptimizationManager:
                         dw.tr("Optimized {0} layer(s)").format(count)
                     )
                 else:
-                    show_info(
-                        "FilterMate",
+                    show_success(
                         dw.tr("All layers using auto-selection")
                     )
                 if dw.current_layer:

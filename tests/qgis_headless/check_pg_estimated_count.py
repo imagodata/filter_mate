@@ -285,7 +285,7 @@ ids, names = spatial_row.ordered_features(many, '"name"', LIMIT)
 check("the features by name of a spatial filter are read as far as the limit", len(ids) == len(names) == LIMIT + 1,
       len(ids))
 warned, added = [], []
-feedback.show_warning = feedback.show_info = lambda message, *_more: warned.append(message)
+feedback.show_warning = feedback.show_success = lambda message, *_more: warned.append(message)
 
 
 def written(source):

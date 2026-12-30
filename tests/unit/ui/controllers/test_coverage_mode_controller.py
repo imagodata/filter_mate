@@ -146,6 +146,7 @@ def ctrl_module(monkeypatch):
     feedback = sys.modules[f"{_PKG}.infrastructure.feedback"]
     feedback.messages = []
     feedback.show_info = lambda msg, *a, **k: feedback.messages.append(("info", msg))
+    feedback.show_success = lambda msg, *a, **k: feedback.messages.append(("success", msg))
     feedback.show_warning = lambda msg, *a, **k: feedback.messages.append(("warning", msg))
     spec = importlib.util.spec_from_file_location(f"{_PKG}.ui.controllers.coverage_mode_controller",
                                                   _ROOT / "ui/controllers/coverage_mode_controller.py")
@@ -266,7 +267,7 @@ class TestDispatch:
         controller = ctrl_module.CoverageModeController(dock)
         controller._active_layer = layers["r1"]
         restored = []
-        monkeypatch.setattr(controller, "_finish_restore", lambda ids: restored.append(ids))
+        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: restored.append(ids))
         monkeypatch.setattr(controller, "_run_filter", lambda layer: restored.append(("filter", layer.id())))
         monkeypatch.setattr(controller, "_run_export", lambda ids: restored.append(("export", ids)))
         monkeypatch.setattr(controller, "_layers_checked_for_export", lambda: [])
@@ -333,7 +334,7 @@ class TestVectorSourceTargets:
         controller = ctrl_module.CoverageModeController(_dock())
         monkeypatch.setattr(controller, "_vector_engine_filters_targets", lambda: True)
         monkeypatch.setattr(controller, "_run_vector_source_filter", self._linking(ctrl_module, controller))
-        monkeypatch.setattr(controller, "_finish_restore", lambda ids: None)
+        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: None)
         source = layers["v1"]
         controller.run_vector_source_task("filter", source, ["r1"])   # linked run
         controller.run_vector_source_task("filter", source, [])       # vector only run
@@ -368,7 +369,7 @@ class TestVectorSourceTargets:
         controller = ctrl_module.CoverageModeController(_dock())
         monkeypatch.setattr(controller, "_vector_engine_filters_targets", lambda: True)
         monkeypatch.setattr(controller, "_run_vector_source_filter", self._linking(ctrl_module, controller))
-        monkeypatch.setattr(controller, "_finish_restore", lambda ids: None)
+        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: None)
         controller.run_vector_source_task("filter", layers["v1"], ["r1", "p1"])
         controller.run_vector_source_task("unfilter", layers["v1"], ["r1", "p1"])
         assert ("unfilter", "v1", ("r1", "p1")) in ctrl_module._test_service.calls
@@ -380,7 +381,7 @@ class TestVectorSourceTargets:
         controller = ctrl_module.CoverageModeController(_dock())
         monkeypatch.setattr(controller, "_vector_engine_filters_targets", lambda: True)
         monkeypatch.setattr(controller, "_run_vector_source_filter", self._linking(ctrl_module, controller))
-        monkeypatch.setattr(controller, "_finish_restore", lambda ids: None)
+        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: None)
         controller.run_vector_source_task("filter", layers["v1"], ["r1"])
         assert ctrl_module._test_service.history.can_undo("v1")
         controller.run_vector_source_task("reset", layers["v1"], ["r1"])
@@ -406,7 +407,7 @@ class TestVectorSourceTargets:
         controller = ctrl_module.CoverageModeController(_dock())
         monkeypatch.setattr(controller, "_vector_engine_filters_targets", lambda: True)
         monkeypatch.setattr(controller, "_run_vector_source_filter", self._linking(ctrl_module, controller))
-        monkeypatch.setattr(controller, "_finish_restore", lambda ids: None)
+        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: None)
         monkeypatch.setattr(controller, "_schedule_cache_tidy", lambda: None, raising=False)
         controller.run_vector_source_task("filter", layers["v1"], ["r1", "p1"])
         layers["r1"].unlisted = True
@@ -418,7 +419,7 @@ class TestVectorSourceTargets:
         controller = ctrl_module.CoverageModeController(_dock())
         monkeypatch.setattr(controller, "_vector_engine_filters_targets", lambda: True)
         monkeypatch.setattr(controller, "_run_vector_source_filter", self._linking(ctrl_module, controller))
-        monkeypatch.setattr(controller, "_finish_restore", lambda ids: None)
+        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: None)
         controller.run_vector_source_task("filter", layers["v1"], ["r1", "p1"])
         controller.run_vector_source_task("unfilter", layers["v1"], ["p1"])
         assert ("unfilter", "v1", ("p1",)) in ctrl_module._test_service.calls
@@ -718,7 +719,7 @@ class TestFailuresCacheAndTeardown:
             monkeypatch.setattr(controller, name, lambda *a, **k: None)
         controller._after_run(layers["r1"], [], "1 target(s) filtered — 1 failed: p1: boom", warning=True)
         controller._after_run(layers["r1"], [], "2 target(s) filtered")
-        assert [kind for kind, _ in ctrl_module._test_feedback.messages] == ["warning", "info"]
+        assert [kind for kind, _ in ctrl_module._test_feedback.messages] == ["warning", "success"]
 
     def _outcomes(self, ctrl_module, *states):
         """CrossFilterOutcome per ``(layer_id, success, emptied)``."""
@@ -744,14 +745,14 @@ class TestFailuresCacheAndTeardown:
         assert ctrl_module._test_feedback.messages[-1] == (
             "warning", "2 target(s) filtered — 2 left empty, nothing matches the selection: v1, v2")
 
-    def test_targets_keeping_something_stay_an_info(self, ctrl_module, layers, monkeypatch):
+    def test_targets_keeping_something_are_a_success(self, ctrl_module, layers, monkeypatch):
         controller = ctrl_module.CoverageModeController(_dock())
         self._quiet(controller, monkeypatch)
         callbacks = []
         ctrl_module._test_service.run = lambda request, job, on_done=None: callbacks.append(on_done)
         controller._start_task(object(), types.SimpleNamespace(layer_name="lidar", layer_id="p1"))
         callbacks[0](types.SimpleNamespace(outcomes=self._outcomes(ctrl_module, ("v1", True, False)), error=""), True)
-        assert ctrl_module._test_feedback.messages[-1] == ("info", "1 target(s) filtered")
+        assert ctrl_module._test_feedback.messages[-1] == ("success", "1 target(s) filtered")
 
     def test_partial_web_service_target_is_a_warning(self, ctrl_module, layers, monkeypatch):
         """2026-10-20: a WFS target read up to its budget is applied, with the bounded read's warning."""
@@ -1398,7 +1399,7 @@ class TestLinkedRunsAfterLayerRemoval:
         monkeypatch.setattr(controller, "_vector_engine_filters_targets", lambda: True)
         monkeypatch.setattr(controller, "_run_vector_source_filter",
                             TestVectorSourceTargets._linking(ctrl_module, controller))
-        monkeypatch.setattr(controller, "_finish_restore", lambda ids: None)
+        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: None)
         monkeypatch.setattr(controller, "_schedule_cache_tidy", lambda *a: None)
         return controller
 
@@ -2367,7 +2368,7 @@ class TestRasterSourceWithoutTarget:
     @pytest.fixture
     def jobs(self, monkeypatch, adapters):
         module = types.ModuleType(f"{adapters.package.__name__}.source_jobs")
-        module.created = []
+        module.created, module.after = [], "after"
 
         class Job:
             def __init__(self, layer, selection, max_pixels, zone=None, **_kwargs):
@@ -2383,7 +2384,7 @@ class TestRasterSourceWithoutTarget:
 
             def apply(self, layer):
                 self.applied.append(layer.id())
-                return None
+                return module.after
 
         module.RasterSourceJob = Job
         monkeypatch.setitem(sys.modules, module.__name__, module)
@@ -2415,7 +2416,7 @@ class TestRasterSourceWithoutTarget:
         assert job.applied == [] and job.max_pixels is None  # the job reads and bounds the setting
         assert service.calls == [("run", "request", job)]
         done[0](types.SimpleNamespace(outcomes=[], error="", changes=[("before", "after")]), True)
-        assert ctrl_module._test_feedback.messages[-1] == ("info", "Raster filtered: {0}".format("blue"))
+        assert ctrl_module._test_feedback.messages[-1] == ("success", "Raster filtered: {0}".format("blue"))
 
     def test_coarse_read_is_told_once(self, ctrl_module, layers, jobs, monkeypatch):
         service, done = self._task(ctrl_module, layers, monkeypatch)
@@ -2446,7 +2447,15 @@ class TestRasterSourceWithoutTarget:
     def test_band_range_is_still_applied_at_once(self, ctrl_module, layers, jobs, monkeypatch):
         self._run(ctrl_module, layers, monkeypatch, clips=False)
         assert jobs.created[0].applied == ["r1"] and ctrl_module._test_service.calls == []
-        assert ctrl_module._test_feedback.messages[-1] == ("info", "Raster filtered: {0}".format("blue"))
+        assert ctrl_module._test_feedback.messages[-1] == ("success", "Raster filtered: {0}".format("blue"))
+        assert ctrl_module._test_service.history.can_undo("r1")
+
+    def test_band_range_whose_raster_does_not_open_is_not_said_filtered(self, ctrl_module, layers, jobs, monkeypatch):
+        """2026-12-30: « Raster filtered » was said, where nobody read it, of a virtual raster that did not open."""
+        jobs.after = None
+        self._run(ctrl_module, layers, monkeypatch, clips=False)
+        assert ctrl_module._test_feedback.messages == [("warning", "Filter not applied: {0}".format("nothing changed"))]
+        assert not ctrl_module._test_service.history.can_undo("r1")
 
 
 class FakeShape:

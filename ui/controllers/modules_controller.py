@@ -848,12 +848,12 @@ class ModulesController(QObject):
             if callable(getattr(project, "setDirty", None)):
                 project.setDirty(True)
             if converted.title:
-                from ...infrastructure.feedback import show_info
+                from ...infrastructure.feedback import show_success, show_warning
                 text = _tr("The dashboard of this project is now the panel “{title}”.").format(title=converted.title)
                 if converted.kept:
                     text += " " + _tr("Some of its widgets stay as they were: their layer is unavailable, or this "
                                       "version cannot read them.")
-                show_info(text)
+                (show_warning if converted.kept else show_success)(text)
 
         QTimer.singleShot(0, changed)
 

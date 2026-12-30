@@ -275,7 +275,7 @@ class TestSavedInAnotherFile:
                                                    "QTimer": timer, **level}),
                                 ("_follow_saved_file", {}), ("_follow_in_database", {}),
                                 ("_say_forgotten", {"QCoreApplication": SimpleNamespace(translate=lambda _c, text: text),
-                                                    "show_info": lambda text: app.said.append(text)}),
+                                                    "show_warning": lambda text: app.said.append(text)}),
                                 ("_follow_saved_before", {}), ("_follow_backup", {}),
                                 ("_start_with_what_is_kept", {}), ("_saved_file_written", {"os": SimpleNamespace(path=path)}),
                                 ("init_filterMate_db", {"os": os, "ENV_VARS": {"CONFIG_JSON_PATH": "x"},

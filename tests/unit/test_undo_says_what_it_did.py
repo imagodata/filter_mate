@@ -19,7 +19,7 @@ def _handle(said):
     owner = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FilterMateApp")
     func = next(node for node in owner.body if isinstance(node, ast.FunctionDef) and node.name == "_handle_undo_redo")
     namespace = {"__name__": "fm_undo_says", "logger": logging.getLogger("test"), "show_warning": lambda *_a: None,
-                 "show_info": said.append, "QCoreApplication": types.SimpleNamespace(translate=lambda c, t: t),
+                 "show_success": said.append, "QCoreApplication": types.SimpleNamespace(translate=lambda c, t: t),
                  "is_layer_source_available": lambda layer: True}
     exec(compile(ast.Module(body=[func], type_ignores=[]), "filter_mate_app.py", "exec"), namespace)
     return namespace["_handle_undo_redo"]

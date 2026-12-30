@@ -31,7 +31,7 @@ MESSAGE_CATEGORIES = {
     'info': {
         'description': 'Generic informational messages',
         'minimal': False,
-        'normal': False,  # Too noisy for normal mode
+        'normal': False,  # Too noisy for normal mode: a refusal is a warning, a result asked for a success
         'verbose': True
     },
     'success': {

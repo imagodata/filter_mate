@@ -89,7 +89,7 @@ def test_a_chip_of_the_duo_being_edited_stays_where_it_is(monkeypatch):
     infrastructure = types.ModuleType(_PKG + ".infrastructure")
     infrastructure.__path__ = []
     feedback = types.ModuleType(_PKG + ".infrastructure.feedback")
-    feedback.show_info = said.append
+    feedback.show_warning = said.append
     monkeypatch.setitem(sys.modules, infrastructure.__name__, infrastructure)
     monkeypatch.setitem(sys.modules, feedback.__name__, feedback)
     editor = types.SimpleNamespace(edited_duo=lambda: ("module_a", "module_b"))

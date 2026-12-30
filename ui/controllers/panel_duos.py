@@ -306,10 +306,10 @@ class DuoActions(QObject):
         panels.refresh_status()
         self._ask_bar()
         if said and not told and not any(self._seen(name) for name in names):
-            from ...infrastructure.feedback import show_info
+            from ...infrastructure.feedback import show_success
             from ...core.domain.compare_states import together
             from ...infrastructure.wording import labelled
-            show_info((_tr("Undone: {}") if command == "undo" else _tr("Done again: {}")).format(
+            show_success((_tr("Undone: {}") if command == "undo" else _tr("Done again: {}")).format(
                 together((text for _id, text in sorted(said)), labelled)))
         return None
 

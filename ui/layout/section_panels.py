@@ -3438,8 +3438,8 @@ class SectionPanels:
         if not callable(edited) or key not in edited():
             return False
         from qgis.PyQt.QtCore import QCoreApplication
-        from ...infrastructure.feedback import show_info
-        show_info(QCoreApplication.translate("DockChrome", "Finish editing the layout to move the tabs."))
+        from ...infrastructure.feedback import show_warning
+        show_warning(QCoreApplication.translate("DockChrome", "Finish editing the layout to move the tabs."))
         return True
 
     def _on_dropped_out(self, key: str, place: Any) -> None:

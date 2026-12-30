@@ -10,6 +10,13 @@ All notable changes to FilterMate will be documented in this file.
   with Project > Open From > GeoPackage in a QGIS that has FilterMate, they filter the layers of the file. What is
   chosen in them stays with you, and their lists and ranges say the values of the features exported only. A widget of a
   layer that is not exported, a raster or a point cloud included, does not go. It works without groups too.
+- **What FilterMate does or refuses is said where you read it**: at the default level of messages, several answers never
+  reached the message bar of QGIS. A refusal now shows as a warning (« Finish editing the layout to move the tabs »,
+  « No active filter », « Nothing to compare »), a result you asked for as a success (« Undone: … », « New layer … »,
+  « Raster filtered: … », the map pinned for Compare, a layout whose changes are kept). A project saved over another one
+  says that the settings and favorites of the first are gone. What starts by itself stays quiet, as before.
+- **A raster that could not be filtered is no longer said filtered**: when its virtual raster did not open, the message
+  told the values kept. It now says that the filter was not applied, and why.
 - **« Figures of » a layer says its count in words**: its title showed the text it is made of, `('{} (count)', 'Roads')`.
 - **The project of a GeoPackage export opens on its layers**: it did not say what to show, and QGIS opened an empty map
   around the point (0, 0). The map shows every layer of the file now, in whatever projection each is.

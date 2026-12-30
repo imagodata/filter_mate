@@ -278,8 +278,8 @@ class DuoView(QObject):
                 return
         except RuntimeError:  # the dock went away
             return
-        from ...infrastructure.feedback import show_info
-        show_info(words)
+        from ...infrastructure.feedback import show_warning
+        show_warning(words)
 
     def pull(self, apart: bool) -> None:
         """The chain opens or closes, by a click on it. Closed on two panels that show,

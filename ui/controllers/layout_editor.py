@@ -3108,9 +3108,9 @@ class LayoutEditor(QObject):
     def _say_kept(panels):
         """A session ended by something else than Done says that what it did stays (friction 8); ``panels``: its
         panels (``_session_panels``), None for every panel."""
-        from ...infrastructure.feedback import show_info
-        show_info(tr("Editing of every panel ended: its changes are kept.") if panels is None
-                  else tr("Editing of {panels} ended: its changes are kept.").format(panels=panels))
+        from ...infrastructure.feedback import show_success
+        show_success(tr("Editing of every panel ended: its changes are kept.") if panels is None
+                     else tr("Editing of {panels} ended: its changes are kept.").format(panels=panels))
 
     def _discard_clicked(self, *_args):
         self.abandon(confirm=True)

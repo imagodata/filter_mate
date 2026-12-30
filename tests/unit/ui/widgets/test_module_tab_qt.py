@@ -2453,14 +2453,15 @@ def test_right_after_a_go_back_undo_and_redo_of_a_panel_are_on_for_it_whatever_t
         assert (states["undo"], states["redo"]) == expected, walks
 
 
-def dashboard_conversion(host, monkeypatch, kept=0):
+def dashboard_conversion(host, monkeypatch, kept=0, spy=True):
     """A conversion of the dashboard of the project read (adapters/modules/dashboard.py) that makes one panel, once;
-    what the project is said and what the message bar says, in order."""
+    what the project is said and what the message bar says, in order (``spy`` False: the real ``feedback``)."""
     ctrl, state, project, dock, driver = host
     said = []
     project.setDirty = lambda dirty: said.append(("dirty", dirty))
     feedback = importlib.import_module(PKG + ".infrastructure.feedback")
-    monkeypatch.setattr(feedback, "show_info", lambda text, *args: said.append(("info", text)))
+    for kind in ("success", "warning") if spy else ():
+        monkeypatch.setattr(feedback, "show_" + kind, lambda text, *args, kind=kind: said.append((kind, text)))
     converted = dict(model.make_module(state.data, "Communes", auto=True), rows=[])
     conversion = importlib.import_module(PKG + ".adapters.modules.dashboard").Conversion
 
@@ -2484,7 +2485,7 @@ def test_the_dashboard_of_a_project_of_5_1_opens_as_a_panel_and_the_project_is_s
     assert ctrl.tab(converted["id"]) is not None and said == []  # nothing said within the signals of the reading
     project.setDirty(False)  # what QGIS does once it read a project
     _APP.processEvents()
-    assert said[-2:] == [("dirty", True), ("info", "The dashboard of this project is now the panel “Communes”.")]
+    assert said[-2:] == [("dirty", True), ("success", "The dashboard of this project is now the panel “Communes”.")]
     said.clear()
     project.readProject.emit()  # opened again: nothing more to convert, nothing said
     _APP.processEvents()
@@ -2498,14 +2499,14 @@ def test_a_project_read_twice_before_the_event_loop_is_said_changed_once(host, m
     project.cleared.emit()
     project.readProject.emit()
     _APP.processEvents()
-    assert [kind for kind, _value in said] == ["dirty", "info"]
+    assert [kind for kind, _value in said] == ["dirty", "success"]
 
 
 def test_widgets_left_in_the_old_entry_are_said_with_the_panel(host, monkeypatch):
     ctrl, state, project, converted, said = dashboard_conversion(host, monkeypatch, kept=1)
     project.readProject.emit()
     _APP.processEvents()
-    assert said[-1][0] == "info" and "their layer is unavailable" in said[-1][1]
+    assert said[-1][0] == "warning" and "their layer is unavailable" in said[-1][1]
 
 
 def test_a_project_read_after_the_converted_one_is_not_said_changed(host, monkeypatch):

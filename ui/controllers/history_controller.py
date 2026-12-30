@@ -962,7 +962,7 @@ class HistoryController(QObject):
                 self._take_unfilter(undo, refs[0])
                 return True
             if not undo and not refs and self._dock_redoes_lost():  # Ctrl+Y: the button is off (show_panel_steps_state)
-                self._say(_agent_tr("Nothing to redo."))
+                self._say(_agent_tr("Nothing to redo."), warning=True)
                 return True
             return False
         if not refs:  # the go-back first, nothing to take while the agent works: the click takes nothing either
@@ -992,7 +992,7 @@ class HistoryController(QObject):
                     "Nothing to redo.")
             text += left_as_is(left, undo=undo)
             label = label_of(refs[0])
-            self._say(labelled(label, text) if label else text)
+            self._say(labelled(label, text) if label else text, warning=not changed or bool(left))
         self._after_change()
         return True
 
@@ -1045,7 +1045,7 @@ class HistoryController(QObject):
         if not restored and not skipped and not taken and not said:
             # Its layers all gone since: nothing changed, the step taken
             text = _agent_tr("Nothing to restore.") if undo else _agent_tr("Nothing to redo.")
-            self._say(labelled(label, text) if label else text)
+            self._say(labelled(label, text) if label else text, warning=True)
             self._after_change()
             return True
         text = (_tr("Undone: {}") if undo else _tr("Done again: {}")).format(together(labels, labelled))
@@ -1308,7 +1308,7 @@ class HistoryController(QObject):
         item = agent_item(items, HISTORY_KEY, turn, step)
         if item is None:  # undone meanwhile: said, rather than a click that does nothing
             logger.debug("History: turn %s, step %s no longer applied", turn, step)
-            self._say(_tr("Nothing to compare: nothing this step changed can be drawn."))
+            self._say(_tr("Nothing to compare: nothing this step changed can be drawn."), warning=True)
             return 0
         self.close_panel()
         return self._compare_item(items, item)
@@ -1319,7 +1319,7 @@ class HistoryController(QObject):
         text = _short(item.label)
         count = self._compare.compare_with(before, (_tr("Before: {}").format(text) if text else "", _tr("Now")))
         if not count and not self._compare.named:  # what it cannot draw is named instead
-            self._say(_tr("Nothing to compare: nothing this step changed can be drawn."))
+            self._say(_tr("Nothing to compare: nothing this step changed can be drawn."), warning=True)
         return count
 
     def compare_pin(self, *_args) -> int:
@@ -1346,7 +1346,7 @@ class HistoryController(QObject):
             state = pin_before(map_state(self._canvas()), before, item.begun)  # when it began (a turn, a step)
         except Exception:  # whatever a layer raises: nothing is pinned, and the user is told
             logger.warning("History: map not pinned", exc_info=True)
-            self._say(_tr("The map could not be pinned."))
+            self._say(_tr("The map could not be pinned."), warning=True)
             return None
         self._compare.pin_state(state)
         self._say(_tr("The map before this step is pinned: Compare shows it left of the line."))
@@ -1413,7 +1413,7 @@ class HistoryController(QObject):
             return controller.run(item.key.split(":", 1)[1], "undo")
         busy = self._busy()
         if busy:
-            self._say(busy)
+            self._say(busy, warning=True)
             return None
         from ...adapters.agent.turn_checkpoint import TurnCheckpoint
         from ...adapters.public_api.operations import layer_kind
@@ -1439,10 +1439,10 @@ class HistoryController(QObject):
                                                      went_back_before=item.label)
         except Exception:  # whatever a layer raises: said, the panel stays usable
             logger.warning("History: not gone back", exc_info=True)
-            self._say(_agent_tr("Nothing to restore."))
+            self._say(_agent_tr("Nothing to restore."), warning=True)
             return None
         message = label if changed else _agent_tr("Nothing to restore.")
-        self._say(message + left_as_is(left))
+        self._say(message + left_as_is(left), warning=not changed or bool(left))
         self._after_change()
         return changed, left
 
@@ -1452,7 +1452,7 @@ class HistoryController(QObject):
         its thread in step."""
         busy = self._busy()
         if busy:
-            self._say(busy)
+            self._say(busy, warning=True)
             return None
         chat = self._chat()
         undo = getattr(chat, "_on_undo", None) if chat is not None else None
@@ -1464,7 +1464,7 @@ class HistoryController(QObject):
         restored, left = TurnCheckpoint().undo()
         message = (_agent_tr("Restored: {}.").format(", ".join(restored)) if restored
                    else _agent_tr("Nothing to restore."))
-        self._say(message + left_as_is(left, undo=True))
+        self._say(message + left_as_is(left, undo=True), warning=not restored or bool(left))
         self._after_change()
         return bool(restored)
 
@@ -1476,8 +1476,8 @@ class HistoryController(QObject):
 
     def _say(self, text: str, warning: bool = False) -> None:
         try:
-            from ...infrastructure.feedback import show_info, show_warning
-            (show_warning if warning else show_info)(text)
+            from ...infrastructure.feedback import show_success, show_warning
+            (show_warning if warning else show_success)(text)
         except Exception:
             logger.debug("History: %s", text)
 
