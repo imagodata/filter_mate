@@ -662,7 +662,7 @@ def check_button(project, canvas, fixtures, zones):
     dock.show()
     controller = CompareController(dock)
     said = []
-    controller._say = said.append
+    controller._say = lambda text, warning=False: said.append(text)
     changes = []  # pinChanged: whether a pin is there each time
     controller.pinChanged.connect(lambda: changes.append(controller.pinned is not None))
     button = dock.pushButton_action_compare
@@ -879,7 +879,7 @@ def check_automatic_pin(project, canvas, fixtures):
     dock.show()
     controller = CompareController(dock)
     said = []
-    controller._say = said.append
+    controller._say = lambda text, warning=False: said.append(text)
     button = dock.pushButton_action_compare
     check("auto pin: on by default, the line down the map, both in the menu",
           controller.auto_pin and controller.auto_pin_action.isChecked() and controller.auto_pin_action.isCheckable()

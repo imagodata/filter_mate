@@ -255,7 +255,7 @@ def main():
     compare = CompareController(dock, integration)
     controller = HistoryController(dock, integration, compare)
     said = []
-    compare._say = controller._say = said.append
+    compare._say = controller._say = lambda text, warning=False: said.append(text)
     undo, redo = dock.pushButton_action_undo_filter, dock.pushButton_action_redo_filter
 
     # The three histories in one list, newest first, the steps under their turn.
