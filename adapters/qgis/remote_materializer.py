@@ -24,6 +24,7 @@ try:
         MaterializationOutcome,
         collect_materialization,
     )
+    from ...filtermate_core.domain.layer_facts import feature_source
     from ...filtermate_core.filter.pk_formatter import is_null_value
     from ...filtermate_core.optimization.config_provider import get_app_option_value
 except ImportError:  # loaded outside the plugin package (unit tests)
@@ -32,6 +33,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
         MaterializationOutcome,
         collect_materialization,
     )
+    from filtermate_core.domain.layer_facts import feature_source
     from filtermate_core.filter.pk_formatter import is_null_value
     from filtermate_core.optimization.config_provider import get_app_option_value
 from .source_capability_probe import capture_network_manager, main_network_manager, stable_key_for_layer
@@ -691,7 +693,8 @@ def _read_once(source, request, limits, feedback, consume, key, source_uri=None,
                 # (_on_live_reply); the layer hands a usable one again.
                 if attempt == 2:
                     raise
-        iterator = source.getFeatures(request)
+        read = feature_source(source)  # kept here as long as its iterator
+        iterator = read.getFeatures(request)
         if not iterator.isValid():
             return MaterializationOutcome(reason="read_error")
 

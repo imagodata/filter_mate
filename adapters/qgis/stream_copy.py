@@ -38,6 +38,11 @@ from ...core.agent import undo_report
 from ...core.agent.work_area import CUT_PROPERTY
 from ..agent import data_store
 
+try:
+    from ...filtermate_core.domain.layer_facts import layer_features
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import layer_features
+
 logger = logging.getLogger(__name__)
 
 
@@ -829,7 +834,7 @@ def geojson_snapshot(window, name, area, crs, wkb_type, *, canceled=None):
                          window.count, source.wkbType(), wkb_type)
             raise ValueError('QGIS could not verify the geometry, coordinate system and count of the WFS response')
         inside = []
-        for feature in source.getFeatures():
+        for feature in layer_features(source):
             if canceled is not None and canceled():
                 raise RuntimeError(_tr("the copy was canceled"))
             geometry = feature.geometry()

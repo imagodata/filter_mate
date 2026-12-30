@@ -148,10 +148,10 @@ from ...adapters.repositories.history_repository import (
 
 try:
     from ...filtermate_core.domain.filter_options import native_predicate_names
-    from ...filtermate_core.domain.layer_facts import id_of, name_of, project_layer, provider_key_of
+    from ...filtermate_core.domain.layer_facts import id_of, layer_features, name_of, project_layer, provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_options import native_predicate_names
-    from filtermate_core.domain.layer_facts import id_of, name_of, project_layer, provider_key_of
+    from filtermate_core.domain.layer_facts import id_of, layer_features, name_of, project_layer, provider_key_of
 
 # EPIC-1 E13: Use BackendServices facade for all adapter imports
 # This maintains hexagonal architecture by routing through core/ports
@@ -2219,7 +2219,7 @@ class FilterEngineTask(QgsTask):
                         all_geoms = []
                         # Add cancellation check during feature iteration
                         cancel_check_interval = 100
-                        for i, feature in enumerate(self.ogr_source_geom.getFeatures()):
+                        for i, feature in enumerate(layer_features(self.ogr_source_geom)):
                             # Periodic cancellation check
                             if i > 0 and i % cancel_check_interval == 0:
                                 if self.isCanceled():

@@ -48,6 +48,11 @@ from .geometry_safety import (
     get_geometry_type_name
 )
 
+try:
+    from ...filtermate_core.domain.layer_facts import layer_features
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import layer_features
+
 logger = logging.getLogger('FilterMate.Core.Geometry.Buffer')
 
 
@@ -84,7 +89,7 @@ def evaluate_buffer_distance(
     if isinstance(buffer_param, QgsProperty):
         # Expression-based buffer: only the first feature is needed to seed context.
         first_feature = next(
-            iter(layer.getFeatures(QgsFeatureRequest().setLimit(1))),
+            iter(layer_features(layer, QgsFeatureRequest().setLimit(1))),
             None,
         )
         if first_feature is not None:
@@ -161,7 +166,7 @@ def buffer_all_features(
             "some features may disappear completely"
         )
 
-    for idx, feature in enumerate(layer.getFeatures()):
+    for idx, feature in enumerate(layer_features(layer)):
         geom = feature.geometry()
 
         # STABILITY FIX: Use validate_geometry for proper checking
@@ -449,7 +454,7 @@ def apply_qgis_buffer(
         eval_distance = buffer_distance
         if isinstance(buffer_distance, QgsProperty):
             first_feature = next(
-                iter(layer.getFeatures(QgsFeatureRequest().setLimit(1))),
+                iter(layer_features(layer, QgsFeatureRequest().setLimit(1))),
                 None,
             )
             if first_feature is not None:

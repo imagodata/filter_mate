@@ -414,7 +414,8 @@ def plugin(monkeypatch):
     PROJECT.calls.clear()
     PROJECT.layers.clear()
     core = _module(
-        "qgis.core", QgsProject=types.SimpleNamespace(instance=lambda: PROJECT), QgsVectorLayer=NewLayer,
+        "qgis.core", Qgis=types.SimpleNamespace(QGIS_VERSION_INT=40400),
+        QgsProject=types.SimpleNamespace(instance=lambda: PROJECT), QgsVectorLayer=NewLayer,
         QgsVectorLayerFeatureSource=Source, QgsVectorLayerSelectedFeatureSource=SelectedSource, QgsExpression=Expression,
         QgsExpressionContext=Context, QgsFeatureRequest=Request, QgsTask=Task, QgsFeedback=Feedback, QgsApplication=None, QgsProviderRegistry=None,
         QgsFeature=Feature, QgsWkbTypes=types.SimpleNamespace(displayString=lambda _wkb: "Point"), QgsField=Field,

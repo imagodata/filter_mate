@@ -33,9 +33,9 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_info import LayerInfo, GeometryType
 
 try:
-    from ...filtermate_core.domain.layer_facts import provider_key_of
+    from ...filtermate_core.domain.layer_facts import layer_features, provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import provider_key_of
+    from filtermate_core.domain.layer_facts import layer_features, provider_key_of
 
 logger = logging.getLogger('FilterMate.Optimizer.Auto')
 
@@ -349,7 +349,7 @@ class LayerAnalyzer:
             request.setLimit(min(sample_size, feature_count))
             total_vertices = 0
             sampled = 0
-            for feat in layer.getFeatures(request):
+            for feat in layer_features(layer, request):
                 geom = feat.geometry()
                 if geom and not geom.isEmpty():
                     total_vertices += geom.asWkt().count(',') + 1

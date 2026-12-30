@@ -14,6 +14,9 @@ and from the layer itself everywhere else.
 2026-12-28: a memory layer is not read in a worker at all, whatever is asked of
 it: :func:`worker_layer` gives what stands for it there, where a layer of the
 project comes in.
+
+2026-12-30: the features of the other layers are read there from a source the
+main thread makes, from QGIS 4.4 on (``layer_facts.layer_features``).
 """
 
 import logging
@@ -32,6 +35,7 @@ logger = logging.getLogger('FilterMate.Infrastructure.LayerFacts')
 
 
 MAIN_THREAD_SECONDS = 60  # the most a worker waits for the main thread
+PROJECT_IN_EVERY_SOURCE = 40300  # QGIS 4.4 and its development versions: _worker_source
 
 
 def memory_layer_names(layers: Iterable[Any]) -> FrozenSet[str]:
@@ -108,6 +112,32 @@ def on_main_thread(function: Callable, *args: Any) -> Any:
         except QGISBusy:
             continue
     raise TimeoutError("The main thread did not answer the worker of a task")
+
+
+def _worker_source(layer: Any) -> Any:
+    """What a worker reads the features of ``layer`` from (``layer_facts.feature_source``): ``layer``, and from QGIS 4.4 on
+    a source the main thread makes of it now.
+
+    2026-12-30: QGIS 4.4 crashed when a layer, any one, came or left while a filter read another. Since that version all
+    that reads a layer (QgsVectorLayerFeatureSource) takes the variables of the project first, for a layer the worker
+    made too, and makes them when there are none; the main thread throws them away each time a layer is added or
+    removed, and nothing keeps the two apart. The features read are the same.
+    """
+    from qgis.core import Qgis, QgsVectorLayer
+    if Qgis.QGIS_VERSION_INT < PROJECT_IN_EVERY_SOURCE or not isinstance(layer, QgsVectorLayer):
+        return layer
+    try:
+        return on_main_thread(_source_made_now, layer)
+    except TimeoutError:  # canceled, or the main thread waits for this very task: it adds and removes nothing meanwhile
+        return layer
+
+
+def _source_made_now(layer: Any) -> Any:
+    from qgis.core import QgsVectorLayerFeatureSource
+    return QgsVectorLayerFeatureSource(layer) if layer.isValid() else layer
+
+
+layer_facts.read_in_workers_from(_worker_source)
 
 
 def worker_layer(layer: Any) -> Any:

@@ -38,6 +38,11 @@ from .geometry_safety import (
     get_geometry_type_name
 )
 
+try:
+    from ...filtermate_core.domain.layer_facts import layer_features
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import layer_features
+
 logger = logging.getLogger('FilterMate.Core.Geometry.Converter')
 
 
@@ -72,7 +77,7 @@ def convert_geometry_collection_to_multipolygon(layer: QgsVectorLayer) -> QgsVec
     try:
         # Check if any features have GeometryCollection type
         has_geometry_collection = False
-        for feature in layer.getFeatures():
+        for feature in layer_features(layer):
             geom = feature.geometry()
             if validate_geometry(geom):
                 geom_type = get_geometry_type_name(geom)
@@ -108,7 +113,7 @@ def convert_geometry_collection_to_multipolygon(layer: QgsVectorLayer) -> QgsVec
         converted_features = []
         conversion_count = 0
 
-        for feature in layer.getFeatures():
+        for feature in layer_features(layer):
             geom = feature.geometry()
             if not validate_geometry(geom):
                 continue

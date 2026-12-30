@@ -63,9 +63,9 @@ from typing import Any, Dict, Iterator, Optional, Tuple
 from urllib.request import pathname2url
 
 try:
-    from ...filtermate_core.domain.layer_facts import facts_of, provider_key_of
+    from ...filtermate_core.domain.layer_facts import facts_of, layer_features, provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import facts_of, provider_key_of
+    from filtermate_core.domain.layer_facts import facts_of, layer_features, provider_key_of
 
 logger = logging.getLogger(__name__)
 
@@ -727,7 +727,7 @@ def count_up_to(layer: Any, most: int, budget: Optional[float] = None, exact: bo
         told = None if (layer.subsetString() or '').strip() else exact_feature_count(layer)
         if told is not None and told > most:
             return told
-        return sum(1 for _feature in layer.getFeatures(_ids_only().setLimit(most + 1)))
+        return sum(1 for _feature in layer_features(layer, _ids_only().setLimit(most + 1)))
     except (RuntimeError, AttributeError):  # a layer deleted meanwhile
         return -1
 
@@ -1021,7 +1021,7 @@ def _read_ids(layer: Any, budget: float) -> Optional[int]:
     deadline = _clock() + budget
     count = 0
     try:
-        for _feature in layer.getFeatures(_ids_only()):
+        for _feature in layer_features(layer, _ids_only()):
             if count % CLOCK_EVERY == 0 and _clock() > deadline:
                 return None
             count += 1

@@ -11,6 +11,10 @@ Common utility functions and helper classes:
 
 Migrated from modules/ (EPIC-1 v3.0).
 """
+try:
+    from ...filtermate_core.domain.layer_facts import layer_features
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import layer_features
 from .provider_utils import (  # noqa: F401
     ProviderType,
     detect_provider_type,
@@ -224,12 +228,7 @@ def safe_iterate_features(layer_or_source, request=None, max_retries=5, retry_de
     with GdalErrorHandler():
         for attempt in range(max_retries):
             try:
-                if request:
-                    iterator = layer_or_source.getFeatures(request)
-                else:
-                    iterator = layer_or_source.getFeatures()
-
-                for feature in iterator:
+                for feature in layer_features(layer_or_source, request or None):
                     yield feature
                 return  # Successfully completed iteration
 

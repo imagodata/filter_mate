@@ -321,10 +321,10 @@ except ImportError:
 
 try:
     from ....filtermate_core.domain.filter_options import BBOX, PREDICATES, box_expression, reads_rectangles_by_box
-    from ....filtermate_core.domain.layer_facts import id_of, in_a_worker, provider_key_of
+    from ....filtermate_core.domain.layer_facts import id_of, in_a_worker, layer_features, provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_options import BBOX, PREDICATES, box_expression, reads_rectangles_by_box
-    from filtermate_core.domain.layer_facts import id_of, in_a_worker, provider_key_of
+    from filtermate_core.domain.layer_facts import id_of, in_a_worker, layer_features, provider_key_of
 
 # BBOX as apply_filter() names the predicates (lower case, no "st_"): the box of the target meets
 # the box of ONE source element, after its buffer.
@@ -1259,7 +1259,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
             request.setSubsetOfAttributes([pk_field], layer.fields())
         except (AttributeError, TypeError):
             pass
-        for feature in layer.getFeatures(request):
+        for feature in layer_features(layer, request):
             pk_value = feature[pk_field]
             if not is_null_value(pk_value):
                 pk_values.append(pk_value)
@@ -1321,7 +1321,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
         try:
             geometries = [
                 feature.geometry()
-                for feature in source.getFeatures(QgsFeatureRequest().setNoAttributes())
+                for feature in layer_features(source, QgsFeatureRequest().setNoAttributes())
                 if feature.hasGeometry() and not feature.geometry().isEmpty()
             ]
         except (RuntimeError, TypeError):
@@ -1375,7 +1375,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
                 self.log_error(self.last_error)
                 return None
         boxes = []
-        for feature in source.getFeatures(QgsFeatureRequest().setNoAttributes()):
+        for feature in layer_features(source, QgsFeatureRequest().setNoAttributes()):
             if not feature.hasGeometry():
                 continue
             geometry = feature.geometry()
@@ -1440,7 +1440,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
             if bounds:
                 request.setFilterExpression(bounds)
         selected = []
-        for position, feature in enumerate(layer.getFeatures(request)):
+        for position, feature in enumerate(layer_features(layer, request)):
             if position % 1000 == 0 and self._feedback is not None and self._feedback.isCanceled():
                 self.last_error = "OGR selection cancelled"
                 return None
@@ -1532,7 +1532,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
             'coveredby': lambda g: _de9im_any(engine.relate(g), COVERS_PATTERNS),
         }
         selected = []
-        for index, feature in enumerate(layer.getFeatures(request)):
+        for index, feature in enumerate(layer_features(layer, request)):
             if index % 1000 == 0 and self._feedback is not None and self._feedback.isCanceled():
                 self.last_error = "OGR selection cancelled"
                 return None
@@ -1598,7 +1598,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
             request.setDestinationCrs(target.crs(), transform_context)
         index = QgsSpatialIndex()
         engines = {}
-        for position, feature in enumerate(source_layer.getFeatures(request)):
+        for position, feature in enumerate(layer_features(source_layer, request)):
             if position % 1000 == 0 and self._feedback is not None and self._feedback.isCanceled():
                 self.last_error = "OGR selection cancelled"
                 return None
@@ -1624,7 +1624,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
 
         selected = []
         request, listed_by = self._target_request(target)
-        for position, feature in enumerate(target.getFeatures(request)):
+        for position, feature in enumerate(layer_features(target, request)):
             if position % 1000 == 0 and self._feedback is not None and self._feedback.isCanceled():
                 self.last_error = "OGR selection cancelled"
                 return None
@@ -1733,10 +1733,9 @@ class OGRExpressionBuilder(GeometricFilterPort):
             Memory layer of the buffered features (MultiPolygon), or None
             (last_error set) when the expression does not parse.
         """
-        from qgis.core import (
-            QgsExpression, QgsExpressionContext, QgsExpressionContextUtils, QgsFeature, QgsFeatureRequest,
-        )
+        from qgis.core import QgsExpression, QgsFeature, QgsFeatureRequest
         from ...qgis.main_thread_reads import evaluated, needs_main_thread
+        from ..source_refusal import layer_context
 
         params = self.task_params if isinstance(self.task_params, dict) else {}
         segments = int(params.get('buffer_segments', 8) or 8)
@@ -1759,13 +1758,12 @@ class OGRExpressionBuilder(GeometricFilterPort):
             self.last_error = f"Buffer expression does not parse: {expression.parserErrorString()}"
             self.log_error(self.last_error)
             return None
-        context = QgsExpressionContext()
-        context.appendScopes(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+        context = layer_context(layer)
 
         buffered = []
         distances = set()
         skipped = 0
-        shapes = (feature for feature in layer.getFeatures(QgsFeatureRequest())
+        shapes = (feature for feature in layer_features(layer, QgsFeatureRequest())
                   if feature.hasGeometry() and not feature.geometry().isEmpty())
         for feature, value, _error in evaluated(expression, context, shapes,
                                                 needs_main_thread(buffer_expression, layer.id())):

@@ -26,11 +26,11 @@ from typing import Any, Callable, Optional
 try:
     from ....filtermate_core.domain.cross_filter import quote_identifier
     from ....filtermate_core.domain.filter_options import BBOX, PREDICATES
-    from ....filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from ....filtermate_core.domain.layer_facts import id_of, layer_features, name_of, provider_key_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.cross_filter import quote_identifier
     from filtermate_core.domain.filter_options import BBOX, PREDICATES
-    from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of, source_of
+    from filtermate_core.domain.layer_facts import id_of, layer_features, name_of, provider_key_of, source_of
 
 logger = logging.getLogger('FilterMate.Adapters.Backends.OGR.FilterExecutor')
 
@@ -163,7 +163,7 @@ def build_ogr_filter_from_selection(
     features_ids = []
     try:
         request = QgsFeatureRequest().setFilterFids(selected_fids)
-        for feature in layer.getFeatures(request):
+        for feature in layer_features(layer, request):
             if param_distant_primary_key_name == 'ctid':
                 features_ids.append(str(feature.id()))
             else:
@@ -631,13 +631,13 @@ def recover_features_from_fids(
             remote = classify_layer(layer).is_remote_service
         if remote:
             copied = copy_remote_source(layer, task_parameters, feedback, selected_fids=feature_fids)
-            return list(copied.getFeatures())
+            return list(layer_features(copied))
         from ..source_refusal import ids_may_change, own_reading
         if ids_may_change(layer):
             return []
         from qgis.core import QgsFeatureRequest
         request = QgsFeatureRequest().setFilterFids(feature_fids)
-        recovered_features = list(own_reading(layer).getFeatures(request))
+        recovered_features = list(layer_features(own_reading(layer), request))
         if recovered_features:
             logger.debug(f"[OGR]   ✓ Recovered {len(recovered_features)} features using FIDs")
         return recovered_features
@@ -790,7 +790,7 @@ def validate_ogr_result_layer(layer: Any) -> tuple:
         def validate_geometry(geom):
             return geom is not None and not geom.isNull() and not geom.isEmpty()
 
-    for feature in layer.getFeatures():
+    for feature in layer_features(layer):
         geom = feature.geometry()
         if validate_geometry(geom):
             has_valid_geom = True
@@ -980,7 +980,7 @@ def prepare_ogr_source_geom(
             # PERF 2026-09-12: only the first feature is needed to evaluate the
             # data-defined distance; do not materialise the whole layer.
             from qgis.core import QgsFeatureRequest
-            iterator = layer.getFeatures(QgsFeatureRequest().setLimit(1))
+            iterator = layer_features(layer, QgsFeatureRequest().setLimit(1))
             first_feature = next(iter(iterator), None)
             try:
                 iterator.close()  # release the provider cursor right away
@@ -1595,7 +1595,7 @@ def execute_ogr_spatial_selection(
 
     # Validate at least one geometry
     has_valid_geom = False
-    for feature in ogr_source_geom.getFeatures():
+    for feature in layer_features(ogr_source_geom):
         geom = feature.geometry()
         if validate_geometry(geom):
             has_valid_geom = True

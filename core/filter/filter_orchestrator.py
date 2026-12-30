@@ -48,9 +48,9 @@ from ...infrastructure.constants import (
 )
 
 try:
-    from ...filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of
+    from ...filtermate_core.domain.layer_facts import id_of, layer_features, name_of, provider_key_of
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import id_of, name_of, provider_key_of
+    from filtermate_core.domain.layer_facts import id_of, layer_features, name_of, provider_key_of
 
 _backend_services = get_backend_services()
 BackendFactory = _backend_services.get_backend_factory()
@@ -1043,7 +1043,7 @@ class FilterOrchestrator:
             request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
             request.setNoAttributes()
             request.setLimit(1)
-            for _ in layer.getFeatures(request):
+            for _ in layer_features(layer, request):
                 return True
             return False
         except Exception as e:

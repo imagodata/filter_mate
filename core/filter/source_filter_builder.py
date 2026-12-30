@@ -22,10 +22,10 @@ from typing import List, Optional, Tuple, Any
 
 try:
     from ...filtermate_core.domain.cross_filter import quote_identifier
-    from ...filtermate_core.domain.layer_facts import name_of, source_of
+    from ...filtermate_core.domain.layer_facts import layer_features, name_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.cross_filter import quote_identifier
-    from filtermate_core.domain.layer_facts import name_of, source_of
+    from filtermate_core.domain.layer_facts import layer_features, name_of, source_of
 
 logger = logging.getLogger("FilterMate")
 
@@ -245,7 +245,7 @@ def get_visible_feature_ids(layer, pk_field: str) -> List[Any]:
     visible_fids = []
 
     try:
-        for feature in layer.getFeatures():
+        for feature in layer_features(layer):
             try:
                 fid_val = feature.attribute(pk_field)
                 if fid_val is not None:

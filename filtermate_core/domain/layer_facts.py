@@ -18,6 +18,9 @@ The layer itself still answers, exactly as before:
 - for a deleted layer (its accessors raise ``RuntimeError``, which the callers
   already handle).
 
+2026-12-30: the features of a layer are asked here too (:func:`layer_features`),
+by all that a worker may run.
+
 This is a PURE PYTHON module with NO QGIS dependencies: layers are duck-typed
 (``providerType()``, ``source()``, ``id()``, ``name()``) and the host says how
 a deleted layer is told (``is_deleted``).
@@ -137,6 +140,34 @@ def capture(layers: Iterable[Any], is_deleted: Optional[Callable[[Any], bool]] =
 def in_a_worker() -> bool:
     """Whether this is another thread than the main one, where the layers of the project live."""
     return threading.get_ident() != threading.main_thread().ident
+
+
+_WORKER_SOURCE: List[Callable[[Any], Any]] = []  # one at most: read_in_workers_from
+
+
+def read_in_workers_from(source: Callable[[Any], Any]) -> None:
+    """The host gives what a worker reads the features of a layer from (infrastructure/utils/layer_facts.py)."""
+    _WORKER_SOURCE[:] = [source]
+
+
+def feature_source(layer: Any) -> Any:
+    """What the calling thread reads the features of ``layer`` from: ``layer``, or what the host gives to a worker.
+
+    To be kept as long as its iterator, which gives nothing more, without a word, once it is gone: layer_features does.
+    """
+    return _WORKER_SOURCE[0](layer) if _WORKER_SOURCE and in_a_worker() else layer
+
+
+def layer_features(layer: Any, request: Any = None) -> Iterable[Any]:
+    """``layer.getFeatures(request)``, for code that a worker may run (:func:`feature_source`)."""
+    source = feature_source(layer)
+    if source is not layer:
+        return _features_kept_with(source, request)
+    return layer.getFeatures() if request is None else layer.getFeatures(request)
+
+
+def _features_kept_with(source: Any, request: Any) -> Iterator[Any]:
+    yield from source.getFeatures() if request is None else source.getFeatures(request)
 
 
 def _facts_read(layer: Any) -> Iterator[LayerFacts]:

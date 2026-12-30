@@ -206,7 +206,7 @@ class _Expression:
 class _Context:
     feature = None
 
-    def appendScopes(self, scopes):
+    def __init__(self, scopes=None):
         pass
 
     def setFeature(self, feature):
@@ -244,6 +244,9 @@ def qgis(monkeypatch):
     # The distances are evaluated by the real module
     monkeypatch.setitem(sys.modules, f"{ROOT}.adapters.qgis.main_thread_reads", _load(
         f"{ROOT}.adapters.qgis.main_thread_reads", PLUGIN_ROOT / "adapters" / "qgis" / "main_thread_reads.py", {}))
+    # So are the variables of the layer
+    monkeypatch.setitem(sys.modules, f"{ROOT}.adapters.backends.source_refusal", _load(
+        f"{ROOT}.adapters.backends.source_refusal", PLUGIN_ROOT / "adapters" / "backends" / "source_refusal.py", {}))
     return core
 
 

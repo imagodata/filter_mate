@@ -32,6 +32,11 @@ from qgis.core import (
 
 # Import geometry safety utilities (migrated from modules.geometry_safety)
 
+try:
+    from ...filtermate_core.domain.layer_facts import layer_features
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import layer_features
+
 logger = logging.getLogger('FilterMate.Core.Geometry.Repair')
 
 
@@ -136,7 +141,7 @@ def repair_invalid_geometries(
     repaired_count = 0
 
     # First pass: check for invalid geometries
-    for feature in layer.getFeatures():
+    for feature in layer_features(layer):
         geom = feature.geometry()
         if geom and not geom.isNull():
             if not geom.isGeosValid():
@@ -161,7 +166,7 @@ def repair_invalid_geometries(
 
     # Repair and copy features
     features_to_add = []
-    for feature in layer.getFeatures():
+    for feature in layer_features(layer):
         new_feature = QgsFeature(feature)
         geom = feature.geometry()
 

@@ -19,6 +19,11 @@ from dataclasses import dataclass
 
 from qgis.core import QgsVectorLayer, QgsFeature, QgsFeatureRequest
 
+try:
+    from ....filtermate_core.domain.layer_facts import layer_features
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import layer_features
+
 logger = logging.getLogger('FilterMate.Tasks.FeatureCollector')
 
 
@@ -256,7 +261,7 @@ class FeatureCollector:
                 request.setLimit(limit)
 
             # Stream feature IDs directly — do not materialize the full list
-            ids = self._extract_ids_from_features(self.layer.getFeatures(request))
+            ids = self._extract_ids_from_features(layer_features(self.layer, request))
 
             # Cache if enabled
             if self.cache_enabled:
@@ -311,7 +316,7 @@ class FeatureCollector:
                 request.setLimit(limit)
 
             # Stream feature IDs directly — do not materialize the full list
-            ids = self._extract_ids_from_features(self.layer.getFeatures(request))
+            ids = self._extract_ids_from_features(layer_features(self.layer, request))
 
             # Cache if enabled
             if self.cache_enabled:

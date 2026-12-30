@@ -29,10 +29,10 @@ from qgis.core import (
 
 try:
     from ...filtermate_core.domain.cross_filter import quote_identifier
-    from ...filtermate_core.domain.layer_facts import id_of, name_of, source_of
+    from ...filtermate_core.domain.layer_facts import id_of, layer_features, name_of, source_of
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.cross_filter import quote_identifier
-    from filtermate_core.domain.layer_facts import id_of, name_of, source_of
+    from filtermate_core.domain.layer_facts import id_of, layer_features, name_of, source_of
 
 logger = logging.getLogger('filter_mate')
 
@@ -493,7 +493,7 @@ class ExpressionBuilder:
                 # Reconstruct features from FIDs
                 from qgis.core import QgsFeatureRequest
                 request = QgsFeatureRequest().setFilterFids(feature_fids)
-                task_features = list(_own_reading(self.source_layer).getFeatures(request))
+                task_features = list(layer_features(_own_reading(self.source_layer), request))
                 logger.debug(f"         Reconstructed {len(task_features)} features from FIDs")
 
         # ATTEMPT 3: source_layer.selectedFeatures() (direct from layer)
@@ -1113,7 +1113,7 @@ class ExpressionBuilder:
 
             if self.source_layer:
                 request = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry)
-                filtered_features = list(_own_reading(self.source_layer).getFeatures(request))
+                filtered_features = list(layer_features(_own_reading(self.source_layer), request))
 
                 if filtered_features:
                     fid_filter = self._generate_fid_filter(filtered_features, backend_name='postgresql')
@@ -1232,7 +1232,7 @@ class ExpressionBuilder:
             request.setLimit(limit)
         expression = self._selection_qgis_expression()
         if not expression:
-            return list(_own_reading(self.source_layer).getFeatures(request))
+            return list(layer_features(_own_reading(self.source_layer), request))
         from qgis.core import QgsExpression
         parsed = QgsExpression(expression)
         if parsed.hasParserError():

@@ -15,9 +15,9 @@ import time
 from itertools import islice
 
 try:
-    from ...filtermate_core.domain.layer_facts import in_a_worker, not_for_workers
+    from ...filtermate_core.domain.layer_facts import in_a_worker, layer_features, not_for_workers
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import in_a_worker, not_for_workers
+    from filtermate_core.domain.layer_facts import in_a_worker, layer_features, not_for_workers
 
 SLICE = 0.02  # seconds
 BATCH = 1000  # features handed over at once
@@ -167,7 +167,7 @@ def features_of(source, request, on_main=False, expression_on_main=False):
     """
     if expression_on_main:
         return _kept(source, request, on_main)
-    return _read_on_main(source, request) if on_main else source.getFeatures(request)
+    return _read_on_main(source, request) if on_main else layer_features(source, request)
 
 
 def _kept(source, request, on_main):

@@ -31,6 +31,11 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_result import FilterResult
     from filtermate_core.domain.layer_info import LayerInfo
 
+try:
+    from ....filtermate_core.domain.layer_facts import layer_features
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import layer_features
+
 logger = logging.getLogger('FilterMate.Backend.Memory')
 
 
@@ -106,10 +111,8 @@ class MemoryBackend(BackendPort):
             )
 
         try:
-            from qgis.core import (
-                QgsProject, QgsExpression,
-                QgsExpressionContext, QgsExpressionContextUtils
-            )
+            from qgis.core import QgsProject, QgsExpression
+            from ..source_refusal import layer_context
 
             layer = QgsProject.instance().mapLayer(layer_info.layer_id)
 
@@ -131,15 +134,14 @@ class MemoryBackend(BackendPort):
                     backend_name=self.name
                 )
 
-            context = QgsExpressionContext()
-            context.appendScopes(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+            context = layer_context(layer)
             qgs_expr.prepare(context)
 
             # Memory layers are fast - iterate directly
             feature_ids: List[int] = []
             features_processed = 0
 
-            for feature in layer.getFeatures():
+            for feature in layer_features(layer):
                 context.setFeature(feature)
 
                 if qgs_expr.evaluate(context):

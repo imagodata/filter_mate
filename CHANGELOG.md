@@ -36,6 +36,10 @@ All notable changes to FilterMate will be documented in this file.
 - **A list of features that shows a virtual field no longer risks a crash in QGIS 4.3 and 4.4**: on PostgreSQL or a web
   service, the ticked rows looked for beyond the end of the list evaluated that field a second time in the same reading.
   Nor does a field joined to the layer by a virtual field, which QGIS evaluates as well.
+- **Adding or removing a layer while a filter runs no longer risks a crash in QGIS 4.4**: any layer, no part of the
+  filter included. Since that version QGIS reads the variables of the project each time a layer is read, while adding or
+  removing one throws them away: a filter, which reads its layers aside, could do so at that very moment. The interface
+  now prepares these readings for it. A tool of QGIS that runs by itself aside, as a buffer, still reads them.
 - **Removing several layers at once no longer crashes QGIS**: « Remove Layer » on several selected layers could
   close it, one of them leaving while FilterMate was still forgetting the one before. FilterMate could also keep that
   one, with its settings and its history, as if it were still in the project.

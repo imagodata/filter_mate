@@ -13,14 +13,15 @@ Module tested: filtermate_core.domain.layer_facts, and its readers
 """
 import gc
 import threading
+import weakref
 
 import pytest
 
 from filtermate_core.domain.source_capability import Locality, classify_layer
 from filtermate_core.domain import layer_facts
 from filtermate_core.domain.layer_facts import (
-    Reading, capture, facts_of, id_of, name_of, not_for_workers, project_layer, provider_key_of, reading_of, source_of,
-    task_is_canceled,
+    Reading, capture, facts_of, feature_source, id_of, layer_features, name_of, not_for_workers, project_layer,
+    provider_key_of, reading_of, source_of, task_is_canceled,
 )
 from filtermate_core.sql.spatialite.expression_builder import gpkg_layer_location
 
@@ -247,3 +248,80 @@ def test_the_worker_of_a_task_has_its_own_reading_first():
         with mine.read_first():
             raise ValueError
     assert layer_facts._OWN.snapshot is None and other is not None
+
+
+class Source:
+    """A source of features that gives nothing more once nobody holds it (QgsAbstractFeatureSource)."""
+
+    def __init__(self, layer, made):
+        self.layer, self.open = layer, [True]
+        made.append(weakref.ref(self))
+
+    def __del__(self):
+        self.open.clear()
+
+    def getFeatures(self, *request):
+        return Features(self.layer.getFeatures(*request), self.open)
+
+
+class Features:
+    def __init__(self, features, source_open):
+        self.features, self.source_open, self.closed = features, source_open, False
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if not self.source_open:
+            raise StopIteration
+        return next(self.features)
+
+
+class Three:
+    """A layer of three features, that notes the requests and the thread they come from."""
+
+    def __init__(self):
+        self.asked = []
+
+    def getFeatures(self, *request):
+        self.asked.append((request, layer_facts.in_a_worker()))
+        return iter([1, 2, 3])
+
+
+@pytest.fixture
+def host(monkeypatch):
+    """What the host gives to the workers, noted."""
+    monkeypatch.setattr(layer_facts, "_WORKER_SOURCE", [])
+    made = []
+    layer_facts.read_in_workers_from(lambda layer: Source(layer, made))
+    return made
+
+
+def test_a_worker_reads_what_the_host_gives_and_the_main_thread_the_layer(host):
+    """2026-12-30: QGIS 4.4 crashed when a worker read a layer itself while another came or left."""
+    layer = Three()
+    assert list(layer_features(layer)) == list(layer_features(layer, "a request")) == [1, 2, 3] and host == []
+    assert in_worker(lambda: list(layer_features(layer, "a request"))) == [1, 2, 3]
+    assert in_worker(lambda: list(layer_features(layer))) == [1, 2, 3]
+    assert [request for request, _worker in layer.asked] == [(), ("a request",), ("a request",), ()]
+    assert len(host) == 2 and [made() for made in host] == [None, None]  # let go of with the features
+
+
+def test_the_source_lives_as_long_as_its_features_are_read(host):
+    def read():
+        features = layer_features(Three())
+        first = next(iter(features))
+        alive = host[0]() is not None
+        features.close()  # as the iterator of QGIS: the rest is not read
+        return first, alive, host[0]() is None
+
+    assert in_worker(read) == (1, True, True)
+
+
+def test_a_worker_reads_the_layer_when_the_host_gives_nothing_else(monkeypatch):
+    layer = Three()
+    for hosts in ([], [lambda given: given]):
+        monkeypatch.setattr(layer_facts, "_WORKER_SOURCE", hosts)
+        assert in_worker(lambda: (feature_source(layer) is layer, list(layer_features(layer, "all")))) == (
+            True, [1, 2, 3])
+    assert layer.asked == [(("all",), True)] * 2

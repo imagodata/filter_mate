@@ -35,6 +35,11 @@ from qgis.core import (
     QgsProject
 )
 
+try:
+    from ...filtermate_core.domain.layer_facts import layer_features
+except ImportError:  # loaded outside the plugin package (unit tests)
+    from filtermate_core.domain.layer_facts import layer_features
+
 logger = logging.getLogger('FilterMate.Core.Geometry.Safety')
 
 
@@ -462,7 +467,7 @@ def layer_has_invalid_geometries(layer: QgsVectorLayer, max_features: Optional[i
         request = QgsFeatureRequest()
         request.setSubsetOfAttributes([])  # geometry only
         checked = 0
-        for feature in layer.getFeatures(request):
+        for feature in layer_features(layer, request):
             if max_features is not None and checked >= max_features:
                 break
             checked += 1
@@ -510,7 +515,7 @@ def create_geos_safe_layer(
         safe_layer.updateFields()
 
         # Copy features with repaired geometries
-        for feature in layer.getFeatures():
+        for feature in layer_features(layer):
             new_feat = QgsFeature(safe_layer.fields())
             new_feat.setAttributes(feature.attributes())
 

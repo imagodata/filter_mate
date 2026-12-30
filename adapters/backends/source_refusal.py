@@ -26,9 +26,13 @@ import logging
 import re
 
 try:
-    from ...filtermate_core.domain.layer_facts import Reading, in_a_worker, name_of, provider_key_of, reading_of, source_of
+    from ...filtermate_core.domain.layer_facts import (
+        Reading, in_a_worker, layer_features, name_of, provider_key_of, reading_of, source_of,
+    )
 except ImportError:  # loaded outside the plugin package (unit tests)
-    from filtermate_core.domain.layer_facts import Reading, in_a_worker, name_of, provider_key_of, reading_of, source_of
+    from filtermate_core.domain.layer_facts import (
+        Reading, in_a_worker, layer_features, name_of, provider_key_of, reading_of, source_of,
+    )
 
 logger = logging.getLogger('FilterMate.Adapters.Backends.SourceRefusal')
 
@@ -106,15 +110,19 @@ def unread_features_warning(layer_name: str, count: int) -> str:
 def layer_context(layer):
     """The global, project and layer variables of ``layer`` (QgsExpressionContext), read where it is called.
 
-    The project scope reads the project: call it on the main thread when it
-    can be (FilterEngineTask.__init__ keeps the source layer's under
-    SOURCE_CONTEXT_KEY). What stands for a memory layer in a worker has it
-    read there.
+    The project scope reads the project: a worker has it read on the main
+    thread (FilterEngineTask.__init__ keeps the source layer's under
+    SOURCE_CONTEXT_KEY). 2026-12-30: read in the worker, QGIS could crash when
+    a layer came or left meanwhile (infrastructure/utils/layer_facts._worker_source).
     """
     from qgis.core import QgsExpressionContext, QgsExpressionContextUtils
-    if isinstance(layer, Reading):
+    if in_a_worker():
         from ..qgis.main_thread_reads import on_main_thread
-        return on_main_thread(layer_context, layer.layer)
+        try:
+            return on_main_thread(layer_context, layer.layer if isinstance(layer, Reading) else layer)
+        except TimeoutError:  # canceled, or the main thread waits for this very task: it changes nothing meanwhile
+            if isinstance(layer, Reading):
+                raise
     return QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
 
 
@@ -257,7 +265,7 @@ def read_features(layer, request):
     the main thread when it looks into a memory layer of the project (adapters/qgis/main_thread_reads.py)."""
     read = own_reading(layer)
     if not in_a_worker() or isinstance(read, Reading) or request.filterExpression() is None:
-        return read.getFeatures(request)
+        return layer_features(read, request)
     from ..qgis.main_thread_reads import features_of, needs_main_thread
     return features_of(read, request, expression_on_main=needs_main_thread(
         request.filterExpression().expression(), request.expressionContext().variable('layer_id')))

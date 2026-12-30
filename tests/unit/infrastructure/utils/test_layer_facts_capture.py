@@ -188,3 +188,55 @@ def test_the_capability_of_a_layer_is_told_in_a_worker_without_calling_it(facts,
     assert layer.read_off_the_main_thread() == []
     assert probe.capability_for_layer(layer) is capability  # the main thread reads the layer: same classification
     assert snapshot is not None
+
+
+class VectorLayer:
+    def __init__(self, valid=True):
+        self.valid = valid
+
+    def isValid(self):
+        return self.valid
+
+
+@pytest.fixture
+def reading(facts, monkeypatch):
+    """QGIS 4.4: what makes a source of a layer notes its thread; the call to the main thread is run in another one."""
+    made, core = [], types.SimpleNamespace(
+        Qgis=types.SimpleNamespace(QGIS_VERSION_INT=40400), QgsVectorLayer=VectorLayer,
+        QgsVectorLayerFeatureSource=lambda layer: made.append(threading.current_thread().name) or ("source of", layer))
+    monkeypatch.setitem(sys.modules, "qgis.core", core)
+
+    def on_main_thread(function, *args):
+        outcome = []
+        thread = threading.Thread(target=lambda: outcome.append(function(*args)), name="the main one")
+        thread.start()
+        thread.join()
+        return outcome[0]
+
+    monkeypatch.setattr(facts, "on_main_thread", on_main_thread)
+    return types.SimpleNamespace(facts=facts, core=core, made=made)
+
+
+def test_a_worker_reads_a_layer_from_a_source_the_main_thread_makes(reading):
+    """2026-12-30: from QGIS 4.4 on, making it reads the variables of the project: QGIS crashed when a worker did."""
+    layer = VectorLayer()
+    assert core_facts._WORKER_SOURCE == [reading.facts._worker_source]  # layer_features goes there
+    assert in_worker(lambda: core_facts.feature_source(layer)) == ("source of", layer)
+    assert reading.made == ["the main one"]
+    assert core_facts.feature_source(layer) is layer  # the main thread
+    broken, provider = VectorLayer(valid=False), object()
+    assert in_worker(lambda: core_facts.feature_source(broken)) is broken  # it has no feature: as asked of the layer
+    assert in_worker(lambda: core_facts.feature_source(provider)) is provider
+    reading.core.Qgis.QGIS_VERSION_INT = 40205
+    assert in_worker(lambda: core_facts.feature_source(layer)) is layer
+    assert reading.made == ["the main one"]
+
+
+def test_a_worker_reads_the_layer_itself_when_the_main_thread_does_not_answer(reading, monkeypatch):
+    """The task is canceled, or the main thread waits for it: nothing comes or goes in the project then."""
+    def no_answer(function, *args):
+        raise TimeoutError("The main thread did not answer the worker of a task")
+
+    monkeypatch.setattr(reading.facts, "on_main_thread", no_answer)
+    layer = VectorLayer()
+    assert in_worker(lambda: core_facts.feature_source(layer)) is layer and reading.made == []
