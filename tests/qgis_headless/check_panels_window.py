@@ -244,6 +244,17 @@ def close(first, second, slack=0.04):
     return len(first) == len(second) and all(abs(a - b) <= slack for a, b in zip(first, second))
 
 
+def contrast(button):
+    """How far the lines of the icon of ``button`` are from its ground, as drawn (0 none, 255 black on white)."""
+    image = button.grab().toImage()
+    ratio, middle, reach = image.devicePixelRatio(), button.rect().center(), button.iconSize().width() // 2
+    lights = [image.pixelColor(int(x * ratio), int(y * ratio)).lightness()
+              for x in range(middle.x() - reach, middle.x() + reach)
+              for y in range(middle.y() - reach, middle.y() + reach)]
+    ground = sorted(lights)[len(lights) // 2]  # the icon is made of lines: the ground is most of its square
+    return max(abs(light - ground) for light in lights)
+
+
 def left(text):
     """The number a count says first: what the choices of the panels leave, before the features of the whole layer
     (« 24 of 48 »)."""
@@ -787,6 +798,28 @@ def grid_checks(scope):
                                                     or note.shown_text().endswith("…") for note in notes.values()),
           [(note.width(), note.shown_text(), note.text()) for note in notes.values()])
     shot("13_grid_900_waiting.png")
+    # Filter that can be clicked was white on white, and smaller than the three others (27/12/2026).
+    actions = holder.action_buttons
+    check("Filter is drawn on its ground when it can be clicked", filter_button.isEnabled()
+          and contrast(filter_button) > 120, contrast(filter_button))
+    check("its icon is of the size of the others", len({(button.iconSize().width(), button.height())
+                                                        for button in actions.values()}) == 1,
+          {name: (button.iconSize().width(), button.height()) for name, button in actions.items()})
+    dock._theme_manager.set_theme("dark")  # as CONFIGURATION does (ConfigController)
+    dock.apply_dynamic_dimensions()
+    settle(800)
+    board.refresh_banner()
+    settle(300)
+    check("dark, the window open: Filter is drawn on its ground too", filter_button.isEnabled()
+          and contrast(filter_button) > 120, contrast(filter_button))
+    shot("13c_grid_900_waiting_dark.png")
+    dock._theme_manager.set_theme("default")
+    dock.apply_dynamic_dimensions()
+    settle(800)
+    board.refresh_banner()
+    settle(300)
+    check("light again, Filter as before", filter_button.isEnabled() and contrast(filter_button) > 120,
+          contrast(filter_button))
     # A dock whose buttons have no icon: words on the buttons of the banner leave the notes no room at 900 px. They go
     # on a line of their own under the actions, what waits for Filter whole.
     kept = {name: (button.icon(), button.text()) for name, button in holder.action_buttons.items()}
