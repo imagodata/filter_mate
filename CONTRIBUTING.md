@@ -85,11 +85,13 @@ One list, in this order. Each step says who does it, the command, what proves it
 
 **Never push this repository or one of its tags where anyone can read it**: GitHub joins the whole tree to every tag (« Source code »), with the texts of the agent in words, whatever the zip holds. The public repository takes a tag `v<version>` too, on the commit of the copy of step 6 and on no other.
 
+**Rehearse it first**, on the commit to release, as often as needed: `bash scripts/rehearse_release.sh ../rehearsal-$V` plays every step below that sends nothing (the section of the CHANGELOG, the texts, the site, the promises, the zip, its validation, the public copy with its commit and its tag, the addresses) in a new directory, and gives the result of each in one line. The public clone it makes has no address to push to.
+
 0. **Prepare the version.** *A person.*
    - `docs/releases/$V.md`: what a user has to know, on one page (the Release takes 125,000 characters at most). One section `## [$V] - <date>` in `CHANGELOG.md` with the whole list; a version that gathers numbers never published has them in its own section. Keep `## [Unreleased]` above it.
    - `version=` and `changelog=` of `metadata.txt` (no `%` there: the configuration parser reads it), the badge of `README.md`, the tag named by `standalone/install.sh` and `install.ps1`.
    - A new minor version with its upgrade page: `website/upgrade-<minor>.html` and `.fr.html`, then `UPGRADE_SERIES` and `UPGRADE_SEEN` of `filter_mate.py` (the dialog of what is new opens that page).
-   - A page of the site that is validated loses its mark (`data-draft` and its banner, `data-provisional`, `data-todo`), **and its `noindex`, and joins the sitemap** (the list `urls` of `scripts/build_site_translations.py`, then run it). `scripts/site_release_check.py` names the pages forgotten.
+   - The legal pages and the page for teams stay drafts in `website/`, with their blanks. What fills them is a sheet **outside the repository**: `cp scripts/release_site.example.ini ~/.config/filtermate/release-site.ini`, then complete it. `scripts/build_release_site.py` (step 2) names each value still missing and the pages that wait for it. A draft that is not ready is left out by `leave_out`, with every link to it; it joins the site once its review has a date in the sheet. A new page of its own must have neither mark nor `noindex`, and be in the list `urls` of `scripts/build_site_translations.py`.
    - Proof: `python -m pytest tests/ -o "addopts="`, the headless scripts in the QGIS Docker images (`tests/qgis_headless/`) on 3.22, the LTR and the latest stable, a real QGIS run of what changed. Commit and merge.
    - Undo: nothing has left the repository.
 
@@ -106,22 +108,24 @@ One list, in this order. Each step says who does it, the command, what proves it
    - Proof: the last command says the service holds the texts of this plugin.
    - Undo: deploy the former revision of the service, after `python3 ops/published_texts.py check --texts <its agent_texts.json>`. `--merge` keeps the texts of the versions before, which stay served.
 
-2. **Check the promises.** *A script, run by a person.* The service must already offer what the texts promise firmly (trial, dictation, sales, units, prices): open it first, or write « when the service offers it ».
+2. **Build the site, and check the promises.** *Scripts, run by a person.* The service must already offer what the texts promise firmly (trial, dictation, sales, units, prices): open it first, or write « when the service offers it ». `sales = closed` of the sheet says the prices « once sales open ».
    ```bash
-   python3 scripts/check_release_promises.py --url https://filtermate.cloud
+   python3 scripts/build_release_site.py --out build/site-$V           # a new directory
+   python3 scripts/check_release_promises.py --url https://filtermate.cloud --site build/site-$V
+   python3 scripts/build_release_site.py --server-lines                # what .env of the service must hold
    ```
-   - Proof: « Every firm promise is confirmed », exit status 0. It reads English and French; the other home pages are generated from `website/index.html`.
-   - Undo: nothing to undo, it only reads.
+   - Proof: « Site ready to publish », then « Every firm promise is confirmed », exit status 0 for both. It reads English and French; the other home pages are generated from `website/index.html`. The third command gives its lines in two groups: the durations go in `.env` of the service **before** step 3 (its README, « Données gardées et durées »), so that what the privacy policy says is true; the addresses of the legal pages **after** it, once they answer.
+   - Undo: delete the directory; nothing has left this computer.
 
-3. **Publish the site.** *A person.* A push of `website/` publishes nothing: the script of the service copies it to the server, and refuses a page that still holds a mark.
+3. **Publish the site.** *A person.* A push of `website/` publishes nothing: the script of the service copies the site of step 2 to the server, and refuses a page that still holds a mark. **Never give it `website/` itself**: it holds the drafts.
    ```bash
-   python3 scripts/site_release_check.py
    ssh filtermate-vps cat /opt/filtermate-cloud/DEPLOYED_SITE          # note it: the way back
-   (cd ../filtermate-cloud && SITE_REVISION=$(git -C ../filter_mate rev-parse HEAD) ops/deploy_site.sh ../filter_mate/website)
+   (cd ../filtermate-cloud && SITE_REVISION=$(git -C ../filter_mate rev-parse HEAD) ops/deploy_site.sh ../filter_mate/build/site-$V)
    curl --fail --head https://www.filtermate.cloud/upgrade-5.2.html    # the upgrade page of this series
    ```
    - Proof: « Site published on … », and the page answers 200.
-   - Undo: check out the revision noted and run `ops/deploy_site.sh` on its `website/`.
+   - Undo: publish again the directory of the site before (keep it), or build it from the revision noted. For a revision before 5.2.0, check it out and run `ops/deploy_site.sh` on its `website/`.
+   - The day sales open: `sales = open` in the sheet, `terms` out of `leave_out`, then steps 2 and 3 again.
 
 4. **Build the zip.** *A script, run by a person.*
    ```bash
