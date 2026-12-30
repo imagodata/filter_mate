@@ -12829,6 +12829,16 @@ Használja az Autót?</translation>
         <translation>Nem észlelhető csoport - minden réteg a gyökérszinten van</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>A panelek is menjenek ({0})</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>Beágyaz egy QGIS-projektet az e rétegeket olvasó panelekkel: a FilterMate-tel megnyitva az exportált rétegeket szűrik. Ami bennük ki van választva, nem marad meg.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>Mégse</translation>

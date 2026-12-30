@@ -12829,6 +12829,16 @@ Use Auto?</source>
         <translation>Группы не обнаружены — все слои на корневом уровне</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>Взять с собой панели ({0})</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>Встраивает проект QGIS с панелями, которые читают эти слои: открытые в FilterMate, они фильтруют экспортированные слои. Выбранное в них не сохраняется.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>Отмена</translation>

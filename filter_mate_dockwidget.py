@@ -7305,6 +7305,15 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             self.close(); fm.pluginIsActive, fm.app = False, None; QTimer.singleShot(100, fm.run)
         except Exception as e: show_error("FilterMate", self.tr("Error reloading plugin: {0}").format(str(e)))
 
+    def _panels_to_export(self, layer_ids: list) -> int:
+        """How many panels read these layers: the box of the GeoPackage recap says it."""
+        try:
+            from .adapters.modules.carried_panels import count
+            return count(layer_ids)
+        except Exception as e:  # the export goes on without them
+            logger.warning(f"The panels to export were not read: {e}", exc_info=True)
+            return 0
+
     def _flush_coverage_export(self) -> None:
         """FilterMate 5: start the raster / point cloud export prepared by the export branch."""
         pending, self._pending_coverage_export = getattr(self, '_pending_coverage_export', None), None
@@ -8154,14 +8163,20 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     dialog = ExportGroupRecapDialog(
                         hierarchy, len(layer_ids), output_path,
                         export_format=current_datatype,
-                        preserve_default=preserve_default, parent=self
+                        preserve_default=preserve_default, parent=self,
+                        panel_count=self._panels_to_export(layer_ids) if current_datatype == 'GPKG' else 0,
+                        panels_default=getattr(self, '_panels_go_with_export', True),
                     )
                     # Keep a reference to prevent garbage collection
                     self._export_recap_dialog = dialog
 
                     def _on_accepted():
                         preserve = dialog.preserve_groups()
-                        self.project_props.setdefault('EXPORTING', {})['HAS_PRESERVE_GROUPS'] = preserve
+                        exporting = self.project_props.setdefault('EXPORTING', {})
+                        exporting['HAS_PRESERVE_GROUPS'] = preserve
+                        exporting['HAS_PANELS_IN_EXPORT'] = dialog.with_panels()
+                        if dialog.offers_panels():
+                            self._panels_go_with_export = dialog.with_panels()  # the next export of the session too
                         # Schedule safe Qt destruction before emitting the task
                         dialog.deleteLater()
                         self._export_recap_dialog = None

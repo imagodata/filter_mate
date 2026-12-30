@@ -12829,6 +12829,16 @@ Použít Auto?</translation>
         <translation>Nebyla zjištěna žádná skupina — všechny vrstvy jsou na kořenové úrovni</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>Vzít s sebou panely ({0})</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>Vloží projekt QGIS s panely, které čtou tyto vrstvy: po otevření s FilterMate filtrují exportované vrstvy. Co je v nich vybráno, se neuchová.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>Zrušit</translation>

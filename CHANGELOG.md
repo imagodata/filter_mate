@@ -4,6 +4,14 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **A GeoPackage export takes your panels along**: the recap before the export has a box, « Take the panels along »,
+  ticked when panels read the layers you export. The file then holds the layers and a QGIS project with these panels,
+  their duos, the page of the panels window and the links they count by, foreign keys of a database included. Opened
+  with Project > Open From > GeoPackage in a QGIS that has FilterMate, they filter the layers of the file. What is
+  chosen in them stays with you, and their lists and ranges say the values of the features exported only. A widget of a
+  layer that is not exported, a raster or a point cloud included, does not go. It works without groups too.
+- **The archive of a GeoPackage export has its project**: with the groups kept and a ZIP asked for, the project was
+  written after the archive was made, which held the file without it.
 - **« + » and the map of the relations propose the links your forms and your joins say**: a field shown as « Value
   relation » in the form of its layer, or a table joined to a layer, often says that two layers go together. Such a link
   is now the first one proposed, once its values prove it: each value of the key once and none missing, and every value

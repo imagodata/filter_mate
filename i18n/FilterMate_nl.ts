@@ -12829,6 +12829,16 @@ Auto gebruiken?</translation>
         <translation>Geen groep gedetecteerd - alle lagen bevinden zich op het hoofdniveau</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>De panelen meenemen ({0})</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>Voegt een QGIS-project toe met de panelen die deze lagen lezen: geopend met FilterMate filteren ze de geëxporteerde lagen. Wat erin gekozen is, wordt niet bewaard.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>Annuleren</translation>

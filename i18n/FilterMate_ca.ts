@@ -12829,6 +12829,16 @@ Vols utilitzar Auto?</translation>
         <translation>Cap grup detectat - totes les capes són al nivell arrel</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>Endur-se els plafons ({0})</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>Incorpora un projecte del QGIS amb els plafons que llegeixen aquestes capes: oberts amb FilterMate, filtren les capes exportades. El que hi ha triat no es conserva.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>Cancel·lar</translation>
