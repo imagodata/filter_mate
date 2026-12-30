@@ -81,7 +81,7 @@ def until(condition, seconds=60):
 
 def idle():
     return not [task for task in QgsApplication.taskManager().activeTasks()
-                if task.description().startswith("FilterMate")]
+                if task.description().startswith(("FilterMate", "Filtering data", "Exporting data"))]
 
 
 def settle(wait=150):
