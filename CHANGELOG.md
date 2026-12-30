@@ -39,6 +39,9 @@ All notable changes to FilterMate will be documented in this file.
   seconds, on 30 for more than one. FilterMate now forgets them all together, in a fraction of a second. The panel no
   longer stops answering when the layer it was about to show is one of them, a layer brought back at once by « Undo » of
   the agent is known again without F5, and an export still waiting for its turn is no longer lost when you launch another.
+- **Removing the layer shown no longer crashes QGIS**: when a script, another extension or the agent removed the
+  layer FilterMate showed, and the next one was the first raster or point cloud of the session, QGIS closed at once or
+  the next time a layer left the project.
 - **A request is no longer lost to the reasoning of the ones before it**: what the model thought came back to it with the
   tools or the instructions of another request, or after an earlier answer had lost its image or been shortened, which the
   newest Claude models refuse. That reasoning now leaves the conversation when what came before it changes, and a request

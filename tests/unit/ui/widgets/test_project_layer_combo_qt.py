@@ -1,0 +1,182 @@
+# -*- coding: utf-8 -*-
+"""2026-12-29: the list of layers made while QGIS removes one, on the signals and the models of the real Qt.
+
+QGIS is not played here (check_panel_built_during_removal.py does it): ``Model`` is written after QgsMapLayerModel of QGIS
+3.22 to 4.5. It reads the project when it is made, connects itself to the announcement of a removal, and finds the row that
+goes with ``match()`` and its options by default: the first id that begins with the one given, whatever the case. Every row
+is read on the way, and a deleted layer read there is the end of QGIS: ``project.read_dead`` notes it.
+"""
+import importlib
+import importlib.util
+import os
+import sys
+import types
+from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.unit
+
+BINDING = os.environ.get("FILTERMATE_TEST_QT_BINDING") or "PyQt5"
+QtCore = pytest.importorskip(BINDING + ".QtCore")
+QtWidgets = importlib.import_module(BINDING + ".QtWidgets")
+SOURCE = Path(__file__).resolve().parents[4] / "ui" / "widgets" / "project_layer_combo.py"
+LAYER_ID_ROLE = 0x0100 + 1  # Qt.UserRole + 1
+
+
+class Layer:
+    def __init__(self, layer_id, project):
+        self._id, self._project, self.deleted = layer_id, project, False
+
+    def id(self):
+        if self.deleted:
+            self._project.read_dead.append(self._id)
+        return self._id
+
+
+class Project(QtCore.QObject):
+    layersWillBeRemoved = QtCore.pyqtSignal("QStringList")  # noqa: N815 - QGIS name
+    layerWillBeRemoved = QtCore.pyqtSignal([str], [Layer])  # noqa: N815 - QGIS name
+
+    def __init__(self, *layer_ids):
+        super().__init__()
+        self.layers, self.read_dead = {}, []
+        self.fill(*layer_ids)
+
+    def fill(self, *layer_ids):
+        self.layers = {layer_id: Layer(layer_id, self) for layer_id in layer_ids}
+
+    def remove(self, *layer_ids):
+        """The signals of QgsMapLayerStore::removeMapLayers, in their order."""
+        self.layersWillBeRemoved.emit(list(layer_ids))
+        for layer_id in layer_ids:
+            self.layerWillBeRemoved[str].emit(layer_id)
+            self.layerWillBeRemoved[Layer].emit(self.layers[layer_id])
+            self.layers.pop(layer_id).deleted = True
+
+
+class Model(QtCore.QAbstractListModel):
+    def __init__(self, project, parent):
+        super().__init__(parent)
+        self.rows, self.asked = list(project.layers.values()), []
+        project.layersWillBeRemoved.connect(self.removeLayers)
+
+    def rowCount(self, _parent=None):  # noqa: N802 - Qt name
+        return len(self.rows)
+
+    def data(self, index, role=0):
+        return self.rows[index.row()].id() if role == LAYER_ID_ROLE else None
+
+    @QtCore.pyqtSlot("QStringList")
+    def removeLayers(self, layer_ids):  # noqa: N802 - QGIS name
+        self.asked.append(list(layer_ids))
+        for layer_id in layer_ids:
+            for index in self.match(self.index(0, 0), LAYER_ID_ROLE, layer_id, 1):
+                self.beginRemoveRows(QtCore.QModelIndex(), index.row(), index.row())
+                del self.rows[index.row()]
+                self.endRemoveRows()
+
+
+@pytest.fixture
+def world(monkeypatch):
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    project = Project("a", "b", "c", "d")
+
+    class Combo(QtWidgets.QComboBox):  # QgsMapLayerComboBox
+        def __init__(self, parent=None):
+            super().__init__(parent)
+            self.source = Model(project, self)
+
+        def model(self):  # a bare QSortFilterProxyModel for Python, whatever QGIS made
+            return types.SimpleNamespace(sourceModel=lambda: self.source)
+
+    core, gui = types.ModuleType("qgis.core"), types.ModuleType("qgis.gui")
+    core.QgsProject, gui.QgsMapLayerComboBox = types.SimpleNamespace(instance=lambda: project), Combo
+    core.QgsMapLayer, core.QgsMapLayerModel = Layer, types.SimpleNamespace(LayerIdRole=LAYER_ID_ROLE)
+    for name, module in (("qgis.core", core), ("qgis.gui", gui), ("qgis.PyQt", types.ModuleType("qgis.PyQt")),
+                         ("qgis.PyQt.QtCore", QtCore)):
+        monkeypatch.setitem(sys.modules, name, module)
+    spec = importlib.util.spec_from_file_location("fm_project_layer_combo_under_test", SOURCE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    made = []
+
+    def make(kind, signal=None):
+        """The combo is made in a slot of the signals of the next removal, as the panel of the next layer shown."""
+        signal = project.layersWillBeRemoved if signal is None else signal
+        signal.connect(lambda _said: made or made.append(kind()))
+        return made
+
+    return types.SimpleNamespace(app=app, project=project, qgis=Combo, combo=module.ProjectLayerCombo, make=make)
+
+
+def _rows(combo):
+    return [layer.id() for layer in combo.source.rows]
+
+
+def test_a_plain_combo_keeps_the_layer_that_leaves(world):
+    """The defect, as the model above plays it: without it the tests below would hold nothing."""
+    made = world.make(world.qgis)
+    world.project.remove("a")
+    assert [layer.deleted for layer in made[0].source.rows] == [True, False, False, False]
+    world.project.remove("d")
+    assert world.project.read_dead == ["a"]
+
+
+def test_the_layers_leaving_while_it_is_made_leave_its_list(world):
+    made = world.make(world.combo)
+    world.project.remove("a", "b")
+    assert _rows(made[0]) == ["c", "d"]
+    world.project.remove("d")
+    assert _rows(made[0]) == ["c"] and not world.project.read_dead
+
+
+def test_a_list_made_once_the_layer_itself_is_said_to_leave(world):
+    """2026-12-30: another extension follows ``layerWillBeRemoved(str)``, and turns the dock to another layer there."""
+    made = world.make(world.combo, world.project.layerWillBeRemoved[str])
+    world.project.remove("a", "b")
+    assert _rows(made[0]) == ["c", "d"]
+    world.project.remove("d")
+    assert _rows(made[0]) == ["c"] and not world.project.read_dead
+
+
+def test_a_combo_made_before_follows_every_removal(world):
+    combo = world.combo()
+    world.project.remove("b")
+    world.project.remove("a", "c")
+    assert _rows(combo) == ["d"]
+
+
+@pytest.mark.parametrize("ids, left", [
+    (("dtm", "dtm_2019", "other"), ["dtm_2019", "other"]),
+    (("dtm_2019", "dtm", "other"), ["other"]),  # QGIS itself takes « dtm_2019 » out; « dtm » does not stay behind it
+])
+def test_a_layer_whose_id_begins_with_the_one_that_left_is_not_asked_out(world, ids, left):
+    """2026-12-30: QGIS takes « dtm » out first; asked again, it took « dtm_2019 », which is still in the project."""
+    world.project.fill(*ids)
+    combo = world.combo()
+    world.project.remove("dtm")
+    assert _rows(combo) == left and not world.project.read_dead
+
+
+@pytest.mark.parametrize("ids, left", [
+    (("dtm", "dtm_2019", "other"), ["dtm_2019", "other"]),  # the order of the ids, the one of a list just made
+    # « DTM_2019 » is the one QGIS would take out: nothing is asked, the layer gone stays in the list
+    (("DTM_2019", "dtm", "other"), ["DTM_2019", "dtm", "other"]),
+])
+def test_no_layer_of_the_project_is_lost_for_the_one_that_leaves(world, ids, left):
+    world.project.fill(*ids)
+    made = world.make(world.combo)
+    world.project.remove("dtm")
+    assert _rows(made[0]) == left
+
+
+def test_nothing_is_asked_of_a_combo_that_is_gone(world):
+    combo = world.combo()
+    asked = combo.source.asked
+    combo.deleteLater()
+    delete = getattr(QtCore.QEvent, "Type", QtCore.QEvent).DeferredDelete
+    QtCore.QCoreApplication.sendPostedEvents(combo, getattr(delete, "value", delete) if BINDING == "PyQt6" else delete)
+    world.project.remove("a")
+    assert asked == []

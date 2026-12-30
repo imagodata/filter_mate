@@ -60,10 +60,14 @@ except ImportError:
         return None
 
 try:
-    from qgis.gui import QgsCollapsibleGroupBox, QgsMapLayerComboBox
+    from qgis.gui import QgsCollapsibleGroupBox
 except ImportError:
     QgsCollapsibleGroupBox = None
-    QgsMapLayerComboBox = None
+
+try:
+    from ..project_layer_combo import ProjectLayerCombo
+except ImportError:
+    ProjectLayerCombo = None
 
 try:
     from ....filtermate_core.domain import point_cloud_attributes as pc_attributes
@@ -1338,8 +1342,8 @@ class PointCloudExploringPanel(QWidget):
         self._hag_spin.setSuffix(" m")
         self._hag_spin.setKeyboardTracking(False)
         self._hag_spin.valueChanged.connect(self._changed)
-        if QgsMapLayerComboBox is not None:
-            self._hag_layer_combo = QgsMapLayerComboBox(group)
+        if ProjectLayerCombo is not None:
+            self._hag_layer_combo = ProjectLayerCombo(group)
             raster_filter = _raster_layer_filter()
             if raster_filter is not None:
                 self._hag_layer_combo.setFilters(raster_filter)
