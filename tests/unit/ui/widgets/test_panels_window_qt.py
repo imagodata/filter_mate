@@ -1,6 +1,7 @@
 """The panels window: custom panels side by side in a window of their own, the same widgets as in the dock."""
 import sys
 import types
+from pathlib import Path
 
 import pytest
 
@@ -276,6 +277,122 @@ def test_columns_grid_and_map_show_their_drawing_when_the_banner_lacks_the_room_
     window.resize(least + 900, 400)
     _flush()
     assert done.shown_text() == "Done" and not done.shows_glyph()
+
+
+def _ink(button):
+    """How light what the icon of ``button`` draws is (0 black, 255 white), while it can be clicked."""
+    image = button.icon().pixmap(QtCore.QSize(32, 32), QtGui.QIcon.Mode.Normal).toImage()
+    inks = [image.pixelColor(x, y) for x in range(image.width()) for y in range(image.height())]
+    drawn = [ink.lightness() for ink in inks if ink.alpha() > 200]
+    return sum(drawn) / len(drawn) if drawn else None
+
+
+def _contrast(button):
+    """How far the lines of the icon of ``button`` are from its ground, as drawn (0 none, 255 black on white)."""
+    image = button.grab().toImage()
+    middle, reach = image.rect().center(), button.iconSize().width() // 2
+    lights = [image.pixelColor(x, y).lightness() for x in range(middle.x() - reach, middle.x() + reach)
+              for y in range(middle.y() - reach, middle.y() + reach)]
+    ground = sorted(lights)[len(lights) // 2]  # the icon is made of lines: the ground is most of its square
+    return max(abs(light - ground) for light in lights)
+
+
+@pytest.fixture
+def dressed_dock(monkeypatch):
+    """The dock with the row of tabs: its Filter is the main button, written, its icon small and white on its blue
+    ground (ui/layout/main_action.py); its icons are those of the icon manager."""
+    svg = importlib.import_module(QtCore.__name__.split(".")[0] + ".QtSvg")
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtSvg", svg)
+    monkeypatch.setattr(importlib.import_module(PKG + ".ui.styles.mockup_design"), "_ICON_CACHE", {})
+    icon_module = importlib.import_module(PKG + ".ui.styles.icon_manager")
+    monkeypatch.setattr(icon_module, "QAbstractButton", QtWidgets.QAbstractButton)
+    main_action = importlib.import_module(PKG + ".ui.layout.main_action")
+    monkeypatch.setattr(main_action, "nothing_to_filter", lambda: False)
+
+    class Dock(QtWidgets.QWidget):
+        window = None
+
+        def findChildren(self, *args):  # noqa: N802 - Qt name
+            """As that of FilterMate: what the panels window holds with its own (filter_mate_dockwidget.py)."""
+            return super().findChildren(*args) + (self.window.findChildren(*args) if self.window else [])
+
+    dock = Dock()
+    dock.frame_actions = QtWidgets.QFrame(dock)
+    layout = QtWidgets.QHBoxLayout(dock.frame_actions)
+    dock._icon_manager = icon_module.IconManager(dock)
+    dock._icon_manager._initialized = True
+    for name, file_name in (("pushButton_action_filter", "filter.png"), ("pushButton_action_export", "export.png"),
+                            ("pushButton_action_undo_filter", "undo.png"),
+                            ("pushButton_action_redo_filter", "redo.png"),
+                            ("pushButton_action_unfilter", "unfilter.png")):
+        button = QtWidgets.QPushButton(dock.frame_actions)
+        button.setObjectName(name)
+        button.setIconSize(QtCore.QSize(22, 22))
+        dock._icon_manager.set_button_icon(button, file_name)
+        setattr(dock, name, button)
+        layout.addWidget(button)
+    dock._fm_sections = types.SimpleNamespace(view=types.SimpleNamespace(on=True), bottom_key=lambda: "filtering",
+                                              _open_in_stack=lambda _key: False)
+    dock.main = main_action.MainAction(types.SimpleNamespace(
+        dockwidget=dock, get_position=lambda: "top", _get_button_height=lambda: 34, _get_icon_size=lambda: 22))
+    dock.main.sync()
+    yield dock
+    dock.deleteLater()
+
+
+def test_the_filter_of_the_banner_is_read_when_it_can_be_clicked_in_both_themes(window_module, dressed_dock):
+    """White on white, and smaller than the three others, once choices waited for it: it had the icon of the main
+    button of the dock (seen on 27/12/2026). A theme changed with the window open is that of its icons too."""
+    main_filter = dressed_dock.pushButton_action_filter
+    assert _ink(main_filter) > 230 and main_filter.iconSize().width() == 16  # white, small: made for its blue ground
+    window = window_module.PanelsWindow(None, dressed_dock)
+    try:
+        dressed_dock.window = window
+        actions = window.action_buttons
+        steps = [window.edit_actions["undo"], window.edit_actions["redo"]]
+        assert {(button.iconSize().width(), button.iconSize().height()) for button in actions.values()} == {(22, 22)}
+        assert len({button.sizeHint().height() for button in actions.values()}) == 1
+        assert not any(button.text() for button in actions.values())
+        for button in list(actions.values()) + steps:
+            assert _ink(button) < 100, button.objectName()  # dark, on the light ground of the banner
+        for theme, readable in (("dark", lambda ink: ink > 150), ("default", lambda ink: ink < 100)):
+            dressed_dock._icon_manager.on_theme_changed(theme)
+            dressed_dock.main.sync(True)
+            for button in list(actions.values()) + steps:
+                assert readable(_ink(button)), (theme, button.objectName(), _ink(button))
+            assert {button.iconSize().width() for button in actions.values()} == {22}
+    finally:
+        window.deleteLater()
+
+
+@pytest.mark.parametrize("qgis", ["#efefef", "#2b2b2b"])
+@pytest.mark.parametrize("theme", ["default", "dark"])
+def test_the_ground_of_the_actions_is_of_the_theme_of_the_icons_not_of_qgis(window_module, dressed_dock, theme, qgis):
+    """The buttons drew the ground of the palette of QGIS: with FilterMate alone in the dark theme, white on white."""
+    dressed_dock._icon_manager.on_theme_changed(theme)
+    root = Path(__file__).resolve().parents[4] / "resources" / "styles"
+    design = importlib.import_module(PKG + ".ui.styles.mockup_design")
+    window = window_module.PanelsWindow(None, dressed_dock)
+    try:
+        palette = QtGui.QPalette(QtGui.QColor(qgis))  # the others of its colours worked out from it
+        window.setPalette(palette)
+        window.contents.setStyleSheet(design.apply_tokens((root / "mockup.qss").read_text(encoding="utf-8"),
+                                                          theme == "dark"))
+        window.resize(1200, 600)
+        window.show()
+        for button in window.edit_actions.values():
+            button.show()
+        _flush()
+        for button in list(window.action_buttons.values()) + [window.edit_actions["undo"], window.edit_actions["redo"]]:
+            button.setEnabled(True)
+            assert _contrast(button) > 120, (button.objectName(), _contrast(button))
+        # as high as one another, and never squeezed under what their icon asks
+        undo = window.action_buttons["undo"]
+        assert {button.height() for button in window.action_buttons.values()} == {undo.sizeHint().height()}
+        assert undo.height() >= undo.iconSize().height() + 4
+    finally:
+        window.hide()
+        window.deleteLater()
 
 
 def test_a_long_title_is_cut_rather_than_widen_its_column(lone_window):
