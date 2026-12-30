@@ -123,7 +123,9 @@ def _without_traces(error):
         if one is None or id(one) in seen:
             continue
         seen.add(id(one))
-        one.with_traceback(None)  # not ``__traceback__ = None``: an error may be a frozen dataclass
+        # Not ``one.__traceback__ = None``: an error may be a frozen dataclass. Nor its own ``with_traceback``: it may
+        # have written another
+        BaseException.with_traceback(one, None)
         left += [one.__cause__, one.__context__]
         if isinstance(one, _GROUPS):
             left += one.exceptions
@@ -248,7 +250,7 @@ class SnapshotQueryTask(QgsTask):
             elif self.error is not None and not self.isCanceled():
                 logger.warning("Snapshot query failed (%s)", type(self.error).__name__)
         except Exception as exc:
-            self.error = exc
+            self.error = _without_traces(exc)  # its frames hold this task, or this read, and what it found
             logger.warning("Snapshot delivery failed (%s)", type(exc).__name__)
         finally:
             self.deliver = None

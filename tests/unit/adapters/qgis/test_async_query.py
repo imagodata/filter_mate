@@ -1166,11 +1166,13 @@ def test_an_error_that_cannot_be_written_in_loses_its_trace_too(module):
     assert any(isinstance(error, Refused) for error in errors) and not any(error.__traceback__ for error in errors)
 
 
+@pytest.mark.parametrize('raised', ['alone', 'while another is handled'])
 @pytest.mark.parametrize('kept', ['the read is kept', 'nobody keeps the read'])
-def test_a_read_in_slices_that_fails_keeps_nothing_of_the_file(module, turns, kept):
+def test_a_read_in_slices_that_fails_keeps_nothing_of_the_file(module, turns, kept, raised):
     """2026-12-30: its error held its trace, the trace the read, and the read its error: what it read of the file stayed
-    open until Python looked for what nothing reaches. A save in that SpatiaLite or GeoPackage waited 5 s and was
-    refused; after four such reads of one file, the fifth held QGIS with no end (3.44 and 4.4)."""
+    open until Python looked for what nothing reaches. A save in that SpatiaLite waited 5 s and was refused; after four
+    such reads of one file, the fifth held QGIS with no end (3.44 and 4.4). The same for an error raised while that one
+    is handled, which is the one kept."""
     import gc
     gone = []
 
@@ -1189,7 +1191,12 @@ def test_a_read_in_slices_that_fails_keeps_nothing_of_the_file(module, turns, ke
             raise ValueError('not read')
 
     def compute(read):
-        yield from steps(read.features('request'))
+        try:
+            yield from steps(read.features('request'))
+        except ValueError:
+            if raised == 'alone':
+                raise
+            raise LookupError('no such row')
     gc.disable()  # what a cycle holds would go here by chance
     try:
         read = module.submit_query(owner, 'query', layer, 'read', compute, MagicMock(), in_slices=True)
@@ -1197,9 +1204,55 @@ def test_a_read_in_slices_that_fails_keeps_nothing_of_the_file(module, turns, ke
             read = None
         turns()
         assert owner.query.task is None and gone == [True]
-        assert read is None or isinstance(read.error, ValueError)
+        assert read is None or isinstance(read.error, ValueError if raised == 'alone' else LookupError)
     finally:
         gc.enable()
+
+
+@pytest.mark.parametrize('in_slices', [False, True], ids=['a task', 'in slices'])
+def test_a_delivery_that_fails_keeps_nothing_of_what_was_read(module, turns, in_slices):
+    """2026-12-30: the error of a delivery was kept with its trace: its frames held the task, or the read in slices, and
+    what it had found with it, until Python looked for what nothing reaches."""
+    import gc
+    gone = []
+
+    class Found:
+        def __del__(self):
+            gone.append(True)
+
+    def deliver(_found):
+        raise ValueError('not shown')
+
+    def steps(_read):
+        yield
+        return Found()
+    gc.disable()  # what a cycle holds would go here by chance
+    try:
+        if in_slices:
+            owner, layer = _owner_layer()
+            read = module.submit_query(owner, 'query', layer, 'read', steps, deliver, in_slices=True)
+            turns()
+        else:
+            read = module.SnapshotQueryTask('read', MagicMock(), lambda _task: Found(), deliver)
+            assert read.run()
+            read.finished(True)
+        assert isinstance(read.error, ValueError) and not read.error.__traceback__ and not gone
+        read = None
+        assert gone == [True]
+    finally:
+        gc.enable()
+
+
+def test_an_error_that_has_its_own_way_with_traces_loses_its_trace_too(module):
+    """``with_traceback`` written again by an error, that refuses or keeps the trace: the one of every error is called."""
+    class Keeps(Exception):
+        def with_traceback(self, _trace):
+            raise TypeError('mine')
+
+    def compute(_task):
+        raise Keeps()
+    task = module.SnapshotQueryTask('read', MagicMock(), compute, MagicMock())
+    assert not task.run() and isinstance(task.error, Keeps) and task.error.__traceback__ is None
 
 
 def test_a_read_here_can_fail_without_a_word_to_the_user(module, monkeypatch):
