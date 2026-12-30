@@ -208,6 +208,9 @@ def test_a_layer_whose_id_begins_with_the_one_that_left_is_not_asked_out(world, 
     (("dtm", "dtm_2019", "other"), ["dtm_2019", "other"]),  # the order of the ids, the one of a list just made
     # « DTM_2019 » is the one QGIS would take out, asked by the id: the row of « dtm » is taken out by its place
     (("DTM_2019", "dtm", "other"), ["DTM_2019", "other"]),
+    (("DTM", "dtm", "other"), ["DTM", "other"]),  # two ids that differ by their case only
+    # the place of the row in the list, not its rank among the rows found
+    (("a", "DTM_2019", "dtm", "other"), ["a", "DTM_2019", "other"]),
 ])
 def test_no_layer_of_the_project_is_lost_for_the_one_that_leaves(world, ids, left):
     world.project.fill(*ids)

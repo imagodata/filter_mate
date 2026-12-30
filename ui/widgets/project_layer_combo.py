@@ -13,11 +13,13 @@ in the list, it took out a layer of the project and kept the one it deleted.
 
 Two cases stay as QGIS leaves them:
 
-- the list is made in a slot of ``layerWillBeRemoved(QgsMapLayer*)``, the last word of QGIS before it deletes the layer:
-  the layer gone is still in the list, and it is offered, one that was left out too (``leave_out``) once the layers to
-  leave out are told again;
+- the list is made in a slot of ``layerWillBeRemoved(QgsMapLayer*)``, the last word of QGIS before it deletes the layer
+  (it takes another extension to turn the dock there): the layer gone is still in the list, and it is offered, one that
+  was left out too (``leave_out``) once the layers to leave out are told again. QGIS reads it at the next removal; a
+  list that leaves layers out reads it one step sooner, when a layer to leave out arrives;
 - a list made before the removal, with another layer first in it whose id begins with the one that leaves: QGIS itself
-  takes that other layer out, as in its own lists. It is missing here until the panel is made again.
+  takes that other layer out, as in its own lists. It is missing here until the project is read again, or until that
+  layer is taken out and put back: the panel is made once in a session.
 """
 from qgis.core import QgsMapLayer, QgsMapLayerModel, QgsProject
 from qgis.gui import QgsMapLayerComboBox
