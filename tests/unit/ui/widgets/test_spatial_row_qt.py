@@ -135,6 +135,8 @@ class FakeFeaturePicker(QtWidgets.QWidget):
         self.display = expression
 
     def setLayer(self, layer):  # noqa: N802 - QGIS name
+        if layer is not None and layer is not self.layer:
+            self.display = layer.displayExpression()  # QgsFeaturePickerModelBase::setSourceLayer, whatever was asked
         self.layer = layer
 
     def setFeature(self, fid):  # noqa: N802 - QGIS name
@@ -713,6 +715,31 @@ def test_a_name_half_typed_as_the_layer_goes_is_forgotten(world):
     world.layers["Z"].willBeDeleted.emit()
     QtWidgets.QApplication.sendEvent(control.control.edit, QtGui.QFocusEvent(QtCore.QEvent.Type.FocusOut))
     assert control.widget["chosen"] == [4] and signals == []
+
+
+def test_the_empty_entry_is_not_asked_in_the_turn_the_layer_goes(world, monkeypatch):
+    """The row knows at once that its picker let go: the next turn of the loop would have told it too late."""
+    control = world.build(make_row("single_selection", chosen=[4]))
+    asked = _let_go_of(control, world, monkeypatch)
+    monkeypatch.setattr(control, "_current_id", lambda: None)
+    world.layers["Z"].willBeDeleted.emit()
+    control._update_steps()
+    assert asked == []
+
+
+def test_the_picker_names_the_features_as_the_widget_asks_each_time_it_is_given_a_layer(world):
+    """2026-12-30: QGIS writes the display of a layer just set over the one asked before it. The list named the features
+    as the layer does, the field as the widget asks."""
+    control = world.build(make_row("single_selection", expression="upper(name)", chosen=[4]))
+    assert control.control.display == "upper(name)"
+    taken_out(world, "Z")
+    settle()
+    back = world.layers["Z"] = FakeLayer()
+    world.project.layersAdded.emit([back])
+    settle()
+    assert control.control.layer is back and control.control.display == "upper(name)"
+    control.set_stage('"id" < 10')
+    assert control.control.layer is not back and control.control.display == "upper(name)"
 
 
 def test_no_empty_entry_is_asked_of_a_picker_without_a_layer(world, monkeypatch):

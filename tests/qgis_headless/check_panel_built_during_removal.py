@@ -31,11 +31,18 @@ scenes fail every time, the witnesses never.
 hand, or by a tool). The first fix asked QGIS to take out a layer QGIS had taken out already, and lost the other one.
 
 « left_out » is another one (30/12/2026): the rasters GDAL reads from a tile service are not offered as terrain models. QGIS
-keeps them by their addresses: once removed, they hid the terrain models added next that took the address of one (a NOTE
-says how many did, by the luck of the memory). Those added once the panel was built were offered.
+keeps them by their addresses: once removed, they hid the terrain models added next that took the address of one. A NOTE
+says how many did, by the luck of the memory: without the fix, « the terrain models added next are all offered » fails
+only when one did. Those added once the panel was built were offered: without the fix, the two checks about tiles added
+later fail every time.
+
+« stuck » (30/12/2026) joins the two: a raster of tiles goes, and two terrain models come before it in the list whose
+ids begin with its own, in capitals. QGIS takes one of them out and keeps the row of the raster it deletes, as in its own
+lists. Left out by its address, that row is never read. Told again which layers to leave out, without that one, QGIS
+offered it and died as it drew the list.
 
 FM_SCENES=name,name plays only those. When QGIS dies, the last NOTE of checks.log says where, and there may be no FAIL at
-all: a whole run is 120 PASS and no FAIL, 100 before QGIS 3.26 (FilterMate takes no point cloud there: « cloud » and
+all: a whole run is 132 PASS and no FAIL, 112 before QGIS 3.26 (FilterMate takes no point cloud there: « cloud » and
 « several » are not played, a NOTE says so).
 """
 import faulthandler
@@ -287,18 +294,23 @@ def play(key, app):
     check(f"{key}: the list follows the project", listed(app) == right(app), (listed(app), right(app)))
 
 
-def play_prefix(app):
-    """The raster chosen has the id « terrain_model_2019 », and « terrain_model » goes."""
-    layers = {"terrain_model": raster("model"), "terrain_model_2019": raster("model of 2019")}
+def given_ids(key, layers):
+    """The layers in the project, under the ids asked: {id: layer}. QGIS reads an id of more than ten characters only."""
     project.addMapLayers(list(layers.values()))
-    path = WORK / "prefix.qgs"  # QgsMapLayer.setId() is of QGIS 3.38: a project file gives the ids in every version
-    require("prefix: the project is written", project.write(str(path)))
+    path = WORK / f"{key}.qgs"  # QgsMapLayer.setId() is of QGIS 3.38: a project file gives the ids in every version
+    require(f"{key}: the project is written", project.write(str(path)))
     text = path.read_text(encoding="utf-8")
     for layer_id, layer in layers.items():
         text = text.replace(layer.id(), layer_id)
     path.write_text(text, encoding="utf-8")
-    require("prefix: it is read again, with its ids", project.read(str(path)) and set(layers) <= set(project.mapLayers()),
+    require(f"{key}: it is read again, with its ids", project.read(str(path)) and set(layers) <= set(project.mapLayers()),
             list(project.mapLayers()))
+
+
+def play_prefix(app):
+    """The raster chosen has the id « terrain_model_2019 », and « terrain_model » goes."""
+    layers = {"terrain_model": raster("model"), "terrain_model_2019": raster("model of 2019")}
+    given_ids("prefix", layers)
     require("prefix: FilterMate knows them", until(lambda: set(layers) <= set(app.PROJECT_LAYERS), 60),
             app.PROJECT_LAYERS.keys())
     QTest.qWait(1500)
@@ -340,8 +352,48 @@ def play_left_out(app):
         models += coming
     log(f"NOTE left_out: {taken} of the 20 models took the address of a raster of tiles removed right before")
     QTest.qWait(1500)
-    check("left_out: the terrain models added next are all offered, and still no tiles",
-          listed(app)[1] == sorted(["model", *(layer.name() for layer in models)]), listed(app))
+    offered = listed(app)[1]
+    check("left_out: the terrain models added next are all offered",
+          offered is not None and {"model", *(layer.name() for layer in models)} <= set(offered), listed(app))
+    check("left_out: and still no tiles", offered is not None and not [name for name in offered if "tiles" in name],
+          listed(app))
+    late = project.mapLayersByName("late tiles")[0]
+    address = sip.unwrapinstance(late)
+    project.removeMapLayer(late.id())
+    after = raster("model after")
+    project.addMapLayer(after)
+    log(f"NOTE left_out: the tiles added later go, a model comes: it took their address: {sip.unwrapinstance(after) == address}")
+    QTest.qWait(1000)
+    check("left_out: the terrain model that comes once the tiles added later are gone is offered",
+          listed(app)[1] == sorted(["model", "model after", *(layer.name() for layer in models)]), listed(app))
+
+
+def play_stuck(app):
+    """Tiles go, two terrain models before them in the list have ids that begin with theirs, in capitals."""
+    layers = {"tiles_of_a_town": tiles("gone"), "TILES_OF_A_TOWN_1": raster("model 1"), "TILES_OF_A_TOWN_2": raster("model 2")}
+    given_ids("stuck", layers)
+    require("stuck: FilterMate knows the models", until(
+        lambda: {"TILES_OF_A_TOWN_1", "TILES_OF_A_TOWN_2"} <= set(app.PROJECT_LAYERS), 60), app.PROJECT_LAYERS.keys())
+    QTest.qWait(1500)
+    app.dockwidget.comboBox_filtering_current_layer.setLayer(project.mapLayer("TILES_OF_A_TOWN_1"))
+    require("stuck: the raster panel is built", until(lambda: coverage_panel(app) is not None, 10))
+    combo = terrain_list(app)
+    check("stuck: the tiles are not offered as a terrain model", listed(app) == (project.count(), ["model 1", "model 2"]),
+          listed(app))
+    log("NOTE stuck: « gone » goes")
+    project.removeMapLayer("tiles_of_a_town")
+    rows = combo.model().sourceModel().rowCount() - 1
+    log(f"NOTE stuck: the project has {project.count()} layers, the list of QGIS keeps {rows} rows; its entries are read")
+    names = [combo.itemText(row).split(" [")[0] for row in range(combo.count())]  # a deleted layer offered is read here
+    check("stuck: QGIS took « model 1 » out and kept the row of the raster it deleted, which is not offered",
+          rows == project.count() and [name for name in names if name] == ["model 2"], (rows, project.count(), names))
+    log("NOTE stuck: the popup of the list opens")
+    QTest.qWait(500)
+    combo.showPopup()
+    QTest.qWait(1000)
+    combo.hidePopup()
+    QTest.qWait(500)
+    check("stuck: QGIS outlives a list read with that row in it", True)
 
 
 def main():
@@ -362,7 +414,7 @@ def main():
     qgis.utils.showException = exception
     sys.excepthook = exception
     played = 0
-    alone = {"prefix": play_prefix, "left_out": play_left_out}
+    alone = {"prefix": play_prefix, "left_out": play_left_out, "stuck": play_stuck}
     for key in [key for key in (*SCENES, *alone) if not ONLY or key in ONLY]:
         others = SCENES[key][0] if key in SCENES else ()
         if Qgis.QGIS_VERSION_INT < POINT_CLOUD_MIN_VERSION and any(make is cloud for _name, make in others):

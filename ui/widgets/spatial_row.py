@@ -965,10 +965,12 @@ class SpatialRow(QWidget):
 
     def _fill_single(self, layer):
         self._user_acted = False
-        if self.widget.get("expression"):
-            self.control.setDisplayExpression(self.widget["expression"])
         self.control.setLayer(layer)
         self._hold(layer)
+        if self.widget.get("expression"):
+            # After the layer: QGIS names the features as a layer just set does, whatever was asked before. The list
+            # named them one way and the field another (2026-12-30)
+            self.control.setDisplayExpression(self.widget["expression"])
         self._show_chosen(layer)
 
     def _hold(self, layer):
@@ -1006,7 +1008,9 @@ class SpatialRow(QWidget):
     def _set_picker(self):
         """The picker on ``_fid`` (on its empty entry for none); what it reports of it is no choice."""
         if self._held is None:
-            return  # QGIS makes the empty entry from the fields of the layer, and dies when there is none
+            # QGIS makes the empty entry from the fields of the layer, and dies when there is none, unless its list
+            # has that entry already: 3.44 and 4.4 died of it as a layer went while its list was read
+            return
         was, self._loading = self._loading, True
         try:
             if self._fid is not None:

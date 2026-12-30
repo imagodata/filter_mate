@@ -43,8 +43,11 @@ All notable changes to FilterMate will be documented in this file.
   layer FilterMate showed, and the next one was the first raster or point cloud of the session, QGIS closed at once or
   the next time a layer left the project.
 - **Removing the layer of a spatial filter no longer crashes QGIS**: when a panel in view held a spatial filter that
-  chooses one feature, QGIS (3.44.13 or older, 4.0 to 4.2.0) closed as soon as the layer of that feature was removed, or
-  its project closed. When « Undo » of the agent brings the layer back, the filter lists its features again.
+  chooses one feature, older QGIS (seen on 3.22 and 3.28) closed as soon as the layer of that feature was removed, or
+  its project closed; newer ones (seen on 3.44 and 4.4) closed when it was removed while the list of its features was
+  loading. When « Undo » of the agent brings the layer back, the filter lists its features again.
+- **The list of a spatial filter that chooses one feature names the features as its field does**: the list named them
+  as the layer does, whatever the expression of the widget.
 - **A terrain model just added is always offered**: when a background of tiles read by GDAL had left the project, the
   list of terrain models of a raster or of a point cloud could miss the models added next. A background added once that
   list was there no longer comes in it as a terrain model.

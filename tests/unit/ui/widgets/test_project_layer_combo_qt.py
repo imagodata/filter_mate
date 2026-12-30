@@ -262,3 +262,44 @@ def test_a_layer_left_out_that_leaves_while_the_list_is_made(world):
     world.project.remove("tiles")
     world.project.add("dtm")
     assert made[0].offered() == ["other", "dtm"] and not world.project.read_dead
+
+
+def test_one_left_out_that_came_later_and_goes(world):
+    """The ids kept are those of the last list told: a mutation that kept the first ones passed every other test."""
+    world.project.fill("tiles", "other")
+    combo = world.combo()
+    combo.leave_out(_tiles)
+    world.project.add("tiles_late")
+    address = world.project.layers["tiles_late"].address
+    world.project.remove("tiles_late")
+    world.project.add("dtm")
+    assert world.project.layers["dtm"].address == address
+    assert combo.offered() == ["other", "dtm"]
+
+
+def test_one_left_out_that_stays_in_the_list_of_qgis_keeps_its_address_left_out(world):
+    """Two ids in capitals before the one that leaves: QGIS takes a wrong row out, and the one deleted stays in its
+    model. Its address was left out and never read; told the list again without it, QGIS offered it and died."""
+    world.project.fill("TILES_A_1", "TILES_A_2", "tiles_a", "other")
+    combo = world.combo()
+    combo.leave_out(_tiles)
+    world.project.remove("tiles_a")
+    assert [layer.deleted for layer in combo.source.rows] == [False, True, False], "QGIS kept the one that is gone"
+    combo.offered()
+    assert world.project.read_dead == []
+    world.project.add("dtm")  # takes the address of the one gone
+    world.project.add("tiles_b")  # nothing more is told to QGIS: a list without that address would offer the one gone
+    combo.offered()
+    assert world.project.read_dead == []
+
+
+def test_leaving_out_twice_listens_once(world):
+    world.project.fill("tiles", "other")
+    combo = world.combo()
+    told = []
+    combo.setExceptedLayerList = told.append
+    combo.leave_out(_tiles)
+    combo.leave_out(_tiles)
+    del told[:]
+    world.project.add("tiles_2")
+    assert len(told) == 1

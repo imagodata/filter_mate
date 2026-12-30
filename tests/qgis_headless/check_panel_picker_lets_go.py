@@ -5,7 +5,8 @@ Same harness as check_panel_built_during_removal.py (run by QGIS with --code, FM
 30/12/2026: up to QGIS 3.44.13 (and in 4.0 and 4.2.0), a QgsFeaturePickerWidget keeps its layer by its address alone. It
 reads it there to draw the feature chosen (its conditional style), when the list it was reading arrives, and when it
 searches a name typed. The layer was removed, or the project closed, with the panel in view: QGIS 3.22 and 3.28 died, most
-often as they drew the panel again. Later versions follow the end of the layer by themselves.
+often as they drew the panel again. Later versions follow the end of the layer by themselves; they died all the same when
+the layer went as the picker read its list (« reading »): the row asked a picker without a layer for its empty entry.
 
 In each scene, on a new project, a panel holds a spatial filter that chooses one feature of « a leaves », and:
 
@@ -14,15 +15,17 @@ In each scene, on a new project, a panel holds a spatial filter that chooses one
 - « reading »: the layer goes as the picker reads its list, right after a click in it (what it reports then was taken for a
   choice); « typed »: a name was just typed; « popup »: its list is open;
 - « stage »: the picker reads the copy the row makes of the layer after a pass, which goes with the layer;
-- « taken »: the layer leaves the project and is not deleted, as one a task still reads.
+- « taken »: the layer leaves the project and is not deleted, as one a task still reads;
+- « named »: the widget names the features by an expression of its own. The list of the picker named them as the layer
+  does, at first and once the layer was back: QGIS forgets the expression asked before a layer is set.
 
 Then: the picker holds no layer as soon as the removal is over (asked before anything is drawn); the row says its layer is
 gone and keeps its choice; QGIS outlives what draws the panel and reads its picker again. The layer comes back under its
 own id: the picker lists it again, on the feature chosen.
 
-FM_SCENES=name,name plays only those. Without the fix, QGIS 3.22 and 3.28 die here (the last NOTE of checks.log says
-where, there may be no FAIL at all), later versions leave the picker empty once the layer is back: a whole run is 73 PASS
-and no FAIL.
+FM_SCENES=name,name plays only those. Without the fix, QGIS 3.22 and 3.28 die in eight scenes (the last NOTE of
+checks.log says where, there may be no FAIL at all); 3.44.15 and 4.4 die in « reading », and leave the picker empty once
+the layer is back in the others. A whole run is 83 PASS and no FAIL.
 """
 import faulthandler
 import importlib
@@ -136,13 +139,13 @@ def start_plugin():
     return plugin.app
 
 
-def panel(app, source, target):
+def panel(app, source, target, expression="name"):
     """A panel in view with a spatial filter of ``source`` on ``target``. Returns the panel and the id of its row."""
     model, controller = module("core.modules.model"), app.dockwidget._fm_modules
     made = model.make_module(controller.modules(), "One feature")
     modules = model.with_module(controller.modules(), made)
     row = module("adapters.modules.rows").create_row(
-        modules, made["id"], "spatial", layer=source.id(), mode="single_selection", expression="name",
+        modules, made["id"], "spatial", layer=source.id(), mode="single_selection", expression=expression,
         targets=[target.id()], settings=dict(geometric_predicates=["Intersect"]))
     controller.save(model.with_row(modules, made["id"], dict(row, chosen=[CHOSEN])))
     app.dockwidget._fm_sections.open_section(model.section_key(made["id"]))
@@ -220,8 +223,16 @@ SCENES = {  # {key: (what is done just before, how the layer goes)}
     "popup": (open_the_list, by_script),
     "stage": (make_a_copy, by_script),
     "taken": (nothing, by_taking),
+    "named": (nothing, by_script),
     "close": (nothing, by_closing),
 }
+NAMED = "'x' || \"name\""  # « named »: not what the layer shows of its features
+
+
+def names(combo):
+    """What the list of a picker shows of its features, after its empty entry."""
+    model = combo.model()
+    return [model.data(model.index(row, 0)) for row in range(1, model.rowCount())]
 
 
 def play(key, app):
@@ -234,13 +245,17 @@ def play(key, app):
     require(f"{key}: FilterMate knows the layers", until(lambda: ids <= set(app.PROJECT_LAYERS), 60),
             app.PROJECT_LAYERS.keys())
     QTest.qWait(1000)
-    tab, row_id = panel(app, source, target)
+    shown = f"xn{CHOSEN}" if key == "named" else f"n{CHOSEN}"
+    tab, row_id = panel(app, source, target, NAMED if key == "named" else "name")
     row = tab.control(row_id)
     picker = row.control
     combo, line = picker.findChild(QComboBox), picker.findChild(QLineEdit)
     require(f"{key}: the panel shows the feature chosen of « a leaves »",
-            until(lambda: combo.model().rowCount() == 61 and line.text() == f"n{CHOSEN}" and picker.isVisible(), 20)
+            until(lambda: combo.model().rowCount() == 61 and line.text() == shown and picker.isVisible(), 20)
             and picker.layer() is source, (combo.model().rowCount(), line.text(), picker.isVisible(), picker.layer()))
+    if key == "named":
+        check("named: the list names the features as the widget asks", len(names(combo)) == 60
+              and all(name.startswith("xn") for name in names(combo)), names(combo)[:4])
     app.dockwidget.comboBox_filtering_current_layer.setLayer(target)  # the dock shows another one: only the panel is played
     QTest.qWait(1000)
     before(row, combo, line)
@@ -283,8 +298,12 @@ def play(key, app):
     listed, count = now.findChild(QComboBox).model(), back.featureCount() + 1
     check(f"{key}: the picker lists it again, on the feature chosen", until(  # « stage »: a new copy of it
         lambda: (now.layer() is back or key == "stage" and now.layer() is not None) and now.isEnabled() and listed.rowCount() == count
-        and now.findChild(QLineEdit).text() == f"n{CHOSEN}", 10),
+        and now.findChild(QLineEdit).text() == shown, 10),
         (now.layer(), now.isEnabled(), listed.rowCount(), count, now.findChild(QLineEdit).text()))
+    if key == "named":
+        back_combo = now.findChild(QComboBox)
+        check("named: and once the layer is back", until(lambda: len(names(back_combo)) == 20, 10)
+              and all(name.startswith("xn") for name in names(back_combo)), names(back_combo)[:4])
 
 
 def main():
