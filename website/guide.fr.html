@@ -709,7 +709,7 @@ AND ST_Intersects("geom",
     <p>
         Quand le format de sortie est GeoPackage, un récapitulatif liste ce qui sera exporté avant toute écriture, avec deux cases : l'une garde les groupes des couches,
         l'autre, <em>Emporter les panneaux</em> <small>(5.2)</small>, garde <a href="#custom-panels">vos propres panneaux</a>. Dès que l'une est cochée, FilterMate intègre un projet QGIS dans le fichier, avec les styles quand la ligne Styles est active.
-        Ouvrez-le par <em>Projet &#9656; Ouvrir depuis &#9656; GeoPackage</em>.
+        Ouvrez-le par <em>Projet &#9656; Ouvrir depuis &#9656; GeoPackage</em>, et gardez le nom du fichier : son projet trouve les couches par ce nom, et un GeoPackage renommé s'ouvre sans elles.
     </p>
     <p id="export-panels">
         <strong>Les panneaux</strong> <small>(5.2)</small> lisent et filtrent les couches du fichier, et les liens par lesquels ils comptent viennent avec eux, clés étrangères d'une base comprises. Ils s'ouvrent sans aucun choix : ce que vous aviez choisi reste chez vous, comme les valeurs des entités que vous n'avez pas exportées.
@@ -719,8 +719,8 @@ AND ST_Intersects("geom",
         <strong>Gros exports</strong> Au-delà de quelques milliers d'entités, les couches sont écrites par morceaux : la mémoire reste stable et la barre de progression est fiable. Annuler nettoie les fichiers partiels.
     </div>
     <figure class="medium">
-        <img src="img/guide/export-gpkg-recap.png" alt="La boîte de récapitulatif avant un export GeoPackage : les couches dans leurs groupes, et la case pour garder la structure en groupes" loading="lazy" width="810" height="495">
-        <figcaption>Le récapitulatif avant l'export : les couches dans les groupes du projet, et la case qui garde les groupes dans le fichier.</figcaption>
+        <img src="img/guide/export-gpkg-recap.png" alt="La boîte de récapitulatif avant un export GeoPackage : les couches dans leurs groupes, et deux cases, pour garder la structure en groupes et pour emporter les deux panneaux" loading="lazy" width="810" height="495">
+        <figcaption>Le récapitulatif avant l'export : les couches dans les groupes du projet, et les cases qui gardent les groupes et les panneaux dans le fichier.</figcaption>
     </figure>
 </section>
 

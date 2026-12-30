@@ -711,7 +711,7 @@ AND ST_Intersects("geom",
     <p>
         When the output format is GeoPackage, a recap lists what will be exported before anything is written, with two boxes: one keeps the groups of the layers,
         the other, <em>Take the panels along</em> <small>(5.2)</small>, keeps <a href="#custom-panels">your own panels</a>. With either one ticked, FilterMate embeds a QGIS project in the file, with the styles when the Styles row is on.
-        Open it with <em>Project &#9656; Open From &#9656; GeoPackage</em>.
+        Open it with <em>Project &#9656; Open From &#9656; GeoPackage</em>, and keep the name of the file: its project finds the layers by it, so a renamed GeoPackage opens without them.
     </p>
     <p id="export-panels">
         <strong>The panels</strong> <small>(5.2)</small> read and filter the layers of the file, and the links they count by come with them, foreign keys of a database included. They open with nothing chosen: what you chose stays with you, and so do the values of the features you did not export.
@@ -721,8 +721,8 @@ AND ST_Intersects("geom",
         <strong>Large exports</strong> Layers above a few thousand features are streamed in chunks, so memory stays flat and the progress bar is accurate. Cancelling cleans up partial files.
     </div>
     <figure class="medium">
-        <img src="img/guide/export-gpkg-recap.png" alt="The recap dialog before a GeoPackage export: the layers in their groups, and the box to preserve the group structure" loading="lazy" width="810" height="495">
-        <figcaption>The recap before the export: the layers in the groups of the project, and the box that keeps the groups in the file.</figcaption>
+        <img src="img/guide/export-gpkg-recap.png" alt="The recap dialog before a GeoPackage export: the layers in their groups, and two boxes, to preserve the group structure and to take the two panels along" loading="lazy" width="810" height="495">
+        <figcaption>The recap before the export: the layers in the groups of the project, and the boxes that keep the groups and the panels in the file.</figcaption>
     </figure>
 </section>
 
