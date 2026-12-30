@@ -4,6 +4,17 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **A GeoPackage export takes your panels along**: the recap before the export has a box, « Take the panels along »,
+  ticked when panels read the layers you export. The file then holds the layers and a QGIS project with these panels,
+  their duos, the page of the panels window and the links they count by, foreign keys of a database included. Opened
+  with Project > Open From > GeoPackage in a QGIS that has FilterMate, they filter the layers of the file. What is
+  chosen in them stays with you, and their lists and ranges say the values of the features exported only. A widget of a
+  layer that is not exported, a raster or a point cloud included, does not go. It works without groups too.
+- **« Figures of » a layer says its count in words**: its title showed the text it is made of, `('{} (count)', 'Roads')`.
+- **The project of a GeoPackage export opens on its layers**: it did not say what to show, and QGIS opened an empty map
+  around the point (0, 0). The map shows every layer of the file now, in whatever projection each is.
+- **The archive of a GeoPackage export has its project**: with the groups kept and a ZIP asked for, the project was
+  written after the archive was made, which held the file without it.
 - **The Filter of the banner of the panels window shows when it can be clicked**: as soon as choices waited to be
   applied, its icon was white on white, and smaller than those of Undo, Redo and Unfilter beside it. The icons of the
   banner also follow the theme when it changes while the window is open.

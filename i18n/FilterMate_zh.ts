@@ -12829,6 +12829,16 @@ Use Auto?</source>
         <translation>未检测到组 - 所有图层位于根级别</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>一并带上面板（{0}）</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>嵌入一个 QGIS 项目，其中包含读取这些图层的面板：用 FilterMate 打开后，它们可筛选导出的图层。面板中已选的内容不会保留。</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>取消</translation>

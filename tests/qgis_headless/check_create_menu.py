@@ -337,6 +337,8 @@ def main():
           and any(row["kind"] == "stat" and row.get("aggregate") == "count" for row in rows)
           and any(row["kind"] == "chart" for row in rows), [(item.get("title"), item.get("place"), item.get("rows"))
                                                               for item in counted])
+    check("their titles are to be read", rows and not any("{}" in row.get("title", "") for row in rows),
+          [row.get("title") for row in rows])
     if counted:
         key_figures = model.section_key(counted[0]["id"])
         sections.open_section(key_figures, by_user=True)

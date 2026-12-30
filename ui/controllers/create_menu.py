@@ -132,7 +132,12 @@ def figure_widgets(layer: Any, own: Any) -> List[dict]:
     except Exception:  # noqa: BLE001 - the count stands alone
         logger.debug("The chart of the figures of a layer was not chosen", exc_info=True)
         return [count]
-    return [{name: value for name, value in widget.items() if name != "card"} for widget in found]
+    from .ready_duos import words
+    said = [{name: value for name, value in widget.items() if name != "card"} for widget in found]
+    for widget in said:  # « {} (count) » and the name of the layer, as the page of proposed panels says it
+        if isinstance(widget.get("title"), tuple):
+            widget["title"] = ready_duos.said(widget["title"], words)
+    return said
 
 
 def layer_of(row: dict) -> Any:

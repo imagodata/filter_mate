@@ -279,6 +279,12 @@ def test_figures_make_a_panel_below_with_the_count_and_a_chart(menu):
         "m9", dict(kind="chart", layer="L", field="type", shape="bars", title="Type"))
 
 
+def test_the_figures_have_titles_to_read():
+    widgets = _module().figure_widgets(Layer(), _profile())
+    assert [widget["kind"] for widget in widgets] == ["stat", "chart"]
+    assert widgets[0]["title"] == "Aménités (count)" and all(isinstance(widget["title"], str) for widget in widgets)
+
+
 def test_figures_again_open_the_panel_the_layer_has(menu):
     menu.modules = [{"id": "m4", "title": "Chiffres", "place": "bottom", "rows": [
         dict(id="m4.w1", kind="stat", aggregate="count", layer_id="L")]}]

@@ -868,7 +868,7 @@ def s_new_recap():
             {'name': 'Roads and hedges', 'layers': [ids['troncon_de_route'], ids['haie']], 'groups': []}]}],
         'ungrouped': [ids['commune']]}
     dialog = ExportGroupRecapDialog(hierarchy, 4, os.path.join(EXPORT_DIR, 'saint_gaudens.gpkg'), 'GPKG',
-                                    preserve_default=True)
+                                    preserve_default=True, panel_count=2)
     dialog.setModal(False)
     dialog.resize(540, 330)  # its minimum: the list of the groups is short
     dialog.show()

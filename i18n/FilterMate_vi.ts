@@ -12829,6 +12829,16 @@ Dùng Auto?</translation>
         <translation>Không phát hiện nhóm - tất cả các lớp ở cấp gốc</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>Mang theo các bảng ({0})</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>Nhúng một dự án QGIS với các bảng đọc những lớp này: khi mở bằng FilterMate, chúng lọc các lớp đã xuất. Những gì được chọn trong đó không được giữ lại.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>Huy</translation>

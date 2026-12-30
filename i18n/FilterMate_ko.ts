@@ -12829,6 +12829,16 @@ Auto를 사용하시겠습니까?</translation>
         <translation>그룹이 감지되지 않음 - 모든 레이어가 루트 수준에 있습니다</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>패널도 함께 가져가기 ({0})</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>이 레이어를 읽는 패널이 담긴 QGIS 프로젝트를 포함합니다. FilterMate로 열면 내보낸 레이어를 필터링합니다. 패널에서 선택한 내용은 유지되지 않습니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>취소</translation>

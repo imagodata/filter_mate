@@ -70,6 +70,9 @@ class ExportValidationResult:
     preserve_groups: bool = False
     """Whether to preserve QGIS layer group structure in GPKG export."""
 
+    with_panels: bool = False
+    """Whether the panels that read the layers go with them (GPKG only)."""
+
     error_message: Optional[str] = None
     """Error message if validation failed."""
 
@@ -222,6 +225,7 @@ def validate_export_parameters(
     if preserve_groups and datatype.upper() not in ('GPKG', 'KML', 'LIBKML'):
         preserve_groups = False
     logger.debug(f"Preserve groups: {preserve_groups}")
+    with_panels = bool(config.get("HAS_PANELS_IN_EXPORT", False)) and datatype.upper() == 'GPKG'
 
     logger.info(f"Export validation PASSED: {len(layers)} layers, format={datatype}, output={output_folder}")
 
@@ -240,4 +244,5 @@ def validate_export_parameters(
         batch_output_folder=batch_output_folder,
         batch_zip=batch_zip,
         preserve_groups=preserve_groups,
+        with_panels=with_panels,
     )

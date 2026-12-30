@@ -12,12 +12,14 @@ QGIS 3.44 (access violation in QgsCustomization::preNotify).
 
 import io
 import logging
+import math
 import os
 import sqlite3
+import sys
 import uuid
 import zipfile
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 try:
     from defusedxml.ElementTree import fromstring as _xml_fromstring, ParseError
     from xml.etree import ElementTree as ET  # nosec B405 - used only for tree construction/serialization (Element/SubElement/tostring); untrusted parsing goes through defusedxml's fromstring above
@@ -62,6 +64,8 @@ def write_layer_tree_to_gpkg(
     project_title: str = "FilterMate Export",
     export_crs_authid: Optional[str] = None,
     save_styles: bool = False,
+    panels: Optional[Any] = None,
+    groups: bool = True,
 ) -> bool:
     """Embed a QGIS project with layer tree groups into a GeoPackage.
 
@@ -74,6 +78,8 @@ def write_layer_tree_to_gpkg(
         project_title: Title for the embedded project.
         export_crs_authid: If set, override layer CRS (data was reprojected).
         save_styles: Whether to embed layer styles in the project.
+        panels: The panels that go with the layers (core/modules/carried.py ``Carried``), None for none.
+        groups: Whether the layers stand in their groups; one after the other otherwise.
 
     Returns:
         True on success, False on failure.
@@ -87,7 +93,7 @@ def write_layer_tree_to_gpkg(
         return False
 
     try:
-        return _do_write(gpkg_path, layer_ids, project_title, export_crs_authid, save_styles)
+        return _do_write(gpkg_path, layer_ids, project_title, export_crs_authid, save_styles, panels, groups)
     except Exception as e:
         logger.error(f"Failed to write layer tree to GPKG: {e}", exc_info=True)
         return False
@@ -99,6 +105,8 @@ def _do_write(
     project_title: str,
     export_crs_authid: Optional[str] = None,
     save_styles: bool = False,
+    panels: Optional[Any] = None,
+    groups: bool = True,
 ) -> bool:
     """Build project XML and write it into the GPKG via sqlite3."""
     gpkg_filename = os.path.basename(gpkg_path)
@@ -117,6 +125,8 @@ def _do_write(
         return False
 
     hierarchy = _extract_hierarchy(source_project, set(layer_map.keys()))
+    if not groups:
+        hierarchy = {"type": "group", "name": "root", "children": _layers_in_order(hierarchy)}
 
     # 3. Build CRS from GPKG metadata (authoritative source for actual data CRS)
     layer_crs = {}      # layer_id → {authid, proj4, wkt, srid, description}
@@ -187,6 +197,7 @@ def _do_write(
         layer_styles=layer_styles,
         layer_crs=layer_crs,
         project_colors=project_colors,
+        panels=panels,
     )
 
     # 6. Write into GPKG via sqlite3
@@ -204,7 +215,8 @@ def _read_gpkg_metadata(gpkg_path: str) -> Dict[str, dict]:
     """Read layer metadata from GPKG tables.
 
     Returns:
-        Dict mapping table_name → {geom_column, geom_type, srs_id, authid, wkt, proj4, srid, description}
+        Dict mapping table_name → {geom_column, geom_type, srs_id, authid, wkt, proj4, srid, description}, and the
+        extent, ``(min_x, min_y, max_x, max_y)``, of a table that says one
     """
     meta = {}
     conn = sqlite3.connect(gpkg_path)
@@ -280,10 +292,54 @@ def _read_gpkg_metadata(gpkg_path: str) -> Dict[str, dict]:
         except sqlite3.OperationalError:
             pass
 
+        try:
+            for table_name, *extent in cur.execute("SELECT table_name, min_x, min_y, max_x, max_y FROM gpkg_contents"):
+                if table_name in meta and _is_extent(extent):
+                    meta[table_name]['extent'] = tuple(extent)
+        except sqlite3.OperationalError:
+            pass
+
     finally:
         conn.close()
 
     return meta
+
+
+def _is_extent(extent: Any) -> bool:
+    return (all(isinstance(value, (int, float)) and math.isfinite(value) for value in extent)
+            and extent[0] <= extent[2] and extent[1] <= extent[3])
+
+
+def _extent_in(extent: Tuple[float, ...], source: dict, target: dict) -> Optional[Tuple[float, ...]]:
+    """An extent of the CRS ``source`` in the CRS ``target``, None when it cannot be told."""
+    if source.get('authid') == target.get('authid'):
+        return extent
+    try:
+        from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsRectangle
+        read = [QgsCoordinateReferenceSystem(one.get('authid') or '') for one in (source, target)]
+        if not all(crs.isValid() for crs in read):
+            return None
+        moved = QgsCoordinateTransform(*read, QgsProject.instance().transformContext()).transformBoundingBox(
+            QgsRectangle(*extent))
+        found = (moved.xMinimum(), moved.yMinimum(), moved.xMaximum(), moved.yMaximum())
+        return found if _is_extent(found) else None
+    except Exception as e:  # a layer out of the area of the CRS of the project: the others say what to show
+        logger.debug(f"No extent of {source.get('authid')} in {target.get('authid')}: {e}")
+        return None
+
+
+def _first_view(extents: List[Tuple[Tuple[float, ...], dict]], crs: dict) -> Optional[Tuple[float, ...]]:
+    """What the map shows when the project opens: every layer, with a margin. Without it, QGIS opens the map around
+    the point (0, 0) of the CRS, where there is nothing to see. ``extents``: ``(extent, its CRS)`` of each layer."""
+    found = [one for one in (_extent_in(extent, source, crs) for extent, source in extents) if one]
+    if not found:
+        return None
+    left, bottom = (min(one[side] for one in found) for side in (0, 1))
+    right, top = (max(one[side] for one in found) for side in (2, 3))
+    # One point has no size, and QGIS takes no extent without one: about 100 m around it
+    alone = 0.001 if 'longlat' in (crs.get('proj4') or '') or crs.get('authid') == 'EPSG:4326' else 100.0
+    margin = max(right - left, top - bottom) * 0.05 or alone
+    return left - margin, bottom - margin, right + margin, top + margin
 
 
 def _map_layer_ids_to_gpkg(
@@ -296,23 +352,121 @@ def _map_layer_ids_to_gpkg(
     Returns:
         Dict mapping layer_id → gpkg_table_name (only for matching layers).
     """
-    result = {}
-    gpkg_names_lower = {n.lower(): n for n in gpkg_meta}
+    return tables_of(layer_names(project, layer_ids), gpkg_meta)
 
-    for lid in layer_ids:
-        layer = project.mapLayer(lid)
-        if not layer:
+
+def layer_names(project: 'QgsProject', layer_ids: List[str]) -> List[Tuple[str, str]]:
+    """``(id, name)`` of the layers of ``project`` among ``layer_ids``, in their order. Main thread."""
+    layers = ((lid, project.mapLayer(lid)) for lid in layer_ids)
+    return [(lid, layer.name()) for lid, layer in layers if layer]
+
+
+def tables_of(names: List[Tuple[str, str]], gpkg_meta: Dict[str, dict]) -> Dict[str, str]:
+    """``{layer id: table}``: the table each layer was written in, under its name whatever the case.
+
+    Of several layers of one name, the second is in ``name_2`` when the export gave each its table
+    (LayerExporter._export_to_gpkg_reproject). When it did not (``native:package``), they are all said to be in the
+    one there is, and a layer whose own name is « name_2 » in its own.
+    """
+    by_lower = {name.lower(): name for name in gpkg_meta}
+    given = _tables_given(names, gpkg_meta, by_lower)
+    if len(set(given.values())) == len(given):
+        return given
+    plain = {lid: name if name in gpkg_meta else by_lower.get(name.lower()) for lid, name in names}
+    return {lid: table for lid, table in plain.items() if table is not None}
+
+
+def _tables_given(names: List[Tuple[str, str]], gpkg_meta: Dict[str, dict], by_lower: Dict[str, str]) -> Dict[str, str]:
+    """``tables_of`` an export that gave each layer its table, in their order."""
+    result: Dict[str, str] = {}
+    taken = set()
+    for lid, name in names:
+        wanted, index = name, 2
+        while wanted.lower() in taken and f"{name}_{index}".lower() in by_lower:
+            wanted, index = f"{name}_{index}", index + 1
+        table = wanted if wanted in gpkg_meta else by_lower.get(wanted.lower())
+        if table is None:
+            logger.debug(f"Layer '{name}' (id={lid}) not found in GPKG")
             continue
-        layer_name = layer.name()
-        # Try exact match first, then case-insensitive
-        if layer_name in gpkg_meta:
-            result[lid] = layer_name
-        elif layer_name.lower() in gpkg_names_lower:
-            result[lid] = gpkg_names_lower[layer_name.lower()]
-        else:
-            logger.debug(f"Layer '{layer_name}' (id={lid}) not found in GPKG")
-
+        taken.add(table.lower())
+        result[lid] = table
     return result
+
+
+def sole_tables(layer_map: Dict[str, str]) -> Dict[str, str]:
+    """``layer_map`` without the layers said to be in one table: which of them it holds is not known."""
+    tables = list(layer_map.values())
+    return {lid: table for lid, table in layer_map.items() if tables.count(table) == 1}
+
+
+def tables_written(gpkg_path: str, names: List[Tuple[str, str]]) -> Dict[str, str]:
+    """``sole_tables`` of the layers ``names`` (``layer_names``) in the file: those whose panels can go."""
+    conn = sqlite3.connect(gpkg_path)
+    try:
+        written = {name: {} for (name,) in conn.execute("SELECT table_name FROM gpkg_contents")}
+    finally:
+        conn.close()
+    return sole_tables(tables_of(names, written))
+
+
+def read_domains(gpkg_path: str, tables: Dict[str, str], wanted: Dict[Tuple[str, str, str], Any]
+                 ) -> Dict[Tuple[str, str, str], Any]:
+    """What the lists and the ranges of the panels say of the features exported (core/modules/carried.py). In the
+    worker of the export: a large table takes a moment.
+
+    Args:
+        tables: ``tables_written``.
+        wanted: ``carried.wanted``: ``{(layer id, field, "values" or "range"): the values to look for}``.
+
+    Returns:
+        For the fields the file has, those of the values that are there, or ``(lowest, highest)``, which an infinite
+        number is not: a range cannot hold one.
+    """
+    from ..modules.carried import as_written
+    found: Dict[Tuple[str, str, str], Any] = {}
+    conn = sqlite3.connect(gpkg_path)
+    try:
+        for (lid, field, kind), values in wanted.items():
+            if lid not in tables:
+                continue
+            table = _quoted(tables[lid])
+            # A name that is no column would be read as a text: SQLite takes it for one between double quotes
+            columns = {row[1].lower() for row in conn.execute(f"PRAGMA table_info({table})")}
+            if field.lower() not in columns:
+                continue
+            column = _quoted(field)
+            if kind == "range":
+                found[lid, field, kind] = conn.execute(
+                    f"SELECT MIN({column}), MAX({column}) FROM {table} "  # nosec B608 - quoted names
+                    f"WHERE typeof({column}) IN ('integer', 'real') AND abs({column}) <= ?",
+                    (sys.float_info.max,)).fetchone()
+                continue
+            there = set()
+            for (value,) in conn.execute(f"SELECT DISTINCT {column} FROM {table}"):  # nosec B608 - quoted names
+                if as_written(value) in values:
+                    there.add(as_written(value))
+                    if len(there) == len(values):
+                        break
+            found[lid, field, kind] = there
+    finally:
+        conn.close()
+    return found
+
+
+def panels_of_the_file(gpkg_path: str, names: List[Tuple[str, str]], panels: Any) -> Tuple[Any, int]:
+    """``panels`` (``carried.Carried``) without what the file has nothing for, and how many widgets that takes away. In
+    the worker of the export."""
+    from ..modules import carried
+    tables = tables_written(gpkg_path, names)
+    there = carried.moved(panels, {lid: (lid, name) for lid, name in names if lid in tables})
+    found = read_domains(gpkg_path, tables, carried.wanted(there.modules))
+    there = there._replace(modules=carried.with_domains(there.modules, found))
+    before, after = (sum(len(module["rows"]) for module in one.modules) for one in (panels, there))
+    return there, before - after
+
+
+def _quoted(name: str) -> str:
+    return '"' + name.replace('"', '""') + '"'
 
 
 # ---------------------------------------------------------------------------
@@ -357,6 +511,14 @@ def _extract_node(group, layer_id_set: set) -> dict:
 
     name = group.name() if hasattr(group, 'name') and callable(group.name) else "root"
     return {"type": "group", "name": name, "children": children}
+
+
+def _layers_in_order(node: dict) -> List[dict]:
+    """The layers under ``node``, out of their groups, from the top of the tree down."""
+    found = []
+    for child in node["children"]:
+        found.extend(_layers_in_order(child) if child["type"] == "group" else [child])
+    return found
 
 
 # ---------------------------------------------------------------------------
@@ -450,6 +612,7 @@ def _build_project_xml(
     layer_styles: Optional[Dict[str, str]] = None,
     layer_crs: Optional[Dict[str, dict]] = None,
     project_colors: Optional[Dict[str, Dict[str, int]]] = None,
+    panels: Optional[Any] = None,
 ) -> str:
     """Build QGIS project XML with styles and CRS from source layers.
 
@@ -463,6 +626,7 @@ def _build_project_xml(
         layer_styles: layer_id → style XML string (from exportNamedStyle).
         layer_crs: layer_id → {authid, proj4, wkt, srid, description}.
         project_colors: selection_color and canvas_color as RGBA dicts.
+        panels: The panels that go with the layers (core/modules/carried.py ``Carried``).
 
     Returns:
         Project XML as string.
@@ -530,12 +694,23 @@ def _build_project_xml(
             el = ET.SubElement(gui_props, f"{prefix}{part}", attrib={"type": "int"})
             el.text = str(color[key_map[part]])
 
+    if panels is not None:
+        _build_panels_xml(root, props, panels, {
+            lid: (embedded_ids[lid], table) for lid, table in sole_tables(layer_map).items()})
+
     # --- mapcanvas (display CRS for theMapCanvas) ---
     mapcanvas = ET.SubElement(root, "mapcanvas", attrib={
         "name": "theMapCanvas",
         "annotationsVisible": "1",
     })
     ET.SubElement(mapcanvas, "units").text = "meters"
+    shown = _first_view([
+        (gpkg_meta[table]['extent'], layer_crs.get(lid) or gpkg_meta[table])
+        for lid, table in layer_map.items() if gpkg_meta.get(table, {}).get('extent')], first_crs)
+    if shown:
+        extent = ET.SubElement(mapcanvas, "extent")
+        for side, value in zip(("xmin", "ymin", "xmax", "ymax"), shown):
+            ET.SubElement(extent, side).text = repr(float(value))
     ET.SubElement(mapcanvas, "rotation").text = "0"
     dsrs = ET.SubElement(mapcanvas, "destinationsrs")
     _build_srs_xml(dsrs, first_crs)
@@ -626,6 +801,31 @@ def _build_project_xml(
         decl_end = xml_body.index("?>") + 2
         return xml_body[:decl_end] + "\n" + doctype + xml_body[decl_end:]
     return doctype + xml_body
+
+
+def _build_panels_xml(root: ET.Element, props: ET.Element, panels: Any, places: Dict[str, Tuple[str, str]]) -> None:
+    """The panels among the layers of the file, as FilterMate keeps them in a project, and the links they count by, as
+    relations of the project: a GeoPackage has none of the keys of a database."""
+    from ..modules import carried
+    there = carried.moved(panels, places)
+    entries = carried.entries(there)
+    if not entries:
+        return
+    scope = ET.SubElement(props, "FilterMate")
+    for key, value in entries.items():
+        entry = ET.SubElement(scope, key, attrib={"type": "bool" if isinstance(value, bool) else "QString"})
+        entry.text = str(value).lower() if isinstance(value, bool) else value
+    if not there.links:
+        return
+    names = dict(places.values())
+    relations = ET.SubElement(root, "relations")
+    for number, link in enumerate(there.links, 1):
+        relation = ET.SubElement(relations, "relation", attrib={
+            "id": f"filtermate_{number:03d}_{uuid.uuid4().hex[:8]}",
+            "name": f"{names[link.parent]} → {names[link.child]}",
+            "referencedLayer": link.parent, "referencingLayer": link.child, "strength": "Association"})
+        ET.SubElement(relation, "fieldRef", attrib={
+            "referencedField": link.parent_field, "referencingField": link.child_field})
 
 
 def _build_tree_xml(

@@ -12829,6 +12829,16 @@ Usare Auto?</translation>
         <translation>Nessun gruppo rilevato: tutti i layer sono al livello radice</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="168"/>
+        <source>Take the panels along ({0})</source>
+        <translation>Portare i pannelli ({0})</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/export_group_recap_dialog.py" line="169"/>
+        <source>Embeds a QGIS project with the panels that read these layers: opened with FilterMate, they filter the exported layers. What is chosen in them is not kept.</source>
+        <translation>Incorpora un progetto QGIS con i pannelli che leggono questi layer: aperti con FilterMate, filtrano i layer esportati. Ciò che vi è scelto non viene conservato.</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/export_group_recap_dialog.py" line="154"/>
         <source>Cancel</source>
         <translation>Annulla</translation>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Build a GIS app in QGIS, without code | FilterMate</title>
+    <meta name="description" content="Build your own GIS app inside QGIS, without code: lists, ranges, charts and figures that filter the map, then export the result. Free and open source.">
+    <meta property="og:title" content="Build a GIS app in QGIS, without code">
+    <meta property="og:description" content="Build your own GIS app inside QGIS, without code: lists, ranges, charts and figures that filter the map, then export the result. Free and open source.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://www.filtermate.cloud/gis-app.html">
+    <meta property="og:image" content="https://www.filtermate.cloud/img/guide/panels-window.png">
+    <meta property="og:image:width" content="1770">
+    <meta property="og:image:height" content="1140">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://www.filtermate.cloud/gis-app.html">
+    <link rel="alternate" hreflang="en" href="https://www.filtermate.cloud/gis-app.html">
+    <link rel="alternate" hreflang="fr" href="https://www.filtermate.cloud/application-sig.fr.html">
+    <link rel="icon" href="favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/svg+xml" href="assets/filtermate-icon.svg" sizes="any">
+    <link rel="icon" type="image/png" href="favicon.png" sizes="192x192">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="stylesheet" href="assets/fm-tokens.css">
+    <link rel="stylesheet" href="assets/fm.css">
+</head>
+<body class="roadmap cloud">
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Main navigation">
+    <a href="index.html" class="nav-brand"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="navLinks" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="guide.html">User guide</a></li>
+        <li><a href="stories.html">Use cases</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="cloud.html">Cloud</a></li>
+        <li><a href="https://github.com/imagodata/filter_mate">GitHub</a></li>
+        <li><span class="lang" aria-label="Language"><a href="gis-app.html" hreflang="en" aria-current="true">EN</a><a href="application-sig.fr.html" hreflang="fr" data-lang-link lang="fr">FR</a></span></li>
+        <li><a class="btn btn-primary" href="https://plugins.qgis.org/plugins/filter_mate/">Install</a></li>
+    </ul>
+</nav>
+<main id="main">
+
+<header class="hero">
+    <div class="container">
+        <h1>Build your own GIS app, inside QGIS<br><span class="gradient">Panels, widgets, filters, export</span></h1>
+        <p>Put the lists, ranges, charts and figures your job needs beside the map. What you choose in them filters the layers of your project, and you export the result. No code, no server.</p>
+        <div class="cta-buttons">
+            <a class="btn btn-primary" href="https://plugins.qgis.org/plugins/filter_mate/">Install FilterMate</a>
+            <a class="btn" href="#demo">Try it on the demo project</a>
+        </div>
+        <p class="roadmap-note">Free and open source, without an account. Your own panels need FilterMate 5.2.0 or later.</p>
+    </div>
+</header>
+
+<section class="section" id="app">
+    <div class="container">
+        <figure>
+            <img src="img/guide/panels-window.png" alt="The panels window of FilterMate in QGIS: 132 of 373 buildings, a chart of their uses, a chart of their heights, and the map with the same buildings" width="1770" height="1140">
+            <figcaption>One choice, <em>Résidentiel</em>, and everything follows: the count, the charts and the map show 132 of the 373 buildings of a commune.</figcaption>
+        </figure>
+    </div>
+</section>
+
+<section class="section" id="steps">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">From a layer to an app, in four steps</h2>
+        </div>
+        <ol class="steps">
+            <li><strong>Add what filters.</strong> Click a layer, then <strong>+</strong> at the top of FilterMate and <em>Filter &ldquo;layer&rdquo; by</em> a field. The widget suits the field: values to tick, a list to search, two handles for a number or a period.</li>
+            <li><strong>Add what you read.</strong> <em>Figures of &ldquo;layer&rdquo;</em> makes a panel with its count and a chart. <strong>Add widget</strong> adds a sum, a mean, another chart, the list of the results.</li>
+            <li><strong>Choose, then Filter.</strong> A choice selects on the map; <strong>Filter</strong> keeps those features only, and Undo brings the others back. With <em>Filter directly</em>, each choice filters at once.</li>
+            <li><strong>Export.</strong> EXPORTING writes the filtered layers. In a GeoPackage, a single file holds the data, the styles if you tick them, and a QGIS project with your panels.</li>
+        </ol>
+        <p class="cloud-note">The panels are kept in the QGIS project: open it again, or give it to a colleague, and they are there. Each widget is described in the <a href="guide.html#custom-panels">user guide</a>.</p>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="power-bi">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">If you know Power BI</h2>
+            <p class="section-subtitle">The idea is the same: controls on one side, visuals that answer them on the other. Here the data are the layers of your QGIS project, and the map comes first.</p>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">In a Power BI report</th><th scope="col">In FilterMate</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">A slicer</th><td>A <strong>Range</strong> or a <strong>Choose</strong> widget</td></tr>
+                    <tr><th scope="row">Visuals that filter each other</th><td>The widgets count together, also across layers linked by a key: the relations of the project, the foreign keys of a database</td></tr>
+                    <tr><th scope="row">A card, a chart</th><td>The <strong>Figures</strong> and <strong>Chart</strong> widgets; a click on a bar chooses it</td></tr>
+                    <tr><th scope="row">A map visual</th><td>The map of QGIS itself, with your styles, and filters by place: inside a commune, within 50 m of a road</td></tr>
+                    <tr><th scope="row">Export the data</th><td>The filtered layers, in any vector format QGIS writes, with their styles</td></tr>
+                    <tr><th scope="row">DAX measures</th><td>No. A figure is a count, a sum, a mean, a minimum, a maximum or a share</td></tr>
+                    <tr><th scope="row">Publish on the web</th><td>No. The app stays in QGIS: you pass on the project or the GeoPackage</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="cloud-note">Power BI is a trademark of Microsoft. FilterMate is an independent project.</p>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="examples">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Two apps to start from</h2>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <h3 class="feature-title">The parcels of a commune</h3>
+                <ul class="feature-desc">
+                    <li><strong>Choose</strong> the commune; its parcels follow through the INSEE code.</li>
+                    <li><strong>Range</strong> on the area of the parcel.</li>
+                    <li><strong>Chart</strong> of the planning zones: click one to keep it.</li>
+                    <li><strong>Figures</strong>: how many parcels, and their total area.</li>
+                    <li><strong>Export</strong> the parcels kept, for the file of the day.</li>
+                </ul>
+            </div>
+            <div class="feature-card">
+                <h3 class="feature-title">A network to inspect</h3>
+                <ul class="feature-desc">
+                    <li><strong>Range</strong> on the date of the last inspection.</li>
+                    <li><strong>Choose</strong> the material or the diameter.</li>
+                    <li><strong>Spatial filter</strong>: the connections within 5 m of the pipes kept.</li>
+                    <li><strong>Figures</strong>: the sum of the lengths, the share still to inspect.</li>
+                    <li><strong>Results</strong>: the list to go through, one feature after the other.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="demo">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Try it on a small project</h2>
+            <p class="section-subtitle">The demo holds four layers around Toutens, in Haute-Garonne, already styled.</p>
+        </div>
+        <ol class="steps">
+            <li><a href="downloads/filtermate-toutens.zip" download>Download the demo</a> (ZIP, 203 KB), extract it and open <code>filtermate-toutens.qgs</code> in QGIS.</li>
+            <li>Click <em>batiment</em>, the buildings, then <strong>+</strong> and <em>Filter &ldquo;batiment&rdquo; by</em> <code>usage_1</code>, the use. Do it again with <code>hauteur</code>, the height: both go into the same panel.</li>
+            <li>Click <strong>+</strong> once more, then <em>Figures of &ldquo;batiment&rdquo;</em>: a count and a chart open below.</li>
+            <li>In the list of <code>usage_1</code>, click <em>None</em>, tick <em>Résidentiel</em>, then click <strong>Filter</strong>: the map keeps 291 of the 864 buildings.</li>
+            <li>In EXPORTING, choose the four layers, tick <em>Styles</em> and a folder, then <strong>Export</strong>. Leave <em>Take the panels along</em> ticked: the GeoPackage opens as the same app, from <em>Project &#9656; Open From &#9656; GeoPackage</em>. Send it under the name you gave it: its project finds the layers by that name.</li>
+        </ol>
+        <p class="cloud-note">BD TOPO® 3.5 © IGN, Haute-Garonne, Licence Ouverte 2.0.</p>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="questions">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Questions</h2>
+        </div>
+        <div class="faq">
+            <details><summary>Do I need to write code?</summary><p>No. Every widget is set with menus. A QGIS expression can be used where you want one, and is never required.</p></details>
+            <details><summary>Who can open the app I pass on?</summary><p>Anyone with QGIS and FilterMate 5.2.0 or later. Without FilterMate, the GeoPackage still opens as a QGIS project, with its layers.</p></details>
+            <details><summary>What does the GeoPackage hold, exactly?</summary><p>The features you filtered, the panels that read the exported layers, and the links between these layers. What was chosen in the panels stays with you: they open with nothing chosen. A widget on a raster, on a point cloud or on a layer you do not export does not go.</p></details>
+            <details><summary>Which data can the widgets read?</summary><p>The vector layers QGIS opens: GeoPackage, PostGIS, SpatiaLite, Shapefile and others. Rasters and point clouds have <a href="guide.html#panel-widgets">widgets of their own</a>. For a layer of a web service, make a local copy first.</p></details>
+            <details><summary>Can I publish the app on the web?</summary><p>No, it works inside QGIS. For a map in a browser, look at QGIS Server with a web client such as Lizmap.</p></details>
+            <details><summary>Is it free?</summary><p>Yes. The panels you make by hand, the filters and the export are free, open source (GPL-3.0) and need no account. The agent, which can build a panel from a request, needs a <a href="cloud.html">FilterMate Cloud</a> account.</p></details>
+        </div>
+    </div>
+</section>
+
+</main>
+<footer class="site-footer">
+    <div class="footer-inner footer-grid">
+        <div><a href="index.html" class="nav-brand"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a><p>Spatial filtering for QGIS, by imagodata.</p></div>
+        <ul>
+            <li><a href="guide.html">User guide</a></li>
+            <li><a href="stories.html">Use cases</a></li>
+            <li><a href="roadmap.html">Roadmap</a></li>
+            <li><a href="cloud.html">Cloud</a></li>
+        </ul>
+        <ul>
+            <li><a href="https://github.com/imagodata/filter_mate">Source code</a></li>
+            <li><a href="https://github.com/imagodata/filter_mate/issues">Report an issue</a></li>
+            <li><a href="https://discord.gg/9DNbuVYQ">Discord</a></li>
+            <li><a href="feedback.html?ref=site-footer">Your feedback</a></li>
+            <li><a href="https://filtermate.cloud/contact?lang=en">Contact us</a></li>
+        </ul>
+    </div>
+    <div class="footer-inner footer-note">
+        <p>FilterMate, GPL-3.0, by <a href="https://github.com/imagodata">imagodata</a>. <span data-only="teams.html"><a href="teams.html">Teams and companies</a>. </span><a href="application-sig.fr.html" hreflang="fr" lang="fr">version française</a>.</p>
+        <p><span data-only="terms.html"><a href="terms.html">Terms of sale</a>. </span><span data-only="legal-notice.html"><a href="legal-notice.html">Legal notice</a>. </span><span data-only="privacy.html"><a href="privacy.html">Privacy</a>.</span></p>
+    </div>
+</footer>
+
+<script src="assets/fm.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "91a2e4ff61104522817f80ff9b49f655"}'></script>
+</body>
+</html>
