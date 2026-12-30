@@ -12,6 +12,7 @@ QGIS 3.44 (access violation in QgsCustomization::preNotify).
 
 import io
 import logging
+import math
 import os
 import sqlite3
 import sys
@@ -214,7 +215,8 @@ def _read_gpkg_metadata(gpkg_path: str) -> Dict[str, dict]:
     """Read layer metadata from GPKG tables.
 
     Returns:
-        Dict mapping table_name → {geom_column, geom_type, srs_id, authid, wkt, proj4, srid, description}
+        Dict mapping table_name → {geom_column, geom_type, srs_id, authid, wkt, proj4, srid, description}, and the
+        extent, ``(min_x, min_y, max_x, max_y)``, of a table that says one
     """
     meta = {}
     conn = sqlite3.connect(gpkg_path)
@@ -290,10 +292,54 @@ def _read_gpkg_metadata(gpkg_path: str) -> Dict[str, dict]:
         except sqlite3.OperationalError:
             pass
 
+        try:
+            for table_name, *extent in cur.execute("SELECT table_name, min_x, min_y, max_x, max_y FROM gpkg_contents"):
+                if table_name in meta and _is_extent(extent):
+                    meta[table_name]['extent'] = tuple(extent)
+        except sqlite3.OperationalError:
+            pass
+
     finally:
         conn.close()
 
     return meta
+
+
+def _is_extent(extent: Any) -> bool:
+    return (all(isinstance(value, (int, float)) and math.isfinite(value) for value in extent)
+            and extent[0] <= extent[2] and extent[1] <= extent[3])
+
+
+def _extent_in(extent: Tuple[float, ...], source: dict, target: dict) -> Optional[Tuple[float, ...]]:
+    """An extent of the CRS ``source`` in the CRS ``target``, None when it cannot be told."""
+    if source.get('authid') == target.get('authid'):
+        return extent
+    try:
+        from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsRectangle
+        read = [QgsCoordinateReferenceSystem(one.get('authid') or '') for one in (source, target)]
+        if not all(crs.isValid() for crs in read):
+            return None
+        moved = QgsCoordinateTransform(*read, QgsProject.instance().transformContext()).transformBoundingBox(
+            QgsRectangle(*extent))
+        found = (moved.xMinimum(), moved.yMinimum(), moved.xMaximum(), moved.yMaximum())
+        return found if _is_extent(found) else None
+    except Exception as e:  # a layer out of the area of the CRS of the project: the others say what to show
+        logger.debug(f"No extent of {source.get('authid')} in {target.get('authid')}: {e}")
+        return None
+
+
+def _first_view(extents: List[Tuple[Tuple[float, ...], dict]], crs: dict) -> Optional[Tuple[float, ...]]:
+    """What the map shows when the project opens: every layer, with a margin. Without it, QGIS opens the map around
+    the point (0, 0) of the CRS, where there is nothing to see. ``extents``: ``(extent, its CRS)`` of each layer."""
+    found = [one for one in (_extent_in(extent, source, crs) for extent, source in extents) if one]
+    if not found:
+        return None
+    left, bottom = (min(one[side] for one in found) for side in (0, 1))
+    right, top = (max(one[side] for one in found) for side in (2, 3))
+    # One point has no size, and QGIS takes no extent without one: about 100 m around it
+    alone = 0.001 if 'longlat' in (crs.get('proj4') or '') or crs.get('authid') == 'EPSG:4326' else 100.0
+    margin = max(right - left, top - bottom) * 0.05 or alone
+    return left - margin, bottom - margin, right + margin, top + margin
 
 
 def _map_layer_ids_to_gpkg(
@@ -658,6 +704,13 @@ def _build_project_xml(
         "annotationsVisible": "1",
     })
     ET.SubElement(mapcanvas, "units").text = "meters"
+    shown = _first_view([
+        (gpkg_meta[table]['extent'], layer_crs.get(lid) or gpkg_meta[table])
+        for lid, table in layer_map.items() if gpkg_meta.get(table, {}).get('extent')], first_crs)
+    if shown:
+        extent = ET.SubElement(mapcanvas, "extent")
+        for side, value in zip(("xmin", "ymin", "xmax", "ymax"), shown):
+            ET.SubElement(extent, side).text = repr(float(value))
     ET.SubElement(mapcanvas, "rotation").text = "0"
     dsrs = ET.SubElement(mapcanvas, "destinationsrs")
     _build_srs_xml(dsrs, first_crs)

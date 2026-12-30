@@ -27,7 +27,7 @@ import traceback
 import zipfile
 
 from qgis.core import (
-    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
+    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsProject, QgsRectangle, QgsVectorFileWriter, QgsVectorLayer,
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
@@ -269,6 +269,11 @@ def steps(dock, layers, click, shot, view):
     until(lambda: dock.current_layer is not None and idle(), 60)
     settle(3500)
     there = store.read_modules(project)
+    shown, wide = qgis.utils.iface.mapCanvas().extent(), QgsRectangle()
+    for layer in project.mapLayers().values():
+        wide.combineExtentWith(layer.extent())
+    check("the map opens on the layers of the file", not wide.isEmpty() and shown.contains(wide)
+          and shown.width() * shown.height() < 40 * wide.width() * wide.height(), (shown.toString(0), wide.toString(0)))
     check("two panels, still a duo", [module["title"] for module in there] == ["Lieux", "Quartiers"]
           and model.duos(there) == {upper: lower}, there)
     read = [store.layer_of(row, project) for module in there for row in module["rows"]]
