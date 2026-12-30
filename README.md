@@ -249,5 +249,5 @@ limits reached and what a tool answers are written in the source.
 ## 📄 License
 
 GNU General Public License v3.0, see [LICENSE](LICENSE); the name and the logo are covered by
-[TRADEMARKS.md](TRADEMARKS.md). Developed by [imagodata](https://github.com/imagodata) · simon.ducournau+filter_mate@gmail.com.
+[TRADEMARKS.md](TRADEMARKS.md). Developed by [imagodata](https://github.com/imagodata) · [contact](https://filtermate.cloud/contact?lang=en).
 Map data in the screenshots: BD TOPO® and LiDAR HD © IGN, Licence Ouverte 2.0.

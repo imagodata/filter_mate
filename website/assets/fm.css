@@ -976,6 +976,7 @@ a.card:hover h4, .story-card:hover h4 { text-decoration: underline; }
 .cloud .legal { max-width: 70ch; }
 .cloud .legal h2 { font: 600 1.35rem/1.2 var(--site-display); margin: 28px 0 8px; }
 .cloud .legal p { margin: 0 0 12px; }
+.fm-mail-show { margin-left: .5em; padding: 0; border: 0; background: none; color: var(--site-link); font: inherit; text-decoration: underline; cursor: pointer; }
 /* What is not ready to publish: scripts/site_release_check.py lists it, and the deployment refuses it.
    It waits: the amber of « to watch », with words that say so. */
 .cloud .draft-banner {
