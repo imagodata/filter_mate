@@ -664,6 +664,9 @@ a.card:hover h4, .story-card:hover h4 { text-decoration: underline; }
 .section-heading-row > p { padding-bottom: 4px; }
 .inline-cta { display: inline-flex; align-items: center; gap: 8px; margin-top: 28px; color: var(--site-link); font-weight: 600; text-decoration: none; }
 .inline-cta:hover { gap: 12px; text-decoration: underline; }
+.cta-links { display: flex; flex-wrap: wrap; gap: 0 32px; }
+.cta-links .inline-cta + .inline-cta { margin-top: 28px; }
+@media (max-width: 640px) { .cta-links .inline-cta + .inline-cta { margin-top: 12px; } }
 
 .workflow-grid {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;

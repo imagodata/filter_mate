@@ -501,7 +501,8 @@ AND ST_Intersects("geom",
     <h2><span class="num">8</span>Panels of your own <small>(5.2)</small></h2>
     <p>
         A panel is a set of widgets you choose, on the layers of your project: you tick values, drag the bounds of a range or click a bar of a chart, and the map follows.
-        Panels are kept in the project and travel with it. Those you make by hand are free and need no account.
+        Panels are kept in the project and travel with it, and <a href="#export-panels">a GeoPackage export can take them along</a>. Those you make by hand are free and need no account.
+        <a href="gis-app.html">Build a GIS app inside QGIS</a> shows the whole way on a small project.
     </p>
 
     <h3 id="panel-create">Create a panel</h3>
@@ -708,9 +709,13 @@ AND ST_Intersects("geom",
     </div>
     <h3>GeoPackage projects</h3>
     <p>
-        When the output format is GeoPackage and several layers are exported together, FilterMate embeds a QGIS project in the file with
-        the layer group hierarchy and CRS preserved, and the styles when the Styles row is on. Before writing, a recap dialog lists what will be exported and lets you keep or flatten the group structure.
-        Opening the resulting <code>.gpkg</code> in QGIS restores the whole map.
+        When the output format is GeoPackage, a recap lists what will be exported before anything is written, with two boxes: one keeps the groups of the layers,
+        the other, <em>Take the panels along</em> <small>(5.2)</small>, keeps <a href="#custom-panels">your own panels</a>. With either one ticked, FilterMate embeds a QGIS project in the file, with the styles when the Styles row is on.
+        Open it with <em>Project &#9656; Open From &#9656; GeoPackage</em>.
+    </p>
+    <p id="export-panels">
+        <strong>The panels</strong> <small>(5.2)</small> read and filter the layers of the file, and the links they count by come with them, foreign keys of a database included. They open with nothing chosen: what you chose stays with you, and so do the values of the features you did not export.
+        A widget of a layer that is not exported does not go; neither do those of rasters and point clouds. Whoever opens the file needs FilterMate to see the panels. In batch mode, each layer has its own file and no panel goes.
     </p>
     <div class="callout tip">
         <strong>Large exports</strong> Layers above a few thousand features are streamed in chunks, so memory stays flat and the progress bar is accurate. Cancelling cleans up partial files.

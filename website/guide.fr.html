@@ -499,7 +499,8 @@ AND ST_Intersects("geom",
     <h2><span class="num">8</span>Vos propres panneaux <small>(5.2)</small></h2>
     <p>
         Un panneau est un ensemble de widgets que vous choisissez, sur les couches de votre projet : vous cochez des valeurs, faites glisser les bornes d'une plage ou cliquez sur une barre d'un graphique, et la carte suit.
-        Les panneaux sont gardés dans le projet et voyagent avec lui. Ceux que vous montez à la main sont gratuits et ne demandent aucun compte.
+        Les panneaux sont gardés dans le projet et voyagent avec lui, et <a href="#export-panels">un export GeoPackage peut les emporter</a>. Ceux que vous montez à la main sont gratuits et ne demandent aucun compte.
+        <a href="application-sig.fr.html">Créer une application SIG dans QGIS</a> montre tout le chemin sur un petit projet.
     </p>
 
     <h3 id="panel-create">Créer un panneau</h3>
@@ -706,9 +707,13 @@ AND ST_Intersects("geom",
     </div>
     <h3>Projets GeoPackage</h3>
     <p>
-        Quand le format de sortie est GeoPackage et que plusieurs couches sont exportées ensemble, FilterMate intègre un projet QGIS dans le fichier, avec
-        la hiérarchie des groupes et le CRS préservés, et les styles quand la ligne Styles est active. Avant l'écriture, un dialogue récapitulatif liste ce qui sera exporté et permet de conserver ou d'aplatir la structure des groupes.
-        Ouvrir le <code>.gpkg</code> obtenu dans QGIS restaure la carte complète.
+        Quand le format de sortie est GeoPackage, un récapitulatif liste ce qui sera exporté avant toute écriture, avec deux cases : l'une garde les groupes des couches,
+        l'autre, <em>Emporter les panneaux</em> <small>(5.2)</small>, garde <a href="#custom-panels">vos propres panneaux</a>. Dès que l'une est cochée, FilterMate intègre un projet QGIS dans le fichier, avec les styles quand la ligne Styles est active.
+        Ouvrez-le par <em>Projet &#9656; Ouvrir depuis &#9656; GeoPackage</em>.
+    </p>
+    <p id="export-panels">
+        <strong>Les panneaux</strong> <small>(5.2)</small> lisent et filtrent les couches du fichier, et les liens par lesquels ils comptent viennent avec eux, clés étrangères d'une base comprises. Ils s'ouvrent sans aucun choix : ce que vous aviez choisi reste chez vous, comme les valeurs des entités que vous n'avez pas exportées.
+        Un widget d'une couche qui n'est pas exportée ne part pas, ni ceux des rasters et des nuages de points. La personne qui ouvre le fichier a besoin de FilterMate pour voir les panneaux. En mode batch, chaque couche a son fichier et aucun panneau ne part.
     </p>
     <div class="callout tip">
         <strong>Gros exports</strong> Au-delà de quelques milliers d'entités, les couches sont écrites par morceaux : la mémoire reste stable et la barre de progression est fiable. Annuler nettoie les fichiers partiels.

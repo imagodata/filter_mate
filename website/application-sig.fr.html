@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Créer une application SIG dans QGIS, sans code | FilterMate</title>
+    <meta name="description" content="Créez votre application SIG dans QGIS, sans code : listes, plages, graphiques et chiffres filtrent la carte, puis exportez le résultat. Gratuit et libre.">
+    <meta property="og:title" content="Créer une application SIG dans QGIS, sans code">
+    <meta property="og:description" content="Créez votre application SIG dans QGIS, sans code : listes, plages, graphiques et chiffres filtrent la carte, puis exportez le résultat. Gratuit et libre.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://www.filtermate.cloud/application-sig.fr.html">
+    <meta property="og:image" content="https://www.filtermate.cloud/img/guide/panels-window.png">
+    <meta property="og:image:width" content="1770">
+    <meta property="og:image:height" content="1140">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://www.filtermate.cloud/application-sig.fr.html">
+    <link rel="alternate" hreflang="en" href="https://www.filtermate.cloud/gis-app.html">
+    <link rel="alternate" hreflang="fr" href="https://www.filtermate.cloud/application-sig.fr.html">
+    <link rel="icon" href="favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/svg+xml" href="assets/filtermate-icon.svg" sizes="any">
+    <link rel="icon" type="image/png" href="favicon.png" sizes="192x192">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="stylesheet" href="assets/fm-tokens.css">
+    <link rel="stylesheet" href="assets/fm.css">
+</head>
+<body class="roadmap cloud">
+<a class="skip" href="#main">Aller au contenu</a>
+
+<nav class="nav" aria-label="Navigation principale">
+    <a href="index.fr.html" class="nav-brand"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="navLinks" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="guide.fr.html">Guide utilisateur</a></li>
+        <li><a href="stories.fr.html">Cas d’usage</a></li>
+        <li><a href="roadmap.fr.html">Feuille de route</a></li>
+        <li><a href="cloud.fr.html">Cloud</a></li>
+        <li><a href="https://github.com/imagodata/filter_mate">GitHub</a></li>
+        <li><span class="lang" aria-label="Langue"><a href="gis-app.html" hreflang="en" data-lang-link lang="en">EN</a><a href="application-sig.fr.html" hreflang="fr" aria-current="true">FR</a></span></li>
+        <li><a class="btn btn-primary" href="https://plugins.qgis.org/plugins/filter_mate/">Installer</a></li>
+    </ul>
+</nav>
+<main id="main">
+
+<header class="hero">
+    <div class="container">
+        <h1>Créez votre application SIG, dans QGIS<br><span class="gradient">Panneaux, widgets, filtres, export</span></h1>
+        <p>Placez à côté de la carte les listes, les plages, les graphiques et les chiffres dont votre métier a besoin. Ce que vous y choisissez filtre les couches de votre projet, et vous exportez le résultat. Sans code, sans serveur.</p>
+        <div class="cta-buttons">
+            <a class="btn btn-primary" href="https://plugins.qgis.org/plugins/filter_mate/">Installer FilterMate</a>
+            <a class="btn" href="#demo">Essayer sur le projet de démonstration</a>
+        </div>
+        <p class="roadmap-note">Gratuit et libre, sans compte. Vos propres panneaux demandent FilterMate 5.2.0 ou plus récent.</p>
+    </div>
+</header>
+
+<section class="section" id="app">
+    <div class="container">
+        <figure>
+            <img src="img/guide/panels-window.png" alt="La fenêtre des panneaux de FilterMate dans QGIS : 132 bâtiments sur 373, un graphique de leurs usages, un graphique de leurs hauteurs, et la carte avec les mêmes bâtiments" width="1770" height="1140">
+            <figcaption>Un seul choix, <em>Résidentiel</em>, et tout suit : le compte, les graphiques et la carte montrent 132 des 373 bâtiments d’une commune.</figcaption>
+        </figure>
+    </div>
+</section>
+
+<section class="section" id="steps">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">D’une couche à une application, en quatre étapes</h2>
+        </div>
+        <ol class="steps">
+            <li><strong>Ajoutez ce qui filtre.</strong> Cliquez sur une couche, puis sur <strong>+</strong> en haut de FilterMate et sur <em>Filtrer « couche » par</em> un champ. Le widget s’adapte au champ : des valeurs à cocher, une liste où chercher, deux poignées pour un nombre ou une période.</li>
+            <li><strong>Ajoutez ce que vous lisez.</strong> <em>Chiffres de « couche »</em> crée un panneau avec son compte et un graphique. <strong>Ajouter un widget</strong> ajoute une somme, une moyenne, un autre graphique, la liste des résultats.</li>
+            <li><strong>Choisissez, puis filtrez.</strong> Un choix sélectionne sur la carte ; <strong>Filter</strong> ne garde que ces entités, et Undo ramène les autres. Avec <em>Filtrer directement</em>, chaque choix filtre aussitôt.</li>
+            <li><strong>Exportez.</strong> EXPORTING écrit les couches filtrées. En GeoPackage, un seul fichier contient les données, les styles si vous les cochez, et un projet QGIS avec vos panneaux.</li>
+        </ol>
+        <p class="cloud-note">Les panneaux sont gardés dans le projet QGIS : rouvrez-le, ou donnez-le à un collègue, et ils sont là. Chaque widget est décrit dans le <a href="guide.fr.html#custom-panels">guide utilisateur</a>.</p>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="power-bi">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Si vous connaissez Power BI</h2>
+            <p class="section-subtitle">L’idée est la même : des contrôles d’un côté, des visuels qui leur répondent de l’autre. Ici, les données sont les couches de votre projet QGIS, et la carte passe en premier.</p>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">Dans un rapport Power BI</th><th scope="col">Dans FilterMate</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Un segment</th><td>Un widget <strong>Plage</strong> ou <strong>Choisir</strong></td></tr>
+                    <tr><th scope="row">Des visuels qui se filtrent entre eux</th><td>Les widgets comptent ensemble, y compris entre des couches liées par une clé : les relations du projet, les clés étrangères d’une base</td></tr>
+                    <tr><th scope="row">Une carte de chiffre, un graphique</th><td>Les widgets <strong>Chiffres</strong> et <strong>Graphique</strong> ; un clic sur une barre la choisit</td></tr>
+                    <tr><th scope="row">Un visuel de carte géographique</th><td>La carte de QGIS elle-même, avec vos styles, et des filtres par le lieu : dans une commune, à moins de 50 m d’une route</td></tr>
+                    <tr><th scope="row">Exporter les données</th><td>Les couches filtrées, dans tout format vectoriel que QGIS sait écrire, avec leurs styles</td></tr>
+                    <tr><th scope="row">Les mesures DAX</th><td>Non. Un chiffre est un compte, une somme, une moyenne, un minimum, un maximum ou une part</td></tr>
+                    <tr><th scope="row">Publier sur le web</th><td>Non. L’application reste dans QGIS : vous transmettez le projet ou le GeoPackage</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="cloud-note">Power BI est une marque de Microsoft. FilterMate est un projet indépendant.</p>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="examples">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Deux applications pour commencer</h2>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <h3 class="feature-title">Les parcelles d’une commune</h3>
+                <ul class="feature-desc">
+                    <li><strong>Choisir</strong> la commune ; ses parcelles suivent par le code INSEE.</li>
+                    <li><strong>Plage</strong> sur la surface de la parcelle.</li>
+                    <li><strong>Graphique</strong> des zones du PLU : cliquez sur l’une d’elles pour la garder.</li>
+                    <li><strong>Chiffres</strong> : combien de parcelles, et leur surface totale.</li>
+                    <li><strong>Exporter</strong> les parcelles gardées, pour le dossier du jour.</li>
+                </ul>
+            </div>
+            <div class="feature-card">
+                <h3 class="feature-title">Un réseau à inspecter</h3>
+                <ul class="feature-desc">
+                    <li><strong>Plage</strong> sur la date de la dernière inspection.</li>
+                    <li><strong>Choisir</strong> le matériau ou le diamètre.</li>
+                    <li><strong>Filtre spatial</strong> : les branchements à moins de 5 m des conduites gardées.</li>
+                    <li><strong>Chiffres</strong> : la somme des longueurs, la part qui reste à inspecter.</li>
+                    <li><strong>Résultats</strong> : la liste à parcourir, une entité après l’autre.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="demo">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Essayez sur un petit projet</h2>
+            <p class="section-subtitle">La démonstration contient quatre couches autour de Toutens, en Haute-Garonne, déjà stylées.</p>
+        </div>
+        <ol class="steps">
+            <li><a href="downloads/filtermate-toutens.zip" download>Téléchargez la démonstration</a> (ZIP, 203 Ko), décompressez-la et ouvrez <code>filtermate-toutens.qgs</code> dans QGIS.</li>
+            <li>Cliquez sur <em>batiment</em>, puis sur <strong>+</strong> et <em>Filtrer « batiment » par</em> <code>usage_1</code>. Recommencez avec <code>hauteur</code> : les deux vont dans le même panneau.</li>
+            <li>Cliquez encore sur <strong>+</strong>, puis sur <em>Chiffres de « batiment »</em> : un compte et un graphique s’ouvrent en dessous.</li>
+            <li>Dans la liste de <code>usage_1</code>, cliquez sur <em>Aucun</em>, cochez <em>Résidentiel</em>, puis cliquez sur <strong>Filter</strong> : la carte garde 291 des 864 bâtiments.</li>
+            <li>Dans EXPORTING, choisissez les quatre couches, cochez <em>Styles</em> et un dossier, puis <strong>Export</strong>. Laissez <em>Emporter les panneaux</em> coché : le GeoPackage s’ouvre comme la même application, par <em>Projet &#9656; Ouvrir depuis &#9656; GeoPackage</em>.</li>
+        </ol>
+        <p class="cloud-note">BD TOPO® 3.5 © IGN, Haute-Garonne, Licence Ouverte 2.0.</p>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="questions">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Questions</h2>
+        </div>
+        <div class="faq">
+            <details><summary>Faut-il écrire du code ?</summary><p>Non. Chaque widget se règle par des menus. Une expression QGIS peut servir là où vous le voulez, sans jamais être obligatoire.</p></details>
+            <details><summary>Qui peut ouvrir l’application que je transmets ?</summary><p>Toute personne qui a QGIS et FilterMate 5.2.0 ou plus récent. Sans FilterMate, le GeoPackage s’ouvre quand même comme un projet QGIS, avec ses couches.</p></details>
+            <details><summary>Que contient exactement le GeoPackage ?</summary><p>Les entités que vous avez filtrées, les panneaux qui lisent les couches exportées, et les liens entre ces couches. Ce qui était choisi dans les panneaux reste chez vous : ils s’ouvrent sans aucun choix. Un widget sur un raster, sur un nuage de points ou sur une couche que vous n’exportez pas n’y va pas.</p></details>
+            <details><summary>Quelles données les widgets lisent-ils ?</summary><p>Les couches vectorielles que QGIS ouvre : GeoPackage, PostGIS, SpatiaLite, Shapefile et d’autres. Les rasters et les nuages de points ont <a href="guide.fr.html#panel-widgets">leurs propres widgets</a>. Pour une couche d’un service web, faites d’abord une copie locale.</p></details>
+            <details><summary>Puis-je publier l’application sur le web ?</summary><p>Non, elle fonctionne dans QGIS. Pour une carte dans un navigateur, voyez QGIS Server avec un client web comme Lizmap.</p></details>
+            <details><summary>Est-ce gratuit ?</summary><p>Oui. Les panneaux que vous montez à la main, les filtres et l’export sont gratuits, libres (GPL-3.0) et ne demandent aucun compte. L’agent, qui peut monter un panneau à partir d’une demande, demande un compte <a href="cloud.fr.html">FilterMate Cloud</a>.</p></details>
+        </div>
+    </div>
+</section>
+
+</main>
+<footer class="site-footer">
+    <div class="footer-inner footer-grid">
+        <div><a href="index.fr.html" class="nav-brand"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a><p>Le filtrage spatial pour QGIS, par imagodata.</p></div>
+        <ul>
+            <li><a href="guide.fr.html">Guide utilisateur</a></li>
+            <li><a href="stories.fr.html">Cas d’usage</a></li>
+            <li><a href="roadmap.fr.html">Feuille de route</a></li>
+            <li><a href="cloud.fr.html">Cloud</a></li>
+        </ul>
+        <ul>
+            <li><a href="https://github.com/imagodata/filter_mate">Code source</a></li>
+            <li><a href="https://github.com/imagodata/filter_mate/issues">Signaler un problème</a></li>
+            <li><a href="https://discord.gg/9DNbuVYQ">Discord</a></li>
+            <li><a href="feedback.fr.html?ref=site-footer">Votre avis</a></li>
+        </ul>
+    </div>
+    <div class="footer-inner footer-note">
+        <p>FilterMate, GPL-3.0, par <a href="https://github.com/imagodata">imagodata</a>. <span data-only="equipes.fr.html"><a href="equipes.fr.html">Équipes et entreprises</a>. </span><a href="gis-app.html" hreflang="en" lang="en">English version</a>.</p>
+        <p><span data-only="cgv.fr.html"><a href="cgv.fr.html">Conditions de vente</a>. </span><span data-only="mentions-legales.fr.html"><a href="mentions-legales.fr.html">Mentions légales</a>. </span><span data-only="confidentialite.fr.html"><a href="confidentialite.fr.html">Confidentialité</a>.</span></p>
+    </div>
+</footer>
+
+<script src="assets/fm.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "91a2e4ff61104522817f80ff9b49f655"}'></script>
+</body>
+</html>
