@@ -52,6 +52,7 @@ python_dependencies=onnxruntime
 changelog=5.2.0: panels of your own with their window, layouts by name, an agent that works with a FilterMate Cloud account
     - AGENT now works with a FilterMate Cloud account. Your own API key (Anthropic, Mistral, OpenAI), Ollama, the MCP server and the REST API of the plugin are no longer offered. The agent needs a monthly plan; a new account starts with trial credit when the service offers one. The Processing algorithms of FilterMate and the recipes of the agent need the account too, without a plan. Filtering, exploring, exporting and the panels you make by hand stay free, with no account.
     - Custom panels: from the + of the row of tabs, with ranges, values, lists to choose from, spatial filters, figures and charts. They share the Filter, Undo, Redo, Unfilter and Compare buttons and travel with the project.
+    - A GeoPackage export can take the panels along: one file with the layers, the map and the panels that filter them, for any QGIS that has FilterMate.
     - Filter directly: one option for the whole dock, each choice then filters at once.
     - Panels window: every panel on one page beside a map, and a Relations tab that draws which widget filters which layer.
     - Rasters and point clouds in the panels: a range or the classes of a raster, a zone drawn on the map, the section of a point cloud, the objects of an orthophoto that look like the one clicked.
