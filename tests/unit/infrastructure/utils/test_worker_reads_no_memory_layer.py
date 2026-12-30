@@ -1017,3 +1017,18 @@ def test_what_is_applied_in_finished_is_applied_to_the_layers_of_the_project(plu
     namespace["_give_layers_back"](run)
     assert run.source_layer is shops and run.layers == {"memory": [[shops, {"layer": shops}]], "ogr": [[zones, {}]]}
     assert run._pending_subset_requests == [(shops, '"id" = 1'), (zones, "")] and task is not None
+
+
+@pytest.mark.parametrize("looks_into", ["towns", "roads"])
+def test_the_subset_of_a_temporary_layer_is_ready_before_a_worker_reads_it(plugin, looks_into):
+    """2026-12-30: the first reading of its source takes the variables of the project; also when the subset looks into a
+    layer that is no temporary one."""
+    Layer(PROJECT, "towns")
+    Layer(PROJECT, "roads", provider="ogr")
+    reads = importlib.import_module(f"{_PKG}.adapters.qgis.main_thread_reads")
+    source = Source(Layer(PROJECT, "shown", looks_into=looks_into))
+    where, read = [], source.getFeatures
+    source.getFeatures = lambda request=None: where.append(on_main()) or read(request)
+    given = reads.worker_source(source, PROJECT.named("shown"))
+    in_worker(plugin, lambda: _ids(given.getFeatures(Request())))
+    assert where == ([True] if looks_into == "towns" else [True, False])

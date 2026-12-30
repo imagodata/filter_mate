@@ -209,13 +209,14 @@ def worker_source(source, layer):
     the subset of a memory layer. For the tasks that read one source; that of a filter reads a FeatureReading.
     """
     provider = layer.providerType()
-    if provider != 'virtual' and not (provider == 'memory' and looks_into(layer.subsetString(), None)):
-        from ...infrastructure.utils.layer_reading import with_its_variables
-        return with_its_variables(source, layer)
-    from qgis.core import QgsProject
-    from ...infrastructure.utils.layer_facts import memory_layer_names
-    names = memory_layer_names([layer, *QgsProject.instance().mapLayers().values()])
-    return _OnMain(source) if read_on_main(layer, names)[0] else source
+    if provider == 'virtual' or provider == 'memory' and looks_into(layer.subsetString(), None):
+        from qgis.core import QgsProject
+        from ...infrastructure.utils.layer_facts import memory_layer_names
+        names = memory_layer_names([layer, *QgsProject.instance().mapLayers().values()])
+        if read_on_main(layer, names)[0]:
+            return _OnMain(source)
+    from ...infrastructure.utils.layer_reading import with_its_variables
+    return with_its_variables(source, layer)
 
 
 class _Iteration:

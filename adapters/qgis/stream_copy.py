@@ -510,8 +510,13 @@ class StreamCopyTask(QgsTask):
             self._feedback.cancel()
         super().cancel()
 
+    @property
+    def stopped(self) -> bool:
+        """Whether cancel() was called; also once the task ended, whose QGIS object may be gone."""
+        return self._stop.is_set()
+
     def _canceled(self) -> bool:
-        return self._stop.is_set() or self.isCanceled()
+        return self.stopped or self.isCanceled()
 
     @until_canceled
     def run(self) -> bool:
@@ -524,8 +529,11 @@ class StreamCopyTask(QgsTask):
                 self.result.record = self._copy_features()
             return self.result.record is not None
         except Exception as exc:  # the message is ours (no provider text: it may hold a key)
-            self.result.error = str(exc) if isinstance(exc, (RuntimeError, ValueError)) else _tr(
-                "the copy failed ({0})").format(type(exc).__name__)
+            if self._canceled():
+                self.result.error = _tr("the copy was canceled")
+            else:
+                self.result.error = str(exc) if isinstance(exc, (RuntimeError, ValueError)) else _tr(
+                    "the copy failed ({0})").format(type(exc).__name__)
             logger.info("FilterMate local copy of '%s' failed: %s", self.plan.layer_name, exc, exc_info=True)
             _remove(self.plan.path)
             return False

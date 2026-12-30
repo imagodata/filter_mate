@@ -736,7 +736,7 @@ def _read_once(source, request, limits, feedback, consume, key, source_uri=None,
         reason = str(exc) if str(exc) in ("unverified_filter", "invalid_expression") else "read_error"
         return MaterializationOutcome(reason=reason)
     except Exception:
-        return MaterializationOutcome(reason="read_error")
+        return MaterializationOutcome(reason="cancelled" if cancelled() else "read_error")
     finally:
         # Each step on its own: QGIS may already have deleted the clone's provider (CI ltr-noble,
         # 2026-10-20), and an exception raised here would replace the outcome returned above.
