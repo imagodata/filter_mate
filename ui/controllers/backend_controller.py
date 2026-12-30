@@ -167,6 +167,7 @@ class BackendController(BaseController):
         self._optimization_enabled: bool = True
         self._centroid_auto_enabled: bool = True
         self._optimization_ask_before: bool = True
+        self._cleanup_failed: bool = False  # the last cleanup of the project met an object it could not drop
 
     def _tr(self, text: str) -> str:
         """Translate text using dockwidget's tr() if available."""
@@ -845,6 +846,8 @@ class BackendController(BaseController):
                 count = self.cleanup_temp_tables_project()
                 if count > 0:
                     show_success("FilterMate", self._tr("Cleared {0} temporary table(s) for current project").format(count))
+                elif self._cleanup_failed:
+                    show_warning(self._tr("No views to clean or cleanup failed"))
                 else:
                     show_success(self._tr("No temporary tables found for current project"))
             elif data == '__CLEANUP_GLOBAL__':
@@ -1261,6 +1264,7 @@ class BackendController(BaseController):
             int: Total number of tables cleaned up
         """
         total_count = 0
+        self._cleanup_failed = False
 
         # 1. Clean PostgreSQL views for current session
         pg_count = self._cleanup_postgresql_current_session()
@@ -1358,7 +1362,7 @@ class BackendController(BaseController):
         if count > 0:
             show_success("FilterMate", self._tr("Cleared {0} temporary table(s) globally").format(count))
         else:  # the tables listed and confirmed were not dropped
-            show_warning(self._tr("No temporary tables found"))
+            show_warning(self._tr("No views to clean or cleanup failed"))
 
     def cleanup_temp_tables_global(self, candidates: Optional[Dict[str, object]] = None) -> int:
         """
@@ -1434,6 +1438,7 @@ class BackendController(BaseController):
                         cursor.execute(f'DROP MATERIALIZED VIEW IF EXISTS "{safe_schema}"."{safe_view}" CASCADE;')
                         count += 1
                     except Exception as e:
+                        self._cleanup_failed = True
                         logger.warning(f"Failed to drop PostgreSQL view {view}: {e}")
 
                 connexion.commit()
@@ -1441,6 +1446,7 @@ class BackendController(BaseController):
                 return count
 
         except Exception as e:
+            self._cleanup_failed = True
             logger.error(f"Error in PostgreSQL session cleanup: {e}")
             return 0
         finally:

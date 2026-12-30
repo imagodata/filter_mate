@@ -84,6 +84,8 @@ def bar(monkeypatch):
     monkeypatch.setitem(sys.modules, _PKG + ".infrastructure", types.ModuleType(_PKG + ".infrastructure"))
     sys.modules[_PKG + ".infrastructure"].__path__ = []
     monkeypatch.setitem(sys.modules, _PKG + ".infrastructure.feedback", feedback)
+    monkeypatch.setitem(sys.modules, _PKG + ".infrastructure.wording",
+                        SimpleNamespace(labelled=lambda label, text: f"{label}: {text}"))
     return said
 
 
@@ -431,6 +433,15 @@ def test_nothing_unfiltered_says_so_without_a_success(ctrl, ops, bar):
     ops.clear_filters.return_value = SimpleNamespace(done={}, skipped={"L1": "not filtered"}, error="")
     ctrl._unfilter(["id1"])
     assert bar.said == [("warning", "No active filter")]
+
+
+@pytest.mark.parametrize("done", [{}, {"id2": "L2"}])
+def test_a_layer_that_could_not_be_put_back_is_named_never_called_not_filtered(ctrl, ops, bar, done):
+    """Its source does not open any more: it is still filtered, « No active filter » was false."""
+    ops.clear_filters.return_value = SimpleNamespace(done=done, skipped={}, error="", failed={"L1": "no source"})
+    ctrl._unfilter(["id1", "id2"])
+    assert bar.said == [*([("success", "Unfiltered: L2")] if done else []),
+                        ("warning", "Unfilter not done: L1: no source")]
 
 
 def test_unfiltering_does_not_ask_the_agent_protection(ctrl, ops, dock):

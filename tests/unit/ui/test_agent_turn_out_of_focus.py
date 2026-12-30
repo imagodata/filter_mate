@@ -973,6 +973,23 @@ def test_undo_and_redo_without_the_chat_say_what_they_left(api):
     assert world.messages[-1] == ("warning", "Restored: Roads. Left (True): Towns.")
 
 
+@pytest.mark.parametrize("whole", [True, False])
+def test_undo_of_the_history_panel_with_agent_folded_says_what_the_chat_did_in_the_bar(api, whole):
+    """The status line of AGENT is folded: from the history panel, the click seemed to do nothing (30/12/2026). Not
+    after the words of the step the buttons take next: this Undo takes the one of the agent."""
+    world, _filters = three_filters(api)
+    panel = world.chat.panel = types.SimpleNamespace(set_status=lambda _text, _error=False: None)
+
+    def undone():
+        panel.set_status("Restored: Roads.")
+        return whole
+    world.chat._on_undo = undone
+    namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("undo_latest_agent",),
+                           _agent_tr=lambda text: text, left_as_is=left_as_is, __package__=f"{_PKG}.ui.controllers")
+    assert types.MethodType(namespace["undo_latest_agent"], world.history)() is True
+    assert world.messages == [("success" if whole else "warning", "Restored: Roads.")] and world.changed == 1
+
+
 @pytest.mark.parametrize("chat", [True, False])
 def test_redo_puts_back_first_what_undo_took_last(api, chat):
     """Rule 3, a mirror: Undo takes the go-back, then the third filter (FILTERING open); Redo puts the third filter

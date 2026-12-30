@@ -334,7 +334,8 @@ class TestVectorSourceTargets:
         controller = ctrl_module.CoverageModeController(_dock())
         monkeypatch.setattr(controller, "_vector_engine_filters_targets", lambda: True)
         monkeypatch.setattr(controller, "_run_vector_source_filter", self._linking(ctrl_module, controller))
-        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: None)
+        asked_for = []
+        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: asked_for.append(asked))
         source = layers["v1"]
         controller.run_vector_source_task("filter", source, ["r1"])   # linked run
         controller.run_vector_source_task("filter", source, [])       # vector only run
@@ -347,6 +348,7 @@ class TestVectorSourceTargets:
         assert ("redo", "v1") in service.calls
         controller.run_vector_source_task("redo", source, [])
         assert service.calls.count(("redo", "v1")) == 1
+        assert asked_for == [False, False]  # they follow the source: none restored is not worth a word
 
     def test_cross_task_without_change_is_not_linked(self, ctrl_module, layers, monkeypatch):
         controller = ctrl_module.CoverageModeController(_dock())
@@ -369,25 +371,46 @@ class TestVectorSourceTargets:
         controller = ctrl_module.CoverageModeController(_dock())
         monkeypatch.setattr(controller, "_vector_engine_filters_targets", lambda: True)
         monkeypatch.setattr(controller, "_run_vector_source_filter", self._linking(ctrl_module, controller))
-        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: None)
+        asked_for = []
+        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: asked_for.append(asked))
         controller.run_vector_source_task("filter", layers["v1"], ["r1", "p1"])
         controller.run_vector_source_task("unfilter", layers["v1"], ["r1", "p1"])
         assert ("unfilter", "v1", ("r1", "p1")) in ctrl_module._test_service.calls
         # Undo after Unfilter goes back to before the last filter (vector engine rule).
         controller.run_vector_source_task("undo", layers["v1"], [])
         assert ("undo", "v1") in ctrl_module._test_service.calls
+        assert asked_for == [False, False]  # they follow the source: none restored is not worth a word
 
     def test_reset_clears_links_and_history(self, ctrl_module, layers, monkeypatch):
         controller = ctrl_module.CoverageModeController(_dock())
         monkeypatch.setattr(controller, "_vector_engine_filters_targets", lambda: True)
         monkeypatch.setattr(controller, "_run_vector_source_filter", self._linking(ctrl_module, controller))
-        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: None)
+        asked_for = []
+        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: asked_for.append(asked))
         controller.run_vector_source_task("filter", layers["v1"], ["r1"])
         assert ctrl_module._test_service.history.can_undo("v1")
         controller.run_vector_source_task("reset", layers["v1"], ["r1"])
         assert not ctrl_module._test_service.history.can_undo("v1")
         controller.run_vector_source_task("undo", layers["v1"], [])
         assert ("undo", "v1") not in ctrl_module._test_service.calls
+        assert asked_for == [False]  # they follow the source: none restored is not worth a word
+
+    @pytest.mark.parametrize("reset", [False, True])
+    def test_unfilter_of_a_raster_answers_and_reset_with_nothing_filtered_does_not_warn(self, ctrl_module, layers,
+                                                                                        monkeypatch, reset):
+        """Reset emptied the panel: « 0 layer(s) restored » as a warning would say that it failed."""
+        controller = ctrl_module.CoverageModeController(_dock())
+        for name in ("_stop_preview", "_restore_raster_band_display"):
+            monkeypatch.setattr(controller, name, lambda _layer: None)
+        for name in ("_hide_detected_objects", "_stop_segmentation", "_sync_object_pick_mode"):
+            monkeypatch.setattr(controller, name, lambda: None)
+        monkeypatch.setattr(controller, "_current_panel", lambda: None)
+        monkeypatch.setattr(controller, "_filtering_settings", lambda: {"targets": []})
+        monkeypatch.setattr(controller, "_target_specs", lambda _targets, exclude_id=None: [])
+        asked_for = []
+        monkeypatch.setattr(controller, "_finish_restore", lambda ids, asked=True: asked_for.append(asked))
+        controller._run_unfilter(layers["r1"], reset)
+        assert asked_for == [not reset]
 
     def test_targets_taken_off_the_list_are_not_clipped(self, ctrl_module, layers, monkeypatch):
         """A raster checked, then its CROSS_FILTER option turned off (or a web basemap): left alone."""

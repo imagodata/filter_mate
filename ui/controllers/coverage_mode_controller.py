@@ -3614,11 +3614,19 @@ class CoverageModeController(BaseController):
             self._stop_segmentation()
             self._sync_object_pick_mode()
             self._panel_states.pop(layer.id(), None)
-        self._finish_restore(restored)
+        self._finish_restore(restored, asked=not reset)  # Reset did its part with nothing filtered: the panel shows it
 
     def _finish_restore(self, layer_ids: List[str], asked: bool = True) -> None:
-        """``asked`` False: the targets of a vector source follow it, and none of them to restore is not worth a word."""
+        """``asked`` False: no layer to restore is not worth a word (the targets of a vector source follow it, a Reset
+        empties the panel first)."""
         show_success, show_warning = _feedback()
+        failed = dict(getattr(self.service, 'last_failed', None) or {})
+        if failed:  # still filtered: never « 0 restored », as if there were nothing to do
+            from qgis.PyQt.QtCore import QCoreApplication
+            show_warning(QCoreApplication.translate("UnfilterMenuController", "Unfilter not done: {reason}").format(
+                reason='; '.join(labelled(self._layer_name(self._map_layer(layer_id)), why)
+                                 for layer_id, why in failed.items())))
+            self.service.last_failed = {}
         skipped = list(getattr(self.service, 'last_skipped', []) or [])
         if skipped:
             show_warning(self.tr("Changed since, left as is: {0}").format(', '.join(skipped)))
@@ -3627,7 +3635,7 @@ class CoverageModeController(BaseController):
             self._refresh_canvas(self._map_layer(layer_id))
         self._refresh_counts(self._active_layer)
         self.update_undo_redo_buttons()
-        if layer_ids or (asked and not skipped):
+        if layer_ids or (asked and not skipped and not failed):
             (show_success if layer_ids else show_warning)(self.tr("{0} layer(s) restored").format(len(layer_ids or [])))
 
     # === Export ===

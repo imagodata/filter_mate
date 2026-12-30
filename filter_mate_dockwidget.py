@@ -7880,11 +7880,12 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             undo_button.setToolTip(state['undo_tip'])
             redo_button.setToolTip(state['redo_tip'])
 
-    def _step_agent_from_dock(self, chat, undo: bool) -> None:
+    def _step_agent_from_dock(self, chat, undo: bool, named: bool = True) -> None:
         """Undo (``undo``) or Redo a turn of the agent from the buttons of the dock. The chat says what it did in the
         status line of its panel, which is folded unless AGENT has the focus: out of it, the same words go to the
         message bar of QGIS, after the turn they are about. The chat is not changed: its ``set_status`` is watched
-        for the length of the call. A step that put everything back is a success, any other a warning."""
+        for the length of the call. A step that put everything back is a success, any other a warning. ``named``: after
+        the words of the step the buttons take next; not from the history panel, whose Undo takes the agent's own."""
         step = chat._on_undo if undo else chat._on_redo
         panel = getattr(chat, 'panel', None)
         original = getattr(panel, 'set_status', None)
@@ -7894,7 +7895,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         label = ''
         try:
             focus = self._history_controller().focus()
-            refs = focus.undo if undo else focus.redo
+            refs = (focus.undo if undo else focus.redo) if named else ()
             label = " ".join(str(getattr(refs[0], 'description', '') or '').split())[:80] if refs else ''
         except Exception:  # the label is a courtesy: the step is taken without it
             logger.debug("Undo: the turn was not named", exc_info=True)

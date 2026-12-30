@@ -15,6 +15,10 @@ All notable changes to FilterMate will be documented in this file.
   « No active filter », « Nothing to compare »), a result you asked for as a success (« Undone: … », « New layer … »,
   « Raster filtered: … », the map pinned for Compare, a layout whose changes are kept). A project saved over another one
   says that the settings and favorites of the first are gone. What starts by itself stays quiet, as before.
+- **Undo says why a panel you do not see refused it**: « Save or discard layer edits… » was written under the rows of
+  that panel only. The message bar now says it, with the layers left as they are. So does Undo of the history panel.
+- **« No active filter » is no longer said of a layer that is still filtered**: when its source does not open any more,
+  Unfilter names it and says why. Temporary tables you confirmed and that were not deleted are no longer « not found ».
 - **A raster that could not be filtered is no longer said filtered**: when its virtual raster did not open, the message
   told the values kept. It now says that the filter was not applied, and why.
 - **« Figures of » a layer says its count in words**: its title showed the text it is made of, `('{} (count)', 'Roads')`.

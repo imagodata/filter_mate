@@ -22,7 +22,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import replace
-from typing import Optional, Tuple
+from typing import Optional, Set, Tuple
 
 from qgis.core import QgsProject, QgsSettings
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
@@ -151,7 +151,8 @@ class CompareController(QObject):
         self._given: Optional[BeforeMap] = None  # a step compared through compare_with, the pin aside
         self._watch = MapWatch(self)  # while a pin is compared: whether the map may have changed
         self._shown: Optional[BeforeMap] = None  # what the comparison draws, to draw again only what changed
-        self._said: Tuple[str, ...] = ()  # the layers already said not to be drawn as they were
+        self._said: Tuple[str, ...] = ()  # the layers the last comparison does not draw as they were
+        self._told: Set[str] = set()  # those already said since a comparison was asked for
         self._follow_timer = QTimer(self)
         self._follow_timer.setSingleShot(True)
         self._follow_timer.setInterval(FOLLOW_DELAY_MS)
@@ -424,7 +425,7 @@ class CompareController(QObject):
         self._watch.stop()
         self._sync_button()
         if self.session is not None and self.session.active and self._given is None:
-            self.start()
+            self.start(quiet=True)
         self.pinChanged.emit()  # last: a listener finds the comparison as the pin left it
 
     # --- the pin before each request of the agent ---------------------------------
@@ -486,7 +487,7 @@ class CompareController(QObject):
         drawn otherwise than now, 0 without a pin."""
         if self._pin is None:
             return 0
-        self._said = ()  # a comparison asked again says again what it cannot draw
+        self._said, self._told = (), set()  # a comparison asked again says again what it cannot draw
         self._free_line()
         return self.start()
 
@@ -507,7 +508,7 @@ class CompareController(QObject):
 
     def _on_toggled(self, on: bool) -> None:
         if on:
-            self._said = ()  # a comparison asked again says again what it cannot draw
+            self._said, self._told = (), set()  # a comparison asked again says again what it cannot draw
             self.start()
         else:
             self.stop()
@@ -532,9 +533,10 @@ class CompareController(QObject):
             self._connect(canvas.mapCanvasRefreshed, self._on_map_drawn)
         return self.session
 
-    def start(self) -> int:
+    def start(self, quiet: bool = False) -> int:
         """Compare now; the number of layers drawn otherwise than now (0: nothing to compare, the button goes up;
-        with a pin, the comparison stays on and fills in at the next change)."""
+        with a pin, the comparison stays on and fills in at the next change). ``quiet``: a comparison under way goes on
+        with what Undo reads now, nobody asked for it: with nothing left to compare it ends, as after an Undo."""
         canvas = self._canvas()
         if canvas is None:
             self._say(_tr("Nothing to compare: no filter to undo here."), warning=True)
@@ -553,12 +555,12 @@ class CompareController(QObject):
                 self._fail()
                 return 0
             before = BeforeMap()  # a history that cannot be read compares nothing; the map is left alone
-        count = self._show(before)
+        count = self._show(before, quiet=quiet)
         if pinned:
             self._set_checked(True)
             return count
         if not count:
-            if not self._said:  # a step whose changes cannot be drawn was named instead
+            if not self._said and not quiet:  # a step whose changes cannot be drawn was named instead
                 self._say(_tr("Nothing to compare: no filter to undo here."), warning=True)
             self._set_checked(False)
         return count
@@ -574,7 +576,7 @@ class CompareController(QObject):
         self._follow_timer.stop()
         self._watch.stop()
         self._given = before
-        self._said = ()
+        self._said, self._told = (), set()
         self._free_line()
         self._sync_button()  # available while it compares, Undo or not
         count = self._show(before, labels=labels)
@@ -600,16 +602,18 @@ class CompareController(QObject):
         return tuple(dict.fromkeys(name for name in names if name))
 
     def _show(self, before: BeforeMap, quiet: bool = False, labels: Optional[Tuple[str, str]] = None) -> int:
-        """Draw ``before`` left of the line; say what cannot be drawn as it was when that changed, and, with a pin,
-        that nothing changed since it."""
+        """Draw ``before`` left of the line; say what cannot be drawn as it was, each layer once in a comparison (a pin
+        is compared again at every change of the map), and, with a pin, that nothing changed since it, unless
+        ``quiet``."""
         keep = self._pinned_mode()
         count = self.session.start(before, QgsProject.instance().mapLayers(), keep=keep,
                                    labels=labels or self._labels(before))
         self._shown = before if self.session.active else None
         names = self._names(before, self.session.refused)
-        if names and names != self._said:
+        if set(names) - self._told:
             self._say(_tr("Not drawn as they were: {}").format(", ".join(names)), warning=True)
         self._said = names
+        self._told.update(names)
         if keep and before.empty and not names and not quiet:
             self._say(_tr("Nothing changed since the pin."))
         return count
@@ -637,7 +641,7 @@ class CompareController(QObject):
             return
         reordered, self._watch.reordered = self._watch.reordered, False
         if before != self._shown:
-            self._show(before)
+            self._show(before, quiet=True)
         elif reordered and not before.empty:  # the same differences in another order: drawn again
             self.session.render()
 
@@ -649,7 +653,7 @@ class CompareController(QObject):
         if self._given is not None:
             self.stop()
         else:
-            self.start()
+            self.start(quiet=True)
 
     def _on_layer(self, *_args) -> None:
         """Another current layer, which going from a panel to another can make: the comparison ends only when Undo

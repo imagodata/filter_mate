@@ -124,6 +124,99 @@ def test_compare_says_what_it_did_and_what_it_cannot(bar):
                    ("warning", "FilterMate", "Nothing to compare: no filter to undo here.")]
 
 
+class _Session:
+    """What Compare draws: ``count`` layers, those of ``refused`` left out."""
+
+    def __init__(self):
+        self.active, self.refused, self.count = False, (), 0
+
+    def start(self, before, _layers, keep=False, labels=None):
+        self.active = keep or bool(self.count)
+        return self.count
+
+    def stop(self):
+        self.active = False
+
+
+@pytest.fixture
+def compare():
+    """The real comparison (its canvas, its session and what the history reads aside)."""
+    project = types.SimpleNamespace(mapLayers=dict, mapLayer=lambda _id: None)
+    made = _of("ui/controllers/compare_controller.py", "CompareController",
+               ("start", "refresh", "unpin", "compare_pin", "_on_toggled", "_show", "_follow", "_fail", "_names",
+                "_pinned_mode", "stop", "_say"),
+               QgsProject=types.SimpleNamespace(instance=lambda: project), BeforeMap=_before)
+    made.session, made.before = _Session(), _before()
+    made._session = lambda _canvas: made.session
+    made._pin = made._given = made._shown = None
+    made._pin_auto, made._said, made._told = False, (), set()
+    made._watch = types.SimpleNamespace(start=lambda _canvas: None, stop=lambda: None, dirty=True, reordered=False)
+    made._follow_timer, made.pinChanged = MagicMock(), MagicMock()
+    made._canvas, made.before_map, made._labels = MagicMock(), lambda: made.before, lambda _before: ("", "")
+    made._sync_button = made._free_line = lambda: None
+    made._set_checked = lambda _on: None
+    return made
+
+
+def _before(*missing, empty=True):
+    return types.SimpleNamespace(missing=missing, unshown=(), empty=empty)
+
+
+NO_FILTER = ("warning", "FilterMate", "Nothing to compare: no filter to undo here.")
+
+
+def test_compare_answers_a_click_and_keeps_quiet_when_it_goes_on_by_itself(compare, bar):
+    """Undo of the last filter with Compare on: « Undone: ... » is said already, the comparison ends without a word."""
+    compare._on_toggled(True)
+    assert bar == [NO_FILTER]
+    compare.session.active = True
+    compare.refresh()  # what Undo reads changed (undoRedoStateRequested)
+    assert not compare.session.active and len(bar) == 1
+    compare._pin, compare.session.active = object(), True
+    compare.unpin()
+    assert not compare.session.active and len(bar) == 1
+
+
+def test_a_pin_that_follows_the_map_names_once_what_it_cannot_draw(compare, bar):
+    compare._pin = object()
+    unchanged = ("success", "FilterMate", "Nothing changed since the pin.")
+    compare._on_toggled(True)
+    assert bar == [unchanged]
+    roads = ("warning", "FilterMate", "Not drawn as they were: Roads")
+    for state in (_before("Roads", empty=False), _before(), _before("Roads", empty=False), _before()):
+        compare.before = state
+        compare._follow()  # at most every FOLLOW_DELAY_MS, as long as the map changes
+    assert bar == [unchanged, roads]
+    compare.before = _before("Roads", "Towns", empty=False)
+    compare._follow()
+    assert bar[2:] == [("warning", "FilterMate", "Not drawn as they were: Roads, Towns")]
+    compare._on_toggled(True)  # asked again: said again
+    assert len(bar) == 4
+
+
+def test_a_pin_that_cannot_be_read_any_more_says_that_compare_stopped(compare, bar):
+    compare._pin, compare.session.active = object(), True
+    compare.before_map = lambda: 1 / 0
+    compare._follow()
+    assert bar == [("warning", "FilterMate", "Compare stopped: the map could not be read.")]
+    assert not compare.session.active
+
+
+def test_a_step_of_the_history_that_cannot_be_compared_or_pinned_says_so(bar, monkeypatch):
+    history = _of("ui/controllers/history_controller.py", "HistoryController",
+                  ("compare_agent_turn", "_compare_item", "pin_selected", "_say"), agent_item=lambda *_args: None,
+                  map_before=lambda _items, _item: None, _short=str)
+    history._compare = types.SimpleNamespace(compare_with=lambda _before, _labels: 0, named=())
+    history.read, history.close_panel, history._canvas = list, lambda: None, lambda: 1 / 0
+    history.panel, history._selected = types.SimpleNamespace(items=[]), lambda: types.SimpleNamespace(label="F1")
+    monkeypatch.setitem(sys.modules, PKG + ".adapters.agent.turn_checkpoint", types.SimpleNamespace(HISTORY_KEY="k"))
+    monkeypatch.setitem(sys.modules, PKG + ".adapters.qgis.compare_swipe", types.SimpleNamespace(map_state=str))
+    nothing = ("warning", "FilterMate", "Nothing to compare: nothing this step changed can be drawn.")
+    assert history.compare_agent_turn(0) == 0 and bar == [nothing]  # undone meanwhile
+    assert history._compare_item([], types.SimpleNamespace(label="F1")) == 0 and bar == [nothing, nothing]
+    assert history.pin_selected() is None and bar[2:] == [("warning", "FilterMate", "The map could not be pinned.")]
+
+
 def test_a_project_saved_over_another_says_what_went_with_it(bar):
     app = _of("filter_mate_app.py", "FilterMateApp", ("_say_forgotten",),
               QCoreApplication=types.SimpleNamespace(translate=lambda _context, text: text))
@@ -150,6 +243,62 @@ def test_undo_and_redo_of_a_panel_out_of_view_say_what_they_took(duo, bar, monke
     monkeypatch.setattr(duo.ctrl._duos, "_seen", lambda _name: True)
     duo.ctrl.act("m2", "undo")
     assert len(bar) == 2  # the panel in view says it itself
+
+
+def _out_of_view(duo, monkeypatch, *seen, **result):
+    """The panels out of view but ``seen``; Undo and Redo give ``result``, said under the rows as ``_apply_report``."""
+    run = duo.ctrl.run
+
+    def said(name, *args, **options):
+        report = run(name, *args, **options)
+        report.done, report.skipped = {"L": "Roads"}, {}
+        for key, value in result.items():
+            setattr(report, key, value)
+        duo.ctrl.tab(name).set_status("Left as they are: Towns", bool(report.error or report.skipped))
+        return report
+    monkeypatch.setattr(duo.ctrl, "run", said)
+    monkeypatch.setattr(duo.ctrl._duos, "_seen", lambda name: name in seen)
+    title = next(module["title"] for module in duo.ctrl.modules() if module["id"] == "m1")
+    return f"{title}: Left as they are: Towns"
+
+
+def test_undo_of_a_panel_out_of_view_says_what_it_left_or_why_it_refused(duo, bar, monkeypatch):
+    """The reason was under the rows of a panel nobody sees, and « Undone » in green over it (30/12/2026)."""
+    left = _out_of_view(duo, monkeypatch, skipped={"Towns": "Changed since, left as is."})
+    duo.history.add("m1")
+    duo.ctrl.act("m2", "undo")
+    assert bar == [("warning", "FilterMate", f"Undone: step of m1 · {left}")]
+
+
+def test_a_refusal_of_a_panel_out_of_view_is_said_though_another_one_is_in_view(duo, bar, monkeypatch):
+    left = _out_of_view(duo, monkeypatch, "m2", error="Save or discard layer edits first", done={})
+    duo.history.add("m1")
+    duo.ctrl.act("m2", "undo")
+    assert bar == [("warning", "FilterMate", left)]
+    monkeypatch.setattr(duo.ctrl._duos, "_seen", lambda _name: True)
+    duo.ctrl.act("m2", "redo")
+    assert len(bar) == 1  # under its rows
+
+
+def test_a_panel_that_follows_the_undo_of_unfilter_says_what_it_left(duo, bar, monkeypatch):
+    """What the click undid, the history says; what this panel left was said nowhere in view."""
+    left = _out_of_view(duo, monkeypatch, skipped={"Towns": "Changed since, left as is."})
+    marks = duo.ctrl.marks()
+    duo.history.add("m1")
+    duo.ctrl.together_since(marks, {"filtermate_unfilter": 99})
+    assert [text for _id, text in duo.ctrl.take_with("filtermate_unfilter", 99, True)] == ["step of m1"]
+    assert bar == [("warning", "FilterMate", left)]
+
+
+def test_the_step_of_a_panel_undone_from_the_history_panel_is_said(duo, bar, monkeypatch):
+    left = _out_of_view(duo, monkeypatch)
+    duo.history.add("m1")
+    assert duo.ctrl.undo_alone("m1").done == {"L": "Roads"}
+    assert bar == [("success", "FilterMate", "Undone: step of m1")] and left
+    duo.history.add("m1")
+    monkeypatch.setattr(duo.ctrl, "working", lambda: True)
+    assert duo.ctrl.undo_alone("m1") is None
+    assert bar[1:] == [("warning", "FilterMate", "Wait for filtering to finish.")]
 
 
 @pytest.mark.parametrize("kept, level", [(0, "success"), (1, "warning")])
@@ -194,7 +343,8 @@ def test_the_history_panel_says_what_it_put_back(bar):
 def _raster(names):
     path = "ui/controllers/coverage_mode_controller.py"
     module = _of(path, None, ("_feedback", "_say_started"))
-    controller = _of(path, "CoverageModeController", names, _feedback=module._feedback)
+    controller = _of(path, "CoverageModeController", names, _feedback=module._feedback,
+                     labelled=lambda label, text: f"{label}: {text}")
     for name in ("_refresh_canvas", "_refresh_counts", "update_undo_redo_buttons", "_schedule_cache_tidy", "_map_layer"):
         setattr(controller, name, lambda *_args: None)
     controller.service, controller._active_layer = types.SimpleNamespace(last_skipped=[]), None
@@ -222,6 +372,19 @@ def test_rasters_put_back_are_counted_and_those_of_a_vector_source_only_when_the
     assert bar[2:] == [("warning", "FilterMate", "Changed since, left as is: Height")]
 
 
+@pytest.mark.parametrize("asked", [True, False])
+def test_a_raster_whose_source_does_not_open_any_more_is_not_called_restored(bar, asked, monkeypatch):
+    """« 0 layer(s) restored » did not say that it is still filtered, nor why."""
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtCore", types.SimpleNamespace(
+        QCoreApplication=types.SimpleNamespace(translate=lambda _context, text: text)))
+    _module, controller = _raster(("_finish_restore",))
+    controller._layer_name = lambda _layer: "Height"
+    controller.service.last_failed = {"r1": "The saved source could not be opened"}
+    controller._finish_restore([], asked=asked)
+    assert bar == [("warning", "FilterMate", "Unfilter not done: Height: The saved source could not be opened")]
+    assert controller.service.last_failed == {}  # said once
+
+
 @pytest.mark.parametrize("enabled, word", [(True, "enabled"), (False, "disabled")])
 def test_an_option_says_that_it_went_off_as_it_says_that_it_went_on(bar, enabled, word):
     manager = _of("ui/managers/optimization_manager.py", "OptimizationManager", ("toggle_optimization_enabled",))
@@ -233,31 +396,46 @@ def test_an_option_says_that_it_went_off_as_it_says_that_it_went_on(bar, enabled
 
 # --- what stays quiet -----------------------------------------------------------------------------------------------
 
-QUIET = {
-    "adapters/filter_result_handler.py": {"_show_task_completion_message"},  # the counts, behind their own level too
-    "core/services/app_initializer.py": {"_initialize_first_run"},  # an empty project: the dock says it
-    "filter_mate_app.py": {"_show_task_completion_message"},  # the counts, behind their own level too
-    "filter_mate_dockwidget.py": {"_cleanup_postgresql_schema_if_empty",  # the user has just said No
-                                  "_on_qgis_theme_changed"},  # seen by itself
-    "ui/controllers/backend_controller.py": {"run_global_cleanup_with_confirmation"},  # the user has just said No
-    "ui/controllers/coverage_mode_controller.py": {"_say_started"},  # a start: its end is said
-    "ui/controllers/favorites_controller.py": {"_show_info"},
-    "ui/controllers/stream_copy_actions.py": {"_feedback", "copy"},  # a start: its end is said
+QUIET = {  # {file: {function: how many of its calls are a word of detail}}
+    "adapters/filter_result_handler.py": {"_show_task_completion_message": 3},  # the counts, behind their own level too
+    "core/services/app_initializer.py": {"_initialize_first_run": 1},  # an empty project: the dock says it
+    "filter_mate_app.py": {"_show_task_completion_message": 2},  # the counts, behind their own level too
+    "filter_mate_dockwidget.py": {"_cleanup_postgresql_schema_if_empty": 2,  # the user has just said No, twice asked
+                                  "_on_qgis_theme_changed": 1},  # seen by itself
+    "ui/controllers/backend_controller.py": {"run_global_cleanup_with_confirmation": 1},  # the user has just said No
+    "ui/controllers/coverage_mode_controller.py": {"_say_started": 1},  # a start: its end is said
+    "ui/controllers/favorites_controller.py": {"_show_info": 1},
+    "ui/controllers/stream_copy_actions.py": {"_feedback": 0, "copy": 1},  # a start: its end is said
 }
 
 
+def _quiet(part):
+    """Whether this call goes to the bar as a word of detail: ``show_info(...)``, or ``_say("info", ...)`` of a file
+    that gives the level by its name."""
+    if not isinstance(part, ast.Call):
+        return False
+    name = getattr(part.func, "id", getattr(part.func, "attr", ""))
+    return name == "show_info" or name in ("_say", "say") and any(
+        isinstance(arg, ast.Constant) and arg.value == "info" for arg in part.args)
+
+
 def test_nothing_else_goes_through_show_info():
-    """Each function above was read on 30/12/2026: it says a start, or what the user sees without it. One more? A
-    refusal is a ``show_warning``, a result asked for a ``show_success``; else, add it with its reason."""
+    """Each function above was read on 30/12/2026: it says a start, or what the user sees without it. One more, or one
+    more call in one of them? A refusal is a ``show_warning``, a result asked for a ``show_success``; else, add it with
+    its reason."""
     found = {}
     folders = ("adapters", "config", "core", "extensions", "filtermate_core", "infrastructure", "processing", "ui")
     for path in [*ROOT.glob("*.py"), *(file for folder in folders for file in (ROOT / folder).rglob("*.py"))]:
         name, text = path.relative_to(ROOT).as_posix(), path.read_text(encoding="utf-8")
-        if "show_info" not in text or name == "infrastructure/feedback/__init__.py":
+        if ("show_info" not in text and '"info"' not in text and "'info'" not in text
+                or name == "infrastructure/feedback/__init__.py"):
             continue
         for node in ast.walk(ast.parse(text)):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
-                    isinstance(part, ast.Name) and part.id == "show_info"
-                    or isinstance(part, ast.Attribute) and part.attr == "show_info" for part in ast.walk(node)):
-                found.setdefault(name, set()).add(node.name)
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            parts = list(ast.walk(node))
+            count = sum(map(_quiet, parts))
+            if count or any(isinstance(part, ast.Name) and part.id == "show_info"
+                            or isinstance(part, ast.Attribute) and part.attr == "show_info" for part in parts):
+                found.setdefault(name, {})[node.name] = count
     assert found == QUIET

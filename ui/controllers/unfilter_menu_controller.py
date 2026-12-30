@@ -515,6 +515,7 @@ class UnfilterMenuController(QObject):
             logger.warning("Unfilter failed", exc_info=True)
             _say("warning", _tr("Unfilter failed: see the FilterMate log"))
             return
+        failed = getattr(report, "failed", None) or {}
         if report.done:  # with what a panel made before it failed too: no layer released, a step all the same
             self._one_step(marks, before)
         if report.done:
@@ -522,5 +523,9 @@ class UnfilterMenuController(QObject):
             self._ask_bar()  # a step Undo takes back: the buttons say it at once, with no panel open too
         elif getattr(report, "error", ""):  # refused (a task started since the check above), or the layers went
             _say("warning", _tr("Unfilter not done: {reason}").format(reason=report.error))
-        else:
+        elif not failed:
             _say("warning", _tr("No active filter"))
+        if failed:  # still filtered: their source did not open again
+            from ...infrastructure.wording import labelled
+            _say("warning", _tr("Unfilter not done: {reason}").format(
+                reason="; ".join(labelled(name, why) for name, why in failed.items())))

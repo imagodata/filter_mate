@@ -1013,7 +1013,9 @@ def clear_filters(layers: Sequence, project=None, service=None, history_key: str
     described = dict(description=said) if said else {}
     if subsets and any(subsets.values()):
         described["subsets"] = dict(subsets)
-    restored = (service or _api_service()).unfilter(history_key or ids[0], ids, kinds, project=project, **described)
+    service = service or _api_service()
+    restored = service.unfilter(history_key or ids[0], ids, kinds, project=project, **described)
+    refused = getattr(service, "last_failed", None) or {}  # still filtered: their source did not open again
     labels = {}
     for layer_id in [*restored, *(layer_id for layer_id in ids if layer_id not in restored)]:
         label = labels[layer_id] = _report_label(report, names.get(layer_id, layer_id), layer_id)
@@ -1025,6 +1027,8 @@ def clear_filters(layers: Sequence, project=None, service=None, history_key: str
                                     or "its service did not take the filter off: try again")
         elif layer_id in restored:
             report.done[layer_id] = label
+        elif layer_id in refused:
+            report.failed[label] = refused[layer_id]
         else:
             report.skipped[label] = "not filtered"
     if areas:

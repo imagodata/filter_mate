@@ -1410,7 +1410,7 @@ class HistoryController(QObject):
             if refused:
                 self._say(refused, warning=True)
                 return None
-            return controller.run(item.key.split(":", 1)[1], "undo")
+            return controller.undo_alone(item.key.split(":", 1)[1])
         busy = self._busy()
         if busy:
             self._say(busy, warning=True)
@@ -1457,7 +1457,11 @@ class HistoryController(QObject):
         chat = self._chat()
         undo = getattr(chat, "_on_undo", None) if chat is not None else None
         if callable(undo):
-            undo()
+            step = getattr(self._dock, "_step_agent_from_dock", None)
+            if callable(step):
+                step(chat, True, named=False)  # out of the focus of the agent, what the chat says goes to the bar too
+            else:
+                undo()
             self._after_change()
             return True
         from ...adapters.agent.turn_checkpoint import TurnCheckpoint
