@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Plays the steps of « Releasing a version » (CONTRIBUTING.md) that leave this computer untouched and send nothing: the
 # release section of the CHANGELOG, the promises, the site, the zip, its validation, the public copy with its commit and
-# its tag, the list of the addresses. All of it in a new directory, on the commit checked out here.
+# its tag, the invitation to Discord, the list of the addresses. All of it in a new directory, on the commit checked
+# out here.
 #
 #   bash scripts/rehearse_release.sh <new directory> [--served <agent_texts.json>] [--values <sheet.ini>] [--descriptor <json>]
 #
@@ -77,6 +78,7 @@ zip=$tree/dist/filter_mate_v$version-cloud.zip
 results+=("$(sed 's/^TO DO: /TO DO   0-changelog: /; s/^CHANGELOG has/passed  0-changelog: CHANGELOG has/' "$out/0-version.log" | tail -n 1)")
 echo "${results[-1]}"
 step 0-version commit_section
+step 0-invitations python3 "$tree/scripts/check_release_links.py" --invitations
 step 1-texts python3 "$tree/scripts/check_service_texts.py" --served "$served"
 step 2-settings python3 "$tree/scripts/build_release_site.py" --values "$values" --server-lines
 step 2-site python3 "$tree/scripts/build_release_site.py" --values "$values" --out "$out/site"

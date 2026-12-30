@@ -149,7 +149,7 @@ def test_every_page_ends_with_the_same_footer():
         assert "home-footer" not in source and "doc-foot" not in source, page.name
     assert grids == {("index.html", "guide.html", "stories.html", "roadmap.html", "cloud.html",
                       "https://github.com/imagodata/filter_mate", "https://github.com/imagodata/filter_mate/issues",
-                      "https://discord.gg/9DNbuVYQ", "feedback.html?ref=site-footer", "https://filtermate.cloud/contact")}
+                      "https://discord.gg/Z8hsCVndUd", "feedback.html?ref=site-footer", "https://filtermate.cloud/contact")}
     # each language leads to its own pages: French to French, a translated home to itself and to the English pages
     for page in PAGES:
         grid = re.search(r'<div class="footer-inner footer-grid">(.*?)</div>\n    <div class="footer-inner footer-note">',

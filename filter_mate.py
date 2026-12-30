@@ -1884,8 +1884,6 @@ class FilterMate:
         if settings.value('FilterMate/discord_welcome_dismissed', False, type=bool):
             return
 
-        DISCORD_URL = "https://discord.com/channels/1470496084441825303/1470497580520571133"
-
         dlg = QDialog(self.iface.mainWindow())
         dlg.setWindowTitle("FilterMate")
         dlg.setMinimumWidth(420)  # a minimum, not a fixed width: long translations and HiDPI fonts may need more
@@ -1937,7 +1935,7 @@ class FilterMate:
             "QPushButton:hover { background-color: #4752C4; }"
             "QPushButton:pressed { background-color: #3C45A5; }"
         )
-        discord_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(DISCORD_URL)))
+        discord_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(self.DISCORD_INVITE)))
         layout.addWidget(discord_btn)
 
         # --- Checkbox + Close ---
@@ -2035,6 +2033,9 @@ class FilterMate:
             return True
 
     WHATS_NEW_VERSION = 7
+
+    # An invitation, not the address of a channel: that one opens for the members of the server only.
+    DISCORD_INVITE = 'https://discord.gg/Z8hsCVndUd'
 
     # The minor version whose page of the site « upgrade-<it>.html » the dialog of what is new opens, and the first
     # WHATS_NEW_VERSION of that series: who saw less comes from before it. Both change with the next such page.
