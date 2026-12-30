@@ -49,6 +49,7 @@ MAIN_THREAD_SECONDS = 1.0
 _CLOCK_EVERY = 1000  # features read between two looks at the clock
 _UNIQUE_CACHE: Dict[Tuple[Any, ...], Optional[bool]] = {}
 _FORGOTTEN: Dict[str, int] = {}  # layer id -> how many times its verdicts were forgotten: a scan running then keeps none
+_SAVED: Dict[str, int] = {}  # layer id -> how many times its edits were saved
 _VIEWS: Dict[str, bool] = {}  # source of a layer, without its subset -> whether it is a view
 # Databases that OGR opens: their subset is SQL of their own, where FID is a column like another
 _DATABASES = ('postgresql', 'postgresql/postgis', 'mysql', 'mssqlspatial', 'oci', 'odbc', 'pgeo', 'hana')
@@ -61,9 +62,11 @@ def clear_capability_cache() -> None:
     _VIEWS.clear()
 
 
-def forget_keys(layer_id: str) -> None:
-    """Forget the key verdicts of a layer: its data changed (2026-12-28, see adapters.qgis.key_verdicts)."""
+def forget_keys(layer_id: str, saved: bool = False) -> None:
+    """Forget the key verdicts of a layer: its data changed (2026-12-28, see adapters.qgis.key_verdicts), by edits
+    ``saved`` in QGIS or not."""
     _FORGOTTEN[layer_id] = _FORGOTTEN.get(layer_id, 0) + 1
+    _SAVED[layer_id] = _SAVED.get(layer_id, 0) + saved
     for key in [key for key in list(_UNIQUE_CACHE) if key[0] == layer_id]:
         _UNIQUE_CACHE.pop(key, None)
 
@@ -71,6 +74,11 @@ def forget_keys(layer_id: str) -> None:
 def data_turns(layer_id: str) -> int:
     """How many times the data of a layer changed (``forget_keys``): what was read of them at another turn is old."""
     return _FORGOTTEN.get(layer_id, 0)
+
+
+def edits_saved(layer_id: str) -> int:
+    """How many times the edits of a layer were saved: not each time its data were only read anew (Refresh)."""
+    return _SAVED.get(layer_id, 0)
 
 
 def _is_raster(layer: Any) -> bool:

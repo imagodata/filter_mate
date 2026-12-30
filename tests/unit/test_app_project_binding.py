@@ -535,6 +535,7 @@ class TestSavedInAnotherFile:
         app._on_project_saved()
         app._disconnect_all_signals = app._stop_pending_layer_additions = app._safe_cancel_all_tasks = lambda: None
         app._get_layer_lifecycle_service, app.PROJECT_LAYERS, app.project_datasources = lambda: None, {}, {}
+        app._get_task_management_service = lambda: None
         app.favorites_manager.teardown = app._layer_settings_question.teardown = lambda: None
         app.cleanup()
         assert app.order == self.COPIED[:3]

@@ -455,6 +455,79 @@ def test_an_offer_nothing_is_made_of_takes_the_place_of_no_other(limit, said):
     assert alone and all(offer.kind == ready.ALONE and offer.made() for offer in alone)
 
 
+CODES = tuple(f"K{rank}" for rank in range(8))
+SENSORS = L("k", "Sensors", p.POINT, 8, BOX, fields=(F("code", p.TEXT, technical=True, **few(*CODES)),))  # nothing to choose
+READINGS = L("r", "Readings", p.NONE, 300, fields=(
+    F("sensor", p.TEXT, technical=True, **few(*CODES)), F("day", p.DATE, distinct=300)))
+LAMPS = L("m", "Lamps", p.POINT, 30000, BOX, fields=(  # more than MOST_AROUND: no offer turns around them
+    F("gid", p.INTEGER, technical=True, distinct=2000, capped=True), F("power", p.TEXT, **few(*"abcd"))))
+BY_SENSOR = Link("k", "code", "r", "sensor")
+
+
+def test_what_is_around_an_offer_left_out_is_still_offered():
+    """Fourth review of 29/12/2026, n° 2: the sensors left out, for nothing is made of them before their link is
+    confirmed, « Lamps around what is kept in Sensors » went with them."""
+    every, found, keys = _families("Trees")
+
+    def offered(*layers, links=(), modules=(), **more):
+        return [(offer.kind, offer.named()) for offer in ready.offers(
+            p.ProjectProfile(layers), keys=dict(keys, k="code", m="gid"), guesses=[BY_SENSOR, *links], modules=modules,
+            stated={BY_SENSOR: "form"}, unconfirmed=False, **more)]
+    near = (ready.NEAR, "Lamps around what is kept in Sensors")
+    assert near in offered(SENSORS, READINGS, LAMPS, *every.layers, links=found)
+    for name in ("k", "m"):
+        assert offered(SENSORS, READINGS, LAMPS, *every.layers, links=found, current=name, named=True, limit=1) == [near]
+    # The panels choose in the lamps and in the readings already: nothing was left
+    modules = [dict(rows=[dict(kind="values", layer_id="m", field="power")]),
+               dict(rows=[dict(kind="period", layer_id="r", field="day")])]
+    assert offered(SENSORS, READINGS, LAMPS, modules=modules) == [near]
+    # Its layers stay to offer by themselves: a table of codes, and readings that are points
+    points = replace(READINGS, geometry=p.POINT, extent=BOX, fields=READINGS.fields + (F("type", p.TEXT, **few(*"abcd")),))
+    assert (ready.AROUND, "Readings and the layers around") in offered(replace(SENSORS, geometry=p.NONE), points, LAMPS)
+
+
+def test_a_layer_named_that_no_offer_speaks_of_is_offered_by_itself():
+    """Fourth review of 29/12/2026, n° 3: asked for a dashboard of a table nothing links, the card had those of others,
+    where the same table alone in its project has its own."""
+    every, found, keys = _families("Trees")
+    budget = L("b", "Budget", p.NONE, 300, fields=(F("chapter", p.TEXT, **few(*"abcd")), F("amount", p.REAL, distinct=200)))
+    bare = L("x", "Bare", p.NONE, 10, fields=(F("id", p.INTEGER, technical=True, distinct=10),))
+    one = L("o", "One", p.NONE, 1, fields=(F("day", p.DATE, distinct=1),))
+    project = p.ProjectProfile((budget, bare, one, *every.layers))
+
+    def offered(current, modules=(), **more):
+        return [(offer.kind, offer.named(), offer.reason()) for offer in ready.offers(
+            project, found, keys=keys, current=current, modules=modules, **more)]
+    trees, own = (ready.KEYS, "Trees", "Key zone"), (ready.ALONE, "Budget", "No link with another layer")
+    assert offered("b", named=True) == [own, trees] and offered("b", named=True, limit=1) == [own]
+    assert offered("b") == [trees]  # the layer the user works on is no layer they named
+    assert offered("c0", named=True) == [trees]  # it has its own
+    assert offered("x", named=True) == offered("o", named=True) == [trees]  # no field to choose by, or one feature
+    assert offered("gone", named=True) == [trees]  # a raster, a web service
+    chosen = [dict(rows=[dict(kind="values", layer_id="b", field="chapter")])]
+    assert offered("b", chosen, named=True) == [trees]  # a panel chooses in it already
+
+
+@pytest.mark.parametrize("field", [READINGS.fields[1], F("type", p.TEXT, **few(*"abcd"))])  # the sensors make a duo, or none
+def test_an_offer_of_one_layer_does_not_say_that_nothing_links_it(field):
+    """« No link with another layer » was said of readings a form links to their sensors: that link waits for a click."""
+    every, found, keys = _families("Trees")
+    readings = replace(READINGS, fields=(READINGS.fields[0], field))
+
+    def reason(*layers, stated="", declared=(), **more):
+        offer = ready.offers(p.ProjectProfile((SENSORS, readings, *layers)), [*found, *declared], keys=dict(keys, k="code"),
+                             guesses=[] if declared else [BY_SENSOR], stated={BY_SENSOR: stated}, current="r",
+                             unconfirmed=False, **more)[0]
+        assert offer.kind == ready.ALONE and offer.named() == "Readings" and offer.made() and not offer.links
+        return offer.reason()
+    for layers, more in (((), {}), (every.layers, dict(named=True))):  # nothing else to offer, or a layer named
+        assert reason(*layers, stated="form", **more) == "Linked by a form: sensor"
+        assert reason(*layers, stated="join", **more) == "Linked by a join: sensor"
+        assert reason(*layers, **more) == "Guessed link: sensor"
+        if field.kind == p.TEXT:  # a key of the project that makes no duo
+            assert reason(*layers, declared=[BY_SENSOR], **more) == "Key sensor"
+
+
 def _families(*names):
     """(a project of a list of codes and a table that holds them for each of ``names``, their links, the keys)."""
     layers, found, keys = [], [], {}

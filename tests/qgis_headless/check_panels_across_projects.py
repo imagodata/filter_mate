@@ -23,6 +23,8 @@ What it holds:
 - in a project that has a layout, the profile changes with the sections of FilterMate the user moves only: not with its
   custom panels, nor a section turned off and on, nor its other sections. What Undo and Discard take back, they take back
   in the profile too. « Everything in FilterMate » is for every project;
+- a project saved in a layout session, then left without Done, says the order of the widgets it shows, and the session
+  goes on as it was after the save;
 - the dock is never left empty: EXPLORING comes back when the custom panel that held it goes with its project or is
   deleted, or when the last section is turned off, and nothing is kept of that;
 - the plugin unloads with sections apart, after all these projects;
@@ -37,7 +39,7 @@ import time
 import traceback
 
 from qgis.core import Qgis, QgsApplication, QgsProject, QgsVectorLayer
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QEventLoop, QSettings, QTimer
 from qgis.PyQt.QtTest import QTest
 import qgis.utils
 
@@ -153,7 +155,8 @@ def main():
                                                  and plugin.app.dockwidget.widgets_initialized and idle()))
     dock = plugin.app.dockwidget
     QTest.qWait(2500)
-    from filter_mate.adapters.modules import layout_store
+    from filter_mate.adapters.modules import layout_store, store
+    from filter_mate.adapters.modules.rows import create_row
     from filter_mate.core.modules import model
     from filter_mate.ui.layout.dock_chrome import apply_section_options
     panels, sections, editor = dock._fm_panels, dock._fm_sections, dock._fm_layout_editor
@@ -529,6 +532,49 @@ def main():
     settle(400)
     check("« Everything in FilterMate » there is for every project", panels.groups() == ()
           and QSettings().value(DETACHED) == "", (panels.groups(), QSettings().value(DETACHED)))
+    project.setDirty(False)
+
+    # --- a project saved in a layout session, then left without Done ----------------------------------------------------
+    opened(own)
+    layer = next(iter(project.mapLayers().values()))
+    made = [model.make_module([], "Two counts")]
+    name, key = made[0]["id"], model.section_key(made[0]["id"])
+    for _number in range(2):
+        made = model.with_row(made, name, create_row(made, name, "stat", layer=layer.id()))
+    dock._fm_modules.save(made)
+    settle(600)
+
+    def rows():
+        """The widgets of the panel (in the project, on the screen)."""
+        held = next(item for item in store.read_modules() if item["id"] == name)
+        return [row["id"] for row in held["rows"]], [one for one in editor.positions()[key] if one.startswith(name)]
+    (one, two), _shown = rows()
+    check("saved in a session: two widgets, as made", rows() == ([one, two], [one, two]), rows())
+    check("saved in a session: the session opens and moves one", editor.begin_panel(key) and editor._step_row(one, 1)
+          and rows() == ([one, two], [two, one]), rows())
+    boxes = []
+
+    def box(*_document):
+        """What AGENT does with its layers as a project is saved: a question, before QGIS writes the panels."""
+        loop = QEventLoop()
+        QTimer.singleShot(400, loop.quit)
+        loop.exec() if hasattr(loop, "exec") else loop.exec_()
+        boxes.append(rows())
+    project.writeProject.connect(box)
+    check("saved in a session: the project is saved, a box open before its file is written", project.write(own)
+          and boxes == [([two, one], [two, one])], boxes)
+    project.writeProject.disconnect(box)
+    check("saved in a session: the rows are back as soon as it is", rows() == ([one, two], [two, one]), rows())
+    settle(400)
+    check("saved in a session: it goes on as it was, nothing more to save", editor.editing and not project.isDirty()
+          and rows() == ([one, two], [two, one]), (editor.editing, project.isDirty(), rows()))
+    opened(first)
+    opened(own)
+    check("left without Done and opened again: the project says the order it shows", rows() == ([two, one], [two, one]),
+          rows())
+    check("and it is not marked modified", not project.isDirty())
+    dock._fm_modules.save([])
+    settle(400)
     project.setDirty(False)
 
     # --- the plugin goes, with sections apart -------------------------------------------------------------------------

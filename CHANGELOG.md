@@ -10,10 +10,12 @@ All notable changes to FilterMate will be documented in this file.
   of the other field one of them, compared as the panels do (1 and 1.0 are one code, an empty text is none). « + » says
   what it comes from. Nothing follows it until you add it, as any guessed link: the panels of your projects keep and
   count what they did. A join is read the way its values tell (a town joined to its counts of each year is the parent of
-  them), and the way you wrote it when both hold; one code of no town does not turn it over. A key that repeats is never
-  proposed, nor a code written « 01001 » in one layer and 1001 in the other, nor a link of a layer whose edits are not
-  saved. When a project has too many links to read at once, « + » and the map go on from where they stopped, the map by
-  itself, less and less often. The fields a join brings are no longer taken for a link.
+  them), and the way you wrote it when both hold. Where each row has one of the other layer at most and some are missing
+  (towns joined to a table of counts that is not complete), the layer that has them all is the parent. A key that repeats
+  is never proposed, nor a code written « 01001 » in one layer and 1001 in the other, nor a link of a layer whose edits
+  are not saved. When a project has too many links to read at once, « + » and the map go on from where they stopped, the
+  map by itself, less and less often, until it learns nothing more. The fields a join brings are no longer taken for a
+  link.
 - **« + » reads a link again before it adds it**: values edited while the page was open could make it false. It then
   says so and adds nothing, as the map of the relations did.
 - **The agent knows what links your layers**: each request says the links between the layers it lists, twelve at most,
@@ -23,8 +25,8 @@ All notable changes to FilterMate will be documented in this file.
   relation whose parent has a key that repeats or is missing: it is told that the other way round may be the right one,
   or that neither layer has a unique key.
 - **The dashboards the agent proposes for a layer you name are about it**: those that show or link it come first on the
-  card, then the others. A dashboard that nothing can be made of before you confirm its link no longer takes the place
-  of another one.
+  card, then the others; a layer none of them speaks of has a dashboard of its own. A dashboard that nothing can be made
+  of before you confirm its link no longer takes the place of another one.
 - **A layer is named as your forms name it**: when the form of another layer lists the features of a layer by a field,
   the panels « + » offers and the agent choose them by that field, before the one QGIS shows them with.
 - **Closing a project while a filter runs no longer crashes QGIS**: the filter still read a layer QGIS had just removed.
@@ -33,6 +35,10 @@ All notable changes to FilterMate will be documented in this file.
 - **Removing several layers at once no longer crashes QGIS**: « Remove Layer » on several selected layers could
   close it, one of them leaving while FilterMate was still forgetting the one before. FilterMate could also keep that
   one, with its settings and its history, as if it were still in the project.
+- **Removing many layers no longer freezes QGIS**: « Remove Layer » on 100 selected layers froze it for four to five
+  seconds, on 30 for more than one. FilterMate now forgets them all together, in a fraction of a second. The panel no
+  longer stops answering when the layer it was about to show is one of them, a layer brought back at once by « Undo » of
+  the agent is known again without F5, and an export still waiting for its turn is no longer lost when you launch another.
 - **Removing the layer shown no longer crashes QGIS**: when a script, another extension or the agent removed the
   layer FilterMate showed, and the next one was the first raster or point cloud of the session, QGIS closed at once or
   the next time a layer left the project.
@@ -58,6 +64,10 @@ All notable changes to FilterMate will be documented in this file.
   agent or an export read the order of before. Once the session is done, the project keeps the order shown; the panel
   says it has changes to apply, and one that filters by itself filters again. Discard changes nothing. The Undo of an
   agent's request still works after you reordered the widgets, and keeps your order, unless the panel filtered again.
+  A project saved during the session keeps the order shown too, even when QGIS is closed without « Done ».
+- **Undo of a request of AGENT that changed the panels leaves nothing of it in the project**: in a project whose panels
+  and sections had never been arranged, the request wrote an arrangement, and Undo left it there. The project then no
+  longer showed the sections as you arrange them in the others. It stays when you moved something since.
 - **The agent knows which fields of a large layer were not read**: the values of the first 40 fields of a layer are
   read to tell what each is worth; past them nothing was, and nothing said it. The description of a layer now counts
   them and says from which field, and past 500 fields it counts and names those it does not list. No more values are
@@ -152,7 +162,8 @@ All notable changes to FilterMate will be documented in this file.
 - AGENT stops trying after a tool fails the same way five times in a row, even with different values each time.
 - The fields AGENT reads of a layer and the links it guesses between layers are read again after five minutes, so that a
   table changed outside QGIS with the same number of features does not stay as it was read; AGENT is told so for a
-  database, SAP HANA included.
+  database, SAP HANA included. The fields of a GeoPackage, a Shapefile, a MapInfo file or a SpatiaLite base are read
+  again as soon as the file is written, and AGENT is no longer told that those of SpatiaLite may be late.
 - The mode menu, the question before the first use of Auto and its tooltip say all that Auto still asks.
 - **AGENT puts a panel on the dashboard and lays that page out**: « put the Sites panel on the dashboard », « take it off
   the dashboard », « make the chart larger, at the right », « show the map on the dashboard », « keep this page as Meeting »

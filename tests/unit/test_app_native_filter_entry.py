@@ -97,6 +97,7 @@ def _extract():
                  "iface": MagicMock(), "QCoreApplication": MagicMock(), "perf_mark_start": lambda name: None,
                  "show_warning": MagicMock(), "_api_operation_running": lambda: _STATE["api"],
                  "QgsApplication": types.SimpleNamespace(taskManager=lambda: manager), "QgsProject": _Project,
+                 "hold_until_over": lambda task: None,
                  "sip": types.SimpleNamespace(isdeleted=lambda obj: getattr(obj, "deleted", False) is True),
                  "features_matching": lambda layer, expression: list(_STATE["matching"]),
                  "with_features": _real_parameters().with_features, "REFUSED_KEEPS_NOTHING": "keeps_nothing",

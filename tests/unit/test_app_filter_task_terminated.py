@@ -92,7 +92,7 @@ def _extract(wanted=None):
                  "mask_sensitive_text": mask_sensitive_text,
                  "iface": MagicMock(), "QCoreApplication": MagicMock(), "perf_mark_start": lambda name: None,
                  "_api_operation_running": lambda: False, "_refuse_during_panel_pass": lambda name: False,
-                 "QgsApplication": MagicMock(), "QgsProject": _Project,
+                 "QgsApplication": MagicMock(), "QgsProject": _Project, "hold_until_over": lambda task: None,
                  "QTimer": types.SimpleNamespace(singleShot=lambda delay, slot: slot()),
                  "sip": types.SimpleNamespace(isdeleted=lambda obj: getattr(obj, "deleted", False) is True)}
     exec(compile(ast.Module(body=methods, type_ignores=[]), str(_APP), "exec"), namespace)
