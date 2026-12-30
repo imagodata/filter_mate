@@ -172,6 +172,17 @@ def test_the_descriptor_is_read_from_the_service(tmp_path, server, capsys):
     assert promises.main(["--root", str(root), "--url", "http://filtermate.invalid"]) == 1  # https only
 
 
+def test_the_contact_form_the_pages_lead_to_must_answer(tmp_path, server, capsys):
+    root = _tree(tmp_path, **{"website/cloud.html": '<a href="https://filtermate.cloud/contact?lang=en">Contact us</a>'})
+    server["absent"] = {"/contact"}
+    for url in (server["url"], server["url"] + promises.DISCOVERY):
+        assert promises.main(["--root", str(root), "--url", url]) == 1
+        assert "1 page(s) lead to https://filtermate.cloud/contact, which answers 404" in capsys.readouterr().out
+    server["absent"] = set()
+    assert promises.main(["--root", str(root), "--url", server["url"]]) == 0
+    assert server["asked"] == [promises.DISCOVERY, "/contact"] * 3
+
+
 def _cited(tmp_path):
     return _tree(tmp_path, **{
         "metadata.txt": "[general]\nversion=5.2.0\nhomepage=https://www.filtermate.cloud/\n",
