@@ -85,6 +85,8 @@ One list, in this order. Each step says who does it, the command, what proves it
 
 **Never push this repository or one of its tags where anyone can read it**: GitHub joins the whole tree to every tag (« Source code »), with the texts of the agent in words, whatever the zip holds. The public repository takes a tag `v<version>` too, on the commit of the copy of step 6 and on no other.
 
+**Rehearse it first**, on the commit to release, as often as needed: `bash scripts/rehearse_release.sh ../rehearsal-$V` plays every step below that sends nothing (the section of the CHANGELOG, the texts, the site, the promises, the zip, its validation, the public copy with its commit and its tag, the addresses) in a new directory, and gives the result of each in one line. The public clone it makes has no address to push to.
+
 0. **Prepare the version.** *A person.*
    - `docs/releases/$V.md`: what a user has to know, on one page (the Release takes 125,000 characters at most). One section `## [$V] - <date>` in `CHANGELOG.md` with the whole list; a version that gathers numbers never published has them in its own section. Keep `## [Unreleased]` above it.
    - `version=` and `changelog=` of `metadata.txt` (no `%` there: the configuration parser reads it), the badge of `README.md`, the tag named by `standalone/install.sh` and `install.ps1`.

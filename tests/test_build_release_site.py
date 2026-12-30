@@ -4,6 +4,8 @@ It builds from website/ as it is, with values made up here.
 """
 import configparser
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -151,3 +153,20 @@ def test_every_blank_of_the_pages_has_a_text(tmp_path):
     """A key misspelt in a page would only be seen on the day the site is published."""
     problems, _ = _built(tmp_path, OPEN, {"site": {"leave_out": ""}, "reviewed": {"teams": "2027-03-01"}})
     assert problems == []
+
+
+@pytest.mark.skipif(not shutil.which("bash") or not shutil.which("git"), reason="needs bash and git")
+def test_a_rehearsal_starts_on_a_commit_and_in_a_new_directory(tmp_path):
+    script = "scripts/rehearse_release.sh"
+    source = (ROOT / script).read_text(encoding="utf-8")
+    commands = [line for line in source.splitlines() if not line.lstrip().startswith("#")]
+    pushes = [line for line in commands if re.search(r"\bpush\b", line) and "echo" not in line]
+    assert len(pushes) == 1 and "remote set-url --push origin no-push-in-a-rehearsal" in pushes[0], pushes
+    tree = tmp_path / "tree"
+    (tree / "scripts").mkdir(parents=True)
+    shutil.copy(ROOT / script, tree / script)
+    subprocess.run(["git", "init", "-q", str(tree)], check=True)
+    for folder, said in ((tmp_path, "name a new directory"), (tmp_path / "new", "left to commit")):
+        done = subprocess.run(["bash", str(tree / script), str(folder)], capture_output=True, text=True, timeout=60)
+        assert done.returncode == 2 and said in done.stdout, done
+    assert not (tmp_path / "new").exists()
