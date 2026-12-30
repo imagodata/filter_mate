@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy policy — FilterMate Cloud (draft)</title>
-    <meta name="description" content="Draft of the privacy policy of FilterMate Cloud.">
+    <title>Privacy policy — FilterMate Cloud</title>
+    <meta name="description" content="Privacy policy of FilterMate Cloud.">
     <meta name="robots" content="noindex">
-    <meta property="og:title" content="Privacy policy — FilterMate Cloud (draft)">
-    <meta property="og:description" content="Draft of the privacy policy of FilterMate Cloud.">
+    <meta property="og:title" content="Privacy policy — FilterMate Cloud">
+    <meta property="og:description" content="Privacy policy of FilterMate Cloud.">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://www.filtermate.cloud/privacy.html">
     <meta property="og:image" content="https://www.filtermate.cloud/img/share/directions.png">
@@ -48,13 +48,13 @@
     <div class="container">
         <h1>Privacy policy</h1>
         <p>What data FilterMate Cloud processes, why, and with whom.</p>
-        <p class="draft-banner" data-draft><strong>Draft.</strong> This text is not published. It must be completed where it is marked, then reviewed by a legal professional before sales open. It translates the <a href="confidentialite.fr.html" hreflang="fr">French version</a>. <mark data-todo>[Which of the two versions prevails: to be settled.]</mark></p>
+        <p class="draft-banner" data-draft><strong>Draft.</strong> This text is not published. It must be completed where it is marked, then reviewed by a legal professional before sales open. It translates the <a href="confidentialite.fr.html" hreflang="fr">French version</a>. <mark data-todo="prevails">[Which of the two versions prevails: to be settled.]</mark></p>
     </div>
 </header>
 <section class="section">
     <div class="container legal">
         <h2>Data controller</h2>
-        <p><mark data-todo>[legal name and address of the publisher]</mark>. Contact: <mark data-todo>[email address for requests about personal data]</mark>.</p>
+        <p><mark data-todo="controller">[legal name and address of the publisher]</mark>. Contact: <mark data-todo="data_email">[email address for requests about personal data]</mark>.</p>
         <h2>The plugin on its own</h2>
         <p>FilterMate for QGIS, without an account, sends us no data.</p>
         <h2>Your account</h2>
@@ -65,9 +65,9 @@
         <p>We email you about your account: welcome, end of the trial, allowance, cancellation, closure. To write in your language, we keep the one of your last sign-in to the web account. Your address is copied to the sending queue only for as long as it takes to send the message. We write to the address of your account, except to confirm a cancellation: that message goes to the email address given to Stripe for your invoices, when there is one. You can turn off the allowance alerts from your web account; we then keep that choice.</p>
         <h2>The agent</h2>
         <p>When you use the agent, your request and the context QGIS hands to it (for example the names of layers and fields, and extracts of data depending on the request) pass through our servers, then through those of Anthropic, whose model, Claude, produces the answer. We add neither your name nor your email address to what we pass on to it. In expert mode, off at first, what a Python code you accepted prints or returns is sent too, whatever it holds. We keep neither the requests nor the answers. For each call, we record its date, the model and the number of units, to keep track of your allowance. To show you what each request costs, we add a technical identifier and a type taken from a list (filter, style, analysis, dictation…), never the text of the request.</p>
-        <p><mark data-todo>[How long Anthropic keeps the requests and the answers: to be completed from the contract.]</mark></p>
+        <p>Anthropic erases the requests and the answers from its servers within 30 days. It may keep for up to 2 years those its systems flag as against its usage rules, and for up to 7 years the score of that classification. It commits by contract not to use them to train its models. <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">What Anthropic says of it</a>.</p>
         <p>When the agent loads a skill of FilterMate (a set of instructions, for example on cartography), we keep for 30 days the name of that skill and the technical identifier of the load, linked to your account. The service uses them to give these instructions only to the agent that asked for them. They contain neither your request nor any part of the conversation. This does not apply to the skills you create.</p>
-        <p><mark data-todo>[To be published only if dictation is offered, otherwise to be removed. When you choose dictation through FilterMate Cloud, the recording and the language pass through our servers to a transcription provider; we keep neither the recording nor the text, only the date, the model and the number of units. To be completed: name of the provider and how long it keeps the data.]</mark></p>
+        <p><mark data-todo="dictation">[To be published only if dictation is offered, otherwise to be removed. When you choose dictation through FilterMate Cloud, the recording and the language pass through our servers to a transcription provider; we keep neither the recording nor the text, only the date, the model and the number of units. To be completed: name of the provider and how long it keeps the data.]</mark></p>
         <h2>Your library</h2>
         <p>The favorites and recipes you choose to copy to your private library are kept until you delete them.</p>
         <h2>Payment</h2>
@@ -78,25 +78,26 @@
         <p>The feedback and contact forms are provided by Tally and load only if you click “Show the form”. Tally then stores an identifier in your browser, which lets it recognise you from one visit to the next and stays there until you clear your site data. It also sends technical data, including this identifier, to its error monitoring service, Sentry, in the United States.</p>
         <p>The web account uses strictly necessary cookies, set by our own server. Those of the sign-in page are erased when you close the browser, or within 5 minutes at most. Once you are signed in, those of the account last 15 minutes at most, and those of the sign-in 7 days at most. Signing out closes both sessions. If you choose the language of the account, that choice is kept for 365 days. None of them is used for advertising or audience measurement.</p>
         <h2>Processors and transfers</h2>
-        <p>Anthropic (AI models, United States), Stripe (payment), Hostinger (sending of emails), <mark data-todo>[host and country of the server]</mark>, Cloudflare (audience measurement), Tally (forms). <mark data-todo>[Safeguards for transfers outside the European Union, to be validated: standard contractual clauses, data privacy framework.]</mark></p>
-        <p><mark data-todo>[To be published only if the captcha is on, otherwise to be removed: the sign-up page loads reCAPTCHA, a service of Google, from the servers of Google. To be completed: what Google receives from it and does with it.]</mark></p>
-        <p><mark data-todo>[To be published only if sign-in with Google, GitHub or Facebook is on, otherwise to be removed: if you choose one of these buttons, the chosen service learns that you use FilterMate Cloud and when you sign in to it. We receive from it your name, your email address and your identifier there, kept until the account is closed.]</mark></p>
+        <p>Anthropic (AI models, United States), Stripe (payment), Hostinger (sending of emails, and hosting of the server, located in <mark data-todo="server_country">[country of the data centre]</mark>), Cloudflare (audience measurement), Tally (forms).</p>
+        <p>Anthropic, Stripe and Cloudflare may process these data outside the European Economic Area, in particular in the United States. Their contracts include the standard contractual clauses of the European Commission; Stripe and Cloudflare also state that they comply with the data privacy framework between the European Union and the United States. Tally is based in Belgium and keeps the answers to the forms in Europe.</p>
+        <p><mark data-todo="captcha">[To be published only if the captcha is on, otherwise to be removed: the sign-up page loads reCAPTCHA, a service of Google, from the servers of Google. To be completed: what Google receives from it and does with it.]</mark></p>
+        <p><mark data-todo="social">[To be published only if sign-in with Google, GitHub or Facebook is on, otherwise to be removed: if you choose one of these buttons, the chosen service learns that you use FilterMate Cloud and when you sign in to it. We receive from it your name, your email address and your identifier there, kept until the account is closed.]</mark></p>
         <h2>How long data is kept</h2>
         <p>Names of the skills loaded by the agent: 30 days, then erased automatically.</p>
         <p>Log of your account: 90 days for refusals by the agent. The rest is kept while the account is open, then for one year after it is closed.</p>
         <p>Sign-in log: 90 days, including after the account is closed. QGIS session: 30 days without use, 90 days at most.</p>
-        <p>Technical logs of our servers (errors and refused sign-ins, with the IP address and sometimes the typed address or the reference of an account): their size bounds them, not a duration, to 3 files of 10 MB per service. The system log also keeps account references, within its size limit. <mark data-todo>[Maximum duration of these logs: to be set.]</mark></p>
+        <p>Technical logs of our servers (errors and refused sign-ins, with the IP address and sometimes the typed address or the reference of an account): their size bounds them, not a duration, to 3 files of 10 MB per service. The system log also keeps account references, within its size limit. <mark data-todo="logs">[Maximum duration of these logs: to be set.]</mark></p>
         <p>Identifier and type of your requests, language of your last sign-in and choice to turn off the allowance alerts: until the account is closed.</p>
         <p>Emails we send you: your address and the content of the message are erased from the queue as soon as sending ends, within 3 days at most. The type of the message, its language, its dates and the outcome of the sending are kept for 90 days.</p>
-        <p>Backup copies keep all these data longer, until those copies are replaced. <mark data-todo>[Maximum age of our backups and of those of the hosting company: to be set.]</mark></p>
-        <p>An open account is not erased automatically, even if it is no longer used, nor is a sign-up that was never confirmed. <mark data-todo>[Time before unused accounts and unconfirmed sign-ups are deleted: to be set.]</mark></p>
-        <p>Count of your calls; paid, free and trial periods; fingerprint of the address of the trial; what remains of a closed account (its reference and its identifiers at Stripe); identifiers of the events received from Stripe. <mark data-todo>[Durations to be set: until they are, these data are kept with no time limit.]</mark></p>
-        <p><mark data-todo>[Accounting records: the duration required by law, ten years, to be confirmed.]</mark></p>
+        <p>Backup copies keep all these data longer, until those copies are replaced. <mark data-todo="backups">[Maximum age of our backups and of those of the hosting company: to be set.]</mark></p>
+        <p>An open account is not erased automatically, even if it is no longer used. <mark data-todo="unconfirmed">[Time before sign-ups that were never confirmed are deleted: to be set.]</mark></p>
+        <p><mark data-todo="durations">[Durations to be set for the count of your calls, the paid, free and trial periods, the fingerprint of the address of the trial, what remains of a closed account (its reference and its identifiers at Stripe) and the identifiers of the events received from Stripe: until they are, these data are kept with no time limit.]</mark></p>
+        <p>Invoices and accounting records: ten years, the duration required by law.</p>
         <h2>Closing your account</h2>
         <p>You can close your account yourself, from the web account. Closing is immediate and cannot be undone (a suspended account cannot be closed this way: write to us). The subscription stops, with no refund of the time already paid. We erase your library, the names of the skills loaded by the agent, the identifier and type of your requests, your language, your choice about alerts and the emails waiting to leave. An automatic task, which runs every ten minutes, then erases your name, your address, your password and your sessions from the sign-in service; if a step fails, it takes it up again. A last email confirms the closure.</p>
         <p>We keep the count of your calls and of the paid periods, under a reference and without your address, as well as the fingerprint of the address that received the trial. The sign-in log remains for 90 days. The log of your account is erased one year later. Stripe keeps your invoices, with the name, address and means of payment you gave it. Accounting records are kept for as long as the law requires.</p>
         <h2>Your rights</h2>
-        <p>You have the right to access, rectify and erase your data, to restrict or object to its processing, and to data portability. Write to <mark data-todo>[email address for requests about personal data]</mark>. You can also lodge a complaint with the CNIL, the French data protection authority (cnil.fr).</p>
+        <p>You have the right to access, rectify and erase your data, to restrict or object to its processing, and to data portability. Write to <mark data-todo="data_email">[email address for requests about personal data]</mark>. You can also lodge a complaint with the CNIL, the French data protection authority (cnil.fr).</p>
     </div>
 </section>
 
@@ -118,8 +119,8 @@
         </ul>
     </div>
     <div class="footer-inner footer-note">
-        <p>FilterMate, GPL-3.0, by <a href="https://github.com/imagodata">imagodata</a>. <a href="teams.html">Teams and companies</a>, <a href="confidentialite.fr.html" hreflang="fr" lang="fr">version française</a>.</p>
-        <p><a href="terms.html">Terms of sale</a>, <a href="legal-notice.html">Legal notice</a>, <a href="privacy.html">Privacy</a>.</p>
+        <p>FilterMate, GPL-3.0, by <a href="https://github.com/imagodata">imagodata</a>. <span data-only="teams.html"><a href="teams.html">Teams and companies</a>. </span><a href="confidentialite.fr.html" hreflang="fr" lang="fr">version française</a>.</p>
+        <p><span data-only="terms.html"><a href="terms.html">Terms of sale</a>. </span><span data-only="legal-notice.html"><a href="legal-notice.html">Legal notice</a>. </span><span data-only="privacy.html"><a href="privacy.html">Privacy</a>.</span></p>
     </div>
 </footer>
 

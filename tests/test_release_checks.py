@@ -101,6 +101,27 @@ def test_a_price_is_a_sale_the_service_must_have_open(tmp_path, sales):
     found = _found(tmp_path, descriptor, **{"website/cloud.fr.html": "<p>Pro à 29 € HT par mois.</p>"})
     assert len(found) == 1 and "sales_open" in found[0]
     assert _found(tmp_path, descriptor, **{"website/cloud.html": "<p>Once sales are open, Pro is €29 a month.</p>"}) == []
+    for page, said in (("cloud.html", "<p>€29 <small>per month excl. VAT, once sales open</small></p>"),
+                       ("cloud.fr.html", "<p>29 € <small>HT par mois, à l’ouverture des ventes</small></p>")):
+        assert _found(tmp_path, descriptor, **{"website/" + page: "<h3>Pro</h3>" + said}) == []
+
+
+def test_a_price_with_its_tax_explains_the_one_without(tmp_path):
+    said = "<p>Pro : 29 € hors taxes par mois.</p><p>Avec une TVA de 20 % : 34,80 € toutes taxes comprises par mois.</p>"
+    assert _found(tmp_path, OPEN, **{"website/cgv.fr.html": said}) == []
+    assert len(_found(tmp_path, OPEN, **{"website/cgv.fr.html": said.replace("toutes taxes comprises", "")})) == 1
+
+
+def test_the_pages_read_can_be_those_of_the_site_to_publish(tmp_path):
+    root, site = _tree(tmp_path / "tree", **{"website/index.html": "<p>A free trial.</p>"}), tmp_path / "site"
+    site.mkdir()
+    for name in ("index.html", "index.fr.html", "cloud.html", "cloud.fr.html"):
+        (site / name).write_text("", encoding="utf-8")
+    descriptor = dict(OPEN, trial_units=0)
+    assert len(promises.promises(root, descriptor)) == 1 and promises.promises(root, descriptor, site) == []
+    (site / "cloud.html").unlink()
+    with pytest.raises(ValueError, match="cloud.html"):
+        promises.promises(root, descriptor, site)
 
 
 def test_a_release_without_its_notes_is_not_checked(tmp_path, capsys):

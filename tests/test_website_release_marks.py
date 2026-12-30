@@ -48,15 +48,19 @@ def test_a_draft_page_is_kept_from_search_engines_and_from_the_sitemap():
 
 def test_the_two_pricing_pages_say_the_same_offer():
     french, english = _page("cloud.fr.html"), _page("cloud.html")
+    # Every figure of « what a unit buys »: the table, and the note that says where they come from.
+    units = lambda source: source[source.index('id="units"'):source.index('id="change"')]
     figures = lambda source: [re.sub(r"[^0-9]", "", value) for value in
-                              re.findall(r"<span data-provisional>([^<]+)</span>", source)]
-    assert figures(french) == figures(english) and len(figures(french)) >= 8
+                              re.findall(r"\d+(?:[.,\u00a0\u202f ]\d+)*", re.sub(r"<[^>]*>", "|", units(source)))]
+    assert figures(french) == figures(english) and len(figures(french)) >= 12
     for source, thousand in ((french, "1 500"), (english, "1,500")):
-        assert f"{thousand} " in source and "500 unités d’usage IA par mois</li>\n                    <li>Jusqu’à 25" not in source
+        assert f"{thousand} " in source and "data-provisional" not in source
         assert source.count('class="tier-price"') == 3
-        assert len(re.findall(r"<details><summary>", source)) == 8
-    assert "9 € <small>HT par mois</small>" in french and "29 € <small>HT par mois</small>" in french
-    assert "€9 <small>per month excl. VAT</small>" in english and "€29 <small>per month excl. VAT</small>" in english
+        assert len(re.findall(r"<details[^>]*><summary>", source)) == 8
+    later = '<span data-only="sales-closed">{}</span></small>'
+    for price in ("9", "29"):
+        assert f"{price} € <small>HT par mois" + later.format(", à l’ouverture des ventes") in french
+        assert f"€{price} <small>per month excl. VAT" + later.format(", once sales open") in english
 
 
 @pytest.mark.parametrize("french_name, english_name, sections", [
@@ -65,8 +69,8 @@ def test_the_two_pricing_pages_say_the_same_offer():
 def test_a_legal_page_says_the_same_in_french_and_in_english(french_name, english_name, sections):
     french, english = _page(french_name), _page(english_name)
     body = lambda source: source[source.index('<div class="container legal">'):source.index("</main>")]
-    # The same sections, each with as many paragraphs, blanks and figures: a change to one is due to the other.
-    shape = lambda source: [(part.count("<p>"), part.count("<mark data-todo>"), re.findall(r"\d+", part))
+    # The same sections, each with as many paragraphs, the same blanks and figures: a change to one is due to the other.
+    shape = lambda source: [(part.count("<p>"), re.findall(r'<mark data-todo="(\w+)">', part), re.findall(r"\d+", part))
                             for part in body(source).split("<h2>")[1:]]
     assert shape(french) == shape(english) and len(shape(french)) == sections
     assert f'href="{english_name}" hreflang="en"' in french and f'href="{french_name}" hreflang="fr"' in english

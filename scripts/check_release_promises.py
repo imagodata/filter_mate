@@ -9,6 +9,7 @@ service offers it » promises nothing.
 
     python3 scripts/check_release_promises.py --url https://filtermate.cloud
     python3 scripts/check_release_promises.py --descriptor descriptor.json
+    python3 scripts/check_release_promises.py --url https://filtermate.cloud --site build/site    # the site to publish
 
 It reads files and that public document, sends nothing. Exit status: 0 when every firm promise is confirmed, 1 otherwise,
 also when the descriptor cannot be read. The translated home pages are not read: they come from index.html.
@@ -41,10 +42,15 @@ WHEN_OFFERED = re.compile(
     r"|(?:quand|lorsque|si) le service (?:l[’']|(?:le|en) )?(?:offre|propose|ouvre)", re.I)
 NONE_OFFERED = re.compile(r"\bno (?:free )?trial\b|pas (?:encore )?d[’']essai|aucun essai", re.I)
 WHEN_SOLD = re.compile(r"\b(?:when|once) (?:the )?sales (?:are )?open|\bwhen plans are on sale"
-                       r"|(?:quand|lorsque) les (?:ventes|formules) (?:sont|seront) (?:ouvertes|en vente)", re.I)
+                       r"|(?:quand|lorsque) les (?:ventes|formules) (?:sont|seront) (?:ouvertes|en vente)"
+                       r"|à l[’']ouverture des ventes", re.I)
 MONTHLY = re.compile(r"per month|a month\b|/ ?month|monthly|par mois|/ ?mois", re.I)
+# A price said with its tax explains the one without, which is the one compared.
+TAX_INCLUDED = re.compile(r"toutes taxes comprises|\bTTC\b|\bincluding tax\b|\bincl\. VAT", re.I)
 PRICE = re.compile(r"€\s?(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s?€")
 UNITS = re.compile(r"(?<![\d.,])(\d{1,3}(?:[,\u00a0\u202f ]\d{3})+|\d+(?:[.,]\d+)?)\s+(?:AI usage )?(?:units\b|unités(?!\w))", re.I)
+# « excl. VAT » ends no sentence.
+SENTENCE = re.compile(r"(?<=[.!?])(?<!excl\.)(?<!incl\.)\s+(?![a-z0-9])")
 # What a page is cut at; a heading names the plan of the lines under it, until the next heading or card.
 BLOCK = re.compile(r"</?(?:p|li|tr|div|ul|ol|table|section|article|summary|details|title|br)\b[^>]*>", re.I)
 
@@ -84,21 +90,25 @@ def plain_blocks(source: str):
             held.append(line)
 
 
-def release_files(root: Path) -> list:
-    """The files read, those that must be there first."""
+def release_files(root: Path, site: Path) -> list:
+    """The files read, those that must be there first. ``site``: the directory of the pages."""
     metadata = configparser.ConfigParser(interpolation=None)
     metadata.read_string((root / "metadata.txt").read_text(encoding="utf-8"))
     number = metadata.get("general", "version").strip()
     series = ".".join(number.split(".")[:2])
     needed = [root / "metadata.txt", root / "README.md", root / "docs" / "releases" / f"{number}.md",
-              root / "website" / "cloud.html", root / "website" / "cloud.fr.html",
-              root / "website" / "index.html", root / "website" / "index.fr.html"]
-    absent = [path.relative_to(root).as_posix() for path in needed if not path.is_file()]
+              site / "cloud.html", site / "cloud.fr.html",
+              site / "index.html", site / "index.fr.html"]
+    absent = [_said(path, root) for path in needed if not path.is_file()]
     if absent:
         raise ValueError(f"missing: {', '.join(absent)}")
-    others = [root / "website" / (page.format(series=series) + suffix) for page in PAGES for suffix in (".html", ".fr.html")]
-    others += [root / "website" / name for name in OTHER_PAGES]
+    others = [site / (page.format(series=series) + suffix) for page in PAGES for suffix in (".html", ".fr.html")]
+    others += [site / name for name in OTHER_PAGES]
     return needed + [path for path in others if path.is_file() and path not in needed]
+
+
+def _said(path: Path, root: Path) -> str:
+    return path.relative_to(root).as_posix() if root in path.parents else path.as_posix()
 
 
 def problems_of(sentence: str, heading, descriptor: dict):
@@ -127,7 +137,7 @@ def problems_of(sentence: str, heading, descriptor: dict):
         elif value not in [plan.get(field) for plan in plans.values()]:
             yield f"says {figure}, no plan of the service has it"
 
-    if MONTHLY.search(sentence):
+    if MONTHLY.search(sentence) and not TAX_INCLUDED.search(sentence):
         priced = False
         for match in PRICE.finditer(sentence):
             priced = True
@@ -142,15 +152,15 @@ def problems_of(sentence: str, heading, descriptor: dict):
             yield from wrong(f"{figure} units", "units", float(digits), name, "units")
 
 
-def promises(root: Path, descriptor: dict) -> list:
+def promises(root: Path, descriptor: dict, site: Path = None) -> list:
     """``file: what is wrong: « sentence »`` for each firm promise the descriptor does not confirm."""
     found = []
-    for path in release_files(root):
+    for path in release_files(root, site or root / "website"):
         source = path.read_text(encoding="utf-8")
         blocks = page_blocks(source) if path.suffix == ".html" else plain_blocks(source)
         for heading, block in blocks:
-            for sentence in re.split(r"(?<=[.!?])\s+(?![a-z0-9])", block):
-                found += [f"{path.relative_to(root).as_posix()}: {problem}: « {sentence} »"
+            for sentence in SENTENCE.split(block):
+                found += [f"{_said(path, root)}: {problem}: « {sentence} »"
                           for problem in problems_of(sentence, heading, descriptor)]
     return list(dict.fromkeys(found))
 
@@ -173,13 +183,15 @@ def main(argv=None) -> int:
     source.add_argument("--descriptor", type=Path, help="the document of the service, saved")
     source.add_argument("--url", help="the address of the service")
     parser.add_argument("--root", type=Path, default=ROOT, help="the tree read")
+    parser.add_argument("--site", type=Path, help="the pages read (website/ of the tree): the site "
+                        "scripts/build_release_site.py made")
     args = parser.parse_args(argv)
     try:
         descriptor = (json.loads(args.descriptor.read_text(encoding="utf-8")) if args.descriptor
                       else read_descriptor(args.url))
         if not isinstance(descriptor, dict):
             raise ValueError("the descriptor is not an object")
-        found = promises(args.root, descriptor)
+        found = promises(args.root, descriptor, args.site)
     except (OSError, ValueError, configparser.Error) as exc:
         print(f"NOT CHECKED: {exc}")
         return 1
