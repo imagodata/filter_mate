@@ -67,6 +67,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 # Infrastructure utilities (migrated from modules/appUtils)
 from .infrastructure.utils import (
     POSTGRESQL_AVAILABLE,
+    is_filtermate_temp_layer_id,
     is_layer_source_available,
 )
 from .infrastructure.perf_timer import perf_mark_start, perf_mark_end, perf_elapsed_ms
@@ -666,6 +667,7 @@ class FilterMateApp:
         self._add_layers_queue = []
         self._layer_recoveries = 0  # add_layers started again on a project of which no layer is known
         self._leaving_layer_ids = []  # announced by QGIS as removed, not given to a task yet
+        self._removing_layer_ids = set()  # announced by QGIS as removed, still in the project
         self.PROJECT_LAYERS = {}
 
         # Managers v4.1-4.7
@@ -1056,6 +1058,7 @@ class FilterMateApp:
     # 1. LAYER STORE SIGNALS (MapLayerStore):
     #    - layersAdded -> _on_layers_added() -> manage_task('add_layers')
     #    - layersWillBeRemoved -> _on_layers_will_be_removed() -> manage_task('remove_layers')
+    #    - layerRemoved -> the removal announced for that layer is over
     #    - allLayersRemoved -> manage_task('remove_all_layers')
     #    Connected via: _connect_layer_store_signals()
     #
@@ -1077,7 +1080,7 @@ class FilterMateApp:
     # ========================================
 
     def _connect_layer_store_slots(self, store):
-        """Connect the plugin's three layer-store slots to ``store`` and remember them.
+        """Connect the plugin's layer-store slots to ``store`` and remember them.
 
         Idempotent (2026-10-17): the slots connected before, to this store or
         another, are disconnected first. The AppInitializer connected its own
@@ -1088,6 +1091,7 @@ class FilterMateApp:
         self._layer_store_slots = {
             'layersAdded': self._on_layers_added,
             'layersWillBeRemoved': lambda layers: self._on_layers_will_be_removed(layers),
+            'layerRemoved': lambda layer_id: self._removing_layer_ids.discard(layer_id),
             'allLayersRemoved': lambda: self.manage_task('remove_all_layers'),
         }
         self._layer_store_slots_owner = store
@@ -1347,6 +1351,12 @@ class FilterMateApp:
             service.keep_layers_of_running_tasks(layer_ids)
         if getattr(self, '_removing_all_layers', False):  # a project being cleared announces its layers too
             return
+        # PERF 2026-09-12: the plugin's own scratch layers cost no task and no reload of the dock. Read here, while they
+        # are still in the project (2026-12-30: one turn later, none was recognized).
+        layer_ids = [layer_id for layer_id in layer_ids if not is_filtermate_temp_layer_id(layer_id)]
+        if not layer_ids:
+            return
+        self._removing_layer_ids.update(layer_ids)
         if not self._leaving_layer_ids:
             weak_self = weakref.ref(self)
             QTimer.singleShot(0, lambda: (s := weak_self()) and s._unregister_leaving_layers())
@@ -1735,8 +1745,9 @@ class FilterMateApp:
         # another add_layers pending the queue started a third one meanwhile.
         delivered = {'results': False}
         # 2026-12-27: for the layers left when QGIS cancels the batch because one of them leaves the project
-        # (_resume_add_layers): their ids, as a layer removed since must not be read.
-        layer_ids = [layer.id() for layer in task_parameters["task"]["layers"]] if task_name == "add_layers" else []
+        # (_resume_add_layers): their ids, as a layer removed since must not be read. A removal is given ids, or the
+        # layers of a kind turned off.
+        layer_ids = [layer if isinstance(layer, str) else layer.id() for layer in task_parameters["task"]["layers"]]
         # 2026-11-22: the stacks of every thread are written in the log folder if this task lasts far too long (QGIS
         # froze twice while one registered an elevation raster of the agent, and the log said nothing of where).
         try:
@@ -1775,14 +1786,14 @@ class FilterMateApp:
                                                                      layer_ids=layer_ids)),
             Qt.ConnectionType.QueuedConnection
         )
-        if task_name == "add_layers":
-            # 2026-12-27: canceled once its work was done, before the main thread heard of it, the task says it is
-            # completed, without results: the add_layers counter stayed up and every later addition waited for good.
-            self.appTasks[task_name].taskCompleted.connect(
-                lambda tn=task_name: None if delivered['results'] else (
-                    end_watch(), self._handle_layer_task_terminated(tn, layer_ids=layer_ids)),
-                Qt.ConnectionType.QueuedConnection
-            )
+        # 2026-12-27: canceled once its work was done, before the main thread heard of it, the task says it is
+        # completed, without results: the add_layers counter stayed up and every later addition waited for good. A removal
+        # too (2026-12-30): its layers stayed registered.
+        self.appTasks[task_name].taskCompleted.connect(
+            lambda tn=task_name: None if delivered['results'] else (
+                end_watch(), self._handle_layer_task_terminated(tn, layer_ids=layer_ids)),
+            Qt.ConnectionType.QueuedConnection
+        )
 
         # Add to task manager
         hold_until_over(self.appTasks[task_name])
@@ -2161,19 +2172,6 @@ class FilterMateApp:
             self._removing_all_layers = False
         elif getattr(self, '_removing_all_layers', False):
             return
-        if task_name == 'remove_layers' and data:
-            # PERF 2026-09-12: the plugin's own scratch layers (GEOS-safe copies,
-            # memory source layers) are removed at the end of every filter; they
-            # must not cost a LayersManagementEngineTask + full UI rebuild.
-            try:
-                from .infrastructure.utils import is_filtermate_temp_layer_id as _is_temp_layer_id
-            except Exception:  # relative import unavailable when the method is exec'd standalone (tests)
-                _is_temp_layer_id = None
-            if _is_temp_layer_id is not None:
-                data = [layer_id for layer_id in data if _is_temp_layer_id(layer_id) is not True]
-                if not data:
-                    logger.debug("manage_task: only FilterMate temporary layers removed - nothing to do")
-                    return
 
         logger.debug(f"manage_task: task_name={task_name}, data={data is not None}")
 
@@ -2321,7 +2319,7 @@ class FilterMateApp:
             task_name: 'add_layers' or 'remove_layers'.
             results_delivered: The task emitted resultingLayers first: its completion already
                 released the add_layers counter.
-            layer_ids: The ids of the layers an add_layers was given.
+            layer_ids: The ids of the layers the task was given.
         """
         if getattr(self, '_unloading', False) or getattr(self, '_removing_all_layers', False):
             return
@@ -2346,6 +2344,16 @@ class FilterMateApp:
         # STABILITY FIX: Release dockwidget busy flag
         if hasattr(self.dockwidget, '_plugin_busy'):
             self.dockwidget._plugin_busy = False
+
+        if task_name == 'remove_layers':
+            # 2026-12-30: canceled in the task list of QGIS, a removal left every layer of its group registered for good.
+            # Those out of the project are forgotten here, not by another task that could be canceled as well.
+            project = QgsProject.instance()
+            gone = [layer_id for layer_id in layer_ids if layer_id in self.PROJECT_LAYERS
+                    and (layer_id in self._removing_layer_ids or project.mapLayer(layer_id) is None)]
+            if gone:
+                self.layer_management_engine_task_completed(self.PROJECT_LAYERS, task_name, gone)
+                return
 
         # If PROJECT_LAYERS is still empty, try to recover
         if len(self.PROJECT_LAYERS) == 0:
@@ -3676,14 +3684,16 @@ class FilterMateApp:
                 self.PROJECT = ENV_VARS["PROJECT"]
 
                 # Delegate to handler
-                self._layer_task_completion_handler.handle_task_completion(
-                    result_project_layers=result_project_layers,
-                    task_name=task_name,
-                    loading_new_project=self._loading_new_project,
-                    changed_layer_ids=changed_layer_ids
-                )
-                if task_name == 'remove_layers':
-                    self._register_layers_back(changed_layer_ids or ())
+                try:
+                    self._layer_task_completion_handler.handle_task_completion(
+                        result_project_layers=result_project_layers,
+                        task_name=task_name,
+                        loading_new_project=self._loading_new_project,
+                        changed_layer_ids=changed_layer_ids
+                    )
+                finally:  # forgotten first: an error of the dock after that must not leave them unknown (2026-12-30)
+                    if task_name == 'remove_layers':
+                        self._register_layers_back(changed_layer_ids or ())
                 return
             except Exception as e:
                 import traceback
@@ -3699,9 +3709,11 @@ class FilterMateApp:
         2026-12-29: a turn of the agent undone brings a layer back. Handled while the removal was still at work, the
         addition found it registered, and the end of the removal then forgot it until F5. A layer whose kind was turned
         off is in the project too: the addition leaves it out (_filter_usable_layers).
+        2026-12-30: one that QGIS is still removing (a slot of another extension processes events) is not back: registered
+        again, it stayed known for good.
         """
         project, waiting = QgsProject.instance(), getattr(self, '_pending_added_layers', ())
-        layers = [project.mapLayer(layer_id) for layer_id in layer_ids]
+        layers = [project.mapLayer(layer_id) for layer_id in layer_ids if layer_id not in self._removing_layer_ids]
         back = [layer for layer in layers if layer is not None and layer not in waiting]
         if back:
             self._on_layers_added(back)

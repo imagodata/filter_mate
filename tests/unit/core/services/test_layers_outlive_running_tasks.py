@@ -99,6 +99,7 @@ class Project:
             layer = self.layers.pop(layer_id)
             if layer.parent() is self.store:
                 sip.delete(layer)
+            self.app.slots["layerRemoved"](layer_id)
 
 
 @calls_project_layers
@@ -183,9 +184,12 @@ def world(monkeypatch):
     tree = ast.parse((ROOT / "filter_mate_app.py").read_text(encoding="utf-8"))
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FilterMateApp")
     wanted = ("_connect_layer_store_slots", "_disconnect_layer_store_slots", "_on_layers_will_be_removed",
-              "_unregister_leaving_layers", "_handle_remove_all_layers", "_safe_cancel_all_tasks")
-    timers = []
-    namespace = {"logger": logging.getLogger(__name__), "weakref": weakref,
+              "_unregister_leaving_layers", "_register_layers_back", "_handle_remove_all_layers", "_safe_cancel_all_tasks")
+    timers, opened = [], []
+    current = SimpleNamespace(instance=lambda: opened[-1])
+    namespace = {"logger": logging.getLogger(__name__), "weakref": weakref, "QgsProject": current,
+                 # as validation_utils: the layer is looked for in the project
+                 "is_filtermate_temp_layer_id": lambda key: getattr(current.instance().mapLayer(key), "scratch", False),
                  "QTimer": SimpleNamespace(singleShot=lambda delay, slot: timers.append(slot))}
     exec(compile(ast.Module(body=[node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name in wanted],
                             type_ignores=[]), "filter_mate_app.py", "exec"), namespace)
@@ -194,7 +198,11 @@ def world(monkeypatch):
     app._get_task_management_service = lambda: service
     app._get_layer_lifecycle_service = lambda: layer_lifecycle_service.LayerLifecycleService()
     app._stop_pending_layer_additions, app._on_layers_added = MagicMock(), MagicMock()
-    app.dockwidget, app.PROJECT_LAYERS, app.dispatched, app._leaving_layer_ids = None, {}, [], []
+    app.dockwidget, app.PROJECT_LAYERS, app.dispatched = None, {}, []
+    init = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == "__init__")
+    exec(compile(ast.Module(body=[node for node in init.body if isinstance(node, ast.Assign) and getattr(
+        node.targets[0], "attr", "") in ("_leaving_layer_ids", "_removing_layer_ids")], type_ignores=[]),
+        "filter_mate_app.py", "exec"), {"self": app})
 
     def manage_task(name, data=None):
         app.dispatched.append((name, data))
@@ -204,7 +212,7 @@ def world(monkeypatch):
     app.manage_task = manage_task
     app.slots = {}
     store = SimpleNamespace(**{name: SimpleNamespace(connect=lambda slot, name=name: app.slots.update({name: slot}))
-                               for name in ("layersAdded", "layersWillBeRemoved", "allLayersRemoved")})
+                               for name in ("layersAdded", "layersWillBeRemoved", "layerRemoved", "allLayersRemoved")})
     app._connect_layer_store_slots(store)
 
     tasks = Tasks()
@@ -217,7 +225,8 @@ def world(monkeypatch):
 
     def project(*layers):
         made = Project(app, tasks, *layers)
-        monkeypatch.setattr(tms, "QgsProject", SimpleNamespace(instance=lambda: made), raising=False)
+        opened.append(made)
+        monkeypatch.setattr(tms, "QgsProject", current, raising=False)
         return made
 
     def turn():
@@ -376,6 +385,44 @@ def test_the_layers_removed_in_one_turn_are_unregistered_by_one_task(world):
     world.turn()
     world.turn()
     assert world.app.dispatched[1:] == [("remove_layers", ["d"])]
+
+
+def test_a_new_app_knows_of_no_layer_on_its_way_out(world):
+    assert world.app._leaving_layer_ids == [] and world.app._removing_layer_ids == set()
+
+
+def test_a_scratch_layer_of_the_plugin_costs_no_task(world):
+    """2026-12-30: looked for in the project one turn later, when it had left it, none was recognized."""
+    layers = {name: Layer(name) for name in ("scratch", "copy", "roads")}
+    layers["scratch"].scratch = layers["copy"].scratch = True
+    project = world.project(*layers.values())
+    project.remove("scratch")
+    world.turn()
+    assert world.app.dispatched == []
+    project.remove("copy", "roads")
+    world.turn()
+    assert world.app.dispatched == [("remove_layers", ["roads"])]
+
+
+def test_a_layer_still_being_removed_is_not_taken_for_one_back(world):
+    """2026-12-30: a slot of another extension runs the event loop while QGIS removes a layer, and the task of that
+    removal ends there: the layer, still in the project, was registered again, then deleted, and known for good."""
+    project, seen = world.project(Layer("roads")), []
+
+    def the_task_ends():
+        world.turn()
+        assert world.app.dispatched == [("remove_layers", ["roads"])] and project.mapLayer("roads") is not None
+        world.app._register_layers_back(["roads"])
+        seen.append(world.app._on_layers_added.called)
+
+    project.between = the_task_ends
+    project.remove("roads")
+    assert seen == [False]
+    world.app._register_layers_back(["roads"])
+    world.app._on_layers_added.assert_not_called()
+    project.layers["roads"] = again = Layer("roads")  # a turn of the agent undone
+    world.app._register_layers_back(["roads"])
+    world.app._on_layers_added.assert_called_once_with([again])
 
 
 def test_the_layers_of_a_project_cleared_are_not_unregistered_one_by_one(world):

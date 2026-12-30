@@ -17,6 +17,10 @@ when it leaves while a task works or has not been told its end: « after » and 
 « tables » and « soon » no task runs yet: QGIS deletes each layer at once, and one task forgets them all. « turn » is a
 witness: it passed before any of these corrections.
 
+With one task for all of them, the crash itself no longer has a way through this recipe: without any hold of the tasks,
+QGIS lives, and « during », « kind », « deferred » and « exports » fail. The unit test that keeps that way is
+test_a_task_the_next_one_replaces_still_keeps_its_layer (tests/unit/core/services/test_layers_outlive_running_tasks.py).
+
 Each scene of removals is played three times and writes a NOTE before each: when QGIS dies, the last one of checks.log
 names it. FM_SCENES=name,name plays only those. After each scene:
 
@@ -25,11 +29,17 @@ names it. FM_SCENES=name,name plays only those. After each scene:
 
 Then:
 
-- « many »: 30 and 100 layers from the Layers panel hold the interface less than HOLD seconds at once (4.5 s for 100
-  layers with one task each), and the dock is not reloaded, nor config.json written, once per layer;
+- « many »: 30 and 100 layers from the Layers panel hold the interface less than HOLD seconds at once, the median of
+  three turns, and never HOLD_ONCE (4.5 s for 100 layers with one task each); the dock is not reloaded, nor config.json
+  written, once per layer;
 - « turning »: the layer the dock is turning to leaves meanwhile (folding a group box processes events): the dock, its
   widgets disconnected by the removal, shows a layer of the project in the end, and still hears the next ones;
-- « back »: a layer back under its id (a turn of the agent undone) while its removal lasts is registered in the end;
+- « back »: a layer back under its id while its removal lasts is registered in the end, another object read again (a turn
+  of the agent undone) or the same one, taken from the project and given back;
+- « slow »: a layer QGIS is still removing when its task ends (a slot of another extension runs the event loop) is not
+  taken for one that is back: it stayed known for good;
+- « canceled »: the layers of a removal canceled in the task list of QGIS are forgotten all the same, by no other task;
+- « marked »: a scratch layer of FilterMate removed costs no task and no reload of the dock;
 - « kind », « deferred », « exports »: a task that takes the place of another in the plugin, with no layer to keep, does
   not cost the other its end: the rasters turned off during a removal, two removals before the dock is ready, two exports
   waiting for a thread (the first wrote no file and said nothing);
@@ -62,7 +72,9 @@ SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
 RESULTS, ERRORS = [], []
 ONLY = [name for name in os.environ.get("FM_SCENES", "").split(",") if name]
 START = time.monotonic()
-HOLD = 0.25  # the longest the interface may be held at once, whatever the number of layers removed
+# The longest the interface may be held at once, whatever the number of layers removed: the median of three turns, and any
+# of them. QGIS alone takes 110 to 173 ms of it to remove 100 layers; the whole was measured up to 247 ms (30/12/2026).
+HOLD, HOLD_ONCE = 0.25, 0.5
 project = QgsProject.instance()
 
 
@@ -358,8 +370,9 @@ def many(app, barrier, idle):
             measured.append((round(1000 * work.held), work.reloads, work.writes))
         log(f"NOTE {count} layers, three turns: (longest hold in ms, reloads of the dock, writes of config.json) {measured}")
         check(f"{count} layers from the Layers panel: all of them deleted and forgotten", not kept, len(kept))
-        check(f"{count} layers from the Layers panel: the interface is never held {1000 * HOLD:.0f} ms at once",
-              all(held < 1000 * HOLD for held, _reloads, _writes in measured), measured)
+        holds = sorted(held for held, _reloads, _writes in measured)
+        check(f"{count} layers from the Layers panel: the interface is held less than {1000 * HOLD:.0f} ms at once, "
+              f"{1000 * HOLD_ONCE:.0f} at worst", holds[1] < 1000 * HOLD and holds[-1] < 1000 * HOLD_ONCE, measured)
         check(f"{count} layers from the Layers panel: a few reloads of the dock and writes of config.json, not one a layer",
               all(0 < reloads <= 4 and writes <= 16 for _held, reloads, writes in measured), measured)
 
@@ -388,30 +401,118 @@ def turning(app, barrier, idle):
         check(f"the layer the dock turns to leaves{' alone' if alone else ' with another'}: forgotten, a layer of the "
               "project is shown", shown(app) is not None and not set(ids[alone:]) & set(app.PROJECT_LAYERS),
               list(app.PROJECT_LAYERS))
+        following = next(layer for layer in project.mapLayers().values() if layer is not shown(app))
+        combo.setLayer(following)
+        check(f"the layer the dock turns to leaves{' alone' if alone else ' with another'}: the dock hears the next choice",
+              until(lambda: shown(app) is following, 5), shown(app))
     project.removeMapLayer(ids[0])
     until(lambda: ids[0] not in app.PROJECT_LAYERS and idle(), 10)
 
 
 def back(app, barrier, idle):
-    layer_id, other_id = known(app, idle, points("back"), points("not back"))
+    layer_id, other_id, taken_id = known(app, idle, points("back"), points("not back"), points("taken"))
+    # none of them current: the dock would process events between two removals, and each would have its own task
+    app.dockwidget.comboBox_filtering_current_layer.setLayer(project.mapLayersByName("Base")[0])
+    QTest.qWait(700)
     kept = QDomDocument()
     kept.appendChild(kept.createElement("maplayer"))
     project.mapLayer(layer_id).writeLayerXml(kept.documentElement(), kept, QgsReadWriteContext())
     barrier.reset(holds=True)
     project.removeMapLayer(layer_id)
     project.removeMapLayer(other_id)
+    taken = project.takeMapLayer(project.mapLayer(taken_id))
     require("the removal is at work", until(barrier.entered.is_set, 20))
     project.readLayer(kept.documentElement())
-    require("the layer is back under its id", until(lambda: project.mapLayer(layer_id) is not None, 5))
+    project.addMapLayer(taken)
+    require("both layers are back under their ids",
+            until(lambda: project.mapLayer(layer_id) is not None and project.mapLayer(taken_id) is taken, 5))
     QTest.qWait(2000)  # the addition is over, and found the layer still registered
     barrier.opened.set()
     until(lambda: other_id not in app.PROJECT_LAYERS, 10)
-    until(lambda: layer_id in app.PROJECT_LAYERS and idle(), 5)
+    until(lambda: {layer_id, taken_id} <= set(app.PROJECT_LAYERS) and idle(), 5)
     QTest.qWait(1000)
     check("a layer back under its id during its removal is registered, the other forgotten",
           layer_id in app.PROJECT_LAYERS and other_id not in app.PROJECT_LAYERS, list(app.PROJECT_LAYERS))
-    project.removeMapLayer(layer_id)
-    until(lambda: layer_id not in app.PROJECT_LAYERS and idle())
+    check("a layer taken from the project and given back during its removal is registered, one task for the three",
+          taken_id in app.PROJECT_LAYERS and barrier.runs == 1, (list(app.PROJECT_LAYERS), barrier.runs))
+    taken = None
+    for back_id in (layer_id, taken_id):
+        project.removeMapLayer(back_id)
+    until(lambda: not {layer_id, taken_id} & set(app.PROJECT_LAYERS) and idle())
+
+
+def slow(app, barrier, idle):
+    (base,) = project.mapLayersByName("Base")
+    for current in (False, True):
+        (layer_id,) = known(app, idle, points("slow"))
+        app.dockwidget.comboBox_filtering_current_layer.setLayer(project.mapLayer(layer_id) if current else base)
+        QTest.qWait(700)
+        barrier.reset()
+        ended = []
+
+        def last(_layer_id):
+            QTest.qWait(2500)
+            ended.append((barrier.runs, project.mapLayer(layer_id) is not None))
+
+        project.layerWillBeRemoved[str].connect(last)
+        project.removeMapLayer(layer_id)
+        project.layerWillBeRemoved[str].disconnect(last)
+        QTest.qWait(1500)  # an addition would have started
+        until(idle, 10)
+        QTest.qWait(500)
+        what = f"a layer QGIS is still removing when its task ends{', the current one' if current else ''}"
+        check(f"{what}: forgotten once removed", ended and project.mapLayer(layer_id) is None
+              and layer_id not in app.PROJECT_LAYERS and layer_id not in app.dockwidget.PROJECT_LAYERS,
+              (ended, list(app.PROJECT_LAYERS)))
+        check(f"{what}: the dock shows a layer of the project", until(lambda: shown(app) is not None, 5),
+              list(app.PROJECT_LAYERS))
+        log(f"NOTE {what}: (tasks that ran during its removal, still in the project) {ended}")
+        app.PROJECT_LAYERS.pop(layer_id, None)  # not in the way of the next one
+
+
+def canceled(app, barrier, idle):
+    (base,) = project.mapLayersByName("Base")
+    for over in (False, True):
+        ids = known(app, idle, *(points(f"canceled {number}") for number in range(5)))
+        app.dockwidget.comboBox_filtering_current_layer.setLayer(base)
+        QTest.qWait(700)
+        barrier.reset(holds=True)
+        for layer_id in ids:
+            project.removeMapLayer(layer_id)
+        require("the removal is at work", until(barrier.entered.is_set, 20))
+        (task,) = [task for task in QgsApplication.taskManager().activeTasks()
+                   if task.description() == app.tasks_descriptions["remove_layers"]]
+        if over:
+            barrier.opened.set()
+            require("the removal ended its work", barrier.left.wait(20))
+            time.sleep(0.2)  # and the main thread, busy, has not heard of it
+        task.cancel()
+        del task
+        barrier.opened.set()
+        until(lambda: not set(ids) & set(app.PROJECT_LAYERS) and idle(), 10)
+        QTest.qWait(1000)
+        left = set(ids) & set(app.PROJECT_LAYERS)
+        check(f"a removal of five layers canceled {'once its work was over' if over else 'at work'}: all are forgotten, "
+              "by no other task", not left and barrier.runs == 1, (len(left), barrier.runs))
+        check(f"a removal of five layers canceled {'once its work was over' if over else 'at work'}: the dock shows a layer",
+              shown(app) is not None, list(app.PROJECT_LAYERS))
+        for layer_id in left:
+            del app.PROJECT_LAYERS[layer_id]
+
+
+def marked(app, barrier, idle):
+    layer = points("scratch")
+    layer.setCustomProperty("filterMate/internal_temp", True)
+    project.addMapLayer(layer, False)
+    QTest.qWait(1500)
+    barrier.reset()
+    work = Work(app.dockwidget)
+    work.start()
+    project.removeMapLayer(layer.id())
+    QTest.qWait(1500)
+    work.timer.stop()
+    check("a scratch layer of FilterMate removed: no task, no reload of the dock", (barrier.runs, work.reloads) == (0, 0),
+          (barrier.runs, work.reloads))
 
 
 def kind(app, barrier, idle):
@@ -542,7 +643,7 @@ def main():
             task for task in QgsApplication.taskManager().activeTasks() if task.description() in own]
 
     play(app, barrier, idle)
-    for scene in (many, turning, back, kind, deferred, exports, unload):
+    for scene in (many, turning, back, slow, canceled, marked, kind, deferred, exports, unload):
         if not ONLY or scene.__name__ in ONLY:
             log(f"NOTE {scene.__name__}")
             scene(app, barrier, idle)
