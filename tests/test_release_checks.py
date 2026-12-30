@@ -218,6 +218,35 @@ def test_listing_asks_nothing_and_online_says_what_does_not_answer(tmp_path, ser
         links.main(["--root", str(root), "--online", "--via", "http://example.org"])
 
 
+def test_an_invitation_is_asked_to_discord_itself(tmp_path, server, capsys):
+    """The page of an invitation that is no longer valid answers 200: only the API says 404, or a date of end."""
+    root = _tree(tmp_path, **{"README.md": "[Discord](https://discord.gg/Ab1-x), https://www.filtermate.cloud/guide.html"})
+    arguments = ["--root", str(root), "--invitations", "--via", server["url"]]
+    asked = "/discord.com/api/v10/invites/Ab1-x"
+    server["document"] = {"code": "Ab1-x", "expires_at": None}
+    assert links.main(arguments) == 0 and server["asked"] == [asked]  # nothing else is asked before the publication
+    capsys.readouterr()
+    server["document"] = {"code": "Ab1-x", "expires_at": "2027-01-06T10:00:00+00:00"}
+    assert links.main(arguments) == 1
+    assert "MISSING https://discord.gg/Ab1-x  <- README.md:1: expires on 2027-01-06" in capsys.readouterr().out
+    server["absent"].add(asked)
+    assert links.main(arguments) == 1 and "README.md:1: HTTP 404" in capsys.readouterr().out
+    assert links.main(["--root", str(root), "--online", "--via", server["url"]]) == 1
+    assert [line.split()[1] for line in capsys.readouterr().out.splitlines() if line.startswith("MISSING")] \
+        == ["https://discord.gg/Ab1-x"]
+
+
+def test_one_invitation_to_discord_everywhere():
+    """The one the release checks: the site, which it does not read, says the same. A channel opens for members only."""
+    read = links.sources(ROOT) + [ROOT / "config/config.json"] + sorted((ROOT / "website").glob("*.html"))
+    said = {path: set(re.findall(r"https?://(?:www\.)?discord\.(?:gg|com)/[^\s\"'<>)]+", path.read_text(encoding="utf-8")))
+            for path in read}
+    found = {address for addresses in said.values() for address in addresses}
+    assert len(found) == 1 and links.INVITATION.match(*found), {str(path): one for path, one in said.items() if one}
+    assert {path.name for path in read if said[path]} >= {"filter_mate.py", "README.md", "config.default.json",
+                                                          "config.yml", "index.html", "index.fr.html"}
+
+
 def test_the_tree_of_today_names_its_upgrade_page():
     found = links.addresses(ROOT)
     assert f"{links.SITE}/upgrade-{links.upgrade_series(ROOT)}.html" in found

@@ -49,6 +49,9 @@ exports from a typed or dictated request, with a FilterMate Cloud account.
   the choice, follows it, chooses or draws a zone on the map, and writes the choice to a new layer. Panels share the
   dock's Filter, Undo, Redo, Unfilter and Compare buttons, travel with the project and can be detached; the agent can
   create and fill them too.
+- **An application in one file.** A GeoPackage export can take the panels along: whoever opens the file in a QGIS that
+  has FilterMate finds the layers, the map and the panels that filter them
+  ([how to build one](https://www.filtermate.cloud/gis-app.html)).
 - **Panel editing by drag.** The layout button of the title bar, or **Ctrl+Shift+E**, edits the panel in use and
   leaves the others live. Rows, rail buttons and EXPLORING tools move by their drag handles, their context menus or
   **Alt+Up / Alt+Down**; the order of the EXPLORING tools is kept per layer kind and per project, and commands of
@@ -244,7 +247,7 @@ the documentation. The instructions, tools and skills of the agent are described
 place of those texts. What the plugin observes, the sources you ticked and how to call them, the mode of the request, the
 limits reached and what a tool answers are written in the source.
 
-🐛 Bugs and 💬 ideas: [GitHub issues](https://github.com/imagodata/filter_mate/issues) · 💬 Questions and news: [Discord](https://discord.gg/9DNbuVYQ).
+🐛 Bugs and 💬 ideas: [GitHub issues](https://github.com/imagodata/filter_mate/issues) · 💬 Questions and news: [Discord](https://discord.gg/Z8hsCVndUd).
 
 ## 📄 License
 

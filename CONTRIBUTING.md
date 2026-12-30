@@ -85,11 +85,13 @@ One list, in this order. Each step says who does it, the command, what proves it
 
 **Never push this repository or one of its tags where anyone can read it**: GitHub joins the whole tree to every tag (« Source code »), with the texts of the agent in words, whatever the zip holds. The public repository takes a tag `v<version>` too, on the commit of the copy of step 6 and on no other.
 
-**Rehearse it first**, on the commit to release, as often as needed: `bash scripts/rehearse_release.sh ../rehearsal-$V` plays every step below that sends nothing (the section of the CHANGELOG, the texts, the site, the promises, the zip, its validation, the public copy with its commit and its tag, the addresses) in a new directory, and gives the result of each in one line. The public clone it makes has no address to push to.
+**Rehearse it first**, on the commit to release, as often as needed: `bash scripts/rehearse_release.sh ../rehearsal-$V` plays every step below that sends nothing (the section of the CHANGELOG, the invitation to Discord, the texts, the site, the promises, the zip, its validation, the public copy with its commit and its tag, the addresses) in a new directory, and gives the result of each in one line. The public clone it makes has no address to push to.
 
 0. **Prepare the version.** *A person.*
    - `docs/releases/$V.md`: what a user has to know, on one page (the Release takes 125,000 characters at most). One section `## [$V] - <date>` in `CHANGELOG.md` with the whole list; a version that gathers numbers never published has them in its own section. Keep `## [Unreleased]` above it.
    - `version=` and `changelog=` of `metadata.txt` (no `%` there: the configuration parser reads it), the badge of `README.md`, the tag named by `standalone/install.sh` and `install.ps1`.
+   - `description=`, `about=` and `tags=` of `metadata.txt` are the page of the plugin on plugins.qgis.org: step 8 replaces what is there, and a text typed on that site is lost. The search of QGIS looks for the exact words typed in the name, the description, the author and the tags, never in `about`.
+   - `python3 scripts/check_release_links.py --invitations`: the invitation to Discord is still valid and has no date of end (its page answers 200 either way).
    - A new minor version with its upgrade page: `website/upgrade-<minor>.html` and `.fr.html`, then `UPGRADE_SERIES` and `UPGRADE_SEEN` of `filter_mate.py` (the dialog of what is new opens that page).
    - The legal pages and the page for teams stay drafts in `website/`, with their blanks. What fills them is a sheet **outside the repository**: `cp scripts/release_site.example.ini ~/.config/filtermate/release-site.ini`, then complete it. `scripts/build_release_site.py` (step 2) names each value still missing and the pages that wait for it. A draft that is not ready is left out by `leave_out`, with every link to it; it joins the site once its review has a date in the sheet. A new page of its own must have neither mark nor `noindex`, and be in the list `urls` of `scripts/build_site_translations.py`.
    - Proof: `python -m pytest tests/ -o "addopts="`, the headless scripts in the QGIS Docker images (`tests/qgis_headless/`) on 3.22, the LTR and the latest stable, a real QGIS run of what changed. Commit and merge.
@@ -163,7 +165,7 @@ One list, in this order. Each step says who does it, the command, what proves it
    ```bash
    OSGEO_USERNAME=… OSGEO_PASSWORD=… python3 scripts/publish_qgis.py dist/filter_mate_v$V-cloud.zip
    ```
-   - Proof: « QGIS accepted upload for $V », then the version on <https://plugins.qgis.org/plugins/filter_mate/> once approved.
+   - Proof: « QGIS accepted upload for $V », then the version on <https://plugins.qgis.org/plugins/filter_mate/> once approved, with the description and the tags of `metadata.txt`.
    - Undo: none from here. plugins.qgis.org refuses a version number it has already received, even after a failed upload: a correction takes a new number.
 
 9. **The public Release, with the zip.** *A person: a missing link, no script nor workflow creates it* (the one of `release.yml` is in the repository where it runs).
@@ -173,6 +175,17 @@ One list, in this order. Each step says who does it, the command, what proves it
    ```
    - Proof: the address it prints shows the notes and the zip.
    - Undo: `gh release delete v$V --repo imagodata/filter_mate` (the tag stays).
+
+   Then the head of the page of the repository, which no file holds (350 characters and 20 topics at most). The first command keeps what it says now, the way back:
+   ```bash
+   gh repo view imagodata/filter_mate --json description,homepageUrl,repositoryTopics | tee ../github-page-before-$V.json
+   gh repo edit imagodata/filter_mate --homepage "https://www.filtermate.cloud/" \
+       --description "Build your own GIS app inside QGIS: filter multiple layers at once by location, buffer or expression, add panels, widgets and charts, then export. Vector, raster and LiDAR. Free and open source; the optional AI agent works with a FilterMate Cloud account." \
+       --remove-topic data,exploratory-data-analysis,vector-database,ogr,sql \
+       --add-topic pyqgis,gis,spatial-analysis,vector,raster,lidar,point-cloud,geopackage,openstreetmap,ai-agent,dashboard,no-code
+   ```
+   - Proof: `gh repo view imagodata/filter_mate --json description,homepageUrl,repositoryTopics` shows the new description, the site and 20 topics.
+   - Undo: `gh repo edit` with the values kept.
 
 10. **Register the published texts.** *A person*, the same day, from the very zip that was sent.
     ```bash
