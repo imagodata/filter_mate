@@ -60,6 +60,16 @@ All notable changes to FilterMate will be documented in this file.
   features again.
 - **The list of a spatial filter that chooses one feature names the features as its field does**: when its panel
   opened, and when its layer came back, the list named them as the layer does, not by the expression of the widget.
+- **A layer added or removed while a filter runs is shown once it is over**: the list of the layers to filter kept a layer
+  that had left the project, and not the one added again in its place. Ticked, that line filtered nothing, until another
+  layer was picked. After a layer was removed, the list of the current layer and « One » could stay empty as well.
+- **The layers ticked for an export stay ticked when a layer is added or removed**: until the export started, the ticks were
+  lost each time the project gained or lost a layer.
+- **« One » and « Several » no longer keep the wait cursor after a filter**: once a filter had run, the pointer stayed
+  busy over their field and their list, with nothing being read.
+- **Updating or reloading FilterMate leaves nothing of the former one behind**: when a layer had been removed while the
+  list of its features showed the wait cursor, unloading stopped half way. QGIS went on calling the former dock at each
+  change of the active layer, until it was restarted.
 - **A terrain model just added is always offered**: when a background of tiles read by GDAL had left the project, the
   list of terrain models of a raster or of a point cloud could miss the models added next. A background added once that
   list was there no longer comes in it as a terrain model.

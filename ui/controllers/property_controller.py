@@ -740,6 +740,20 @@ class PropertyController(BaseController):
         if isinstance(props, dict):
             props.setdefault("filtering", {})["layers_to_filter"] = _checked_target_ids(combo)
 
+    def show_layers_to_filter_again(self) -> None:
+        """The targets list once layers came or left, the widgets deaf meanwhile: as it is on screen, its key first.
+
+        A key pressed meanwhile was not saved. It brings the saved targets back, as pressing it does.
+        """
+        dw = self.dockwidget
+        filtering = dw.PROJECT_LAYERS[dw.current_layer.id()].setdefault("filtering", {})
+        pressed, saved = dw.pushButton_checkable_filtering_layers_to_filter.isChecked(), filtering.get("has_layers_to_filter")
+        filtering["has_layers_to_filter"] = pressed
+        if pressed and not saved:
+            self._refresh_layers_to_filter()
+        else:
+            self.refill_layers_to_filter()
+
     def refill_layers_to_filter(self) -> None:
         """Fill the targets list again after a CROSS_FILTER option of its rasters / point clouds changed.
 

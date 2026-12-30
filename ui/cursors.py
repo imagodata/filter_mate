@@ -95,12 +95,15 @@ class CursorLease:
                 native = False
             if not native:
                 continue
-            state = _state(widget)
-            if state is None:
-                state = _state_class()(widget)
-                widget._filtermate_cursor_state = state
             token = object()
-            state.acquire(token, shape)
+            try:
+                state = _state(widget)
+                if state is None:
+                    state = _state_class()(widget)
+                    widget._filtermate_cursor_state = state
+                state.acquire(token, shape)
+            except RuntimeError:  # deleted: the others are busy all the same, and ``close`` gives them back
+                continue
             self.handles.append((widget, token))  # retain the Python wrapper until restoration; Qt still owns deletion
 
     def close(self):
@@ -284,12 +287,11 @@ def install_cursor_policy(root):
                 for state in list(_STATES):
                     widget = state.widget()
                     try:
-                        owned = widget is not None and self.owns(widget)
-                    except RuntimeError:  # deleted, its busy state with it
-                        owned = False
-                    if owned:
-                        for token in list(state.leases):
-                            state.release(token)
+                        if widget is not None and self.owns(widget):
+                            for token in list(state.leases):
+                                state.release(token)
+                    except RuntimeError:  # deleted, its busy state with it: the list of a layer that was removed, which
+                        pass  # ``owns`` knows by its class alone, without asking Qt (2026-12-30)
                 self.deleteLater()
 
         _POLICY_CLASS = CursorPolicy

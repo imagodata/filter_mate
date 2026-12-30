@@ -51,7 +51,7 @@ def _dock():
                          ["release_qgis_connections", "_disconnect_layer_selection_signal"],
                          {"logger": MagicMock(), "_MAX_SELECTION_CONNECTIONS": 32})
     dock = types.SimpleNamespace(
-        _feature_picker_debounce_timer=MagicMock(), _expression_debounce_timer=MagicMock(),
+        _feature_picker_debounce_timer=MagicMock(), _expression_debounce_timer=MagicMock(), _held_back_timer=MagicMock(),
         _theme_watcher=MagicMock(), _disconnect_feature_picker_layer_deletion=MagicMock(),
         current_layer=types.SimpleNamespace(selectionChanged=_Signal()), current_layer_selection_connection=True,
         _layer_tree_view_signal_connected=True,
@@ -81,9 +81,35 @@ def test_the_dock_releases_what_ties_it_to_qgis():
     dock._theme_watcher.remove_callback.assert_called_once_with(dock._on_qgis_theme_changed)
     dock._feature_picker_debounce_timer.stop.assert_called_once_with()
     dock._expression_debounce_timer.stop.assert_called_once_with()
+    dock._held_back_timer.stop.assert_called_once_with()
     dock._disconnect_feature_picker_layer_deletion.assert_called_once_with()
     assert namespace["_active_dockwidget"] is None
     assert dock._layer_tree_view_signal_connected is False and dock.current_layer_selection_connection is None
+
+
+@pytest.mark.parametrize("name, method", [("_cursor_policy", "close"), ("_fm_layout_editor", "teardown"),
+                                          ("_fm_modules", "teardown"), ("_fm_widgets_driver", "teardown"),
+                                          ("_unfilter_menu", "teardown")])
+def test_one_part_that_fails_leaves_none_of_the_others_connected(name, method):
+    """2026-12-30: a list deleted with its layer made the cursor policy raise. The rest was skipped: QGIS kept calling the
+    unloaded dock at each change of layer, until it was closed."""
+    dock, namespace, view, tree_slot = _dock()
+    view.currentLayerChanged.connect(tree_slot)
+    dock.current_layer.selectionChanged.connect(dock.on_layer_selection_changed)
+    parts = {part: MagicMock() for part in ("_cursor_policy", "_fm_layout_editor", "_fm_modules", "_fm_widgets_driver",
+                                            "_unfilter_menu")}
+    getattr(parts[name], method).side_effect = RuntimeError("wrapped C/C++ object has been deleted")
+    for part, mock in parts.items():
+        setattr(dock, part, mock)
+
+    dock.release_qgis_connections()
+
+    assert view.currentLayerChanged.slots == [] and dock.current_layer.selectionChanged.slots == []
+    dock._feature_picker_debounce_timer.stop.assert_called_once_with()
+    dock._theme_watcher.remove_callback.assert_called_once_with(dock._on_qgis_theme_changed)
+    for part, mock in parts.items():
+        getattr(mock, "close" if part == "_cursor_policy" else "teardown").assert_called_once_with()
+    assert namespace["_active_dockwidget"] is None
 
 
 def test_a_dock_never_configured_is_released_too():
