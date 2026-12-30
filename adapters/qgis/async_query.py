@@ -265,32 +265,31 @@ class SlicedRead:
     def __init__(self, layer, compute, deliver):
         self._layer, self.compute, self.deliver = layer, compute, deliver
         self.on_settled, self._followers = None, []
-        self.result = self.error = self._steps = self._opening = None
-        self._held, self._cancelled = (), False
+        self.result = self.error = self._steps = self._opening = self._turn = None
+        self._cancelled = False
 
     def start(self):
         """Read from a next turn of the event loop on; a long file once a task had QGIS open it (`open_first`)."""
         from qgis.core import QgsApplication
-        from ..modules.long_reads import long_file
+        from ..modules.long_reads import long_file, open_first
         if long_file(self._layer) is None:
             self._later()
             return
-        self._opening = SnapshotQueryTask('', self._layer, self._open, lambda _none: None)
-        self._opening.on_settled = self._later  # opened or not: this read tells what fails
+        self._opening = SnapshotQueryTask('', self._layer, open_first, lambda _none: None)
+        self._opening.on_settled = self._opened
         QgsApplication.taskManager().addTask(self._opening)
 
-    def _open(self, task):
-        """In the task. The file is held until this read takes it, or is given up: let go of at once then, for the thread
-        of the interface may be about to write in it, and hears of no task as it does."""
-        from ..modules.long_reads import open_first
-        self._held = open_first(task)
-        if self._cancelled:
-            self._let_go()
+    def _opened(self):
+        """Or not: this read tells what fails. No other task opens the file until this one reads it, or is given up."""
+        self._turn = self._opening.result
+        if self._followers is None:
+            self._next_turn()
+        self._later()
 
-    def _let_go(self):
-        held, self._held = self._held, ()
-        for let_go in held:
-            let_go()
+    def _next_turn(self):
+        turn, self._turn = self._turn, None
+        if turn is not None:
+            turn()
 
     def _later(self):
         from qgis.PyQt.QtCore import QTimer
@@ -301,12 +300,10 @@ class SlicedRead:
         return self._cancelled
 
     def features(self, request, source=None):
-        if self._held:
-            self._held[0]()  # the file, for this read to take it
         try:
             return (self._layer if source is None else source).getFeatures(request)
         finally:
-            self._let_go()
+            self._next_turn()
 
     def _advance(self):
         if self._followers is None:
@@ -329,7 +326,7 @@ class SlicedRead:
     def _end(self, success):
         """Nothing is held of the layer any more: a file, a database written by QGIS would wait for its iterator."""
         self._steps = self._layer = None
-        self._let_go()
+        self._next_turn()
         self.finished(success)
 
     def cancel(self):

@@ -997,6 +997,27 @@ def test_those_the_filter_leaves_of_many_are_read_once(counts):
     assert at.looked == [40, 40] and not at.dock.get_current_features.called, "none is shown: there is nothing to read"
 
 
+def test_another_choice_of_many_is_counted_again(counts):
+    layer = Edited()
+    at = counts(layer, KEYS[:40])
+    layer.subset = "30-60"
+    assert at.told._chosen(layer, "replace") is not None and at.told._chosen(layer, "replace") is not None
+    assert at.looked == [40], "once for the same one"
+    at.widget.setCheckedFeatureIds(KEYS[25:60])
+    assert at.told._chosen(layer, "replace") is None and at.looked == [40, 35], "31 of them are shown"
+
+
+def test_many_are_counted_where_they_are_chosen(counts, monkeypatch):
+    """« Add » offers what the filter hides: Filter takes the 40, not the 11 that are shown."""
+    layer, whole = Edited(), Edited()
+    at = counts(layer, KEYS[:40])
+    layer.subset = "30-60"
+    targets = importlib.import_module(PKG + ".ui.controllers.target_counts")
+    monkeypatch.setattr(targets, "choice_layer", lambda _dock, _layer: whole)
+    assert at.told._chosen(layer, "add") is None and at.looked == [40]
+    assert not at.dock.get_current_features.called
+
+
 def test_a_few_features_are_read_as_before(counts):
     layer = Edited()
     at = counts(layer, KEYS[:12])

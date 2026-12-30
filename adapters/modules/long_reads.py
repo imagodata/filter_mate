@@ -158,21 +158,19 @@ def count_filtered(task: Any, file: tuple, layer: Any) -> None:
         _COUNTED.popitem(last=False)
 
 
-def open_first(task: Any) -> Tuple[Callable[[], None], Callable[[], None]]:
+def open_first(task: Any) -> Callable[[], None]:
     """In the task: QGIS opens the ``long_file`` it reads, and keeps it open for a minute for whoever reads it next. On the
     thread of the interface that was 0.4 to 0.6 s in a row after each filter (300,000 places of a GeoJSON, 2026-12-28).
 
     Returns:
-        What lets go of the file, for the reader to call just before it reads: QGIS, that goes through it for a list of
-        its own, would take it meanwhile, and the thread of the interface open it again (0.51 s, 2026-12-30).
-        What lets go of ``OPENING`` once it reads: the task that waited for it would do as much (0.45 s, 2026-12-29).
+        What lets go of ``OPENING``, held until then: the task that waited for it would take what this one opened, and the
+        thread of the interface open the file again (0.45 s, 2026-12-29).
     """
     with ExitStack() as held:
         held.enter_context(opening(task))
-        first = task.features(
-            QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes().setLimit(1))
-        next(first, None)
-        return first.close, held.pop_all().close
+        next(task.features(QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setNoAttributes().setLimit(1)),
+             None)
+        return held.pop_all().close
 
 
 def file_count(file: tuple, layer: Any) -> Optional[int]:

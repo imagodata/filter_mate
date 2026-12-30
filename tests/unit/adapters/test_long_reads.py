@@ -198,6 +198,7 @@ def clock(monkeypatch):
 def tasks(clock, monkeypatch):
     """The tasks submitted, the last one last; the features of a layer past ten make it a long one."""
     made = []
+    monkeypatch.setattr(long_reads, "OPENING", threading.Lock())  # a test that fails may keep it: the next would wait
 
     def submit(owner, attribute, layer, _words, compute, deliver, quiet=False, in_slices=False, given_up_by=()):
         task = (Sliced if in_slices else Task)(layer, compute, deliver)
@@ -1036,25 +1037,46 @@ def test_a_task_has_qgis_open_a_long_file_with_one_feature(tasks):
     layer, asked_for = Layer("B", 30), []
     read = layer.getFeatures
     layer.getFeatures = lambda request: asked_for.append((request.most, long_reads.OPENING.locked())) or read(request)
-    task, closed = Task(layer, None, None), []
-
-    def features(request):  # closed with what QGIS reads, as the one of ``SnapshotQueryTask``
-        try:
-            yield from Task.features(task, request)
-        finally:
-            closed.append(True)
-    task.features = features
-    held = []
-    for let_go in long_reads.open_first(task):
-        held.append((bool(closed), long_reads.OPENING.locked()))
-        let_go()
-    held.append((bool(closed), long_reads.OPENING.locked()))
-    # Until its reader comes: QGIS would take what it opened, for a list of its own; until it reads: another task would
-    assert asked_for == [(1, True)] and held == [(False, True), (True, True), (True, False)]
+    let_go = long_reads.open_first(Task(layer, None, None))
+    assert asked_for == [(1, True)] and long_reads.OPENING.locked(), "another task would take what it opened"
+    let_go()
+    assert not long_reads.OPENING.locked()
     layer.count = 0  # its filter keeps nothing: opened all the same
-    for let_go in long_reads.open_first(Task(layer, None, None)):
-        let_go()
+    long_reads.open_first(Task(layer, None, None))()
     assert len(asked_for) == 2 and not long_reads.OPENING.locked()
+
+
+def test_what_a_task_opens_of_a_long_file_never_leaves_it(tasks):
+    """2026-12-30: kept for its reader, then closed on the thread of the interface, it left in the thread of the task what
+    QGIS has GDAL ask for an address with, gone by then: the next task there to open a WFS by GDAL crashed QGIS (-11, 3.44
+    and 4.4)."""
+    layer, gone, given = Layer("B", 30), [], []
+    read = layer.getFeatures
+
+    class Features:
+        """As QgsFeatureIterator: over once it is closed, or once nothing holds it."""
+
+        def __init__(self, request):
+            self.features = read(request)
+            weakref.finalize(self, lambda: gone.append(threading.current_thread().name))
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            return next(self.features)
+    layer.getFeatures = Features
+
+    def run():
+        given.append(long_reads.open_first(Task(layer, None, None)))
+        given.append(list(gone))
+    worker = threading.Thread(target=run, name="the task")
+    worker.start()
+    worker.join(5)
+    let_go, before = given
+    assert before == ["the task"], "whatever is given back, nothing of what QGIS reads is held by it"
+    let_go()
+    assert not long_reads.OPENING.locked()
 
 
 def test_a_long_file_with_a_joined_field_is_opened_by_a_task_and_read_a_part_at_a_time(tables, tasks, copied, project,
