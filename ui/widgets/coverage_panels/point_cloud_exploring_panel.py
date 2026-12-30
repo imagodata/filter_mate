@@ -674,18 +674,17 @@ def _dtm_rasters_only(combo: Any) -> None:
     except (AttributeError, TypeError, RuntimeError):
         pass
     try:
-        from qgis.core import QgsProject
         from ....filtermate_core.domain.source_capability import classify
-        excepted = list(combo.exceptedLayerList())
-        # A GDAL provider can wrap rendered tiles or WCS instead of a file.
-        # Classify its URI only: this picker must never read remote pixels.
-        for layer in QgsProject.instance().mapLayers().values():
+
+        def wraps_a_service(layer):
+            # A GDAL provider can wrap rendered tiles or WCS instead of a file.
+            # Classify its URI only: this picker must never read remote pixels.
             if layer.providerType().lower() != 'gdal':
-                continue
+                return False
             capability = classify('gdal', layer.source(), is_raster=True)
-            if (not capability.has_raw_values or capability.is_remote_service) and layer not in excepted:
-                excepted.append(layer)
-        combo.setExceptedLayerList(excepted)
+            return not capability.has_raw_values or capability.is_remote_service
+
+        combo.leave_out(wraps_a_service)
     except (ImportError, AttributeError, TypeError, RuntimeError):
         pass
 

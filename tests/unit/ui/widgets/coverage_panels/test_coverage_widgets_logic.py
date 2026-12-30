@@ -1149,30 +1149,24 @@ class TestDtmLayerCombo:
             package.__path__ = [str(path)]
             monkeypatch.setitem(sys.modules, _PKG + name, package)
         capability = f"{_PKG}.adapters.qgis.point_cloud_capability"
-        core = sys.modules['qgis.core']
         values = types.SimpleNamespace(providerType=lambda: 'gdal', source=lambda: '/data/dtm.tif')
         cog = types.SimpleNamespace(providerType=lambda: 'gdal', source=lambda: '/vsicurl/https://example.org/dtm.tif')
         tiles = types.SimpleNamespace(providerType=lambda: 'gdal', source=lambda: '<GDAL_WMS><Service name="TMS"/></GDAL_WMS>')
         wms = types.SimpleNamespace(providerType=lambda: 'gdal', source=lambda: 'WMS:https://example.org/wms')
         wcs = types.SimpleNamespace(providerType=lambda: 'gdal', source=lambda: 'WCS:https://example.org/wcs')
-        existing = object()
-        exceptions = [existing]
-        providers = []
-        project = types.SimpleNamespace(mapLayers=lambda: dict(enumerate([values, cog, tiles, wms, wcs])))
-        monkeypatch.setattr(core, 'QgsProject', types.SimpleNamespace(instance=lambda: project))
-        combo = types.SimpleNamespace(
+        vector = types.SimpleNamespace(providerType=lambda: 'ogr', source=lambda: 'WMS:https://example.org/wms')
+        providers, told = [], []
+        combo = types.SimpleNamespace(  # ProjectLayerCombo, whose list follows the project (test_project_layer_combo_qt.py)
             excludedProviders=lambda: list(providers),
             setExcludedProviders=lambda items: providers.__init__(items),
-            exceptedLayerList=lambda: list(exceptions),
-            setExceptedLayerList=lambda items: exceptions.__init__(items),
+            leave_out=told.append,
         )
         try:
             cloud._dtm_rasters_only(combo)
-            cloud._dtm_rasters_only(combo)
         finally:
             sys.modules.pop(capability, None)
-        assert exceptions == [existing, tiles, wms, wcs]
-        assert values not in exceptions and cog not in exceptions
+        (unwanted,) = told
+        assert [layer for layer in (values, cog, tiles, wms, wcs, vector) if unwanted(layer)] == [tiles, wms, wcs]
         assert 'gdal' not in providers
 
     def test_the_dtm_combo_uses_it(self):
