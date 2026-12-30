@@ -801,6 +801,14 @@ class TestHomonymsEverywhere:
         assert report.done == {"T": "batiment"}
         assert report.skipped == {"batiment (T2)": "not filtered"}
 
+    def test_clear_filters_says_which_layer_is_still_filtered(self, vector_world):
+        """Its source did not open again: not « not filtered » (30/12/2026)."""
+        service = MagicMock(last_failed={"T": "The saved source could not be opened"})
+        service.unfilter.return_value = []
+        report = operations.clear_filters(["T"], project=_Project(vector_world.target), service=service)
+        assert report.done == {} and report.skipped == {}
+        assert report.failed == {"batiment": "The saved source could not be opened"}
+
     def test_clear_filters_gives_back_the_filter_a_layer_held(self, vector_world):
         """A filter of FILTERING taken back when the choice it was made from changes (20/12/2026): each layer gets
         back the filter it held before, not none."""

@@ -14,7 +14,7 @@ subset strings.
 import logging
 import time
 import weakref
-from typing import Callable, Iterable, List, Optional
+from typing import Callable, Dict, Iterable, List, Optional
 
 try:
     from ...filtermate_core.domain.cross_filter import CrossFilterOutcome, CrossFilterRequest
@@ -91,6 +91,7 @@ class CrossFilterService:
         self.history = history or CrossOperationHistory()
         self.last_skipped: List[str] = []
         self.last_skipped_ids: List[str] = []  # the same layers by their ids: two layers may bear one name
+        self.last_failed: Dict[str, str] = {}  # {layer id: why}: still filtered, ``unfilter`` could not put them back
         self._running = []
         self.replaying: set = set()
         _SERVICES.add(self)
@@ -187,6 +188,7 @@ class CrossFilterService:
         restored = []
         self.last_skipped = []
         self.last_skipped_ids = []
+        self.last_failed = {}
         for before, after in pairs:
             snapshot, expected = (before, after) if use_before else (after, before)
             layer = project.mapLayer(snapshot.layer_id)
@@ -231,6 +233,8 @@ class CrossFilterService:
                  record: bool = True, description: str = 'unfilter', subsets: Optional[dict] = None) -> List[str]:
         """Put layers back on their original source with no subset (undoable).
 
+        A layer that could not be put back stays filtered, and is listed in :attr:`last_failed`.
+
         Args:
             source_layer_id: History key.
             layer_ids: Layers to clear (source and targets).
@@ -242,6 +246,7 @@ class CrossFilterService:
         from ...adapters.qgis.coverage_layers.snapshots import base_snapshot, restore_snapshot, take_snapshot
         project = project or QgsProject.instance()
         changes = []
+        self.last_failed = {}
         for layer_id in layer_ids:
             layer = project.mapLayer(layer_id)
             kind = kinds.get(layer_id, LayerKind.OTHER)
@@ -262,6 +267,7 @@ class CrossFilterService:
                 restore_snapshot(layer, original)
                 changes.append((before, take_snapshot(layer, kind)))
             except Exception as exc:
+                self.last_failed[layer_id] = str(exc) or type(exc).__name__
                 logger.warning(f"[FM5] '{layer.name()}' not cleared: {exc}", exc_info=True)
         if changes and record:
             self.history.push(CrossOperation(source_layer_id, tuple(changes), description=description))

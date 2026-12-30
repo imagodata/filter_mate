@@ -165,9 +165,14 @@ def main():
     from filter_mate.core.modules import kinds, model
     from filter_mate.core.modules.apply_plan import settings as criteria
     from filter_mate.core.services.cross_filter_service import get_cross_filter_service
-    from filter_mate.infrastructure import feedback
-    said, show_info = [], feedback.show_info
-    feedback.show_info = lambda text, *args: said.append(text) or show_info(text, *args)
+    from filter_mate.config.feedback_config import FeedbackLevel, get_feedback_level
+    check("the messages are at their default level", get_feedback_level() is FeedbackLevel.NORMAL, get_feedback_level())
+    # What the message bar of QGIS shows, not what is asked of ``feedback``: a level may keep it back (30/12/2026)
+    message_bar = qgis.utils.iface.messageBar()
+
+    def said():
+        return [(item.text(), item.level() == Qgis.MessageLevel.Success) for item in message_bar.items()
+                if item.text().startswith(("The dashboard", "Undone: ", "Done again: "))]
     starts, start_pass = [], modules._start_pass
 
     def counted(module, page, *more, **options):
@@ -210,7 +215,7 @@ def main():
 
     def opened(file_name):
         starts.clear()
-        said.clear()
+        message_bar.clearWidgets()
         require(f"{Path(file_name).name} is read", project.read(file_name))
         settle(1500)
         until(done, 10)
@@ -234,7 +239,7 @@ def main():
           tab._status.text() if tab is not None else None)
     check("the project is said changed once QGIS read it", project.isDirty() is True)
     check("the message bar says once which panel the dashboard is now",
-          said == ["The dashboard of this project is now the panel “communes”."], said)
+          said() == [("The dashboard of this project is now the panel “communes”.", True)], said())
 
     # --- Undo and Redo of its first pass -------------------------------------------------------------------------
     sections.open_section(model.section_key(pid))
@@ -262,6 +267,17 @@ def main():
     check("Redo gives the pass back, and its choice", layer.subsetString() == passed and tab.widgets()[0]["low"] == 2000,
           (layer.subsetString(), tab.widgets()[0].get("low")))
     check("neither Undo nor Redo ran a pass", len(starts) == 1, starts)
+    sections.open_section("filtering")
+    settle(800)
+    check("the fixture: the panel is out of view", not tab.isVisible())
+    for command, words, expected in (("undo", "Undone: ", subset), ("redo", "Done again: ", passed)):
+        message_bar.clearWidgets()
+        modules.act(None, command)
+        settle(800)
+        until(done, 10)
+        check(f"{command} of a panel out of view is said in the message bar", layer.subsetString() == expected
+              and [text.startswith(words) and success for text, success in said()] == [True],
+              (layer.subsetString(), said()))
 
     # --- another project read before the event loop ran --------------------------------------------------------------
     plain = QgsProject()
@@ -275,7 +291,7 @@ def main():
     project.read(plain_file)  # ...and another one read at once
     settle(1500)
     check("a project read right after the converted one is not said changed", project.isDirty() is baseline is False
-          and project.fileName() == plain_file and not said, (project.isDirty(), baseline, said))
+          and project.fileName() == plain_file and not said(), (project.isDirty(), baseline, said()))
 
     # --- a layer unavailable at the opening ----------------------------------------------------------------------
     unavailable = Unavailable()
@@ -286,8 +302,8 @@ def main():
     moved = project.mapLayersByName("moved")[0]
     check("the fixture: the layer is there, unavailable", not moved.isValid())
     check("its widgets stay in the old entry, no panel is made of them", store.read_modules(project) == []
-          and project.readEntry(dashboard.SCOPE, dashboard.KEY, "")[1] and not said,
-          (store.read_modules(project), said))
+          and project.readEntry(dashboard.SCOPE, dashboard.KEY, "")[1] and not said(),
+          (store.read_modules(project), said()))
     shutil.move(path + ".away", path)
     moved.setDataSource(moved.source(), "moved", "ogr")
     check("the fixture: its file back, the layer holds its filter again", moved.isValid()
@@ -438,7 +454,6 @@ def main():
     modules.delete(mid)
     settle(300)
     modules._start_pass = start_pass
-    feedback.show_info = show_info
     check("no unhandled Python exception", not ERRORS, ERRORS[:1])
 
 

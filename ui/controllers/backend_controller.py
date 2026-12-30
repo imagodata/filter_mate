@@ -167,6 +167,7 @@ class BackendController(BaseController):
         self._optimization_enabled: bool = True
         self._centroid_auto_enabled: bool = True
         self._optimization_ask_before: bool = True
+        self._cleanup_failed: bool = False  # the last cleanup of the project met an object it could not drop
 
     def _tr(self, text: str) -> str:
         """Translate text using dockwidget's tr() if available."""
@@ -744,7 +745,7 @@ class BackendController(BaseController):
         Args:
             layer: Current layer for backend selection
         """
-        from ...infrastructure.feedback import show_info, show_success, show_warning
+        from ...infrastructure.feedback import show_success, show_warning
 
         is_vector = isinstance(layer, QgsVectorLayer)
         available = self.get_available_backends_for_layer(layer) if is_vector else []
@@ -845,8 +846,10 @@ class BackendController(BaseController):
                 count = self.cleanup_temp_tables_project()
                 if count > 0:
                     show_success("FilterMate", self._tr("Cleared {0} temporary table(s) for current project").format(count))
+                elif self._cleanup_failed:
+                    show_warning(self._tr("No views to clean or cleanup failed"))
                 else:
-                    show_info("FilterMate", self._tr("No temporary tables found for current project"))
+                    show_success(self._tr("No temporary tables found for current project"))
             elif data == '__CLEANUP_GLOBAL__':
                 # Lists the objects and asks before anything is dropped
                 self.run_global_cleanup_with_confirmation()
@@ -857,7 +860,7 @@ class BackendController(BaseController):
                     show_success("FilterMate", self._tr("Backend forced to {0} for '{1}'").format(data.upper(), layer.name()))
                 else:
                     self.update_for_layer(layer)
-                    show_info("FilterMate", self._tr("Backend set to Auto for '{0}'").format(layer.name()))
+                    show_success(self._tr("Backend set to Auto for '{0}'").format(layer.name()))
 
     # === Optimization Settings ===
 
@@ -1089,14 +1092,14 @@ class BackendController(BaseController):
 
         Returns:
             tuple: ``(proceed, level, text)``: when ``proceed`` is False, show
-            ``text`` as a ``'warning'`` or an ``'info'`` message.
+            ``text`` as a ``'warning'`` or a ``'success'`` message.
         """
         status = listing.get('status')
         schema = listing.get('schema')
         if status == 'ok':
             return True, None, ''
         if status == 'absent':
-            return False, 'info', self._tr("Schema '{0}' does not exist: nothing to drop").format(schema)
+            return False, 'success', self._tr("Schema '{0}' does not exist: nothing to drop").format(schema)
         if status == 'foreign':
             names = ', '.join(listing.get('foreign', [])[:5])
             return False, 'warning', self._tr(
@@ -1261,6 +1264,7 @@ class BackendController(BaseController):
             int: Total number of tables cleaned up
         """
         total_count = 0
+        self._cleanup_failed = False
 
         # 1. Clean PostgreSQL views for current session
         pg_count = self._cleanup_postgresql_current_session()
@@ -1345,11 +1349,11 @@ class BackendController(BaseController):
 
         Lists what would go, asks the user, and only then deletes it.
         """
-        from ...infrastructure.feedback import show_info, show_success
+        from ...infrastructure.feedback import show_info, show_success, show_warning
 
         candidates = self.collect_global_cleanup_candidates()
         if not self.format_cleanup_candidates(candidates):
-            show_info("FilterMate", self._tr("No temporary tables found"))
+            show_success(self._tr("No temporary tables found"))
             return
         if not self._confirm_global_cleanup(candidates):
             show_info("FilterMate", self._tr("Cleanup cancelled"))
@@ -1357,8 +1361,8 @@ class BackendController(BaseController):
         count = self.cleanup_temp_tables_global(candidates)
         if count > 0:
             show_success("FilterMate", self._tr("Cleared {0} temporary table(s) globally").format(count))
-        else:
-            show_info("FilterMate", self._tr("No temporary tables found"))
+        else:  # the tables listed and confirmed were not dropped
+            show_warning(self._tr("No views to clean or cleanup failed"))
 
     def cleanup_temp_tables_global(self, candidates: Optional[Dict[str, object]] = None) -> int:
         """
@@ -1434,6 +1438,7 @@ class BackendController(BaseController):
                         cursor.execute(f'DROP MATERIALIZED VIEW IF EXISTS "{safe_schema}"."{safe_view}" CASCADE;')
                         count += 1
                     except Exception as e:
+                        self._cleanup_failed = True
                         logger.warning(f"Failed to drop PostgreSQL view {view}: {e}")
 
                 connexion.commit()
@@ -1441,6 +1446,7 @@ class BackendController(BaseController):
                 return count
 
         except Exception as e:
+            self._cleanup_failed = True
             logger.error(f"Error in PostgreSQL session cleanup: {e}")
             return 0
         finally:

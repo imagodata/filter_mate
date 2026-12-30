@@ -155,7 +155,7 @@ class World:
         self.api = api
         self.messages = []
         dock_ns = _functions("filter_mate_dockwidget.py", "FilterMateDockWidget", _DOCK, extra=("_apart",),
-                             show_info=lambda text: self.messages.append(("info", text)),
+                             show_success=lambda text: self.messages.append(("success", text)),
                              show_warning=lambda text: self.messages.append(("warning", text)),
                              labelled=labelled)
         history_ns = _functions("ui/controllers/history_controller.py", "HistoryController", _HISTORY,
@@ -216,7 +216,7 @@ class World:
         history._elsewhere = lambda: cross_items("api", self.elsewhere, (), str)
         history._name = lambda layer_id: ("Panel " + layer_id.rsplit(":", 1)[1] if layer_id.startswith(PANEL_KEY_PREFIX)
                                           else layer_id.capitalize())
-        history._say = lambda text, warning=False: self.messages.append(("warning" if warning else "info", text))
+        history._say = lambda text, warning=False: self.messages.append(("warning" if warning else "success", text))
         history._busy = lambda: ""
         history._after_change = lambda: setattr(self, "changed", self.changed + 1)
         history._turns_cache = None
@@ -471,12 +471,16 @@ def test_a_turn_undone_from_the_dock_says_so_in_the_message_bar_of_qgis(api):
     panel = types.SimpleNamespace(set_status=lambda text, error=False, offer=False: status.append(text))
     own = panel.set_status
     world.chat.panel = panel
-    world.chat._on_undo = lambda: panel.set_status("Restored: buildings.", False, False)
+    world.chat._on_undo = lambda: panel.set_status("Restored: buildings.", False, False) or True
     world.history.focus = lambda: UndoFocus(KIND_AGENT, undo=tuple(api.undo))
     world.dock.launchTaskEvent(None, "undo")
-    assert world.messages == [("info", "filter the buildings: Restored: buildings.")]
+    assert world.messages == [("success", "filter the buildings: Restored: buildings.")]
     assert status == ["Restored: buildings."] and panel.set_status is own  # watched for the call only
-    # A refusal (error) is a warning; with nothing said, nothing is shown.
+    # A turn not undone whole, and a refusal (error), are a warning; with nothing said, nothing is shown.
+    world.chat._on_undo = lambda: panel.set_status("Nothing to restore.") or False
+    world.messages.clear()
+    world.dock.launchTaskEvent(None, "undo")
+    assert world.messages == [("warning", "filter the buildings: Nothing to restore.")]
     world.chat._on_undo = lambda: panel.set_status("Busy.", True)
     world.messages.clear()
     world.dock.launchTaskEvent(None, "undo")
@@ -571,7 +575,7 @@ def test_three_filters_then_back_to_before_the_first_undo_with_filtering_open_un
     back = api.undo[-1]
     assert took_back(world, api) is True and api.redo == [back]
     if not chat:  # said in the message bar, as the chat says it
-        assert world.messages[-1] == ("info", "Back to before: F1: Restored: Roads.") and world.changed == 1
+        assert world.messages[-1] == ("success", "Back to before: F1: Restored: Roads.") and world.changed == 1
     focus = world.history.focus()
     assert focus.history_of(True) == KIND_VECTOR and focus.undo == (filters[-1],) and focus.refused == ("", "")
     assert focus.history_of(False) == KIND_AGENT and focus.redo == (back,) and focus.redo_left == 1
@@ -896,11 +900,11 @@ def test_undo_takes_back_a_click_on_unfilter_from_any_section(api, monkeypatch, 
     assert world.history.focus().undo == (click,)
     world.dock.launchTaskEvent(None, "undo")
     assert api.unfiltered_redo == [click] and api.unfiltered == [] and world.changed == 1
-    assert world.messages[-1] == ("info", "Undone: Unfilter: Roads")
+    assert world.messages[-1] == ("success", "Undone: Unfilter: Roads")
     assert not world.dock._controller_integration.delegate_point_cloud_task.called
     assert world.history.walks()[1] == ("unfilter", True)
     world.dock.launchTaskEvent(None, "redo")
-    assert api.unfiltered == [click] and world.messages[-1] == ("info", "Done again: Unfilter: Roads")
+    assert api.unfiltered == [click] and world.messages[-1] == ("success", "Done again: Unfilter: Roads")
 
 
 def test_a_filter_after_the_click_on_unfilter_is_undone_first(api):
@@ -951,7 +955,7 @@ def test_the_history_panel_records_what_it_went_back_before_and_refuses_a_panel_
     assert api.backs[-1][2:] == ("Back to before: F2", "F2")
     api.left = ["Towns"]
     assert go_back() == (["Roads"], ["Towns"])
-    assert world.messages[-1] == ("info", "Back to before: F2 Left (None): Towns.")
+    assert world.messages[-1] == ("warning", "Back to before: F2 Left (None): Towns.")
 
 
 def test_undo_and_redo_without_the_chat_say_what_they_left(api):
@@ -966,7 +970,24 @@ def test_undo_and_redo_without_the_chat_say_what_they_left(api):
     namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("undo_latest_agent",),
                            _agent_tr=lambda text: text, left_as_is=left_as_is, __package__=f"{_PKG}.ui.controllers")
     assert types.MethodType(namespace["undo_latest_agent"], world.history)() is True
-    assert world.messages[-1] == ("info", "Restored: Roads. Left (True): Towns.")
+    assert world.messages[-1] == ("warning", "Restored: Roads. Left (True): Towns.")
+
+
+@pytest.mark.parametrize("whole", [True, False])
+def test_undo_of_the_history_panel_with_agent_folded_says_what_the_chat_did_in_the_bar(api, whole):
+    """The status line of AGENT is folded: from the history panel, the click seemed to do nothing (30/12/2026). Not
+    after the words of the step the buttons take next: this Undo takes the one of the agent."""
+    world, _filters = three_filters(api)
+    panel = world.chat.panel = types.SimpleNamespace(set_status=lambda _text, _error=False: None)
+
+    def undone():
+        panel.set_status("Restored: Roads.")
+        return whole
+    world.chat._on_undo = undone
+    namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("undo_latest_agent",),
+                           _agent_tr=lambda text: text, left_as_is=left_as_is, __package__=f"{_PKG}.ui.controllers")
+    assert types.MethodType(namespace["undo_latest_agent"], world.history)() is True
+    assert world.messages == [("success" if whole else "warning", "Restored: Roads.")] and world.changed == 1
 
 
 @pytest.mark.parametrize("chat", [True, False])
@@ -1355,7 +1376,7 @@ def test_a_filter_of_the_dock_undone_before_a_step_of_a_panel_is_lost_and_a_clic
     assert world.history._dock_redoes_lost() is True
     world.dock._controller_integration.reset_mock()
     world.dock.launchTaskEvent(None, "redo")
-    assert world.messages[-1] == ("info", "Nothing to redo.")
+    assert world.messages[-1] == ("warning", "Nothing to redo.")
     assert not world.dock._controller_integration.delegate_point_cloud_task.called
     assert not world.dock._fm_modules.act.called
 
@@ -1471,7 +1492,7 @@ def test_a_click_on_unfilter_that_a_panel_took_a_part_of_is_one_step_of_undo(api
     world.dock.launchTaskEvent(None, "undo")
     assert asked == [(UNFILTER_KEY, click.op_id, True)]
     assert api.unfiltered == [] and world.cross[PANEL] == ([], [held])
-    assert world.messages[-1] == ("info", "Undone: Places: Unfilter Roads · Unfilter: Towns")
+    assert world.messages[-1] == ("success", "Undone: Places: Unfilter Roads · Unfilter: Towns")
     focus = world.history.focus()
     assert focus.redo == (held,) and focus.redo_left == 1 and world.history.walks()[1] == ("panels", True)
 
@@ -1486,7 +1507,7 @@ def test_redo_of_the_step_of_the_panel_brings_the_click_on_unfilter_made_with_it
     assert world.history.take_unfilter_of(click.op_id, True) is False  # undone already: nothing to undo
     assert world.history.take_unfilter_of(click.op_id, False, ("Places: Unfilter Roads",)) is True
     assert api.unfiltered == [click]
-    assert world.messages[-1] == ("info", "Done again: Places: Unfilter Roads · Unfilter: Towns")
+    assert world.messages[-1] == ("success", "Done again: Places: Unfilter Roads · Unfilter: Towns")
 
 
 def test_the_click_on_unfilter_lost_for_redo_does_not_follow_the_panels(api, monkeypatch):

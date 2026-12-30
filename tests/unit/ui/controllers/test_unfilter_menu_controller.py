@@ -84,6 +84,8 @@ def bar(monkeypatch):
     monkeypatch.setitem(sys.modules, _PKG + ".infrastructure", types.ModuleType(_PKG + ".infrastructure"))
     sys.modules[_PKG + ".infrastructure"].__path__ = []
     monkeypatch.setitem(sys.modules, _PKG + ".infrastructure.feedback", feedback)
+    monkeypatch.setitem(sys.modules, _PKG + ".infrastructure.wording",
+                        SimpleNamespace(labelled=lambda label, text: f"{label}: {text}"))
     return said
 
 
@@ -355,14 +357,14 @@ def test_panels_that_hold_layers_emptied_elsewhere_take_the_click(ctrl, dock, ba
     ctrl.state.rows = []
     assert ctrl.handle_click() is False and bar.said == []
     dock._fm_modules = _Panels(set())
-    assert ctrl.handle_click() is True and bar.said == [("info", "No active filter")]
+    assert ctrl.handle_click() is True and bar.said == [("warning", "No active filter")]
 
 
 def test_nothing_filtered_takes_the_click_says_so_and_greys(ctrl, ops, dock, bar):
     ctrl.state.rows = []
     assert ctrl.handle_click() is True
     ops.clear_filters.assert_not_called()
-    assert bar.said == [("info", "No active filter")]
+    assert bar.said == [("warning", "No active filter")]
     dock.pushButton_action_unfilter.setEnabled.assert_called_with(False)
 
 
@@ -392,7 +394,7 @@ def test_right_click_with_nothing_filtered_opens_nothing(ctrl, monkeypatch, dock
     ctrl.show_menu()
     assert opened == []
     dock.pushButton_action_unfilter.setEnabled.assert_called_with(False)
-    assert bar.said == [("info", "No active filter")]  # as a left click says it (review 2026-12-01)
+    assert bar.said == [("warning", "No active filter")]  # as a left click says it (review 2026-12-01)
 
 
 # --- unfiltering -----------------------------------------------------------------------------------------------------
@@ -430,7 +432,16 @@ def test_the_layers_unfiltered_are_named(ctrl, ops, bar):
 def test_nothing_unfiltered_says_so_without_a_success(ctrl, ops, bar):
     ops.clear_filters.return_value = SimpleNamespace(done={}, skipped={"L1": "not filtered"}, error="")
     ctrl._unfilter(["id1"])
-    assert bar.said == [("info", "No active filter")]
+    assert bar.said == [("warning", "No active filter")]
+
+
+@pytest.mark.parametrize("done", [{}, {"id2": "L2"}])
+def test_a_layer_that_could_not_be_put_back_is_named_never_called_not_filtered(ctrl, ops, bar, done):
+    """Its source does not open any more: it is still filtered, « No active filter » was false."""
+    ops.clear_filters.return_value = SimpleNamespace(done=done, skipped={}, error="", failed={"L1": "no source"})
+    ctrl._unfilter(["id1", "id2"])
+    assert bar.said == [*([("success", "Unfiltered: L2")] if done else []),
+                        ("warning", "Unfilter not done: L1: no source")]
 
 
 def test_unfiltering_does_not_ask_the_agent_protection(ctrl, ops, dock):

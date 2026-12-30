@@ -179,9 +179,10 @@ class DuoActions(QObject):
         names = sorted((name for name in walked if tops.get(name) == group[name]), key=group.__getitem__, reverse=undo)
         for name in names:
             self._panels.tab(name).flush()
-        said, _whole = self._walk(names, "undo" if undo else "redo")
+        said, _whole, left = self._walk(names, "undo" if undo else "redo")
         self._panels.show_waiting(names)
         self._panels.refresh_status()
+        self.say_steps(names, "undo" if undo else "redo", [], left)  # what it took, the caller says with the click
         return said
 
     def joined(self, key, module_id=None):
@@ -219,23 +220,62 @@ class DuoActions(QObject):
         """Undo or Redo (``command``) of one step in each of the panels ``names``, in that order.
 
         Returns:
-            ``[(operation id, its words)]`` of the steps that changed a layer, and whether every panel took its own:
-            it stops at the first one that refuses, which says why, and the others stay as they are.
+            ``[(operation id, its words)]`` of the steps that changed a layer, whether every panel took its own: it
+            stops at the first one that refuses, which says why, and the others stay as they are; and what those out of
+            view say of the layers left as they are or of that refusal (``_left``).
         """
         from ...adapters.modules import runner
-        said, whole, self._acting = [], True, True
+        said, whole, left, self._acting = [], True, [], True
         try:
             for name in names:
                 step = runner.steps(name)[command == "redo"]
                 result = self._panels.run(name, command)
                 if result is not None and getattr(result, "done", None) and step is not None:
                     said.append((step.op_id, step.description))
+                left += self._left(name, result)
                 if result is None or result.error:
                     whole = False
                     break
         finally:
             self._acting = False
-        return said, whole
+        return said, whole, left
+
+    def _left(self, name, result):
+        """What the panel ``name`` says under its rows of a step it refused, or took without some of its layers, after
+        its title; nothing for a panel in view."""
+        if result is None or not (result.error or getattr(result, "skipped", None)) or self._seen(name):
+            return []
+        from ...infrastructure.wording import labelled
+        tab = self._panels.tab(name)
+        text, error = tab.status() if tab is not None else ("", False)
+        title = next((module["title"] for module in self._panels.modules() if module["id"] == name), "")
+        return [labelled(title, text)] if text and error else []
+
+    def say_steps(self, names, command, said, left):
+        """The message bar says what Undo or Redo of the panels ``names`` took (``said``), when the user sees none of
+        them, and what those out of view left or refused (``left``): a panel in view says it under its rows."""
+        if any(self._seen(name) for name in names):
+            said = []
+        if not (said or left):
+            return
+        from ...infrastructure.feedback import show_success, show_warning
+        from ...core.domain.compare_states import together
+        from ...infrastructure.wording import labelled
+        text = (_tr("Undone: {}") if command == "undo" else _tr("Done again: {}")).format(
+            together((words for _id, words in sorted(said)), labelled)) if said else ""
+        (show_warning if left else show_success)(" · ".join([*([text] if text else []), *left]))
+
+    def undo_alone(self, name):
+        """Undo of the last step of one panel, from the history panel: what ``run`` gives, said as by the bar."""
+        from ...adapters.modules import runner
+        if self._panels.working():
+            from ...infrastructure.feedback import show_warning
+            show_warning(_tr("Wait for filtering to finish."))
+            return None
+        step, result = runner.steps(name)[0], self._panels.run(name, "undo")
+        done = result is not None and getattr(result, "done", None) and step is not None
+        self.say_steps([name], "undo", [(step.op_id, step.description)] if done else [], self._left(name, result))
+        return result
 
     def _history(self):
         """The one history of the dock (``HistoryController``), None without it."""
@@ -280,11 +320,11 @@ class DuoActions(QObject):
             panels.tab(name).flush()
         if command == "filter":
             return self._filter(names, module_id)
-        made, said, told = {}, [], False
+        made, said, told, left = {}, [], False, []
         if steps:
             taken = {name: step.op_id for name in names
                      for step in (runner.steps(name)[command == "redo"],) if step is not None}
-            said, whole = self._walk(names, command)
+            said, whole, left = self._walk(names, command)
             if whole:  # a panel that refused says why: the rest of the click stays for the next one
                 told = self._unfilter_follows(taken, command == "undo", said)
         else:
@@ -305,12 +345,7 @@ class DuoActions(QObject):
         panels.show_waiting(names)
         panels.refresh_status()
         self._ask_bar()
-        if said and not told and not any(self._seen(name) for name in names):
-            from ...infrastructure.feedback import show_info
-            from ...core.domain.compare_states import together
-            from ...infrastructure.wording import labelled
-            show_info((_tr("Undone: {}") if command == "undo" else _tr("Done again: {}")).format(
-                together((text for _id, text in sorted(said)), labelled)))
+        self.say_steps(names, command, [] if told else said, left)
         return None
 
     def _seen(self, name):

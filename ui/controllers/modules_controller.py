@@ -351,6 +351,10 @@ class ModulesController(QObject):
         self._flush_bands()  # the distance just set in the band is in this pass
         return self._duos.act(module_id, command)
 
+    def undo_alone(self, module_id):
+        """Undo of the last step of a panel, asked from the history panel (``DuoActions.undo_alone``)."""
+        return self._duos.undo_alone(module_id)
+
     def _flush_bands(self):
         """What was just set in the band (a distance, a relation, once its arrows are let go), or in that of a block of
         the panels window, written now in the spatial filter of its panel."""
@@ -848,12 +852,12 @@ class ModulesController(QObject):
             if callable(getattr(project, "setDirty", None)):
                 project.setDirty(True)
             if converted.title:
-                from ...infrastructure.feedback import show_info
+                from ...infrastructure.feedback import show_success, show_warning
                 text = _tr("The dashboard of this project is now the panel “{title}”.").format(title=converted.title)
                 if converted.kept:
                     text += " " + _tr("Some of its widgets stay as they were: their layer is unavailable, or this "
                                       "version cannot read them.")
-                show_info(text)
+                (show_warning if converted.kept else show_success)(text)
 
         QTimer.singleShot(0, changed)
 

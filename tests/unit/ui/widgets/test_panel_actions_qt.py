@@ -2437,7 +2437,7 @@ def writing(zoned, monkeypatch):
     monkeypatch.setattr(world.module.raster_choice, "start", start)
     world.driver.raster_choice = raster_choice
     feedback = importlib.import_module(PKG + ".infrastructure.feedback")
-    monkeypatch.setattr(feedback, "show_info", lambda text, *_args: said.append(("info", text)))
+    monkeypatch.setattr(feedback, "show_success", lambda text, *_args: said.append(("success", text)))
     monkeypatch.setattr(feedback, "show_warning", lambda text, *_args: said.append(("warning", text)))
     monkeypatch.setattr(world.ctrl._project, "mapLayer",
                         lambda layer_id: world.raster if layer_id == "R" and not world.gone else None, raising=False)
@@ -2463,12 +2463,12 @@ def test_the_pixels_a_duo_chooses_of_a_raster_are_written_to_a_layer(writing):
     assert (task.layer_id, task.selection, task.name) == ("R", writing.pixels, "Height, choice")
     task.done(task, True)
     assert writing.added == [(writing.made[0], writing.raster)]
-    assert writing.said == [("info", "New layer “Height, choice”: 4\u202f200 m².")]
+    assert writing.said == [("success", "New layer “Height, choice”: 4\u202f200 m².")]
     writing.made = (writing.made[0], 55_000.0)
     writing.actions.act("m1", "layer", False)
     writing.started[-1].done(writing.started[-1], True)
     assert len(writing.started) == 2 and "layer" in tab.actions.tools()
-    assert writing.said[-1] == ("info", "New layer “Height, choice”: 5.5 ha.")
+    assert writing.said[-1] == ("success", "New layer “Height, choice”: 5.5 ha.")
 
 
 def test_a_choice_of_no_pixel_writes_nothing(writing):
@@ -2745,7 +2745,7 @@ def test_the_object_of_the_card_is_written_to_a_layer_of_its_own(pictured, monke
         (raster.id(), shapes, name)) or types.SimpleNamespace(name=lambda: name, featureCount=lambda: len(shapes)))
     monkeypatch.setattr(pictured.module.PanelActions, "_add", lambda actions, copy, source: added.append(source.id()))
     feedback = importlib.import_module(PKG + ".infrastructure.feedback")
-    monkeypatch.setattr(feedback, "show_info", lambda text, *_args: said.append(text))
+    monkeypatch.setattr(feedback, "show_success", lambda text, *_args: said.append(text))
     assert pictured.actions.write("m1") == [] and made == []
     pictured.actions.act("m1", "object", True)
     pictured.drawer.clicked.emit(point(4.0, 5.0))
@@ -2857,7 +2857,7 @@ def test_the_objects_kept_are_written_with_the_one_clicked(alike, monkeypatch):
         (raster.id(), shapes, name)) or types.SimpleNamespace(name=lambda: name, featureCount=lambda: len(shapes)))
     monkeypatch.setattr(alike.module.PanelActions, "_add", lambda actions, copy, source: None)
     feedback = importlib.import_module(PKG + ".infrastructure.feedback")
-    monkeypatch.setattr(feedback, "show_info", lambda text, *_args: None)
+    monkeypatch.setattr(feedback, "show_success", lambda text, *_args: None)
     alike.actions.act("m1", "object", True)
     alike.drawer.clicked.emit(point(4.0, 5.0))
     alike.actions.act("m1", "layer", False)

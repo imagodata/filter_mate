@@ -490,7 +490,7 @@ def test_deleting_a_half_ends_the_session_of_the_duo_and_says_what_is_kept(duo, 
     editor, ctrl = duo.editor, duo.ctrl
     said = []
     feedback = importlib.import_module(PKG + ".infrastructure.feedback")
-    monkeypatch.setattr(feedback, "show_info", lambda text, *args: said.append(text))
+    monkeypatch.setattr(feedback, "show_success", lambda text, *args: said.append(text))
     assert editor.begin_panel(duo.upper)
     assert editor.size_row("m1.w2", steps=1)
     ctrl.delete(duo.upper_id)

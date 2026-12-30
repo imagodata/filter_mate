@@ -285,7 +285,27 @@ class TestConfirmation:
         FakeProject.layers = [FakeLayer(f"{db}|layername=routes")]
         controller.run_global_cleanup_with_confirmation()
         assert FakeMessageBox.last is None
-        feedback.show_info.assert_called_once()
+        feedback.show_success.assert_called_once()
+
+    def test_tables_confirmed_and_not_dropped_are_a_failure(self, controller, gpkg, feedback, monkeypatch):
+        """The user has just read their list: « No temporary tables found » was false (30/12/2026)."""
+        FakeMessageBox.answer = FakeMessageBox.StandardButton.Yes
+        monkeypatch.setattr(controller, "cleanup_temp_tables_global", lambda _candidates: 0)
+        controller.run_global_cleanup_with_confirmation()
+        feedback.show_success.assert_not_called()
+        feedback.show_warning.assert_called_once_with("No views to clean or cleanup failed")
+
+    @pytest.mark.parametrize("drops", [True, False])
+    def test_the_cleanup_of_the_project_knows_when_it_failed(self, controller, drops):
+        """Nothing dropped is « nothing found » only when nothing failed."""
+        cursor = MagicMock()
+        cursor.__enter__.return_value = cursor
+        cursor.fetchall.return_value = [(f"fm_temp_mv_{SID}_a",)]
+        cursor.execute.side_effect = lambda sql, *_args: None if drops or "DROP" not in sql else 1 / 0
+        connection = MagicMock(**{"cursor.return_value": cursor})
+        controller.get_pg_session_context = lambda: (None, SID, "filter_mate_temp", connection)
+        assert controller.cleanup_temp_tables_project() == int(drops)
+        assert controller._cleanup_failed is not drops
 
 
 class TestSpatialiteProvider:
@@ -512,7 +532,7 @@ class TestSchemaListing:
 
     @pytest.mark.parametrize("listing, proceed, level, fragment", [
         ({"status": "ok", "schema": "s", "objects": []}, True, None, ""),
-        ({"status": "absent", "schema": "s"}, False, "info", "does not exist"),
+        ({"status": "absent", "schema": "s"}, False, "success", "does not exist"),
         ({"status": "foreign", "schema": "s", "foreign": ["mine", "yours"]}, False, "warning", "mine, yours"),
         ({"status": "not_filtermate_schema", "schema": "public"}, False, "warning", "not a FilterMate"),
         ({"status": "no_connection", "schema": None}, False, "warning", "No PostgreSQL connection"),

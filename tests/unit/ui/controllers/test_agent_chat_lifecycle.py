@@ -3937,7 +3937,7 @@ def test_an_undo_tells_the_user_and_the_model_why_it_left_a_layer(ctrl_module, c
     left = [report.Told("roads", "a", report.CHANGED), report.Told("roads", "b", report.REFUSED),
             report.Told("mine", "c", report.UNSAVED)]
     point.undo = lambda keep=frozenset(): (["towns"], left)
-    controller._on_undo()
+    assert controller._on_undo() is False  # not whole: out of the focus of AGENT, the message bar makes it a warning
     assert said == ["Restored: towns. Changed since, left as is: roads. Could not be put back, their source refused the "
                     "filter: roads. Redo, then Undo tries again. Not removed, they have unsaved edits: mine"]
     controller._protection = types.SimpleNamespace(ids=lambda: [])
@@ -3950,8 +3950,10 @@ def test_an_undo_tells_the_user_and_the_model_why_it_left_a_layer(ctrl_module, c
         ("b", "could not be put back: its source refused the filter"),
         ("c", "has unsaved edits: the user saves or drops them in QGIS first")]
     point.redo = lambda: (["towns"], left[1:2])
-    controller._on_redo()
+    assert controller._on_redo() is False
     assert said[-1].endswith("refused the filter: roads. Undo, then Redo tries again.")
+    point.redo = lambda: (["towns"], [])
+    assert controller._on_redo() is True and said[-1] == "Applied again: towns."
     point.undo = lambda keep=frozenset(): (["towns"], [])
     assert "reasons" not in controller._undo_tool({}) and forgotten == ["buffer the roads"] * 3
 

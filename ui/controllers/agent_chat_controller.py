@@ -1520,17 +1520,19 @@ class AgentChatController(QObject):
         return (self._building or self._replaying or (self._engine is not None and self._engine.busy)
                 or (look is not None and look.busy))  # the look at the map is a request: no other runs beside it
 
-    def _on_redo(self) -> None:
+    def _on_redo(self) -> bool:
+        """Whether the turn was applied again whole (``FilterMateDockWidget._step_agent_from_dock``)."""
         if self.chat_busy():
-            return
+            return False
         busy = self._checkpoint.busy()
         if busy:
             self._say(busy, error=True)
-            return
+            return False
         changed, skipped = self._checkpoint.redo()
         message = _tr("Applied again: {}.").format(", ".join(changed)) if changed else _tr("Nothing to redo.")
         self._say(message + card_texts.left_as_is(skipped, undo=False))
         self._refresh_history()
+        return bool(changed) and not skipped
 
     def _on_resend(self, text: str) -> None:
         if text and not self.chat_busy():
@@ -4833,13 +4835,14 @@ class AgentChatController(QObject):
         if self._engine is not None:
             self._engine.cancel()
 
-    def _on_undo(self) -> None:
+    def _on_undo(self) -> bool:
+        """Whether the turn was undone whole (``FilterMateDockWidget._step_agent_from_dock``)."""
         if self.chat_busy():
-            return
+            return False
         busy = self._checkpoint.busy()
         if busy:
             self._say(busy, error=True)
-            return
+            return False
         applied = [turn for turn in TurnCheckpoint.turns() if turn.get("applied")]
         undone = applied[-1].get("request") or "" if applied else ""
         restored, skipped = self._checkpoint.undo()
@@ -4850,6 +4853,7 @@ class AgentChatController(QObject):
         message = _tr("Restored: {}.").format(", ".join(restored)) if restored else _tr("Nothing to restore.")
         self._say(message + card_texts.left_as_is(skipped, undo=True))
         self._refresh_history()
+        return bool(restored) and not skipped
 
     def _say(self, text: str, error: bool = False, offer_settings: Union[bool, str] = False) -> None:
         if not getattr(self, "_unloaded", False):  # its panel is gone with the plugin

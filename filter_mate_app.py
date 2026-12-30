@@ -75,7 +75,7 @@ from .infrastructure.field_utils import cleanup_corrupted_layer_filters
 from .infrastructure.utils.type_utils import return_typed_value
 from .infrastructure.feedback import (
     show_backend_info, show_success_with_backend,
-    show_info, show_warning, show_error
+    show_info, show_success, show_warning, show_error
 )
 from .core.services.history_service import HistoryService
 from .core.services.favorites_service import FavoritesService
@@ -3126,9 +3126,9 @@ class FilterMateApp:
                         names = list(dict.fromkeys(getattr(self._undo_redo_handler, 'restored_names', None) or ()))
                         if names:
                             text = ", ".join(names[:3]) + (", …" if len(names) > 3 else "")
-                            show_info((QCoreApplication.translate("FilterMateApp", "Filter undone on {}") if is_undo
-                                       else QCoreApplication.translate("FilterMateApp", "Filter redone on {}"))
-                                      .format(text))
+                            show_success((QCoreApplication.translate("FilterMateApp", "Filter undone on {}") if is_undo
+                                          else QCoreApplication.translate("FilterMateApp", "Filter redone on {}"))
+                                         .format(text))
                     except Exception:  # the step is taken: what is said of it must not report it failed
                         logger.debug("Undo / Redo not said", exc_info=True)
             else:
@@ -3493,7 +3493,7 @@ class FilterMateApp:
         manager = self._database_manager
         names, manager.forgotten = manager.forgotten, ()
         if names:
-            show_info(QCoreApplication.translate(
+            show_warning(QCoreApplication.translate(
                 "FilterMateApp",
                 "Another project was saved over {0}: the FilterMate settings and favorites of the project it held are gone."
             ).format(", ".join(names)))

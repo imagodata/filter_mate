@@ -61,7 +61,8 @@ def _label(name: str) -> str:
 
 
 def _say(kind: str, text: str) -> None:
-    """``kind`` is ``info``, ``success`` or ``warning``: the message bar of QGIS, as the rest of the dock."""
+    """``kind`` is ``success`` or ``warning``: the message bar of QGIS, as the rest of the dock (an ``info`` is not seen
+    at the default level of messages)."""
     from ...infrastructure import feedback
     getattr(feedback, f"show_{kind}")(text)
 
@@ -301,7 +302,7 @@ class UnfilterMenuController(QObject):
         if mode is UnfilterMode.NONE and self._panels_hold(panels):
             return False  # their layers were emptied elsewhere: the panels let go of them, and say it
         if mode is UnfilterMode.NONE:  # a button still on while nothing is filtered: say so, and grey it
-            _say("info", _tr("No active filter"))
+            _say("warning", _tr("No active filter"))
             self.refresh_enabled()
         elif mode is UnfilterMode.ACTIVE:
             self._unfilter([active[0].layer_id], panels)
@@ -317,7 +318,7 @@ class UnfilterMenuController(QObject):
             logger.warning("Unfilter menu not opened", exc_info=True)
             return
         if decide("", rows, right_click=True) is UnfilterMode.NONE:  # as a left click says it
-            _say("info", _tr("No active filter"))
+            _say("warning", _tr("No active filter"))
             self.refresh_enabled()
             return
         self._popup(rows, button, panels)
@@ -514,6 +515,7 @@ class UnfilterMenuController(QObject):
             logger.warning("Unfilter failed", exc_info=True)
             _say("warning", _tr("Unfilter failed: see the FilterMate log"))
             return
+        failed = getattr(report, "failed", None) or {}
         if report.done:  # with what a panel made before it failed too: no layer released, a step all the same
             self._one_step(marks, before)
         if report.done:
@@ -521,5 +523,9 @@ class UnfilterMenuController(QObject):
             self._ask_bar()  # a step Undo takes back: the buttons say it at once, with no panel open too
         elif getattr(report, "error", ""):  # refused (a task started since the check above), or the layers went
             _say("warning", _tr("Unfilter not done: {reason}").format(reason=report.error))
-        else:
-            _say("info", _tr("No active filter"))
+        elif not failed:
+            _say("warning", _tr("No active filter"))
+        if failed:  # still filtered: their source did not open again
+            from ...infrastructure.wording import labelled
+            _say("warning", _tr("Unfilter not done: {reason}").format(
+                reason="; ".join(labelled(name, why) for name, why in failed.items())))

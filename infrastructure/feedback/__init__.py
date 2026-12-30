@@ -6,10 +6,10 @@ and consistent formatting for QGIS message bar notifications.
 
 Usage:
     from ...infrastructure.feedback import show_info, show_success, show_warning, show_error  # noqa: F401
-    show_info("Operation completed")
-    show_success("Filter applied successfully")
-    show_warning("Large dataset detected")
+    show_success("Filter applied successfully")  # a result the user asked for
+    show_warning("Finish editing first")  # a refusal, or something to know
     show_error("Connection failed")
+    show_info("Reading the layers...")  # what goes on by itself: not seen at the default level
 """
 
 from qgis.core import Qgis  # noqa: F401
@@ -46,7 +46,11 @@ def get_backend_display_name(provider_type: str) -> str:
 
 
 def show_info(message: str, title: str = "FilterMate"):
-    """Show an info message in the QGIS message bar."""
+    """Show an info message in the QGIS message bar, at the « verbose » level of messages only.
+
+    Not seen at the default level (``MESSAGE_CATEGORIES['info']``): what the user asked for goes through
+    ``show_success``, a refusal through ``show_warning`` (30/12/2026: both were said here, and never seen).
+    """
     try:
         from qgis.utils import iface  # noqa: F401
         if iface and should_show_message('info'):

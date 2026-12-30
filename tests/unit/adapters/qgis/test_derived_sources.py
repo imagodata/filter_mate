@@ -419,6 +419,18 @@ class TestUnfilterEnrichedCloud:
         assert service.unfilter("src", [cloud.id()], kinds, project=env.project,
                                 subsets={cloud.id(): "Classification = 2"}) == [], "it holds it already: no step"
 
+    def test_a_source_that_does_not_open_any_more_is_listed_with_its_reason(self, env, monkeypatch):
+        """The layer is still filtered: only the log said it, and the button answered « No active filter »
+        (30/12/2026)."""
+        cloud, service = _cloud(env), service_mod.CrossFilterService()
+        clip(cloud, f"{env.session}/lidar_5e6f7a8b.copc.laz", LayerKind.POINT_CLOUD)
+        clipped, asked = cloud.source(), ("src", [cloud.id()], {cloud.id(): LayerKind.POINT_CLOUD})
+        with monkeypatch.context() as gone:
+            gone.setattr(snapshots, "swap_source", lambda *_args: False)
+            assert service.unfilter(*asked, project=env.project) == [] and cloud.source() == clipped
+            assert list(service.last_failed) == [cloud.id()] and "could not be opened" in service.last_failed[cloud.id()]
+        assert service.unfilter(*asked, project=env.project) == [cloud.id()] and service.last_failed == {}
+
     def test_enriched_cloud_with_a_subset_only(self, env):
         cloud = _cloud(env)
         pristine = cloud.source()

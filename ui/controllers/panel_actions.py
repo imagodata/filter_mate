@@ -1969,7 +1969,7 @@ class PanelActions(QObject):
         """One layer in memory for each layer of the duo with a choice, drawn as it is, above it in the list. The
         pixels a raster keeps are read in the background: their layer comes once they are (``_pixels_read``)."""
         from ...adapters.qgis.feature_count import count_up_to
-        from ...infrastructure.feedback import show_info, show_warning
+        from ...infrastructure.feedback import show_success, show_warning
         from ..widgets.row_controls import number_text
         for raster, chosen in self._pixels(module_id):
             reading = self._writing.get(raster.id())
@@ -2003,7 +2003,7 @@ class PanelActions(QObject):
                 continue
             self._add(copy, raster)
             made.append(copy)
-            show_info(_tr("New layer “{name}”: {count} features.").format(name=copy.name(), count=copy.featureCount()))
+            show_success(_tr("New layer “{name}”: {count} features.").format(name=copy.name(), count=copy.featureCount()))
         for layer in self._written(module_id, self.layers(module_id)):
             picked = layer.selectedFeatureIds()
             count = len(picked) if picked else count_up_to(layer, MOST_WRITTEN)
@@ -2028,7 +2028,7 @@ class PanelActions(QObject):
                 copy.setRenderer(layer.renderer().clone())
             self._add(copy, layer)
             made.append(copy)
-            show_info(_tr("New layer “{name}”: {count} features.").format(name=copy.name(), count=copy.featureCount()))
+            show_success(_tr("New layer “{name}”: {count} features.").format(name=copy.name(), count=copy.featureCount()))
         return made
 
     def _pixels_read(self, task: Any, result: bool) -> None:
@@ -2040,7 +2040,7 @@ class PanelActions(QObject):
         del self._writing[task.layer_id]
         if self._panels._closed:
             return
-        from ...infrastructure.feedback import show_info, show_warning
+        from ...infrastructure.feedback import show_success, show_warning
         from ..widgets.row_controls import number_text
         try:
             raster = self._panels._project.mapLayer(task.layer_id)
@@ -2058,8 +2058,8 @@ class PanelActions(QObject):
                 return
             self._add(made, raster)
             size, unit = raster_filter.area_text(area)
-            show_info(_tr("New layer “{name}”: {area}.").format(name=made.name(), area=f"{number_text(float(size))} {unit}")
-                      if size else _tr("New layer “{name}”: {count} features.").format(name=made.name(), count=1))
+            show_success(_tr("New layer “{name}”: {area}.").format(name=made.name(), area=f"{number_text(float(size))} {unit}")
+                         if size else _tr("New layer “{name}”: {count} features.").format(name=made.name(), count=1))
         except Exception:  # noqa: BLE001 - the project, or the raster, on its way out: no layer, and QGIS goes on
             logger.warning("The layer of the choice of a raster was not added", exc_info=True)
 

@@ -80,11 +80,21 @@ def _kind_of(layer: Any):
 
 
 def _feedback():
+    """``(show_success, show_warning)``: what was asked for and what was refused, both seen at the default level."""
     try:
-        from ...infrastructure.feedback import show_info, show_warning
-        return show_info, show_warning
+        from ...infrastructure.feedback import show_success, show_warning
+        return show_success, show_warning
     except ImportError:
         return (lambda *a, **k: None), (lambda *a, **k: None)
+
+
+def _say_started(text: str) -> None:
+    """A task that starts: its end is what the user reads, so this one is for the « verbose » messages only."""
+    try:
+        from ...infrastructure.feedback import show_info
+    except ImportError:
+        return
+    show_info(text)
 
 
 def _same_layer(first: Any, second: Any) -> bool:
@@ -368,8 +378,7 @@ class CoverageModeController(BaseController):
             logger.warning(f"[FM5] stored raster / point cloud filters not replayed: {exc}")
             return 0
         if count:
-            show_info, _ = _feedback()
-            show_info(self.tr("Restoring the filter of {0} raster / point cloud layer(s)…").format(count))
+            _say_started(self.tr("Restoring the filter of {0} raster / point cloud layer(s)…").format(count))
         return count
 
     def teardown(self) -> None:
@@ -3304,7 +3313,7 @@ class CoverageModeController(BaseController):
             from filtermate_core.domain.cross_filter import combine_subset, selection_subset
             from filtermate_core.domain.filter_state import CrossOperation
         from ...adapters.qgis.coverage_layers.snapshots import registry, take_snapshot
-        show_info, show_warning = _feedback()
+        _, show_warning = _feedback()
         settings = self._filtering_settings()
         targets = self._target_specs(settings['targets'], exclude_id=layer.id())
         request = self._build_request(layer, self._kind, settings, targets)
@@ -3333,8 +3342,12 @@ class CoverageModeController(BaseController):
                 # A virtual raster of the band: nothing to read, done here.
                 before = source_job.before
                 after = source_job.apply(layer)
-                if after is not None:
-                    self.service.history.push(CrossOperation(layer.id(), ((before, after),), 'raster selection'))
+                if after is None:
+                    show_warning(self.tr("Filter not applied: {0}").format(
+                        getattr(source_job, 'message', '') or 'nothing changed'))
+                    self._after_run(layer, [], '')
+                    return
+                self.service.history.push(CrossOperation(layer.id(), ((before, after),), 'raster selection'))
                 self._after_run(layer, [], done_message)
                 return
             if not targets:
@@ -3435,7 +3448,6 @@ class CoverageModeController(BaseController):
 
     def _start_task(self, request: Any, source_job: Any, done_message: str = '') -> None:
         """Run the cross filter in a task; ``done_message`` is shown instead of the target count when there is none."""
-        show_info, _ = _feedback()
         dw = self.dockwidget
         layer_name = source_job.layer_name
         self._set_busy(True)
@@ -3492,7 +3504,7 @@ class CoverageModeController(BaseController):
             self._set_busy(False)
             self._rollback_source(source_job, self._map_layer(source_job.layer_id))
             raise
-        show_info(self.tr("FilterMate: filtering from '{0}'…").format(layer_name))
+        _say_started(self.tr("FilterMate: filtering from '{0}'…").format(layer_name))
         try:
             dw.launchingTask  # noqa: B018 - presence check only
         except AttributeError:
@@ -3544,12 +3556,12 @@ class CoverageModeController(BaseController):
                        and (o.details.get('partial') or o.details.get('by_extent') or o.details.get('captured'))})
 
     def _after_run(self, layer: Any, outcomes, message: str, warning: bool = False) -> None:
-        show_info, show_warning = _feedback()
+        show_success, show_warning = _feedback()
         self._refresh_canvas(layer)
         self._refresh_counts(layer)
         self.update_undo_redo_buttons()
         if message:
-            (show_warning if warning else show_info)(message)
+            (show_warning if warning else show_success)(message)
         self._schedule_cache_tidy()
 
     def _failure_text(self, failures) -> str:
@@ -3602,10 +3614,19 @@ class CoverageModeController(BaseController):
             self._stop_segmentation()
             self._sync_object_pick_mode()
             self._panel_states.pop(layer.id(), None)
-        self._finish_restore(restored)
+        self._finish_restore(restored, asked=not reset)  # Reset did its part with nothing filtered: the panel shows it
 
-    def _finish_restore(self, layer_ids: List[str]) -> None:
-        show_info, show_warning = _feedback()
+    def _finish_restore(self, layer_ids: List[str], asked: bool = True) -> None:
+        """``asked`` False: no layer to restore is not worth a word (the targets of a vector source follow it, a Reset
+        empties the panel first)."""
+        show_success, show_warning = _feedback()
+        failed = dict(getattr(self.service, 'last_failed', None) or {})
+        if failed:  # still filtered: never « 0 restored », as if there were nothing to do
+            from qgis.PyQt.QtCore import QCoreApplication
+            show_warning(QCoreApplication.translate("UnfilterMenuController", "Unfilter not done: {reason}").format(
+                reason='; '.join(labelled(self._layer_name(self._map_layer(layer_id)), why)
+                                 for layer_id, why in failed.items())))
+            self.service.last_failed = {}
         skipped = list(getattr(self.service, 'last_skipped', []) or [])
         if skipped:
             show_warning(self.tr("Changed since, left as is: {0}").format(', '.join(skipped)))
@@ -3614,7 +3635,8 @@ class CoverageModeController(BaseController):
             self._refresh_canvas(self._map_layer(layer_id))
         self._refresh_counts(self._active_layer)
         self.update_undo_redo_buttons()
-        show_info(self.tr("{0} layer(s) restored").format(len(layer_ids or [])))
+        if layer_ids or (asked and not skipped and not failed):
+            (show_success if layer_ids else show_warning)(self.tr("{0} layer(s) restored").format(len(layer_ids or [])))
 
     # === Export ===
 
@@ -3631,7 +3653,7 @@ class CoverageModeController(BaseController):
             from ...filtermate_core.domain.layer_kind import LayerKind
         except ImportError:  # loaded outside the plugin package (unit tests)
             from filtermate_core.domain.layer_kind import LayerKind
-        show_info, show_warning = _feedback()
+        show_success, show_warning = _feedback()
         if folder is None:
             folder = self._ask_folder()
             if not folder:
@@ -3665,7 +3687,7 @@ class CoverageModeController(BaseController):
                 if archive:
                     written.append(archive)
             if written:
-                show_info(self.tr("Exported: {0}").format(', '.join(written)))
+                show_success(self.tr("Exported: {0}").format(', '.join(written)))
             if failed:
                 show_warning(self.tr("Export failed: {0}").format('; '.join(failed)))
             self.last_export_results = results
@@ -3674,7 +3696,7 @@ class CoverageModeController(BaseController):
         task = exporters.make_export_task(jobs, done)
         self._export_task = task
         QgsApplication.taskManager().addTask(task)
-        show_info(self.tr("Exporting {0} layer(s)…").format(len(jobs)))
+        _say_started(self.tr("Exporting {0} layer(s)…").format(len(jobs)))
         return task
 
     def _ask_folder(self) -> str:
@@ -3724,7 +3746,8 @@ class CoverageModeController(BaseController):
                     if i not in coverage_ids and is_unlisted_vector_source_target(self._map_layer(i))]
                 if coverage_ids:
                     kinds = {i: _kind_of(self._map_layer(i)) for i in coverage_ids}
-                    self._finish_restore(self.service.unfilter(source_id, coverage_ids, kinds, record=False))
+                    self._finish_restore(self.service.unfilter(source_id, coverage_ids, kinds, record=False),
+                                         asked=False)
                 if task_name == 'reset':
                     self._linked_runs[source_id] = []
                     self._linked_redo[source_id] = []
@@ -3736,14 +3759,14 @@ class CoverageModeController(BaseController):
                     run = runs.pop()
                     self._linked_redo.setdefault(source_id, []).append(run)
                     if self._run_is_next(run, self.service.history.peek_undo(source_id)):
-                        self._finish_restore(self.service.undo(source_id))
+                        self._finish_restore(self.service.undo(source_id), asked=False)
             elif task_name == 'redo':
                 redo = self._linked_redo.get(source_id) or []
                 if redo:
                     run = redo.pop()
                     self._linked_runs.setdefault(source_id, []).append(run)
                     if self._run_is_next(run, self.service.history.peek_redo(source_id)):
-                        self._finish_restore(self.service.redo(source_id))
+                        self._finish_restore(self.service.redo(source_id), asked=False)
         except Exception as exc:
             logger.warning(f"[FM5] coverage targets of '{self._layer_name(source)}' not processed: {exc}", exc_info=True)
 
@@ -3953,7 +3976,7 @@ class CoverageModeController(BaseController):
         """Derive the point cloud with a HeightAboveGround dimension (PDAL), then continue."""
         from ...adapters.qgis.coverage_layers.hag_task import HeightAboveGroundTask
         from qgis.core import QgsApplication
-        show_info, show_warning = _feedback()
+        show_success, show_warning = _feedback()
         dem = self._map_layer(hag[0])
         if dem is None:
             show_warning(self.tr("Choose the DTM raster used for the height above ground"))
@@ -3970,7 +3993,7 @@ class CoverageModeController(BaseController):
                 show_warning(self.tr("Height above ground not computed: {0}").format(message))
                 return
             if message:
-                show_info(message)
+                show_success(message)
             if task.after is not None:
                 try:
                     from ...filtermate_core.domain.filter_state import CrossOperation
@@ -3991,7 +4014,7 @@ class CoverageModeController(BaseController):
         self._hag_task = task
         self._set_busy(True)
         QgsApplication.taskManager().addTask(task)
-        show_info(self.tr("Computing the height above '{0}' with PDAL…").format(dem.name()))
+        _say_started(self.tr("Computing the height above '{0}' with PDAL…").format(dem.name()))
 
     # === Helpers ===
 

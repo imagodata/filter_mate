@@ -49,7 +49,7 @@ def test_the_question_of_discard_names_the_panels(layout_editor):
 def test_a_session_left_for_another_panel_says_its_changes_are_kept(layout_editor, monkeypatch):
     """Friction 8: opening the session of another panel ended this one without a word."""
     editor, ctrl, state, project, dock, entries = layout_editor
-    said = _said(monkeypatch, "show_info")
+    said = _said(monkeypatch, "show_success")
     assert editor.begin_panel("filtering")
     _move_first_row_down(editor)
     assert editor.begin_panel("module_m1")
@@ -58,7 +58,7 @@ def test_a_session_left_for_another_panel_says_its_changes_are_kept(layout_edito
 
 def test_a_session_left_without_a_change_says_nothing(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
-    said = _said(monkeypatch, "show_info")
+    said = _said(monkeypatch, "show_success")
     assert editor.begin_panel("filtering")
     assert editor.begin_panel("module_m1")
     assert editor.finish()
@@ -67,7 +67,7 @@ def test_a_session_left_without_a_change_says_nothing(layout_editor, monkeypatch
 
 def test_done_says_nothing(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
-    said = _said(monkeypatch, "show_info")
+    said = _said(monkeypatch, "show_success")
     assert editor.begin_panel("filtering")
     _move_first_row_down(editor)
     assert editor.finish() and said == []
@@ -75,7 +75,7 @@ def test_done_says_nothing(layout_editor, monkeypatch):
 
 def test_a_session_ended_by_the_dock_hidden_says_its_changes_are_kept(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
-    said = _said(monkeypatch, "show_info")
+    said = _said(monkeypatch, "show_success")
     assert editor.begin_panel("filtering")
     _move_first_row_down(editor)
     dock.hide()
@@ -182,7 +182,7 @@ def test_discard_of_the_chip_greyed_says_why(layout_editor):
 def test_a_session_ended_by_the_cross_of_the_dock_says_its_changes_are_kept(layout_editor, monkeypatch):
     """Review: the cross closes the dock before it is hidden, and the Close ended the session without a word."""
     editor, ctrl, state, project, dock, entries = layout_editor
-    said = _said(monkeypatch, "show_info")
+    said = _said(monkeypatch, "show_success")
     assert editor.begin_panel("filtering")
     _move_first_row_down(editor)
     dock.close()
@@ -191,7 +191,7 @@ def test_a_session_ended_by_the_cross_of_the_dock_says_its_changes_are_kept(layo
 
 def test_a_session_ended_by_its_section_turned_off_says_its_changes_are_kept(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
-    said = _said(monkeypatch, "show_info")
+    said = _said(monkeypatch, "show_success")
     assert editor.begin_panel("filtering")
     _move_first_row_down(editor)
     monkeypatch.setattr(editor, "_hidden_hosts", lambda: ["filtering"])
@@ -202,7 +202,7 @@ def test_a_session_ended_by_its_section_turned_off_says_its_changes_are_kept(lay
 def test_a_session_that_could_not_save_does_not_say_its_changes_are_kept(layout_editor, monkeypatch):
     """Review: "kept" then "could not be saved" one after the other."""
     editor, ctrl, state, project, dock, entries = layout_editor
-    said = _said(monkeypatch, "show_info")
+    said = _said(monkeypatch, "show_success")
     warned = _said(monkeypatch, "show_warning_with_action")
     assert editor.begin_panel("filtering")
     monkeypatch.setattr(project, "writeEntry", lambda *_args: False)
@@ -214,7 +214,7 @@ def test_a_session_that_could_not_save_does_not_say_its_changes_are_kept(layout_
 def test_a_panel_created_during_a_session_says_the_changes_are_kept(layout_editor, monkeypatch):
     """Review: creating a panel ends the session of another one, as editing another panel does."""
     editor, ctrl, state, project, dock, entries = layout_editor
-    said = _said(monkeypatch, "show_info")
+    said = _said(monkeypatch, "show_success")
     assert editor.begin_panel("filtering")
     _move_first_row_down(editor)
     assert editor.may_edit() and editor.finish(say=True)
@@ -223,7 +223,7 @@ def test_a_panel_created_during_a_session_says_the_changes_are_kept(layout_edito
 
 def test_done_clicked_says_nothing_whatever_the_signal_carries(layout_editor, monkeypatch):
     editor, ctrl, state, project, dock, entries = layout_editor
-    said = _said(monkeypatch, "show_info")
+    said = _said(monkeypatch, "show_success")
     assert editor.begin_panel("filtering")
     _move_first_row_down(editor)
     editor.finish_button.clicked.emit(True)
