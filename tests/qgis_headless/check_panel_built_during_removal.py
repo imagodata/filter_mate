@@ -25,6 +25,8 @@ them; QGIS outlives the removal of the others, one by one, and the list still fo
 plays only those. Without the fix, QGIS reads a deleted layer: it dies there or later, or lives on with a wrong list, by
 the luck of the memory; the first five scenes fail every time, the witnesses never. When QGIS dies, the last NOTE of
 checks.log says where.
+
+Before QGIS 3.26 FilterMate takes no point cloud: « cloud » and « several » are not played there, a NOTE says so.
 """
 import faulthandler
 import json
@@ -52,6 +54,7 @@ SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
 FIXTURES = Path(os.environ["FM_FIXTURES"])
 RESULTS, ERRORS = [], []
 ONLY = [name for name in os.environ.get("FM_SCENES", "").split(",") if name]
+POINT_CLOUD_MIN_VERSION = 32600  # filtermate_core/domain/point_cloud_support.py
 START = time.monotonic()
 project = QgsProject.instance()
 
@@ -255,8 +258,13 @@ def main():
     qgis.utils.plugin_paths.insert(0, str(SOURCE))
     qgis.utils.showException = exception
     sys.excepthook = exception
-    for number, key in enumerate([key for key in SCENES if not ONLY or key in ONLY]):
-        play(key, start_plugin(running=number > 0))
+    played = 0
+    for key in [key for key in SCENES if not ONLY or key in ONLY]:
+        if Qgis.QGIS_VERSION_INT < POINT_CLOUD_MIN_VERSION and any(make is cloud for _name, make in SCENES[key][0]):
+            log(f"NOTE {key}: not played, FilterMate takes no point cloud before QGIS 3.26 ({Qgis.QGIS_VERSION})")
+            continue
+        play(key, start_plugin(running=played > 0))
+        played += 1
     check("no exception", not ERRORS, ERRORS[:2])
 
 
