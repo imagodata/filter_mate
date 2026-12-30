@@ -109,6 +109,20 @@ class _CalculatedSource:
         return self.one(request)[0].getFeatures(request)
 
 
+def _without_traces(error):
+    """``error``, with no frame left: its own trace, and those of the errors it was raised from or while handling. The
+    frames hold what the task was reading: kept until finished(), QGIS closed it on the thread of the interface."""
+    seen, left = set(), [error]
+    while left:
+        one = left.pop()
+        if one is None or id(one) in seen:
+            continue
+        seen.add(id(one))
+        one.__traceback__ = None
+        left += [one.__cause__, one.__context__, *getattr(one, 'exceptions', ())]  # those of a group too (Python 3.11)
+    return error
+
+
 class SnapshotQueryTask(QgsTask):
     """Run a read against an independent snapshot, never against the live layer."""
 
@@ -217,7 +231,7 @@ class SnapshotQueryTask(QgsTask):
                 self.result = self.compute(self)
             return not self.isCanceled()
         except Exception as exc:
-            self.error = exc.with_traceback(None)  # what it holds goes here: a layer the task opened for itself
+            self.error = _without_traces(exc)  # what it holds goes here: a layer the task opened for itself
             return False
 
     def finished(self, success):

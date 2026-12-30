@@ -197,8 +197,8 @@ def clock(monkeypatch):
 @pytest.fixture
 def tasks(clock, monkeypatch):
     """The tasks submitted, the last one last; the features of a layer past ten make it a long one."""
-    made = []
-    monkeypatch.setattr(long_reads, "OPENING", threading.Lock())  # a test that fails may keep it: the next would wait
+    made, turn = [], threading.Lock()
+    monkeypatch.setattr(long_reads, "OPENING", turn)  # a test that fails may keep it: the next would wait
 
     def submit(owner, attribute, layer, _words, compute, deliver, quiet=False, in_slices=False, given_up_by=()):
         task = (Sliced if in_slices else Task)(layer, compute, deliver)
@@ -218,7 +218,8 @@ def tasks(clock, monkeypatch):
     monkeypatch.setattr(feature_count, "count_in_file", lambda _file, _seconds: None)
     monkeypatch.setattr(introspection, "_refuse_web_service", lambda _layer: None)
     monkeypatch.setattr(facets.agent_widgets, "filter_of", lambda layer: layer.subsetString())
-    return made
+    yield made
+    assert not turn.locked(), "the turn of the long files is kept: no other task would open one"
 
 
 @pytest.fixture

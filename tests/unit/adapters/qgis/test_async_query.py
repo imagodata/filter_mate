@@ -1,4 +1,5 @@
 """Cancellation and generation guards independent of a running QGIS application."""
+import builtins
 import importlib.util
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -1100,6 +1101,48 @@ def test_a_failure_keeps_nothing_of_what_the_task_opened(module, caplog, cancele
     assert not task.run() and isinstance(task.error, ValueError) and held == ['gone']
     task.finished(False)
     assert ('Snapshot query failed (ValueError)' in caplog.text) is not canceled
+
+
+@pytest.mark.parametrize('raised', [
+    'while another is handled', 'from one met before', 'while one raised from another is handled',
+    pytest.param('in a group', marks=pytest.mark.skipif(not hasattr(builtins, 'ExceptionGroup'), reason='Python 3.11'))])
+def test_a_failure_that_comes_with_another_keeps_nothing_either(module, raised):
+    """2026-12-30: the trace of the first error stayed, on the one the task keeps: what was being read when it was raised
+    went out of the task with it, and QGIS closed it on the thread of the interface (a crash: -11 on 3.44 and 4.4)."""
+    held = []
+
+    class Opened:
+        def __del__(self):
+            held.append('gone')
+
+    def first():
+        opened = Opened()
+        raise KeyError(opened is None)
+
+    def met():
+        try:
+            first()
+        except KeyError as error:
+            return error
+
+    def compute(_task):
+        if raised == 'from one met before':
+            raise ValueError('not read') from met()
+        if raised == 'in a group':
+            raise builtins.ExceptionGroup('not read', [ValueError('one'), met()])
+        try:
+            try:
+                first()
+            except KeyError as error:
+                if raised.startswith('while one'):
+                    raise LookupError('no such row') from error
+                raise ValueError('not read')
+        except LookupError:
+            raise ValueError('not read')
+    task = module.SnapshotQueryTask('read', MagicMock(), compute, MagicMock())
+    assert not task.run() and held == ['gone']
+    with_it = task.error.exceptions[1] if raised == 'in a group' else task.error.__cause__ or task.error.__context__
+    assert isinstance(with_it, LookupError), "the errors themselves stay, for who reads them"
 
 
 def test_a_read_here_can_fail_without_a_word_to_the_user(module, monkeypatch):
