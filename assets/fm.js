@@ -5,6 +5,25 @@
     const messages = window.FM_I18N || {};
     const tr = (key, fallback) => messages[key] || fallback;
 
+    // ---------------------------------------------------------------- email addresses
+    // Written « name (at) domain (dot) org » (scripts/build_release_site.py): anyone can read them, robots do not gather
+    // them. The address is put together only when somebody asks for it.
+    document.querySelectorAll('.fm-mail').forEach((said) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'fm-mail-show';
+        button.textContent = french ? 'Afficher l’adresse' : 'Show the address';
+        button.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.textContent = said.textContent.replace(/ \((?:arobase|at)\) /, '@').replace(/ \((?:point|dot)\) /g, '.');
+            link.href = 'mailto:' + link.textContent;
+            button.remove();
+            said.replaceWith(link);
+            link.focus();
+        });
+        said.after(button);
+    });
+
     // ---------------------------------------------------------------- light / dark theme
     // A manual switch in the nav (persisted in localStorage), falling back to
     // the OS preference. data-theme on <html> drives the CSS and the footage
@@ -74,7 +93,6 @@
     }
 
     // ---------------------------------------------------------------- navigation
-    const nav = document.querySelector('.nav');
     const toggle = document.querySelector('.nav-toggle');
     const links = document.getElementById('navLinks');
     if (toggle && links) {
@@ -100,11 +118,6 @@
                 toggle.focus();
             }
         });
-    }
-    if (nav && nav.classList.contains('on-video')) {
-        const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 40);
-        window.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
     }
     // the language switch keeps the current section
     document.querySelectorAll('[data-lang-link]').forEach((a) => {

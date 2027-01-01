@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FilterMate Cloud — pilote QGIS et liste d’attente</title>
-    <meta name="description" content="Découvrez le pilote FilterMate Cloud, le compte facultatif dans QGIS, l’agent hébergé et sa bibliothèque personnelle.">
-    <meta property="og:title" content="FilterMate Cloud — pilote QGIS et liste d’attente">
-    <meta property="og:description" content="Agent hébergé et bibliothèque personnelle dans QGIS. Découvrez les formules prévues pour le pilote FilterMate Cloud.">
+    <title>FilterMate Cloud — tarifs : Essentiel et Pro</title>
+    <meta name="description" content="L’agent de FilterMate fonctionne avec un compte FilterMate Cloud. Deux formules mensuelles, Essentiel et Pro, avec d’abord un crédit d’essai quand le service l’offre. L’extension reste gratuite et libre.">
+    <meta property="og:title" content="FilterMate Cloud — tarifs : Essentiel et Pro">
+    <meta property="og:description" content="L’agent de FilterMate fonctionne avec un compte FilterMate Cloud. Deux formules mensuelles, Essentiel et Pro, avec d’abord un crédit d’essai quand le service l’offre. L’extension reste gratuite et libre.">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://www.filtermate.cloud/cloud.fr.html">
     <meta property="og:image" content="https://www.filtermate.cloud/img/share/directions.png">
@@ -17,15 +17,17 @@
     <link rel="alternate" hreflang="en" href="https://www.filtermate.cloud/cloud.html">
     <link rel="alternate" hreflang="fr" href="https://www.filtermate.cloud/cloud.fr.html">
     <link rel="icon" href="favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/svg+xml" href="assets/filtermate-icon.svg" sizes="any">
     <link rel="icon" type="image/png" href="favicon.png" sizes="192x192">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="stylesheet" href="assets/fm-tokens.css">
     <link rel="stylesheet" href="assets/fm.css">
 </head>
 <body class="roadmap cloud">
 <a class="skip" href="#main">Aller au contenu</a>
 
 <nav class="nav" aria-label="Navigation principale">
-    <a href="index.fr.html" class="nav-brand"><img src="logo.png" alt="" width="32" height="32">FilterMate</a>
+    <a href="index.fr.html" class="nav-brand"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a>
     <button class="nav-toggle" aria-expanded="false" aria-controls="navLinks" aria-label="Menu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
     </button>
@@ -43,11 +45,11 @@
 
 <header class="hero">
     <div class="container">
-        <h1>FilterMate Cloud<br><span class="gradient">L’agent hébergé dans QGIS</span></h1>
-        <p>Le pilote proposera un abonnement facultatif pour utiliser l’agent hébergé et une bibliothèque privée de favoris et de recettes.</p>
-        <p class="roadmap-note">L’ouverture des abonnements est prévue pour le pilote. La liste d’attente est ouverte.</p>
+        <h1>Tarifs FilterMate Cloud<br><span class="gradient">L’agent dans QGIS, avec un compte</span></h1>
+        <p>FilterMate reste gratuit et libre. L’agent, qui filtre, explore et monte des panneaux à partir d’une phrase, fonctionne avec un compte FilterMate Cloud.</p>
+        <p class="roadmap-note">Les formules sont mensuelles et sans engagement.<span data-only="sales-closed"> Elles ne sont pas encore en vente.</span> Quand le service offre un essai, un nouveau compte commence avec un crédit d’essai, sans carte bancaire.</p>
         <div class="cta-buttons">
-            <a class="btn btn-primary" href="#waitlist">Rejoindre la liste d’attente</a>
+            <a class="btn btn-primary" href="https://filtermate.cloud/compte/connexion?inscription=true&amp;lang=fr">Créer un compte</a>
             <a class="btn" href="#tiers">Comparer les formules</a>
         </div>
     </div>
@@ -56,34 +58,74 @@
 <section class="section" id="tiers">
     <div class="container">
         <div class="section-header">
-            <h2 class="section-title">Plugin gratuit et formules du pilote</h2>
+            <h2 class="section-title">Extension gratuite, formules et essai</h2>
         </div>
         <div class="features-grid">
             <article class="feature-card">
                 <h3 class="feature-title">FilterMate pour QGIS</h3>
                 <p class="tier-price">Gratuit et libre</p>
-                <p class="feature-desc">Filtrage, export, favoris locaux, partage via Git, MCP et API. Utilisez l’agent avec votre clé API ou Ollama, sans compte Cloud.</p>
+                <p class="feature-desc">Filtrage, exploration, export, favoris locaux, partage via Git, et les panneaux et widgets que vous montez à la main. Sans compte.</p>
             </article>
             <article class="feature-card">
                 <h3 class="feature-title">Essentiel</h3>
-                <p class="tier-price">9 € <small>HT par mois</small></p>
+                <p class="tier-price">9 € <small><span data-only="vat-charged">HT </span>par mois<span data-only="sales-closed">, à l’ouverture des ventes</span></small></p>
                 <ul class="feature-desc">
-                    <li>Agent hébergé avec Haiku</li>
-                    <li>200 unités d’usage IA par mois</li>
+                    <li>L’agent avec Haiku</li>
+                    <li>300 unités d’usage IA par mois</li>
                     <li>Jusqu’à 25 favoris privés</li>
                 </ul>
             </article>
             <article class="feature-card">
                 <h3 class="feature-title">Pro</h3>
-                <p class="tier-price">29 € <small>HT par mois</small></p>
+                <p class="tier-price">29 € <small><span data-only="vat-charged">HT </span>par mois<span data-only="sales-closed">, à l’ouverture des ventes</span></small></p>
                 <ul class="feature-desc">
-                    <li>Agent hébergé avec Haiku et Sonnet</li>
-                    <li>500 unités d’usage IA par mois</li>
+                    <li>L’agent avec Haiku et Sonnet</li>
+                    <li>1 500 unités d’usage IA par mois</li>
                     <li>Jusqu’à 100 favoris et 20 recettes privées</li>
                 </ul>
             </article>
         </div>
-        <p class="cloud-note">Les unités mesurent la consommation du modèle. Une tâche peut déclencher plusieurs appels et leur coût varie selon le modèle et la quantité de données envoyées et générées. Le quota se renouvelle à chaque période payée, sans recharge ni dépassement facturé automatiquement.</p>
+        <p class="cloud-note"><strong>Essai.</strong> Quand le service l’offre, un nouveau compte reçoit un crédit d’essai, une fois par adresse e-mail vérifiée, sans carte bancaire. L’essai utilise Haiku et n’a pas de date limite : il dure tant qu’il reste du crédit. Une fois le crédit consommé, l’agent attend une formule ; le reste de FilterMate continue de fonctionner.</p>
+        <p class="cloud-note"><span data-only="vat-charged">Les prix sont hors taxes. </span><span data-only="vat-none">TVA non applicable, article 293 B du code général des impôts. </span>Le quota se renouvelle à chaque période payée, sans report, sans recharge et sans dépassement facturé.</p>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="units">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Ce qu’une unité achète</h2>
+        </div>
+        <p class="cloud-note">Une unité correspond à un centième de dollar de calcul du modèle. Une demande peut déclencher plusieurs appels : son coût dépend du modèle, de la taille du projet décrit à l’agent et de la longueur de la réponse. Votre compte web affiche les unités de chaque appel.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">Ordre de grandeur</th><th scope="col">Avec Haiku</th><th scope="col">Avec Sonnet</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Une demande simple : un filtre, une question sur une couche</th><td>environ 0,5 unité</td><td>5 à 10 unités</td></tr>
+                    <tr><th scope="row">Une tâche longue : une dizaine d’étapes, jusqu’au panneau monté</th><td>quelques unités</td><td>15 à 25 unités</td></tr>
+                    <tr><th scope="row">Essentiel, 300 unités</th><td>environ 600 demandes simples</td><td>sans Sonnet</td></tr>
+                    <tr><th scope="row">Pro, 1 500 unités</th><td>environ 3 000 demandes simples</td><td>150 à 300 demandes simples, ou 60 à 100 tâches longues</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="cloud-note">Ces ordres de grandeur sont mesurés sur nos propres projets, en novembre et décembre 2026 : 63 demandes avec Haiku, 238 avec Sonnet. Les vôtres peuvent s’en écarter ; la plus longue des nôtres a pris 69 unités. Quand le service offre un essai, il permet de mesurer sur votre projet avant de choisir.</p>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="change">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Changer de formule, résilier</h2>
+        </div>
+        <ul class="cloud-list">
+            <li><strong>Passer en Pro : tout de suite.</strong> Vous payez la différence de prix pour le temps qui reste de la période, et les unités de ce temps s’ajoutent. À mi-période : environ 10 €<span data-only="vat-charged"> HT</span>, et 600 unités de plus.</li>
+            <li><strong>Revenir en Essentiel : à la fin de la période payée.</strong> Votre période Pro reste telle quelle jusque-là, sans remboursement, et vous pouvez revenir sur ce choix.</li>
+            <li><strong>Résilier : à tout moment.</strong> L’accès à l’agent dure jusqu’à la fin de la période payée. Votre bibliothèque reste consultable ensuite.</li>
+        </ul>
+        <p class="cloud-note">Tout se fait depuis <a href="https://filtermate.cloud/compte?lang=fr">votre compte Cloud sur le web</a> ; le paiement et les factures sont chez Stripe.</p>
     </div>
 </section>
 
@@ -92,26 +134,32 @@
 <section class="section" id="rules">
     <div class="container">
         <div class="section-header">
-            <h2 class="section-title">Comment se passera le pilote</h2>
+            <h2 class="section-title">Comment ça marche</h2>
         </div>
         <ol class="steps">
-            <li>Dans les réglages AGENT, ouvrez <strong>Compte Cloud</strong>, créez votre compte dans le navigateur et vérifiez votre adresse e-mail.</li>
-            <li>Choisissez une formule dans QGIS ou dans le compte web. Le paiement se fait dans le navigateur chez Stripe. Actualisez votre compte Cloud dans QGIS après confirmation du paiement.</li>
-            <li>Utilisez l’agent hébergé dans QGIS, consultez vos unités restantes et choisissez les favoris ou recettes à copier dans votre bibliothèque privée.</li>
+            <li>Dans QGIS, ouvrez AGENT et cliquez sur <strong>Essayer sur ce projet</strong>. Créez votre compte dans le navigateur et vérifiez votre adresse e-mail.</li>
+            <li>Quand le service offre un essai, votre crédit d’essai est prêt.<span data-only="sales-open"> Pour vous abonner, cliquez sur <strong>Voir les offres</strong> dans QGIS ou choisissez une formule dans votre compte web. Le paiement se fait dans le navigateur chez Stripe ; une fois confirmé, actualisez votre compte Cloud dans QGIS.</span></li>
+            <li>Utilisez l’agent dans QGIS. Votre compte web affiche les unités restantes, et vous choisissez les favoris ou recettes à copier dans votre bibliothèque privée.</li>
         </ol>
-        <p class="cloud-note"><a href="https://filtermate.cloud/compte">Ouvrir mon compte Cloud sur le web</a>.</p>
-        <p class="cloud-note">Après la fin de l’abonnement, votre compte vous permet de consulter votre bibliothèque, de copier ses éléments dans QGIS ou de les supprimer.</p>
-        <p class="cloud-note">Quand vous utilisez l’agent hébergé, votre demande et le contexte transmis par QGIS passent par FilterMate Cloud et Anthropic. Les opérations SIG s’exécutent dans QGIS. <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md">Consultez le détail des données transmises à l’agent</a>.</p>
     </div>
 </section>
 
 <hr class="divider">
 
-<section class="section" id="waitlist">
+<section class="section" id="faq">
     <div class="container">
         <div class="section-header">
-            <h2 class="section-title">Rejoindre la liste d’attente</h2>
-            <p class="section-subtitle">Écrivez à <a href="mailto:simon.ducournau+filter_mate@gmail.com?subject=Liste%20d%27attente%20FilterMate%20Cloud">simon.ducournau+filter_mate@gmail.com</a> pour vous inscrire. Dites-nous comment vous utiliseriez FilterMate Cloud. Nous vous contacterons au sujet du pilote.</p>
+            <h2 class="section-title">Questions fréquentes</h2>
+        </div>
+        <div class="faq">
+            <details><summary>Faut-il un compte pour utiliser FilterMate ?</summary><p>Non. Le filtrage, l’exploration, l’export, les favoris et les panneaux fonctionnent sans compte et restent libres. L’agent, ses recettes et les algorithmes Processing de FilterMate demandent un compte FilterMate Cloud ; les recettes et les algorithmes ne demandent pas de formule.</p></details>
+            <details><summary>Que se passe-t-il quand mes unités sont épuisées ?</summary><p>L’agent s’arrête jusqu’au renouvellement de la période. Rien n’est facturé en plus. En Essentiel, passer en Pro ajoute des unités tout de suite. Le reste de FilterMate continue de fonctionner.</p></details>
+            <details><summary>Les unités non utilisées sont-elles reportées ?</summary><p>Non. Le quota repart à chaque période payée.</p></details>
+            <details><summary>Que contient l’essai ?</summary><p>Quand le service l’offre : un crédit d’unités avec Haiku, une fois par adresse e-mail vérifiée, sans carte bancaire et sans date limite. Les essais partagent un budget mensuel : s’il est atteint, le vôtre reprend le mois suivant avec ce qu’il lui reste.</p></details>
+            <details><summary>Quelle différence entre Haiku et Sonnet ?</summary><p>Haiku est rapide et économe : il suffit pour filtrer, explorer et interroger une couche. Sonnet raisonne plus loin sur les tâches longues et consomme nettement plus d’unités par demande. En Pro, vous choisissez le modèle dans le panneau AGENT.</p></details>
+            <details><summary>Mes données quittent-elles mon poste ?</summary><p>Votre demande et le contexte que QGIS transmet à l’agent passent par FilterMate Cloud et Anthropic. Les opérations SIG s’exécutent dans QGIS, sur votre poste. FilterMate Cloud compte les unités de chaque appel et ne conserve ni vos demandes ni les réponses. <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md">Le détail des données transmises à l’agent</a>.</p></details>
+            <details><summary>Comment sont gérées la facture et la TVA ?</summary><p><span data-only="vat-charged">Stripe calcule la taxe selon votre pays, enregistre votre numéro de TVA si vous en avez un et émet une facture à chaque paiement. </span><span data-only="vat-none">La TVA n’est pas applicable (article 293 B du code général des impôts) : le prix affiché est celui que vous payez. Stripe émet une facture à chaque paiement. </span>Vous retrouvez vos factures dans votre compte web, sous « Gérer ma facturation ».</p></details>
+            <details data-only="equipes.fr.html"><summary>Peut-on payer pour plusieurs personnes, par virement ou sur bon de commande ?</summary><p>Oui, sur demande : voir <a href="equipes.fr.html">Équipes et entreprises</a>.</p></details>
         </div>
     </div>
 </section>
@@ -121,15 +169,35 @@
 <section class="section" id="services">
     <div class="container">
         <div class="section-header">
-            <h2 class="section-title">Équipes et formation</h2>
-            <p class="section-subtitle">Les bibliothèques partagées et les comptes d’organisation sont à l’étude pour une version ultérieure. Pour une formation ou pour financer une fonctionnalité libre, <a href="feedback.fr.html?ref=cloud#services">contactez imagodata</a>.</p>
+            <h2 class="section-title">Questions<span data-only="equipes.fr.html">, équipes et formation</span></h2>
+            <p class="section-subtitle"><span data-only="equipes.fr.html">Plusieurs comptes sur une seule facture, une formation ou le financement d’une fonctionnalité libre : voir <a href="equipes.fr.html">Équipes et entreprises</a>. </span>Pour une question sur votre compte, <a href="https://filtermate.cloud/contact?lang=fr&amp;sujet=compte">écrivez-nous</a>.</p>
         </div>
+
     </div>
 </section>
 
 </main>
-<footer class="doc-foot">
-    <p>FilterMate, GPL-3.0, par <a href="https://github.com/imagodata">imagodata</a>. <a href="index.fr.html">Accueil</a>, <a href="guide.fr.html">Guide utilisateur</a>, <a href="stories.fr.html">Cas d’usage</a>, <a href="roadmap.fr.html">Feuille de route</a>, <a href="feedback.fr.html?ref=site-footer">Votre avis</a>, <a href="cloud.html" hreflang="en" lang="en">English version</a>.</p>
+<footer class="site-footer">
+    <div class="footer-inner footer-grid">
+        <div><a href="index.fr.html" class="nav-brand"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a><p>Le filtrage spatial pour QGIS, par imagodata.</p></div>
+        <ul>
+            <li><a href="guide.fr.html">Guide utilisateur</a></li>
+            <li><a href="stories.fr.html">Cas d’usage</a></li>
+            <li><a href="roadmap.fr.html">Feuille de route</a></li>
+            <li><a href="cloud.fr.html">Cloud</a></li>
+        </ul>
+        <ul>
+            <li><a href="https://github.com/imagodata/filter_mate">Code source</a></li>
+            <li><a href="https://github.com/imagodata/filter_mate/issues">Signaler un problème</a></li>
+            <li><a href="https://discord.gg/Z8hsCVndUd">Discord</a></li>
+            <li><a href="feedback.fr.html?ref=site-footer">Votre avis</a></li>
+            <li><a href="https://filtermate.cloud/contact?lang=fr">Nous écrire</a></li>
+        </ul>
+    </div>
+    <div class="footer-inner footer-note">
+        <p>FilterMate, GPL-3.0, par <a href="https://github.com/imagodata">imagodata</a>. <span data-only="equipes.fr.html"><a href="equipes.fr.html">Équipes et entreprises</a>. </span><a href="cloud.html" hreflang="en" lang="en">English version</a>.</p>
+        <p><a href="upgrade-5.2.fr.html">De la 5.1.4 à la 5.2.0</a>. <span data-only="cgv.fr.html"><a href="cgv.fr.html">Conditions de vente</a>. </span><span data-only="mentions-legales.fr.html"><a href="mentions-legales.fr.html">Mentions légales</a>. </span><span data-only="confidentialite.fr.html"><a href="confidentialite.fr.html">Confidentialité</a>.</span></p>
+    </div>
 </footer>
 
 <script src="assets/fm.js"></script>

@@ -1,0 +1,91 @@
+/* FilterMate : jetons d'identité, communs au site et au service (espace client, console, connexion, courriels).
+   Ce fichier est le même, octet pour octet, dans les deux dépôts : on le change aux deux endroits ou pas du tout.
+
+   D'où viennent les couleurs
+   - l'icône de l'extension : la pastille (encre), ses routes (cyan), son épingle (rouge) ;
+   - le réseau de l'agent : ses quatre nœuds, qui disent les quatre états, partout.
+   Règles : l'épingle est la seule couleur d'action ; le cyan porte les liens et les filets ; pas de dégradé,
+   pas d'ombre portée ; le jaune n'habille rien. */
+:root {
+  /* La marque : mêmes valeurs dans les deux thèmes. */
+  --fm-disc: #2e2d2c;          /* pastille de l'icône : barre du haut et pied de page */
+  --fm-on-disc: #f1efeb;       /* texte posé sur la pastille */
+  --fm-road-vivid: #82cde3;    /* routes de l'icône : traits et liens sur la pastille */
+  --fm-pin-vivid: #e94734;     /* épingle : marque et traits ; ne porte jamais de texte blanc (3,9 pour 1) */
+  --fm-node-blue: #3884d4;     /* les quatre nœuds de l'agent, pour le dessin du réseau */
+  --fm-node-rose: #d95d65;
+  --fm-node-amber: #ba7b1e;
+  --fm-node-green: #248c68;
+
+  /* Surfaces et texte. */
+  --fm-ink: #2e2d2c;
+  --fm-paper: #f5f4f1;
+  --fm-card: #ffffff;
+  --fm-line: #d9d6cf;
+  --fm-muted: #625e57;
+
+  /* Liens, filets, fonds de code. */
+  --fm-road: #17657e;
+  --fm-road-soft: #e1f1f5;
+
+  /* L'action : un seul bouton plein par écran. */
+  --fm-action: #c5351f;
+  --fm-action-hover: #a92b18;
+  --fm-on-action: #ffffff;
+
+  /* Les quatre états : information, fait ou actif, en attente, refus ou erreur. Texte et fond doux. */
+  --fm-info: #2c6cb3;   --fm-info-soft: #e4eefa;
+  --fm-done: #1c7355;   --fm-done-soft: #dff2ea;
+  --fm-wait: #8a5a10;   --fm-wait-soft: #f8ecd4;
+  --fm-stop: #b9404a;   --fm-stop-soft: #fdeff0;
+
+  /* Lettres : Barlow, dessinée d'après les panneaux routiers ; chiffres tabulaires où des unités s'alignent. */
+  --fm-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --fm-body: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  --fm-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* Formes. */
+  --fm-radius: .5rem;
+  --fm-radius-small: .3rem;
+  --fm-focus: 3px solid var(--fm-road);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fm-ink: #eceae6;
+    --fm-paper: #1e1d1c;
+    --fm-card: #292827;
+    --fm-line: #474541;
+    --fm-muted: #aaa69e;
+    --fm-road: #82cde3;
+    --fm-road-soft: #21373f;
+    --fm-action: #f27a69;
+    --fm-action-hover: #f69283;
+    --fm-on-action: #1e1d1c;
+    --fm-info: #74aeea;   --fm-info-soft: #1f2f43;
+    --fm-done: #5cbf9a;   --fm-done-soft: #1c352c;
+    --fm-wait: #dba651;   --fm-wait-soft: #3a2e17;
+    --fm-stop: #ea8f97;   --fm-stop-soft: #42262a;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --fm-ink: #eceae6;
+  --fm-paper: #1e1d1c;
+  --fm-card: #292827;
+  --fm-line: #474541;
+  --fm-muted: #aaa69e;
+  --fm-road: #82cde3;
+  --fm-road-soft: #21373f;
+  --fm-action: #f27a69;
+  --fm-action-hover: #f69283;
+  --fm-on-action: #1e1d1c;
+  --fm-info: #74aeea;   --fm-info-soft: #1f2f43;
+  --fm-done: #5cbf9a;   --fm-done-soft: #1c352c;
+  --fm-wait: #dba651;   --fm-wait-soft: #3a2e17;
+  --fm-stop: #ea8f97;   --fm-stop-soft: #42262a;
+  color-scheme: dark;
+}

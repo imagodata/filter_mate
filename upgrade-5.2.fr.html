@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FilterMate — de la 5.1.4 à la 5.2.0</title>
+    <meta name="description" content="Ce qui change de FilterMate 5.1.4 à la 5.2.0 : l’agent fonctionne avec un compte FilterMate Cloud, ce qui reste gratuit, quoi faire et les changements de comportement.">
+    <meta property="og:title" content="FilterMate — de la 5.1.4 à la 5.2.0">
+    <meta property="og:description" content="Ce qui change de FilterMate 5.1.4 à la 5.2.0 : l’agent fonctionne avec un compte FilterMate Cloud, ce qui reste gratuit, quoi faire et les changements de comportement.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://www.filtermate.cloud/upgrade-5.2.fr.html">
+    <meta property="og:image" content="https://www.filtermate.cloud/img/share/directions.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://www.filtermate.cloud/upgrade-5.2.fr.html">
+    <link rel="alternate" hreflang="en" href="https://www.filtermate.cloud/upgrade-5.2.html">
+    <link rel="alternate" hreflang="fr" href="https://www.filtermate.cloud/upgrade-5.2.fr.html">
+    <link rel="icon" href="favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/svg+xml" href="assets/filtermate-icon.svg" sizes="any">
+    <link rel="icon" type="image/png" href="favicon.png" sizes="192x192">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="stylesheet" href="assets/fm-tokens.css">
+    <link rel="stylesheet" href="assets/fm.css">
+</head>
+<body class="roadmap cloud">
+<a class="skip" href="#main">Aller au contenu</a>
+
+<nav class="nav" aria-label="Navigation principale">
+    <a href="index.fr.html" class="nav-brand"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="navLinks" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="guide.fr.html">Guide utilisateur</a></li>
+        <li><a href="stories.fr.html">Cas d’usage</a></li>
+        <li><a href="roadmap.fr.html">Feuille de route</a></li>
+        <li><a href="cloud.fr.html">Cloud</a></li>
+        <li><a href="https://github.com/imagodata/filter_mate">GitHub</a></li>
+        <li><span class="lang" aria-label="Langue"><a href="upgrade-5.2.html" hreflang="en" data-lang-link lang="en">EN</a><a href="upgrade-5.2.fr.html" hreflang="fr" aria-current="true">FR</a></span></li>
+        <li><a class="btn btn-primary" href="https://plugins.qgis.org/plugins/filter_mate/">Installer</a></li>
+    </ul>
+</nav>
+<main id="main">
+
+<header class="hero">
+    <div class="container">
+        <h1>De FilterMate 5.1.4 à la 5.2.0<br><span class="gradient">Ce qui change, et quoi faire</span></h1>
+        <p>L’agent fonctionne désormais avec un compte FilterMate Cloud. Filtrer, explorer, exporter et les panneaux que vous montez à la main restent gratuits et libres, sans compte.</p>
+        <p class="roadmap-note">Ce que la 5.2.0 ajoute est sur la <a href="index.fr.html#new-52">page d’accueil</a> et dans la <a href="roadmap.fr.html#v520">feuille de route</a>.</p>
+    </div>
+</header>
+
+<section class="section" id="agent">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Si vous utilisiez votre propre clé d’API ou Ollama</h2>
+        </div>
+        <p class="cloud-note">AGENT fonctionne désormais avec un compte <a href="cloud.fr.html">FilterMate Cloud</a>. Votre propre clé d’API (Anthropic, Mistral, OpenAI), un modèle local avec Ollama, le serveur MCP et l’API REST de l’extension ne sont plus proposés. L’agent demande une formule mensuelle ; quand le service offre un essai, un nouveau compte commence avec un crédit d’essai, sans carte bancaire.</p>
+        <p class="cloud-note"><strong>Les algorithmes de FilterMate dans Processing, et les recettes de l’agent, demandent aussi ce compte</strong>, sans formule : les algorithmes et modèles <code>filtermate:</code> de la boîte à outils, de vos propres modèles, de vos scripts et de <code>qgis_process</code>. Un modèle ou un script qui les utilisait sans compte s’arrête et le dit tant que vous n’en avez pas connecté un dans AGENT. La connexion gardée dans QGIS suffit : elle fonctionne sans réseau. Dans un modèle, les étapes précédentes ont été exécutées. Les algorithmes de QGIS lancés depuis QGIS, et l’API Python de FilterMate, n’en demandent pas.</p>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="do">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Quoi faire</h2>
+        </div>
+        <ol class="steps">
+            <li><strong>Vous ne faites que filtrer, explorer, exporter ou utiliser des panneaux :</strong> rien à faire, aucun compte.</li>
+            <li><strong>Vous voulez l’agent :</strong> dans QGIS, ouvrez AGENT et connectez un compte FilterMate Cloud, puis choisissez une <a href="cloud.fr.html">formule</a>.</li>
+            <li><strong>Vous lancez des algorithmes FilterMate dans des modèles ou des scripts :</strong> connectez un compte dans AGENT, une fois sur ce poste. Aucune formule n’est nécessaire.</li>
+            <li><strong>Vous pilotiez FilterMate par MCP ou REST :</strong> ces connexions s’arrêtent. L’API Python et Processing restent (Processing avec un compte).</li>
+            <li><strong>Vos clés :</strong> ce que vous aviez réglé n’est pas supprimé de votre profil QGIS, sauf une clé gardée pour la seule transcription et le jeton d’accès du serveur MCP.</li>
+        </ol>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="behaviour">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Ce qui change si vous utilisiez la 5.1.4</h2>
+        </div>
+        <ul class="cloud-list">
+            <li><strong>Défiltrer</strong> n’enlève le filtre que de la couche active. En 5.1.4, il l’enlevait aussi des couches que cette couche filtrait : elles restent maintenant filtrées. Un clic droit sur le bouton, ou le bouton lui-même quand la couche active n’a pas de filtre, liste les couches filtrées à choisir.</li>
+            <li><strong>AND NOT</strong> après un filtre géométrique se combine avec lui, <code>(ancien) AND NOT (nouveau)</code>. La 5.1.4 remplaçait l’ancien filtre : le même geste peut garder un autre nombre d’entités.</li>
+            <li><strong>Un tampon a 8 segments</strong> par quart de cercle par défaut (5 auparavant). Une couche dont vous aviez réglé les segments les garde.</li>
+            <li><strong>EXPLORING.</strong> Une rangée d’onglets remplace les deux rangées de pastilles, y compris pour une configuration qui disait <code>rail</code> ; l’ancien aspect s’appelle maintenant <code>rails</code> (CONFIGURATION, <em>Section headers</em>). <em>Sélectionner</em> est activé par défaut avec les onglets. <em>Semblables</em> (raster), <em>Zone</em> (nuage de points) et <em>Réinitialiser</em> passent du rail à <strong>Plus</strong>.</li>
+            <li><strong>Le tableau de bord de l’agent</strong> gardé par un projet de la 5.1 devient un panneau sur mesure à l’ouverture du projet, et un message le dit. Une fois ce projet enregistré, la 5.1.4 ne retrouve plus son tableau de bord.</li>
+            <li><strong>Un projet gardé dans une base</strong> (<code>postgresql:</code>, <code>geopackage:</code>) puis rouvert en 5.1.4 y commence une nouvelle entrée : les réglages de couches et l’historique faits en 5.2.0 n’apparaissent pas en 5.1.4.</li>
+            <li><strong>Clés des versions précédentes.</strong> Une clé gardée pour la seule transcription est supprimée à la première lecture des réglages du microphone ; les autres clés sont listées une fois dans les réglages de l’agent, qui demandent avant de les supprimer.</li>
+        </ul>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="help">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Où trouver de l’aide</h2>
+        </div>
+        <ul class="cloud-list">
+            <li><a href="guide.fr.html">Guide utilisateur</a> et <a href="stories.fr.html">cas d’usage</a>.</li>
+            <li><a href="https://github.com/imagodata/filter_mate/blob/main/CHANGELOG.md" hreflang="en">Journal des modifications</a> (en anglais), la liste complète des changements.</li>
+            <li><a href="https://github.com/imagodata/filter_mate/issues">Signaler un problème</a>, demander sur <a href="https://discord.gg/Z8hsCVndUd">Discord</a>, ou <a href="feedback.fr.html?ref=upgrade">nous envoyer votre question</a>.</li>
+            <li><a href="https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md">Ce que l’agent fait de vos données</a>.</li>
+        </ul>
+    </div>
+</section>
+
+
+</main>
+<footer class="site-footer">
+    <div class="footer-inner footer-grid">
+        <div><a href="index.fr.html" class="nav-brand"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a><p>Le filtrage spatial pour QGIS, par imagodata.</p></div>
+        <ul>
+            <li><a href="guide.fr.html">Guide utilisateur</a></li>
+            <li><a href="stories.fr.html">Cas d’usage</a></li>
+            <li><a href="roadmap.fr.html">Feuille de route</a></li>
+            <li><a href="cloud.fr.html">Cloud</a></li>
+        </ul>
+        <ul>
+            <li><a href="https://github.com/imagodata/filter_mate">Code source</a></li>
+            <li><a href="https://github.com/imagodata/filter_mate/issues">Signaler un problème</a></li>
+            <li><a href="https://discord.gg/Z8hsCVndUd">Discord</a></li>
+            <li><a href="feedback.fr.html?ref=site-footer">Votre avis</a></li>
+            <li><a href="https://filtermate.cloud/contact?lang=fr">Nous écrire</a></li>
+        </ul>
+    </div>
+    <div class="footer-inner footer-note">
+        <p>FilterMate, GPL-3.0, par <a href="https://github.com/imagodata">imagodata</a>. <span data-only="equipes.fr.html"><a href="equipes.fr.html">Équipes et entreprises</a>. </span><a href="upgrade-5.2.html" hreflang="en" lang="en">English version</a>.</p>
+        <p><span data-only="cgv.fr.html"><a href="cgv.fr.html">Conditions de vente</a>. </span><span data-only="mentions-legales.fr.html"><a href="mentions-legales.fr.html">Mentions légales</a>. </span><span data-only="confidentialite.fr.html"><a href="confidentialite.fr.html">Confidentialité</a>.</span></p>
+    </div>
+</footer>
+
+<script src="assets/fm.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "91a2e4ff61104522817f80ff9b49f655"}'></script>
+</body>
+</html>

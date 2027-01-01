@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FilterMate 5.0 — Raster et LiDAR, et les nouveautés depuis</title>
-    <meta name="description" content="FilterMate 5.0, sortie le 15 octobre 2026 : EXPLORING s’adapte aux rasters et aux nuages de points, FILTERING relie vecteur, raster et LiDAR dans tous les sens avec ses prédicats et son tampon habituels. Et ce qui est arrivé depuis : cibles de la pipette, entités similaires, modes de sélection synchronisés, serveur MCP.">
+    <title>Les versions de FilterMate — du filtrage raster et LiDAR à la 5.2.0</title>
+    <meta name="description" content="Ce que FilterMate a apporté de la 5.0 à la 5.2.0 : le filtrage des rasters et du LiDAR dans tous les sens, vos propres panneaux, des dispositions nommées et l’agent avec un compte FilterMate Cloud.">
     <meta property="og:title" content="FilterMate 5.0 — Raster et LiDAR, et les nouveautés depuis">
-    <meta property="og:description" content="Vecteur, raster et nuages de points LiDAR filtrés depuis un seul panneau, dans tous les sens. Ce que la 5.0 apporte et ce qui est arrivé depuis.">
+    <meta property="og:description" content="Vecteur, raster et nuages de points LiDAR filtrés dans tous les sens, vos propres panneaux et l’agent : ce que chaque version a apporté de la 5.0 à la 5.2.0.">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://www.filtermate.cloud/roadmap.fr.html">
     <meta property="og:image" content="https://www.filtermate.cloud/img/share/directions.png">
@@ -17,15 +17,17 @@
     <link rel="alternate" hreflang="en" href="https://www.filtermate.cloud/roadmap.html">
     <link rel="alternate" hreflang="fr" href="https://www.filtermate.cloud/roadmap.fr.html">
     <link rel="icon" href="favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/svg+xml" href="assets/filtermate-icon.svg" sizes="any">
     <link rel="icon" type="image/png" href="favicon.png" sizes="192x192">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="stylesheet" href="assets/fm-tokens.css">
     <link rel="stylesheet" href="assets/fm.css">
 </head>
 <body class="roadmap">
 <a class="skip" href="#main">Aller au contenu</a>
 
 <nav class="nav" aria-label="Navigation principale">
-    <a href="index.fr.html" class="nav-brand"><img src="logo.png" alt="" width="32" height="32">FilterMate</a>
+    <a href="index.fr.html" class="nav-brand"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a>
     <button class="nav-toggle" aria-expanded="false" aria-controls="navLinks" aria-label="Menu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
     </button>
@@ -51,6 +53,7 @@
         <h1 class="fade-in fade-in-delay-1">Au-delà du vecteur :<br><span class="gradient">filtrer rasters et LiDAR</span></h1>
         <p class="fade-in fade-in-delay-2">EXPLORING sélectionne sur la couche courante, quel que soit son type. FILTERING relie cette sélection aux couches vecteur, raster et nuage de points avec ses prédicats et son tampon habituels.</p>
         <p class="roadmap-note fade-in fade-in-delay-2"><strong>Sortie le 15 octobre 2026.</strong> FilterMate 5.0 filtre les couches vecteur, raster et nuage de points. La prise en charge des rasters et des nuages de points est active par défaut et se désactive dans l’onglet Configuration. Chaque version est vérifiée dans QGIS 3.22 à 4.x avant sa publication, via Processing et via le panneau lui-même.</p>
+        <p class="roadmap-note fade-in fade-in-delay-2"><a href="#v520">FilterMate 5.2.0 : vos propres panneaux, des dispositions nommées, l’agent avec un compte Cloud</a>.</p>
         <div class="hero-stats fade-in fade-in-delay-3">
             <div class="hero-stat">
                 <div class="num">3</div>
@@ -207,7 +210,7 @@
                 <div class="timeline-dot s0">1</div>
                 <div class="timeline-sprint">Livré</div>
                 <div class="timeline-title">Panneaux, filtres croisés, export</div>
-                <div class="timeline-desc">Panneaux raster et nuage de points, les neuf couples source → cible, annuler / rétablir, favoris, enregistrement et réouverture du projet, export de chaque type, neuf algorithmes Processing, quatre modèles, les API Python et REST.</div>
+                <div class="timeline-desc">Panneaux raster et nuage de points, les neuf couples source → cible, annuler / rétablir, favoris, enregistrement et réouverture du projet, export de chaque type, neuf algorithmes Processing, quatre modèles, les API Python et REST (l’API REST n’est plus proposée à partir de la 5.2.0).</div>
             </div>
             <div class="timeline-item">
                 <div class="timeline-dot s1">2</div>
@@ -228,6 +231,94 @@
 
 <hr class="divider">
 
+<section class="section" id="v520">
+    <div class="container">
+        <div class="section-header fade-in">
+            <div class="section-label timeline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>
+                Nouveautés
+            </div>
+            <h2 class="section-title">Dans FilterMate 5.2.0</h2>
+            <p class="section-subtitle">Tout ce qui est arrivé depuis la 5.1.4, en une version. Vous venez de la 5.1.4 ? <a href="upgrade-5.2.fr.html">Voyez ce qui change</a>. Détails dans le <a href="https://github.com/imagodata/filter_mate/blob/main/CHANGELOG.md" hreflang="en">changelog</a> (en anglais).</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card highlight fade-in">
+                <span class="star-label">Nouveau</span>
+                <div class="feature-title">Vos propres panneaux</div>
+                <div class="feature-desc">Créez des panneaux depuis le <strong>+</strong> de la rangée d’onglets : plages, valeurs, listes à choisir, filtres spatiaux, chiffres et graphiques. Un choix sélectionne sur la carte, Filtrer filtre d’après lui. Ils partagent Filtrer, Annuler, Rétablir, Défiltrer et Comparer avec le reste du dock, et suivent le projet, ou le GeoPackage que vous exportez. <a href="application-sig.fr.html">Créez une application SIG avec eux</a>.</div>
+                <div class="feature-tags"><span class="tag must">Panneaux</span><span class="tag sprint">Widgets</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">Filtrer directement</div>
+                <div class="feature-desc">Une option pour tout le dock, conservée avec le projet : chaque choix filtre alors aussitôt.</div>
+                <div class="feature-tags"><span class="tag should">Panneaux</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">Une fenêtre pour les panneaux</div>
+                <div class="feature-desc"><em>Grille</em> montre tous les panneaux sur une page, à côté d’une carte. <em>Relations</em> dessine quel widget choisit et quelles couches suivent, et modifie les panneaux par glisser-déposer.</div>
+                <div class="feature-tags"><span class="tag should">Panneaux</span><span class="tag sprint">Relations</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">Rasters et nuages de points dans les panneaux</div>
+                <div class="feature-desc">Une plage ou les classes d’un raster, une zone dessinée sur la carte, la coupe d’un nuage de points, les objets d’une orthophoto qui ressemblent à celui cliqué.</div>
+                <div class="feature-tags"><span class="tag must">EXPLORING</span><span class="tag sprint">Raster / LiDAR</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">Dispositions nommées, modification par glisser-déposer</div>
+                <div class="feature-desc">Classique (par défaut), Hybride ou Panneaux séparés. Pendant qu’on modifie un panneau (le bouton de disposition, ou Ctrl+Maj+E), lignes, boutons et outils se déplacent par leurs poignées ou par Alt+Haut / Alt+Bas. EXPLORING montre cinq outils et <em>Plus</em>.</div>
+                <div class="feature-tags"><span class="tag should">Panneau</span><span class="tag sprint">Disposition</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">L’agent avec un compte FilterMate Cloud</div>
+                <div class="feature-desc">L’agent fonctionne avec un compte <a href="cloud.fr.html">FilterMate Cloud</a> ; les clés d’API personnelles, Ollama, le serveur MCP et l’API REST de l’extension ne sont plus proposés. Les scripts et modèles Processing qu’il écrit arrivent dans une carte à installer, enregistrer ou copier, un tableau de bord est proposé au choix avant d’être monté, et chaque demande dit ce qu’elle a coûté en unités.</div>
+                <div class="feature-tags"><span class="tag must">AGENT</span><span class="tag sprint">Expérimental</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">Clavier, langues, dictée</div>
+                <div class="feature-desc">Tab parcourt un panneau dans l’ordre affiché, les graphiques prennent les flèches, Ctrl+Page préc. / Ctrl+Page suiv. changent d’onglet. 34 langues dans la liste, dont douze y manquaient. Dictée par le système (Windows, macOS), sinon par un Whisper local installé avec votre accord, sinon par FilterMate Cloud après votre oui, quand le service l’offre.</div>
+                <div class="feature-tags"><span class="tag should">Panneau</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">Corrections</div>
+                <div class="feature-desc">QGIS 4.5 pouvait planter à l’ajout de couches ou à l’ouverture d’un projet. Le nombre d’entités des couches GeoPackage et PostgreSQL filtrées est de nouveau juste dans bien des cas. <em>Enregistrer sous</em> conserve ce que le projet contenait. Un tampon a 8 segments par quart de cercle par défaut (5 auparavant). L’historique des filtres lie dans ses requêtes chaque valeur qu’il écrit, et le chargement des extensions SQLite est refermé après Spatialite.</div>
+                <div class="feature-tags"><span class="tag sprint">Corrigé</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<hr class="divider">
+
+<section class="section" id="v512">
+    <div class="container">
+        <div class="section-header fade-in">
+            <div class="section-label timeline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>
+                Nouveautés
+            </div>
+            <h2 class="section-title">De la 5.1.2 à la 5.1.4</h2>
+            <p class="section-subtitle">Publiées les 24, 27 et 30 novembre 2026. Détails dans le <a href="https://github.com/imagodata/filter_mate/blob/main/CHANGELOG.md" hreflang="en">changelog</a> (en anglais). <strong>Changé depuis :</strong> les modèles de l’agent sont désormais ceux de <a href="cloud.fr.html">FilterMate Cloud</a>.</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card fade-in">
+                <div class="feature-title">5.1.2 : le dock et ses filtres</div>
+                <div class="feature-desc">Les boutons de FILTERING et d’EXPORTING devant leurs lignes, les outils du rail d’EXPLORING choisis pour chaque type de couche, un filtre GeoPackage que la source ne peut pas exécuter refusé au lieu de vider la couche, aucune ligne d’historique pour un filtre annulé, des formulaires d’avis dans <em>Vecteur &gt; FilterMate</em>.</div>
+                <div class="feature-tags"><span class="tag should">Panneau</span><span class="tag sprint">24 novembre 2026</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">5.1.3 : conversations et sources</div>
+                <div class="feature-desc">Les conversations sont archivées et rouvertes depuis l’historique. L’agent recommande des jeux de données, vérifie que le SCR du projet convient aux données, affiche des tableaux dans ses réponses et zoome en douceur ; le premier export demande un dossier par défaut.</div>
+                <div class="feature-tags"><span class="tag should">AGENT</span><span class="tag sprint">27 novembre 2026</span></div>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-title">5.1.4 : quatre modes et une carte cohérente</div>
+                <div class="feature-desc">Répondre, Proposer, Agir et Auto décident de ce que l’agent peut changer sans demander. Les cartes d’autorisation disent ce que fait chaque appel, les couches ajoutées sont placées et symbolisées selon leur nature, une zone de travail sert tous les outils, les menus, les réglages et l’Historique sont refaits, et deux plantages de la 5.1.3 sont corrigés.</div>
+                <div class="feature-tags"><span class="tag must">AGENT</span><span class="tag sprint">30 novembre 2026</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<hr class="divider">
+
 <!-- ===== SINCE 5.1.0 ===== -->
 <section class="section" id="since-510">
     <div class="container">
@@ -236,7 +327,7 @@
                 Nouveautés
             </div>
             <h2 class="section-title">Depuis la sortie de la 5.1.0</h2>
-            <p class="section-subtitle">Publié dans FilterMate 5.1.1 le 17 novembre 2026. Détails dans le <a href="https://github.com/imagodata/filter_mate/blob/main/CHANGELOG.md">journal des modifications</a>.</p>
+            <p class="section-subtitle">Publié dans FilterMate 5.1.1 le 17 novembre 2026. Détails dans le <a href="https://github.com/imagodata/filter_mate/blob/main/CHANGELOG.md">journal des modifications</a>. <strong>Changé depuis :</strong> à partir de la 5.2.0, l’agent fonctionne avec un compte <a href="cloud.fr.html">FilterMate Cloud</a>. Les clés d’API personnelles, le modèle Ollama local, le serveur MCP et l’API REST, décrits sur cette page tels qu’ils étaient alors, ne sont plus proposés.</p>
         </div>
         <div class="features-grid">
             <div class="feature-card highlight fade-in">
@@ -305,7 +396,7 @@
                 Nouveautés
             </div>
             <h2 class="section-title">Depuis la sortie de la 5.0.0</h2>
-            <p class="section-subtitle">Fusionné sur la branche principale entre le 16 octobre et le 10 novembre 2026, et publié dans FilterMate 5.1.0, qui reprend aussi les 5.0.3 à 5.0.5 jamais publiées. Détails dans le <a href="https://github.com/imagodata/filter_mate/blob/main/CHANGELOG.md" hreflang="en">changelog</a> (en anglais).</p>
+            <p class="section-subtitle">Fusionné sur la branche principale entre le 16 octobre et le 10 novembre 2026, et publié dans FilterMate 5.1.0, qui reprend aussi les 5.0.3 à 5.0.5 jamais publiées. Détails dans le <a href="https://github.com/imagodata/filter_mate/blob/main/CHANGELOG.md" hreflang="en">changelog</a> (en anglais). <strong>Changé depuis :</strong> à partir de la 5.2.0, l’agent fonctionne avec un compte <a href="cloud.fr.html">FilterMate Cloud</a>. Les clés d’API personnelles, le modèle Ollama local, le serveur MCP et l’API REST, décrits sur cette page tels qu’ils étaient alors, ne sont plus proposés.</p>
         </div>
         <div class="features-grid">
             <div class="feature-card highlight-purple fade-in">
@@ -416,7 +507,7 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
                 Étoile sur GitHub
             </a>
-            <a href="https://discord.gg/9DNbuVYQ" class="btn btn-ghost" target="_blank" rel="noopener">
+            <a href="https://discord.gg/Z8hsCVndUd" class="btn btn-ghost" target="_blank" rel="noopener">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286z"/></svg>
                 Rejoindre Discord
             </a>
@@ -425,8 +516,26 @@
 </section>
 
 </main>
-<footer class="doc-foot">
-    <p>FilterMate, GPL-3.0, par <a href="https://github.com/imagodata">imagodata</a>. <a href="index.fr.html">Accueil</a>, <a href="guide.fr.html">Guide utilisateur</a>, <a href="stories.fr.html">Cas d’usage</a>, <a href="feedback.fr.html?ref=site-footer">Votre avis</a>, <a href="roadmap.html" hreflang="en" lang="en">English version</a>.</p>
+<footer class="site-footer">
+    <div class="footer-inner footer-grid">
+        <div><a href="index.fr.html" class="nav-brand"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a><p>Le filtrage spatial pour QGIS, par imagodata.</p></div>
+        <ul>
+            <li><a href="guide.fr.html">Guide utilisateur</a></li>
+            <li><a href="stories.fr.html">Cas d’usage</a></li>
+            <li><a href="roadmap.fr.html">Feuille de route</a></li>
+            <li><a href="cloud.fr.html">Cloud</a></li>
+        </ul>
+        <ul>
+            <li><a href="https://github.com/imagodata/filter_mate">Code source</a></li>
+            <li><a href="https://github.com/imagodata/filter_mate/issues">Signaler un problème</a></li>
+            <li><a href="https://discord.gg/Z8hsCVndUd">Discord</a></li>
+            <li><a href="feedback.fr.html?ref=site-footer">Votre avis</a></li>
+            <li><a href="https://filtermate.cloud/contact?lang=fr">Nous écrire</a></li>
+        </ul>
+    </div>
+    <div class="footer-inner footer-note">
+        <p>FilterMate, GPL-3.0, par <a href="https://github.com/imagodata">imagodata</a>. <a href="roadmap.html" hreflang="en" lang="en">English version</a>.</p>
+    </div>
 </footer>
 
 <script src="assets/fm.js"></script>
