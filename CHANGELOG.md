@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+## [5.2.0] - 2027-01-01
+
 - **A GeoPackage export takes your panels along**: the recap before the export has a box, « Take the panels along »,
   ticked when panels read the layers you export. The file then holds the layers and a QGIS project with these panels,
   their duos, the page of the panels window and the links they count by, foreign keys of a database included. Opened
